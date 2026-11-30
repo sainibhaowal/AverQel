@@ -9,7 +9,8 @@ SQLAlchemy==2.0.37
 alembic==1.14.1
 Mako==1.4.2
 psycopg[binary]==3.2.4
-redis==5.2.1
+# Kombu's Redis transport requires redis-py 6.1.0 or newer.
+redis==6.4.0
 celery==5.4.0
 click==8.3.3
 python-json-logger==2.0.7
@@ -70,11 +71,4 @@ google-auth-oauthlib==1.2.1
 google-auth-httplib2==0.2.0
 httplib2==0.32.0
 PyGithub==2.5.0
-livekit==1.1.21
-livekit-agents==1.8.9
-livekit-plugins-silero==1.8.9
-faster-whisper==1.2.1
-pocket-tts==4.0.1
-einops==0.8.2
-sentencepiece==0.2.2
-soundfile==0.14.0
+sherpa-onnx==2.0.3
