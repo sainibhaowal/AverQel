@@ -4,12 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../app/context/AuthContext";
 import DeepSpaceChatClient from "../app/dashboard/deepspace/_components/DeepSpaceChatClient";
+import type { StructuredBlock } from "../app/dashboard/deepspace/_lib/deepspace-stream";
 
 const fetchWithAuthMock = vi.fn();
 const startMock = vi.fn();
 const cancelMock = vi.fn();
 const queueEventHandler: {
   current: ((event: { data?: Record<string, unknown> }) => void) | null;
+} = { current: null };
+const visualBlockChangeHandler: {
+  current: ((messageId: string, block: StructuredBlock) => void | Promise<void>) | null;
 } = { current: null };
 const voiceRoomMock = vi.hoisted(() => {
   type LiveKitMockHandler = (...args: unknown[]) => void;
@@ -93,17 +97,6 @@ vi.mock("@/lib/realtime", () => ({
   },
 }));
 
-vi.mock("livekit-client", () => ({
-  Room: vi.fn(() => voiceRoomMock),
-  RoomEvent: {
-    DataReceived: "dataReceived",
-    ActiveSpeakersChanged: "activeSpeakersChanged",
-    TrackSubscribed: "trackSubscribed",
-    TrackUnsubscribed: "trackUnsubscribed",
-    ParticipantConnected: "participantConnected",
-  },
-}));
-
 vi.mock("../app/dashboard/deepspace/_hooks/useDeepSpaceStream", () => ({
   useDeepSpaceStream: (options: {
     onEvent: (event: Record<string, unknown>) => void;
@@ -130,15 +123,9 @@ vi.mock("../app/dashboard/deepspace/_components/DeepSpaceComposer", () => ({
     onSubmit,
     onStop,
     showActiveResponseControls = false,
-    queuedTurns = [],
     editingQueuedTurnId = null,
-    onEditQueuedTurn,
     onCancelQueueEdit,
     onSaveQueueEdit,
-    queuePaused = false,
-    onResumeQueue,
-    onRetryFailedTurn,
-    onSteerQueuedTurn,
     sttActive = false,
     ttsActive = false,
     voiceState = "idle",
@@ -161,15 +148,10 @@ vi.mock("../app/dashboard/deepspace/_components/DeepSpaceComposer", () => ({
     ) => void;
     onStop: () => void;
     showActiveResponseControls?: boolean;
-    queuedTurns?: Array<{ clientRequestId: string; prompt: string; status?: string }>;
     editingQueuedTurnId?: string | null;
-    onEditQueuedTurn?: (requestId: string) => void;
     onCancelQueueEdit?: () => void;
     onSaveQueueEdit?: (requestId: string, message: string) => Promise<boolean>;
-    queuePaused?: boolean;
-    onResumeQueue?: () => void;
     onRetryFailedTurn?: (requestId: string) => void;
-    onSteerQueuedTurn?: (requestId: string) => void;
     sttActive?: boolean;
     ttsActive?: boolean;
     voiceState?: "idle" | "listening" | "thinking" | "speaking";
@@ -181,6 +163,15 @@ vi.mock("../app/dashboard/deepspace/_components/DeepSpaceComposer", () => ({
     <div>
       <button type="button" onClick={() => onQueryChange("hi")}>
         Set Query
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onQueryChange("CHECK THE DATA");
+          onSubmit();
+        }}
+      >
+        Set and submit query
       </button>
       <textarea
         aria-label="DeepSpace composer draft"
@@ -245,29 +236,6 @@ vi.mock("../app/dashboard/deepspace/_components/DeepSpaceComposer", () => ({
           </button>
         </>
       ) : null}
-      {queuePaused ? (
-        <button type="button" onClick={onResumeQueue}>
-          Resume queue
-        </button>
-      ) : null}
-      <div data-testid="composer-queue">{queuedTurns.map((turn) => turn.prompt).join("|")}</div>
-      {queuedTurns.map((turn) => (
-        <span key={turn.clientRequestId}>
-          <button type="button" onClick={() => onRetryFailedTurn?.(turn.clientRequestId)}>
-            Retry {turn.clientRequestId}
-          </button>
-          {turn.status === "queued" ? (
-            <>
-              <button type="button" onClick={() => onEditQueuedTurn?.(turn.clientRequestId)}>
-                Edit {turn.clientRequestId}
-              </button>
-              <button type="button" onClick={() => onSteerQueuedTurn?.(turn.clientRequestId)}>
-                Steer {turn.clientRequestId}
-              </button>
-            </>
-          ) : null}
-        </span>
-      ))}
     </div>
   ),
 }));
@@ -283,12 +251,15 @@ vi.mock("../app/dashboard/deepspace/_components/DeepSpaceThread", () => ({
     onSaveEdit,
     onActivateVersion,
     onSubmitUserQuestion,
+    onRetryFailedTurn,
+    onVisualBlockChange,
   }: {
     messages: Array<{
       role: string;
       content: string;
       id: string;
       error?: { message?: string } | null;
+      clientRequestId?: string | null;
       activeVersionIndex?: number;
       versionCount?: number;
       versions?: Array<{ id: string; version_index: number }>;
@@ -304,96 +275,115 @@ vi.mock("../app/dashboard/deepspace/_components/DeepSpaceThread", () => ({
     onSaveEdit?: (messageId: string, value: string) => void;
     onActivateVersion?: (messageId: string, versionId: string) => void;
     onSubmitUserQuestion?: (answer: string) => Promise<void>;
-  }) => (
-    <div data-testid="deepspace-thread" data-queued-assistant={queuedAssistantId ?? ""}>
-      {messages.map((message) => `${message.role}:${message.content}`).join("|")}
-      {messages.flatMap((message) =>
-        (message.attachments ?? []).map((attachment) => (
-          <span key={`${message.id}-${attachment.id}`}>{attachment.name}</span>
-        )),
-      )}
-      {(() => {
-        const latestEditablePromptId = messages.findLast(
-          (message, index) => message.role === "user" && messages[index + 1]?.role === "assistant",
-        )?.id;
-        return messages
-          .filter((message) => message.id === latestEditablePromptId)
-          .map((message) =>
-            message.isEditing ? (
+    onRetryFailedTurn?: (requestId: string) => void;
+    onVisualBlockChange?: (messageId: string, block: StructuredBlock) => void | Promise<void>;
+  }) => {
+    visualBlockChangeHandler.current = onVisualBlockChange ?? null;
+    return (
+      <div data-testid="deepspace-thread" data-queued-assistant={queuedAssistantId ?? ""}>
+        {messages.map((message) => `${message.role}:${message.content}`).join("|")}
+        {messages.flatMap((message) =>
+          (message.attachments ?? []).map((attachment) => (
+            <span key={`${message.id}-${attachment.id}`}>{attachment.name}</span>
+          )),
+        )}
+        {(() => {
+          const latestEditablePromptId = messages.findLast(
+            (message, index) =>
+              message.role === "user" && messages[index + 1]?.role === "assistant",
+          )?.id;
+          return messages
+            .filter((message) => message.id === latestEditablePromptId)
+            .map((message) =>
+              message.isEditing ? (
+                <span key={message.id}>
+                  <textarea
+                    aria-label="Edit prompt draft"
+                    value={message.draftContent ?? message.content}
+                    onChange={(event) => onUpdateDraft?.(message.id, event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSaveEdit?.(message.id, message.draftContent ?? message.content)
+                    }
+                  >
+                    Save edited prompt
+                  </button>
+                  <button type="button" onClick={() => onCancelEdit?.(message.id)}>
+                    Cancel prompt edit
+                  </button>
+                </span>
+              ) : (
+                <button key={message.id} type="button" onClick={() => onStartEdit?.(message.id)}>
+                  Edit prompt
+                </button>
+              ),
+            );
+        })()}
+        {messages
+          .map((message) => message.error?.message ?? "")
+          .filter(Boolean)
+          .join("|")}
+        {messages
+          .filter((message) => message.error?.message && message.clientRequestId)
+          .map((message) => (
+            <button
+              key={`retry-${message.id}`}
+              type="button"
+              onClick={() => onRetryFailedTurn?.(message.clientRequestId!)}
+            >
+              Retry {message.clientRequestId}
+            </button>
+          ))}
+        {messages
+          .map((message) => message.error?.message ?? "")
+          .filter(Boolean)
+          .join("|")}
+        {messages
+          .filter((message) => message.role === "assistant" && (message.versionCount ?? 0) > 1)
+          .map((message) => {
+            const previousVersion = message.versions?.find(
+              (version) => version.version_index === (message.activeVersionIndex ?? 1) - 1,
+            );
+            const nextVersion = message.versions?.find(
+              (version) => version.version_index === (message.activeVersionIndex ?? 1) + 1,
+            );
+            return (
               <span key={message.id}>
-                <textarea
-                  aria-label="Edit prompt draft"
-                  value={message.draftContent ?? message.content}
-                  onChange={(event) => onUpdateDraft?.(message.id, event.target.value)}
-                />
                 <button
                   type="button"
-                  onClick={() => onSaveEdit?.(message.id, message.draftContent ?? message.content)}
+                  aria-label="Previous response version"
+                  disabled={!previousVersion}
+                  onClick={() =>
+                    previousVersion && onActivateVersion?.(message.id, previousVersion.id)
+                  }
                 >
-                  Save edited prompt
+                  Previous response version
                 </button>
-                <button type="button" onClick={() => onCancelEdit?.(message.id)}>
-                  Cancel prompt edit
+                <span>
+                  {message.activeVersionIndex} / {message.versionCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next response version"
+                  disabled={!nextVersion}
+                  onClick={() => nextVersion && onActivateVersion?.(message.id, nextVersion.id)}
+                >
+                  Next response version
                 </button>
               </span>
-            ) : (
-              <button key={message.id} type="button" onClick={() => onStartEdit?.(message.id)}>
-                Edit prompt
-              </button>
-            ),
-          );
-      })()}
-      {messages
-        .map((message) => message.error?.message ?? "")
-        .filter(Boolean)
-        .join("|")}
-      {messages
-        .map((message) => message.error?.message ?? "")
-        .filter(Boolean)
-        .join("|")}
-      {messages
-        .filter((message) => message.role === "assistant" && (message.versionCount ?? 0) > 1)
-        .map((message) => {
-          const previousVersion = message.versions?.find(
-            (version) => version.version_index === (message.activeVersionIndex ?? 1) - 1,
-          );
-          const nextVersion = message.versions?.find(
-            (version) => version.version_index === (message.activeVersionIndex ?? 1) + 1,
-          );
-          return (
-            <span key={message.id}>
-              <button
-                type="button"
-                aria-label="Previous response version"
-                disabled={!previousVersion}
-                onClick={() =>
-                  previousVersion && onActivateVersion?.(message.id, previousVersion.id)
-                }
-              >
-                Previous response version
-              </button>
-              <span>
-                {message.activeVersionIndex} / {message.versionCount}
-              </span>
-              <button
-                type="button"
-                aria-label="Next response version"
-                disabled={!nextVersion}
-                onClick={() => nextVersion && onActivateVersion?.(message.id, nextVersion.id)}
-              >
-                Next response version
-              </button>
-            </span>
-          );
-        })}
-      <button type="button" onClick={() => onRegenerate?.(messages[0]?.id ?? "assistant-1")}>
-        Regenerate
-      </button>
-      <button type="button" onClick={() => void onSubmitUserQuestion?.("Markdown")}>
-        Answer Clarification
-      </button>
-    </div>
-  ),
+            );
+          })}
+        <button type="button" onClick={() => onRegenerate?.(messages[0]?.id ?? "assistant-1")}>
+          Regenerate
+        </button>
+        <button type="button" onClick={() => void onSubmitUserQuestion?.("Markdown")}>
+          Answer Clarification
+        </button>
+      </div>
+    );
+  },
 }));
 
 vi.mock("../app/components/dashboard/ChatSidebar", () => ({
@@ -414,6 +404,7 @@ describe("DeepSpaceChatClient history sync", () => {
     startMock.mockReset();
     cancelMock.mockReset();
     queueEventHandler.current = null;
+    visualBlockChangeHandler.current = null;
     voiceRoomMock.handlers.clear();
     voiceRoomMock.on.mockClear();
     voiceRoomMock.off.mockClear();
@@ -528,6 +519,87 @@ describe("DeepSpaceChatClient history sync", () => {
     }
   });
 
+  it("submits the latest composer draft even when editing and sending happen in one event", async () => {
+    renderChat({ activeConversationId: "conv-1" });
+    await waitForSelectedConversationReady();
+
+    fireEvent.click(screen.getByRole("button", { name: "Set and submit query" }));
+
+    await waitFor(() => expect(startMock).toHaveBeenCalledOnce());
+    expect((startMock.mock.calls[0]?.[1] as { body: { message: string } }).body.message).toBe(
+      "CHECK THE DATA",
+    );
+    expect(screen.getByTestId("deepspace-thread")).toHaveTextContent("user:CHECK THE DATA");
+  });
+
+  it("queues a second message while the first stream is still open and shows the queue bar", async () => {
+    let releaseStream: (() => void) | undefined;
+    let queuePostCount = 0;
+    fetchWithAuthMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/deepspace/chats/conv-1/queue" && init?.method === "POST") {
+        queuePostCount += 1;
+        const body = JSON.parse(String(init.body)) as { client_request_id: string; message: string };
+        return {
+          ok: true,
+          json: async () => ({
+            client_request_id: body.client_request_id,
+            prompt: body.message,
+            priority: 0,
+            sequence: queuePostCount,
+            status: "queued",
+          }),
+        };
+      }
+      if (url === "/deepspace/chats/conv-1/queue") {
+        return { ok: true, json: async () => [] };
+      }
+      if (url === "/deepspace/chats/conv-1/messages") {
+        return { ok: true, json: async () => ({ messages: [] }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    startMock.mockImplementationOnce(
+      async (options: {
+        onEvent: (event: Record<string, unknown>) => void;
+        onFinally?: () => void;
+      }) => {
+        options.onEvent({
+          event: "start",
+          data: {
+            message_id: "assistant-active-1",
+            conversation_id: "conv-1",
+            started_at: new Date().toISOString(),
+          },
+        });
+        await new Promise<void>((resolve) => {
+          releaseStream = () => {
+            options.onFinally?.();
+            resolve();
+          };
+        });
+      },
+    );
+
+    try {
+      renderChat({ activeConversationId: "conv-1" });
+      await waitForSelectedConversationReady();
+
+      fireEvent.click(screen.getByRole("button", { name: "Set Query" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit Query" }));
+      await waitFor(() => expect(startMock).toHaveBeenCalledOnce());
+
+      fireEvent.click(screen.getByRole("button", { name: "Set Query" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit Query" }));
+
+      await waitFor(() => {
+        expect(queuePostCount).toBe(1);
+        expect(screen.getByRole("region", { name: "Queue bar" })).toHaveTextContent("hi");
+      });
+    } finally {
+      releaseStream?.();
+    }
+  });
+
   it("keeps dictation in the composer without submitting it", async () => {
     renderChat({ activeConversationId: "conv-1" });
     await waitForSelectedConversationReady();
@@ -588,24 +660,29 @@ describe("DeepSpaceChatClient history sync", () => {
       const request = JSON.parse(new TextDecoder().decode(bytes));
       queueMicrotask(() => {
         voiceRoomMock.handlers.get("dataReceived")?.(
-          new TextEncoder().encode(JSON.stringify({
-            type: "voice-mode-result",
-            request_id: request.request_id,
-            stt: request.stt,
-            tts: request.tts,
-            ready: false,
-          })),
+          new TextEncoder().encode(
+            JSON.stringify({
+              type: "voice-mode-result",
+              request_id: request.request_id,
+              stt: request.stt,
+              tts: request.tts,
+              ready: false,
+            }),
+          ),
         );
       });
     });
     renderChat({ activeConversationId: "conv-1" });
     await waitForSelectedConversationReady();
     fireEvent.click(screen.getByRole("button", { name: "Voice conversation" }));
-    await waitFor(() => expect(screen.getByText(
-      "Voice services could not start. Check the voice agent and model setup.",
-    )).toBeVisible());
+    await waitFor(() =>
+      expect(
+        screen.getByText("Voice services could not start. Check the voice agent and model setup."),
+      ).toBeVisible(),
+    );
     expect(screen.getByRole("button", { name: "Voice conversation" })).toHaveAttribute(
-      "aria-pressed", "false",
+      "aria-pressed",
+      "false",
     );
     expect(voiceRoomMock.disconnect).toHaveBeenCalled();
   });
@@ -898,6 +975,11 @@ describe("DeepSpaceChatClient history sync", () => {
         .map(([url]) => url)
         .filter((url) => url.includes("missing-conversation")),
     ).toEqual(["/deepspace/chats/missing-conversation/messages"]);
+    expect(
+      fetchWithAuthMock.mock.calls.find(
+        ([url]) => url === "/deepspace/chats/missing-conversation/messages",
+      )?.[1],
+    ).toEqual({ suppressErrorToast: true });
   });
 
   it("does not retry history after the chat client unmounts during a failed request", async () => {
@@ -913,7 +995,9 @@ describe("DeepSpaceChatClient history sync", () => {
 
     const view = renderChat({ activeConversationId: "conv-1" });
     await waitFor(() => {
-      expect(fetchWithAuthMock).toHaveBeenCalledWith("/deepspace/chats/conv-1/messages");
+      expect(
+        fetchWithAuthMock.mock.calls.some(([url]) => url === "/deepspace/chats/conv-1/messages"),
+      ).toBe(true);
     });
     expect(rejectHistoryRequest).toBeTypeOf("function");
 
@@ -924,10 +1008,82 @@ describe("DeepSpaceChatClient history sync", () => {
     });
 
     expect(
-      fetchWithAuthMock.mock.calls.filter(
-        ([url]) => url === "/deepspace/chats/conv-1/messages",
-      ),
+      fetchWithAuthMock.mock.calls.filter(([url]) => url === "/deepspace/chats/conv-1/messages"),
     ).toHaveLength(1);
+  });
+
+  it("uses the server revision from a conflict on the next visual save", async () => {
+    let visualSaveAttempts = 0;
+    const chartBlock: StructuredBlock = {
+      id: "chart-1",
+      type: "chart",
+      title: "Revenue",
+      chart_type: "line",
+      series: [{ label: "Q1", value: 42 }],
+      revision: 1,
+    } as StructuredBlock;
+
+    fetchWithAuthMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/deepspace/chats/conv-1/messages") {
+        return {
+          ok: true,
+          json: async () => ({
+            messages: [
+              {
+                id: "assistant-chart",
+                role: "assistant",
+                content: "Revenue chart",
+                created_at: new Date().toISOString(),
+                metadata_json: { blocks: [chartBlock] },
+              },
+            ],
+          }),
+        };
+      }
+      if (url === "/deepspace/chats/conv-1/messages/assistant-chart/visual-block") {
+        visualSaveAttempts += 1;
+        const requestBody = JSON.parse(String(init?.body)) as {
+          expected_revision?: number;
+          block: StructuredBlock;
+        };
+        if (visualSaveAttempts === 1) {
+          expect(requestBody.expected_revision).toBe(0);
+          return {
+            ok: false,
+            status: 409,
+            json: async () => ({
+              error: {
+                message:
+                  "A newer version of this visual was saved in another session. Your draft is still open; save again to apply it to the latest version.",
+                details: { revision: 4 },
+              },
+            }),
+          };
+        }
+        expect(requestBody.expected_revision).toBe(4);
+        return {
+          ok: true,
+          json: async () => ({
+            content: "Revenue chart",
+            metadata_json: {
+              visual_blocks: {
+                "chart-1": { revision: 5, block: { ...requestBody.block, revision: 5 } },
+              },
+            },
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    renderChat({ activeConversationId: "conv-1" });
+    await waitForSelectedConversationReady();
+    await waitFor(() => expect(visualBlockChangeHandler.current).toBeTypeOf("function"));
+
+    const save = visualBlockChangeHandler.current;
+    expect(save).toBeTypeOf("function");
+    await expect(save!("assistant-chart", chartBlock)).resolves.not.toBe(false);
+    expect(visualSaveAttempts).toBe(2);
   });
 
   it("reconciles a stopped stream if the worker never sends its terminal event", async () => {
@@ -1404,7 +1560,7 @@ describe("DeepSpaceChatClient history sync", () => {
     renderChat({ activeConversationId: "conv-1" });
 
     const disclosure = await screen.findByText(/Provider health/);
-    fireEvent.click(disclosure.closest("summary")!);
+    fireEvent.click(disclosure.closest("button")!);
 
     expect(await screen.findByText("conv-1")).toBeInTheDocument();
     expect(fetchWithAuthMock).not.toHaveBeenCalledWith(
@@ -1479,7 +1635,7 @@ describe("DeepSpaceChatClient history sync", () => {
         "data-queued-assistant",
         "assistant-running-1",
       );
-      expect(screen.getByTestId("composer-queue")).not.toHaveTextContent("Search recent reports");
+      expect(screen.queryByLabelText("Queued messages")).not.toBeInTheDocument();
       expect(screen.getByTestId("active-response-controls")).toHaveTextContent("true");
     });
   });
@@ -1536,17 +1692,17 @@ describe("DeepSpaceChatClient history sync", () => {
       expect(
         screen.getByTestId("deepspace-thread").getAttribute("data-queued-assistant"),
       ).toBeTruthy();
-      expect(screen.getByTestId("composer-queue")).toHaveTextContent("Another queued prompt");
+      expect(screen.getByLabelText("Queued messages")).toHaveTextContent("Another queued prompt");
     });
     expect(screen.getByTestId("deepspace-thread")).toHaveTextContent("user:hi");
-    expect(screen.getByTestId("composer-queue")).not.toHaveTextContent("hi");
+    expect(screen.getByLabelText("Queued messages")).not.toHaveTextContent("hi");
 
     queueRows = [queueRows[1]!];
     act(() => queueEventHandler.current?.({ data: { conversation_id: "conv-1" } }));
 
     await waitFor(() => {
       expect(screen.getByTestId("deepspace-thread")).toHaveAttribute("data-queued-assistant", "");
-      expect(screen.getByTestId("composer-queue")).toHaveTextContent("Another queued prompt");
+      expect(screen.getByLabelText("Queued messages")).toHaveTextContent("Another queued prompt");
     });
   });
 
@@ -1590,7 +1746,7 @@ describe("DeepSpaceChatClient history sync", () => {
     act(() => queueEventHandler.current?.({ data: { conversation_id: "conv-1" } }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("composer-queue")).toHaveTextContent(
+      expect(screen.getByLabelText("Queued messages")).toHaveTextContent(
         "Follow-up while the worker runs",
       );
     });
@@ -1666,6 +1822,7 @@ describe("DeepSpaceChatClient history sync", () => {
                 content: "Which format should I use?",
                 created_at: new Date().toISOString(),
                 metadata_json: {
+                  client_request_id: "question-request-1",
                   status: "awaiting_user",
                   pending_user_question: {
                     question_id: "question-1",
@@ -1698,6 +1855,7 @@ describe("DeepSpaceChatClient history sync", () => {
         expect.objectContaining({
           body: expect.objectContaining({
             message: "Markdown",
+            client_request_id: "question-request-1",
             resume_user_question_id: "question-1",
           }),
         }),
@@ -1770,10 +1928,8 @@ describe("DeepSpaceChatClient history sync", () => {
     });
   });
 
-  it("waits for a worker claim before reconnecting after queue resume", async () => {
-    let queueIsPaused = true;
-    let queueIsClaimed = false;
-    fetchWithAuthMock.mockImplementation(async (url: string, init?: RequestInit) => {
+  it("keeps queued work visible without pause or resume controls", async () => {
+    fetchWithAuthMock.mockImplementation(async (url: string) => {
       if (url === "/deepspace/chats/conv-1/messages") {
         return { ok: true, json: async () => ({ messages: [] }) };
       }
@@ -1795,58 +1951,47 @@ describe("DeepSpaceChatClient history sync", () => {
         return {
           ok: true,
           json: async () => ({
-            paused: queueIsPaused,
-            active_request_id: !queueIsPaused && queueIsClaimed ? "queued-next" : null,
+            paused: true,
+            active_request_id: null,
           }),
-        };
-      }
-      if (url === "/deepspace/chats/conv-1/queue/resume" && init?.method === "POST") {
-        queueIsPaused = false;
-        return {
-          ok: true,
-          json: async () => ({ paused: false, active_request_id: null }),
         };
       }
       return { ok: true, json: async () => ({}) };
     });
 
     renderChat({ activeConversationId: "conv-1" });
-    fireEvent.click(await screen.findByRole("button", { name: "Resume queue" }));
-
     await waitFor(() => {
-      expect(
-        fetchWithAuthMock.mock.calls.some(
-          ([url]) => url === "/deepspace/chats/conv-1/queue/resume",
-        ),
-      ).toBe(true);
-    });
-    expect(startMock).not.toHaveBeenCalled();
-
-    queueIsClaimed = true;
-    await act(async () => {
-      queueEventHandler.current?.({ data: { conversation_id: "conv-1" } });
-      await Promise.resolve();
-    });
-
-    await waitFor(() => {
-      expect(startMock).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          body: expect.objectContaining({
-            conversation_id: "conv-1",
-            client_request_id: "queued-next",
-            reconnect: true,
-          }),
-        }),
+      expect(screen.getByLabelText("Queued messages")).toHaveTextContent(
+        "Run the first pending prompt",
       );
     });
-    expect(startMock).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: /pause queue|resume queue/i }),
+    ).not.toBeInTheDocument();
+    expect(startMock).not.toHaveBeenCalled();
   });
 
   it("keeps a retry queued instead of reconnecting before a worker claims it", async () => {
     fetchWithAuthMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url === "/deepspace/chats/conv-1/messages") {
-        return { ok: true, json: async () => ({ messages: [] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            messages: [
+              {
+                id: "assistant-failed",
+                role: "assistant",
+                content: "",
+                metadata_json: {
+                  status: "error",
+                  client_request_id: "failed-attempt",
+                  error_code: "PROVIDER_UNAVAILABLE",
+                  error_message: "Provider temporarily unavailable",
+                },
+              },
+            ],
+          }),
+        };
       }
       if (url === "/deepspace/chats/conv-1/queue" && init?.method === "POST") {
         return {
@@ -1892,7 +2037,7 @@ describe("DeepSpaceChatClient history sync", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry failed-attempt" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("composer-queue")).toHaveTextContent("Original saved prompt");
+      expect(screen.getByLabelText("Queued messages")).toHaveTextContent("Original saved prompt");
     });
     expect(startMock).not.toHaveBeenCalled();
   });
@@ -1958,7 +2103,7 @@ describe("DeepSpaceChatClient history sync", () => {
       body: expect.objectContaining({ client_request_id: "active-turn", reconnect: true }),
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Steer pending-turn" }));
+    fireEvent.click(await screen.findByTitle("Send this queued prompt next"));
     await waitFor(() => expect(cancellationBodies).toEqual([{ client_request_id: "active-turn" }]));
     expect(startMock).toHaveBeenCalledTimes(1);
 
@@ -2023,17 +2168,20 @@ describe("DeepSpaceChatClient history sync", () => {
 
     renderChat({ activeConversationId: "conv-1" });
     fireEvent.click(await screen.findByRole("button", { name: "Set Query" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit middle-request" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit queued message 2" }));
 
     const composer = screen.getByRole("textbox", { name: "DeepSpace composer draft" });
     expect(composer).toHaveValue("Original middle prompt");
     fireEvent.change(composer, { target: { value: "Revised middle prompt" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save queue edit" }));
+    // A stale child submit must still update the existing queue row while the
+    // parent is in edit mode; it must never start a new DeepSpace request.
+    fireEvent.click(screen.getByRole("button", { name: "Submit Query" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("composer-queue")).toHaveTextContent(
-        "First queued prompt|Revised middle prompt|Last queued prompt",
-      );
+      const queue = screen.getByLabelText("Queued messages");
+      expect(queue).toHaveTextContent("First queued prompt");
+      expect(queue).toHaveTextContent("Revised middle prompt");
+      expect(queue).toHaveTextContent("Last queued prompt");
       expect(composer).toHaveValue("hi");
     });
     expect(
