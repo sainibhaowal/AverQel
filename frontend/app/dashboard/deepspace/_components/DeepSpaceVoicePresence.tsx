@@ -78,27 +78,40 @@ export default function DeepSpaceVoicePresence({
         data-voice-level={level.toFixed(2)}
       >
         {listening ? (
-          <div className="flex h-full w-full items-center justify-between gap-0.5">
+          <div className="flex h-full w-full items-center justify-between gap-[2px]">
             {Array.from({ length: 11 }, (_, index) => {
-              const base = 0.32 + ((index * 17) % 5) * 0.08;
-              const peak = Math.min(1.35, base + 0.36 + level * 1.15);
+              // Symmetric bell curve across 11 bars, driven directly by live mic RMS level
+              const centerDist = Math.abs(index - 5) / 5;
+              const bellWeight = 1 - centerDist * 0.55;
+              const harmonic = ((index % 3) + 1) * 0.14;
+              const activeEnergy = Math.min(1, level * 1.35);
+              const idleBreath = 0.18 + (1 - centerDist) * 0.14;
+              const targetScale =
+                level > 0.025
+                  ? Math.min(1.25, 0.22 + activeEnergy * bellWeight * (0.72 + harmonic))
+                  : idleBreath;
               return (
                 <motion.span
                   key={index}
                   animate={
                     reducedMotion
-                      ? { scaleY: Math.min(1, base + level * 0.45) }
-                      : { scaleY: [base, peak, Math.max(0.25, base * 0.78)] }
+                      ? { scaleY: Math.min(1, 0.25 + level * 0.65) }
+                      : level > 0.025
+                        ? { scaleY: targetScale }
+                        : { scaleY: [idleBreath * 0.8, idleBreath * 1.25, idleBreath * 0.8] }
                   }
-                  className="h-4 flex-1 origin-center rounded-sm bg-emerald-400 shadow-[0_0_9px_rgba(74,222,128,0.65)]"
+                  className="h-4 flex-1 origin-center rounded-full bg-gradient-to-t from-emerald-400 via-teal-300 to-cyan-300 shadow-[0_0_8px_rgba(52,211,153,0.7)]"
                   data-testid="deepspace-voice-wave-bar"
-                  transition={{
-                    duration: 0.52 + (index % 4) * 0.09,
-                    ease: "easeInOut",
-                    repeat: reducedMotion ? 0 : Infinity,
-                    repeatType: "mirror",
-                    delay: (index % 6) * 0.045,
-                  }}
+                  transition={
+                    level > 0.025
+                      ? { type: "spring", stiffness: 520, damping: 22, mass: 0.4 }
+                      : {
+                          duration: 1.4,
+                          ease: "easeInOut",
+                          repeat: reducedMotion ? 0 : Infinity,
+                          delay: index * 0.07,
+                        }
+                  }
                 />
               );
             })}
