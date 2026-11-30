@@ -58,9 +58,8 @@ describe("DeepSpaceVoicePresence", () => {
     );
   });
 
-  it("offers pause, resume, and finish controls without sending dictated text", async () => {
-    const onDictationPause = vi.fn();
-    const onDictationFinish = vi.fn();
+  it("toggles start and stop with the single mic button and shows 10:00 timer without sending dictated text", async () => {
+    const onSttToggle = vi.fn();
     const onSubmit = vi.fn();
     const { rerender } = render(
       <DeepSpaceComposer
@@ -69,40 +68,34 @@ describe("DeepSpaceVoicePresence", () => {
         sttActive
         dictationSessionOpen
         dictationElapsedSeconds={72}
-        onDictationPause={onDictationPause}
-        onDictationFinish={onDictationFinish}
+        onSttToggle={onSttToggle}
         onQueryChange={() => {}}
         onSubmit={onSubmit}
         onStop={() => {}}
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Pause dictation" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Finish dictation" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop dictation" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Finish dictation" })).not.toBeInTheDocument();
     expect(screen.getByTestId("dictation-elapsed")).toHaveTextContent("1:12 / 10:00");
-    fireEvent.click(screen.getByRole("button", { name: "Pause dictation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop dictation" }));
+    expect(onSttToggle).toHaveBeenCalledTimes(1);
 
-    const onResume = vi.fn();
     rerender(
       <DeepSpaceComposer
         query="Draft from speech"
         isStreaming={false}
-        dictationSessionOpen
-        onSttToggle={onResume}
-        onDictationFinish={onDictationFinish}
+        sttActive={false}
+        dictationSessionOpen={false}
+        onSttToggle={onSttToggle}
         onQueryChange={() => {}}
         onSubmit={onSubmit}
         onStop={() => {}}
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Resume dictation" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Pause dictation" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Resume dictation" }));
-    fireEvent.click(screen.getByRole("button", { name: "Finish dictation" }));
-    expect(onDictationPause).toHaveBeenCalledTimes(1);
-    expect(onResume).toHaveBeenCalledTimes(1);
-    expect(onDictationFinish).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Dictate to composer" })).toBeInTheDocument();
+    expect(screen.queryByTestId("dictation-elapsed")).not.toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
