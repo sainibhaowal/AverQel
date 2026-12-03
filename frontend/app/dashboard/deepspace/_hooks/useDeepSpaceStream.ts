@@ -7,7 +7,7 @@ import {
   isRetryableStreamStatus,
   isRetryableStreamTransportError,
   normalizeStreamTransportMessage,
-} from "@/app/lib/streaming/sseTransport";
+} from "@/lib/streaming/sseTransport";
 
 import { retryAfterDelayMs } from "../_lib/queue-api";
 import { parseSseFrames, type DeepSpaceStreamEvent } from "../_lib/deepspace-stream";
@@ -110,6 +110,7 @@ export function useDeepSpaceStream({
             })) as Response;
 
             if (!response.ok) {
+              if (abortRef.current !== controller || controller.signal.aborted) return;
               let message = `HTTP ${response.status}`;
               try {
                 const payload = await response.clone().json();
@@ -128,6 +129,7 @@ export function useDeepSpaceStream({
                     retryAfterDelayMs(response, INITIAL_STREAM_RETRY_DELAY_MS),
                   ),
                 );
+                if (abortRef.current !== controller || controller.signal.aborted) return;
                 continue;
               }
               onTransportErrorRef.current({ code: "STREAM_HTTP_ERROR", message });
@@ -136,6 +138,7 @@ export function useDeepSpaceStream({
 
             const reader = response.body?.getReader();
             if (!reader) {
+              if (abortRef.current !== controller || controller.signal.aborted) return;
               onTransportErrorRef.current({
                 code: "STREAM_BODY_MISSING",
                 message: "Streaming response body is unavailable.",
@@ -148,9 +151,14 @@ export function useDeepSpaceStream({
             let terminalEventReceived = false;
             let queuedEvents: DeepSpaceStreamEvent[] = [];
             let flushFrame: number | null = null;
+            const isCurrentReader = () =>
+              abortRef.current === controller && !controller.signal.aborted;
             const flushEvents = () => {
               flushFrame = null;
-              if (!queuedEvents.length) return;
+              if (!queuedEvents.length || !isCurrentReader()) {
+                queuedEvents = [];
+                return;
+              }
               const eventsToDispatch = compactQueuedEvents(queuedEvents);
               queuedEvents = [];
               if (onEventsRef.current) onEventsRef.current(eventsToDispatch);
@@ -173,6 +181,7 @@ export function useDeepSpaceStream({
               flushFrame = window.requestAnimationFrame(flushEvents);
             };
             const dispatchEvents = (events: DeepSpaceStreamEvent[]) => {
+              if (controller.signal.aborted || abortRef.current !== controller) return;
               if (events.some((event) => event.event === "done" || event.event === "error")) {
                 terminalEventReceived = true;
               }
@@ -204,7 +213,7 @@ export function useDeepSpaceStream({
               }
             }
             flushImmediately();
-            if (!terminalEventReceived && !controller.signal.aborted) {
+            if (!terminalEventReceived && isCurrentReader()) {
               onTransportErrorRef.current({
                 code: "STREAM_INCOMPLETE",
                 message: receivedAnyEvent
@@ -214,7 +223,7 @@ export function useDeepSpaceStream({
             }
             return;
           } catch (error) {
-            if (controller.signal.aborted) return;
+            if (controller.signal.aborted || abortRef.current !== controller) return;
             const retryable = isRetryableStreamTransportError(error);
             const message = normalizeStreamTransportMessage(
               error,
@@ -225,9 +234,12 @@ export function useDeepSpaceStream({
               await new Promise((resolve) =>
                 window.setTimeout(resolve, INITIAL_STREAM_RETRY_DELAY_MS),
               );
+              if (controller.signal.aborted || abortRef.current !== controller) return;
               continue;
             }
-            onTransportErrorRef.current({ code: "STREAM_TRANSPORT_ERROR", message });
+            if (abortRef.current === controller) {
+              onTransportErrorRef.current({ code: "STREAM_TRANSPORT_ERROR", message });
+            }
             return;
           } finally {
             // A cancelled/errored reader must not leave a frame holding stale

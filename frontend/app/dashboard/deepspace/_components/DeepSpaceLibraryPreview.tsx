@@ -25,7 +25,7 @@ import {
 } from "react";
 
 import DeepSpaceMarkdownRenderer from "./DeepSpaceMarkdownRenderer";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { fetchWithAuth } from "@/lib/api";
 import type { LibraryFileKind } from "./DeepSpaceLibraryFormats";
 

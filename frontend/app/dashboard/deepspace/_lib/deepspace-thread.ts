@@ -2159,6 +2159,7 @@ export interface DeepSpaceThreadState {
   messages: DeepSpaceMessage[];
   currentConversationId: string | null;
   activeAssistantId: string | null;
+  activeRequestId: string | null;
   isStreaming: boolean;
   isAgentMode: boolean;
   streamError: {
@@ -2192,8 +2193,12 @@ export type DeepSpaceThreadAction =
         category?: "provider" | "request" | "tool" | "runtime" | "ui";
       };
     }
-  | { type: "stream_event"; event: DeepSpaceStreamEvent }
-  | { type: "stream_events"; events: DeepSpaceStreamEvent[] }
+  | { type: "stream_event"; event: DeepSpaceStreamEvent; clientRequestId?: string | null }
+  | {
+      type: "stream_events";
+      events: DeepSpaceStreamEvent[];
+      clientRequestId?: string | null;
+    }
   | { type: "delete_message_local"; messageId: string }
   | { type: "start_edit"; messageId: string }
   | { type: "cancel_edit"; messageId: string }
@@ -2207,6 +2212,7 @@ export const initialDeepSpaceThreadState: DeepSpaceThreadState = {
   messages: [],
   currentConversationId: null,
   activeAssistantId: null,
+  activeRequestId: null,
   isStreaming: false,
   isAgentMode: false,
   streamError: null,
@@ -2342,6 +2348,7 @@ function rehydrateMetricsFromHistory(
     !Array.isArray(providerTurnUsageRaw)
       ? (providerTurnUsageRaw as MessageMetrics["providerTurnUsage"])
       : undefined;
+  const costUsd = readNullableNumber("cost_usd");
   const hasContextMetrics =
     contextUsedTokens !== undefined ||
     sessionTotalTokens !== undefined ||
@@ -2379,6 +2386,7 @@ function rehydrateMetricsFromHistory(
     ...(timeline.length > 0 ? { latencyTimeline: timeline } : {}),
     ...(providerUsage ? { providerUsage } : {}),
     ...(providerTurnUsage ? { providerTurnUsage } : {}),
+    ...(costUsd !== undefined && costUsd !== null ? { costUsd } : {}),
     ...(providerUsageScope !== undefined ? { providerUsageScope } : {}),
     ...(providerUsageRoundCount !== undefined ? { providerUsageRoundCount } : {}),
     ...(providerOutputTokens !== undefined ? { providerOutputTokens } : {}),
@@ -2972,6 +2980,7 @@ function reduceDeepSpaceThread(
         messages,
         currentConversationId: action.conversationId,
         activeAssistantId: activeAssistant?.id ?? null,
+        activeRequestId: activeAssistant?.clientRequestId ?? null,
         isStreaming: Boolean(activeAssistant),
         streamError: null,
         lastModelName:
@@ -3065,6 +3074,7 @@ function reduceDeepSpaceThread(
           },
         ],
         activeAssistantId: tempAssistantId,
+        activeRequestId: clientRequestId,
         isStreaming: true,
         streamError: null,
       };
@@ -3076,6 +3086,7 @@ function reduceDeepSpaceThread(
       return {
         ...state,
         activeAssistantId: null,
+        activeRequestId: null,
         isStreaming: false,
         messages: state.messages.map((m) => {
           if (m.id === activeId || (activeId === null && m.status === "streaming")) {
@@ -3120,6 +3131,9 @@ function reduceDeepSpaceThread(
       return {
         ...state,
         activeAssistantId: action.messageId,
+        activeRequestId:
+          state.messages.find((message) => message.id === action.messageId)?.clientRequestId ??
+          state.activeRequestId,
         isStreaming: true,
         streamError: null,
       };
@@ -3187,6 +3201,7 @@ function reduceDeepSpaceThread(
         ...state,
         messages: nextMessages,
         activeAssistantId: action.messageId,
+        activeRequestId: current.clientRequestId ?? state.activeRequestId,
         isStreaming: true,
         streamError: null,
       };
@@ -3197,6 +3212,7 @@ function reduceDeepSpaceThread(
       return {
         ...state,
         activeAssistantId: null,
+        activeRequestId: null,
         isStreaming: false,
         streamError: action.error,
         messages: state.messages.map((m) => {
@@ -3220,7 +3236,12 @@ function reduceDeepSpaceThread(
     }
     case "stream_events":
       return action.events.reduce<DeepSpaceThreadState>(
-        (nextState, event) => deepSpaceThreadReducer(nextState, { type: "stream_event", event }),
+        (nextState, event) =>
+          deepSpaceThreadReducer(nextState, {
+            type: "stream_event",
+            event,
+            clientRequestId: action.clientRequestId,
+          }),
         state,
       );
     case "delete_message_local":
@@ -3293,13 +3314,23 @@ function reduceDeepSpaceThread(
       };
     case "stream_event": {
       const event = action.event;
+      const eventRequestId =
+        action.clientRequestId ??
+        (typeof event.data.client_request_id === "string" ? event.data.client_request_id : null);
+      if (state.activeRequestId && eventRequestId && state.activeRequestId !== eventRequestId) {
+        return state;
+      }
       if (event.event === "start") {
         const messageId = String(event.data.message_id ?? createClientMessageId("assistant"));
         const nextMessages = [...state.messages];
 
         // Find if there's a temporary client-created assistant message
         const tempIndex = nextMessages.findIndex(
-          (m) => m.role === "assistant" && m.id.startsWith("assistant_") && !m.rawContent,
+          (m) =>
+            m.role === "assistant" &&
+            m.id.startsWith("assistant_") &&
+            !m.rawContent &&
+            (!eventRequestId || m.clientRequestId === eventRequestId),
         );
         const existingMessageIndex = nextMessages.findIndex((message) => message.id === messageId);
         if (tempIndex !== -1) {
@@ -3353,6 +3384,7 @@ function reduceDeepSpaceThread(
                 ? event.data.conversation_id
                 : state.currentConversationId,
             activeAssistantId: messageId,
+            activeRequestId: eventRequestId ?? state.activeRequestId,
             isStreaming: true,
             messages: nextMessages,
           };
@@ -3364,6 +3396,7 @@ function reduceDeepSpaceThread(
               ? event.data.conversation_id
               : state.currentConversationId,
           activeAssistantId: messageId,
+          activeRequestId: eventRequestId ?? state.activeRequestId,
           isStreaming: true,
           messages: [
             ...nextMessages,
@@ -3644,6 +3677,7 @@ function reduceDeepSpaceThread(
           ...state,
           messages: nextMessages,
           activeAssistantId: null,
+          activeRequestId: null,
           isStreaming: false,
           streamError: {
             code: String(event.data.code ?? "STREAM_ERROR"),
@@ -3694,6 +3728,7 @@ function reduceDeepSpaceThread(
           ...state,
           messages: nextMessages,
           activeAssistantId: null,
+          activeRequestId: null,
           isStreaming: false,
         };
       } else if (event.event === "meta") {
@@ -4277,6 +4312,12 @@ export function deepSpaceThreadReducer(
 ): DeepSpaceThreadState {
   if (action.type === "stream_event") {
     const data = action.event.data;
+    const eventRequestId =
+      action.clientRequestId ??
+      (typeof data.client_request_id === "string" ? data.client_request_id : null);
+    if (state.activeRequestId && eventRequestId && state.activeRequestId !== eventRequestId) {
+      return state;
+    }
     const sequence = parseDurableNumber(data.sequence);
     const runId = typeof data.durable_run_id === "string" ? data.durable_run_id : undefined;
     if (

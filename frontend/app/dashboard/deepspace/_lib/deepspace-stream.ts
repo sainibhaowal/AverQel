@@ -9,6 +9,7 @@ export interface MessageMetrics {
     output_tokens?: number | null;
     cached_input_tokens?: number | null;
     cache_write_input_tokens?: number | null;
+    reasoning_tokens?: number | null;
     usage_source?: string;
   } | null;
   providerTurnUsage?: {
@@ -16,8 +17,10 @@ export interface MessageMetrics {
     output_tokens?: number | null;
     cached_input_tokens?: number | null;
     cache_write_input_tokens?: number | null;
+    reasoning_tokens?: number | null;
     usage_source?: string;
   } | null;
+  costUsd?: number | null;
   /** Scope of providerUsage; provider adapters report one model request at a time. */
   providerUsageScope?: "latest_reported_round" | "turn_total" | "unavailable" | string | null;
   providerUsageRoundCount?: number | null;

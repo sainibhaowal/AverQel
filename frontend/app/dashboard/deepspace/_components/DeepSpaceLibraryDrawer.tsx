@@ -25,14 +25,14 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { fetchWithAuth, uploadWithAuthProgress } from "@/lib/api";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import {
   libraryFileNeedsServerVisualPreview,
   LIBRARY_MAX_BROWSER_PREVIEW_BYTES,
 } from "./DeepSpaceLibraryFormats";
 
-import ConfirmationModal from "@/app/components/ui/ConfirmationModal";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 import {
   deletePersistedUpload,
   getPersistedUpload,

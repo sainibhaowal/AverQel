@@ -104,12 +104,12 @@ export default function DeepSpaceRichContent({
                 <ChartBlock
                   block={toQueryChartBlock(block)}
                   onChange={async (next) => {
-                    if (!messageId || !onVisualBlockChange) return undefined;
+                    if (!messageId || !onVisualBlockChange) return false;
                     const saved = await onVisualBlockChange(
                       messageId,
                       fromQueryChartBlock(next, block),
                     );
-                    return saved === false || typeof saved === "boolean" ? saved : undefined;
+                    return saved === false ? false : true;
                   }}
                   onSaveArtifact={
                     onSaveVisualArtifact
@@ -182,7 +182,7 @@ export default function DeepSpaceRichContent({
                   block={toQueryDiagramBlock(block)}
                   isStreaming={isStreaming}
                   onChange={(next) => {
-                    if (!messageId || !onVisualBlockChange) return undefined;
+                    if (!messageId || !onVisualBlockChange) return false;
                     return Promise.resolve(
                       onVisualBlockChange(messageId, fromQueryDiagramBlock(next, block)),
                     ).then((saved) => (saved === false ? false : undefined));
@@ -383,7 +383,7 @@ export function RichInfoCard({
           src={imageHref}
           alt={block.image_alt || block.title}
           loading="lazy"
-          className="relative mb-5 max-h-72 w-full rounded-2xl border border-glass-border object-cover"
+          className="border-glass-border relative mb-5 max-h-72 w-full rounded-2xl border object-cover"
           onError={(event) => {
             event.currentTarget.style.display = "none";
           }}
@@ -397,7 +397,7 @@ export function RichInfoCard({
               src={imageHref}
               alt={block.image_alt || block.title}
               loading="lazy"
-              className={`${layout === "place" ? "h-24 w-24 sm:h-32 sm:w-32" : "h-12 w-12"} shrink-0 rounded-xl border border-glass-border object-cover`}
+              className={`${layout === "place" ? "h-24 w-24 sm:h-32 sm:w-32" : "h-12 w-12"} border-glass-border shrink-0 rounded-xl border object-cover`}
               onError={(event) => {
                 event.currentTarget.style.display = "none";
               }}
@@ -424,7 +424,7 @@ export function RichInfoCard({
             ) : null}
           </div>
         </div>
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 opacity-70 transition group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1 opacity-70 transition group-focus-within:opacity-100 group-hover:opacity-100">
           <CardLayoutAside block={block} onCopyCode={copyContent} />
           {onChange ? (
             <button
@@ -504,44 +504,42 @@ export function RichInfoCard({
         </p>
       ) : null}
       {!editing ? <CardLayoutBody block={block} /> : null}
-      {!editing && block.content.trim() ? <div
-        className={
-          "relative mt-4 max-w-3xl text-sm leading-6 [text-wrap:pretty]"
-        }
-      >
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            a: ({ href, children }) => {
-              const safeHref = safeExternalHref(href);
-              return safeHref ? (
-                <a
-                  href={safeHref}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="text-primary inline-flex items-center gap-1 underline underline-offset-4"
-                >
-                  {children} <ExternalLink size={12} aria-hidden="true" />
-                </a>
-              ) : (
-                <>{children}</>
-              );
-            },
-            p: ({ children }) => <p className="text-foreground/85 my-2">{children}</p>,
-            ul: ({ children }) => (
-              <ul className="text-foreground/80 my-2 list-disc space-y-1 pl-5">{children}</ul>
-            ),
-            ol: ({ children }) => (
-              <ol className="text-foreground/80 my-2 list-decimal space-y-1 pl-5">{children}</ol>
-            ),
-            strong: ({ children }) => (
-              <strong className="text-foreground font-semibold">{children}</strong>
-            ),
-          }}
-        >
-          {block.content}
-        </ReactMarkdown>
-      </div> : null}
+      {!editing && block.content.trim() ? (
+        <div className={"relative mt-4 max-w-3xl text-sm leading-6 [text-wrap:pretty]"}>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              a: ({ href, children }) => {
+                const safeHref = safeExternalHref(href);
+                return safeHref ? (
+                  <a
+                    href={safeHref}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="text-primary inline-flex items-center gap-1 underline underline-offset-4"
+                  >
+                    {children} <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <>{children}</>
+                );
+              },
+              p: ({ children }) => <p className="text-foreground/85 my-2">{children}</p>,
+              ul: ({ children }) => (
+                <ul className="text-foreground/80 my-2 list-disc space-y-1 pl-5">{children}</ul>
+              ),
+              ol: ({ children }) => (
+                <ol className="text-foreground/80 my-2 list-decimal space-y-1 pl-5">{children}</ol>
+              ),
+              strong: ({ children }) => (
+                <strong className="text-foreground font-semibold">{children}</strong>
+              ),
+            }}
+          >
+            {block.content}
+          </ReactMarkdown>
+        </div>
+      ) : null}
 
       {!editing && layout !== "evaluation" && layout !== "referral" && block.details?.length ? (
         <dl className="relative mt-6 grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2">
@@ -588,7 +586,7 @@ export function RichInfoCard({
           {block.metrics.map((metric) => (
             <div
               key={`${metric.label}-${String(metric.value)}`}
-                className={`h-full rounded-2xl border px-4 py-3 ${visualCardDetailSurfaceClasses}`}
+              className={`h-full rounded-2xl border px-4 py-3 ${visualCardDetailSurfaceClasses}`}
             >
               <div className="text-foreground/70 dark:text-foreground/65 text-[11px] leading-4 font-semibold tracking-[0.14em] uppercase">
                 {metric.label}
@@ -629,7 +627,7 @@ export function RichInfoCard({
                 href={href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="text-primary underline decoration-primary/40 underline-offset-4 hover:text-primary/80"
+                className="text-primary decoration-primary/40 hover:text-primary/80 underline underline-offset-4"
               >
                 {source.title}
               </a>
