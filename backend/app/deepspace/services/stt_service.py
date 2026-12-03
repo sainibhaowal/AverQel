@@ -14,10 +14,21 @@ logger = logging.getLogger(__name__)
 
 STT_SAMPLE_RATE = 16_000
 MAX_PCM_CHUNK_BYTES = 65_536
+BUILTIN_LOCAL_STT_PROVIDER_ID = "builtin-local-stt"
 
 
 class SttUnavailableError(RuntimeError):
     """Raised when the offline sherpa-onnx runtime or model files are unavailable."""
+
+
+@dataclass(frozen=True)
+class LocalSttModelSpec:
+    """Resolved local ONNX STT model descriptor."""
+
+    model_id: str
+    display_name: str
+    model_dir: Path
+    engine: str = "streaming_zipformer"  # "streaming_zipformer" | "nemo_transducer"
 
 
 @dataclass(frozen=True)
@@ -39,14 +50,40 @@ def _pick_onnx_file(model_dir: Path, prefix: str) -> Path | None:
     return matches[0] if matches else None
 
 
-def resolve_stt_model_files(models_root: str | Path | None = None) -> TransducerModelFiles:
-    """Locate a valid streaming Zipformer transducer model under `<local_models_root>/stt`."""
+def resolve_stt_model_files(
+    models_root: str | Path | None = None,
+    model_id: str | None = None,
+) -> TransducerModelFiles:
+    """Locate the selected streaming Zipformer model or the default installed model."""
     root = Path(models_root or get_settings().local_models_root)
     stt_root = root / "stt"
     if not stt_root.is_dir():
         raise SttUnavailableError(f"STT models directory does not exist: {stt_root}")
 
-    candidates = [stt_root] + sorted(p for p in stt_root.iterdir() if p.is_dir())
+    eligible = [
+        spec for spec in list_local_stt_models(models_root) if spec.engine == "streaming_zipformer"
+    ]
+    if not eligible:
+        raise SttUnavailableError(f"No streaming Zipformer ONNX model found under {stt_root}.")
+
+    target = (model_id or "").strip().lower()
+    if target:
+        selected = next((spec for spec in eligible if spec.model_id.lower() == target), None)
+        if selected is None:
+            search_term = "zipformer" if target in {"zipformer", "sherpa-zipformer-en"} else target
+            partial = [spec for spec in eligible if search_term in spec.model_id.lower()]
+            if len(partial) == 1:
+                selected = partial[0]
+        if selected is None:
+            available = ", ".join(spec.model_id for spec in eligible) or "none installed"
+            raise SttUnavailableError(
+                f"Selected streaming STT model '{model_id}' is not installed or is ambiguous. "
+                f"Available models: {available}."
+            )
+    else:
+        selected = eligible[0]
+
+    candidates = [selected.model_dir]
     for candidate in candidates:
         tokens = candidate / "tokens.txt"
         if not tokens.is_file():
@@ -68,16 +105,130 @@ def resolve_stt_model_files(models_root: str | Path | None = None) -> Transducer
     )
 
 
+def list_local_stt_models(models_root: str | Path | None = None) -> list[LocalSttModelSpec]:
+    """Discover installed streaming ONNX STT models under `<local_models_root>/stt`."""
+    root = Path(models_root or get_settings().local_models_root)
+    stt_root = root / "stt"
+    if not stt_root.is_dir():
+        return []
+
+    specs: list[LocalSttModelSpec] = []
+    candidates = [stt_root] + sorted(p for p in stt_root.iterdir() if p.is_dir())
+    for candidate in candidates:
+        tokens = candidate / "tokens.txt"
+        if not tokens.is_file():
+            continue
+        encoder = _pick_onnx_file(candidate, "encoder")
+        decoder = _pick_onnx_file(candidate, "decoder")
+        joiner = _pick_onnx_file(candidate, "joiner")
+        if encoder and decoder and joiner:
+            lowered = candidate.name.lower()
+            is_nemo = "nemo" in lowered or "fast-conformer" in lowered
+            label = (
+                "FastConformer EN·DE·ES·FR (CPU · Multilingual)"
+                if is_nemo
+                else (
+                    "Streaming Zipformer EN (CPU · Word-by-Word)"
+                    if "zipformer" in lowered
+                    else candidate.name
+                )
+            )
+            specs.append(
+                LocalSttModelSpec(
+                    model_id=candidate.name,
+                    display_name=label,
+                    model_dir=candidate,
+                    engine="nemo_transducer" if is_nemo else "streaming_zipformer",
+                )
+            )
+    return specs
+
+
+_OFFLINE_STT_LOCK = threading.Lock()
+_OFFLINE_STT_CACHE: dict[Path, Any] = {}
+
+
+def get_offline_nemo_recognizer(
+    model_id: str | None = None,
+    models_root: str | Path | None = None,
+) -> Any:
+    """Return a cached thread-safe OfflineRecognizer for multilingual NeMo FastConformer."""
+    specs = [s for s in list_local_stt_models(models_root) if s.engine == "nemo_transducer"]
+    if not specs:
+        raise SttUnavailableError("No multilingual NeMo FastConformer STT model installed.")
+
+    target = (model_id or "").strip().lower()
+    chosen = next(
+        (
+            s
+            for s in specs
+            if s.model_id.lower() == target or (target and target in s.model_id.lower())
+        ),
+        specs[0],
+    )
+    with _OFFLINE_STT_LOCK:
+        cached = _OFFLINE_STT_CACHE.get(chosen.model_dir)
+        if cached is not None:
+            return cached
+        try:
+            import sherpa_onnx
+        except ImportError as exc:
+            raise SttUnavailableError("sherpa-onnx is not installed.") from exc
+
+        encoder = _pick_onnx_file(chosen.model_dir, "encoder")
+        decoder = _pick_onnx_file(chosen.model_dir, "decoder")
+        joiner = _pick_onnx_file(chosen.model_dir, "joiner")
+        tokens = chosen.model_dir / "tokens.txt"
+        if not (encoder and decoder and joiner and tokens.is_file()):
+            raise SttUnavailableError(f"Missing NeMo STT files in {chosen.model_dir}")
+
+        import os
+
+        recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
+            encoder=str(encoder),
+            decoder=str(decoder),
+            joiner=str(joiner),
+            tokens=str(tokens),
+            model_type="nemo_transducer",
+            num_threads=min(4, max(2, os.cpu_count() or 2)),
+            provider="cpu",
+        )
+        _OFFLINE_STT_CACHE[chosen.model_dir] = recognizer
+        logger.info("Loaded multilingual NeMo FastConformer STT from %s", chosen.model_dir)
+        return recognizer
+
+
+def transcribe_local_offline_stt(
+    *,
+    audio_pcm: bytes,
+    model_id: str | None = None,
+    models_root: str | Path | None = None,
+) -> str:
+    """Transcribe 16kHz mono PCM16 audio using local multilingual NeMo FastConformer."""
+    samples = pcm16_bytes_to_float32(audio_pcm)
+    if len(samples) == 0:
+        return ""
+    recognizer = get_offline_nemo_recognizer(model_id=model_id, models_root=models_root)
+    stream = recognizer.create_stream()
+    stream.accept_waveform(STT_SAMPLE_RATE, samples)
+    recognizer.decode_stream(stream)
+    return str(getattr(stream.result, "text", "") or "").strip()
+
+
 _RECOGNIZER_LOCK = threading.Lock()
 _RECOGNIZER_INSTANCE: Any | None = None
 _RECOGNIZER_MODEL_DIR: Path | None = None
 
 
-def get_online_recognizer(models_root: str | Path | None = None) -> Any:
-    """Return a cached thread-safe sherpa-onnx OnlineRecognizer instance."""
+def get_online_recognizer(
+    models_root: str | Path | None = None,
+    *,
+    model_id: str | None = None,
+) -> Any:
+    """Return a cached recognizer for the selected installed streaming model."""
     global _RECOGNIZER_INSTANCE, _RECOGNIZER_MODEL_DIR
 
-    files = resolve_stt_model_files(models_root)
+    files = resolve_stt_model_files(models_root, model_id=model_id)
     with _RECOGNIZER_LOCK:
         if _RECOGNIZER_INSTANCE is not None and _RECOGNIZER_MODEL_DIR == files.model_dir:
             return _RECOGNIZER_INSTANCE
@@ -141,9 +292,9 @@ def pcm16_bytes_to_float32(pcm_bytes: bytes) -> list[float] | Any:
 class StreamingSttSession:
     """Per-WebSocket streaming recognition session."""
 
-    def __init__(self, recognizer: Any) -> None:
-        self._recognizer = recognizer
-        self._stream = recognizer.create_stream()
+    def __init__(self, recognizer: Any | None = None) -> None:
+        self._recognizer = recognizer if recognizer is not None else get_online_recognizer()
+        self._stream = self._recognizer.create_stream()
         self._last_text = ""
 
     def feed_pcm16(self, pcm_bytes: bytes) -> list[tuple[str, str]]:

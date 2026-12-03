@@ -86,6 +86,37 @@ def test_resolve_stt_model_files_raises_when_missing(tmp_path: Path) -> None:
         resolve_stt_model_files(tmp_path)
 
 
+def test_resolve_stt_model_files_honors_selected_streaming_model(tmp_path: Path) -> None:
+    for model_name in ("zipformer-first", "streaming-selected"):
+        model_dir = tmp_path / "stt" / model_name
+        model_dir.mkdir(parents=True)
+        for file_name in ("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"):
+            (model_dir / file_name).write_bytes(b"test")
+
+    selected = resolve_stt_model_files(tmp_path, model_id="streaming-selected")
+    assert selected.model_dir.name == "streaming-selected"
+    assert resolve_stt_model_files(tmp_path, model_id="sherpa-zipformer-en").model_dir.name == (
+        "zipformer-first"
+    )
+
+    with pytest.raises(SttUnavailableError, match="Selected streaming STT model"):
+        resolve_stt_model_files(tmp_path, model_id="missing-model")
+
+
+def test_streaming_stt_resolver_never_selects_nemo_fastconformer(tmp_path: Path) -> None:
+    for model_name in (
+        "sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr",
+        "sherpa-onnx-streaming-zipformer-en-kroko",
+    ):
+        model_dir = tmp_path / "stt" / model_name
+        model_dir.mkdir(parents=True)
+        for file_name in ("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"):
+            (model_dir / file_name).write_bytes(b"test")
+
+    resolved = resolve_stt_model_files(tmp_path)
+    assert resolved.model_dir.name == "sherpa-onnx-streaming-zipformer-en-kroko"
+
+
 def test_pcm16_bytes_to_float32_normalizes_and_handles_edges() -> None:
     assert len(pcm16_bytes_to_float32(b"")) == 0
     assert len(pcm16_bytes_to_float32(b"\x01")) == 0
