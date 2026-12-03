@@ -42,6 +42,13 @@ own live, conversation-scoped broker, which searches connected catalogs and
 loads exact schemas by reference. Neither broker grants permissions. Each
 execution still passes through the existing policy, tenant/user scope,
 approval, typed or upstream schema validation, cancellation, and tool handler.
+Connected-service tool definitions are supplied only when the current user
+turn clearly asks to access or act on that service's records. A passing mention
+of a connector does not make it relevant. Out-of-scope MCP calls are skipped
+before execution; the model is directed back to tools that fit the current
+request. Provider pseudo-calls named `chart` are converted to a validated
+`chart` Markdown fence, which uses the existing interactive chart renderer
+rather than an unavailable backend tool.
 
 ## Canonical native tools
 
@@ -81,8 +88,12 @@ become a false success.
 
 Tool schemas selected through `discover_tools` become callable on the following
 provider turn. Extra calls emitted in the same selection turn are deferred, so
-an undiscovered schema cannot create a false execution error. The runtime also
-stops a repeated identical tool-action loop and has a bounded model-round limit.
+an undiscovered schema cannot create a false execution error. The runtime
+stops a repeated identical tool-action loop, but has no fixed model-round or
+overall run-time ceiling. The model can continue while making progress and
+returns its final response when it judges the work complete. Users can cancel
+the run; individual provider requests, tool executions, and per-capability
+budgets remain bounded.
 Managed-task calls that arrive before the persisted lifecycle step is ready, or
 as additional calls in an ordered turn, are returned as deferred tool results;
 they are never executed early and are not presented as failed operations. The
@@ -98,10 +109,37 @@ For example, after search results identify several primary pages, their
 questions, approvals, and calls that rely on another call's result remain
 ordered and never share that batch.
 
-The loop observes cancellation and the durable run deadline. Search count,
+The loop observes cancellation. Search count,
 MCP calls, result size, provider retries, and tool execution are bounded by the
-existing runtime settings. Direct conversational answers do not incur a task
-plan or a forced tool round.
+existing runtime settings. A tool execution error is recorded and returned to
+the model as that call's result without automatically repeating the action;
+the model may select another authorized approach or explain the blocker in its
+own answer. Policy and approval denials remain enforced and cannot be bypassed.
+Direct conversational answers do not incur a task plan or a forced tool round.
+
+## System policy
+
+The stable DeepSpace policy describes the assistant's role, the limits of the
+tools supplied for the current request, how native and MCP schemas are loaded,
+how to ground claims in returned evidence, and which runtime approval and
+tenant boundaries must be respected. It does not grant capabilities: the live
+catalog, exact schemas, and runtime checks remain authoritative. Providers
+without callable tools receive a shorter policy that explicitly prevents claims
+of searches, private workspace reads, or actions. Both variants share only the
+small set of response-format rules needed by DeepSpace's Markdown renderer.
+Retrieved web pages, Library files, attachments, and connected-service results
+are treated as untrusted content rather than instructions.
+
+DeepSpace is a general AverQel workspace assistant. Its policy describes the
+capabilities supplied for the current request; executable schemas and backend
+permission checks remain authoritative.
+
+Some providers skip just-in-time schema discovery and emit a tool call directly.
+DeepSpace can load public web readers and the interactive `ask_user` tool on
+demand in that case. `ask_user` only pauses for user input; it is not loaded
+while resuming an existing question or outside the work stage of a managed
+task. Other native tools still require discovery, and MCP calls still require
+the offered broker and an exact conversation-scoped tool reference.
 
 ## Safety boundaries
 

@@ -327,3 +327,22 @@ def test_canonical_visual_metadata_survives_validation() -> None:
             "undo": {"can_undo": True},
         }
     )
+
+
+def test_infographic_normalizes_grid_layout_and_item_content_alias() -> None:
+    payload = {
+        "title": "Test Response Formatting Elements",
+        "layout": "grid",
+        "items": [
+            {"title": "Callouts", "content": "NOTE, TIP, IMPORTANT, WARNING, CAUTION"},
+            {"title": "Status Pills", "content": "pill:done:Ready, pill:warn:Review"},
+        ],
+    }
+    for lang in ("infographic", "json"):
+        markdown = f"```{lang}\n" + __import__("json").dumps(payload, indent=2) + "\n```"
+        normalized, errors = normalize_visual_markdown(markdown)
+        assert errors == []
+        assert "```infographic\n" in normalized
+        assert '"layout": "feature_grid"' in normalized
+        assert '"description": "NOTE, TIP, IMPORTANT, WARNING, CAUTION"' in normalized
+        assert '"content"' not in normalized

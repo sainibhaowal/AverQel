@@ -92,12 +92,17 @@ available, what is gated, and which security boundary protects each feature.
    direct, queued, regenerate, and edit-and-regenerate requests.
 2. Provider model metadata remains authoritative. DeepSpace resolves
    capabilities from live provider discovery, persisted model metadata, and a
-   verified family registry, in that order. Native values are mapped to safe
-   UI identifiers and sent back using the provider's exact advertised value;
-   unsupported models do not receive a forced reasoning payload. Unknown
-   model-specific names are accepted only when the selected model advertises
-   them. Queued option identifiers remain bounded to the existing 20-character
-   storage field.
+   verified family registry, in that order. Live catalogs may publish the
+   modern `capabilities.reasoning.effort`/`toggle` shape, legacy
+   `reasoning_options`, or named `variants`; the backend normalizes all three
+   shapes per model before persisting and returning them. Initial chat loading
+   starts bounded, best-effort reasoning discovery for enabled chat providers
+   so the selected model does not require a manual re-selection before its
+   native options appear. Native values are mapped to safe UI identifiers and
+   sent back using the provider's exact advertised value; unsupported models do
+   not receive a forced reasoning payload. Unknown model-specific names are
+   accepted only when the selected model advertises them. Queued option
+   identifiers remain bounded to the existing 20-character storage field.
 3. Provider adapters continue to translate the normalized effort into their
    native controls. Existing boolean `thinking_enabled` clients remain
    compatible.
@@ -132,23 +137,20 @@ available, what is gated, and which security boundary protects each feature.
 
 ## 7. Voice input and output
 
-1. LiveKit provides the authenticated realtime media transport. The browser
-   obtains a short-lived room token from `GET /api/v1/voice/token`; API keys,
-   secrets, STT models, and TTS models never enter the browser.
-2. The `voice-agent` subscribes to enabled microphone audio, performs local
-   Faster-Whisper transcription, and sends partial/final dictation updates to
-   the browser. Dictation mode inserts text into the composer; Voice
-   conversation submits the final transcript through the currently selected
-   DeepSpace chat. The user must grant browser microphone permission.
-3. Voice conversation forwards new visible assistant sentences from the active
-   DeepSpace stream to the room and synthesizes them locally with Pocket TTS while
-   the request runs. It does not replay chat history, hidden reasoning, or raw
-   tool payloads, and it does not make a second chat-model call for commentary.
-   A brief generic tool-progress status can be spoken when no recent response
-   sentence has been spoken.
-4. The Compose stack runs `livekit` and `voice-agent` with dedicated health
-   checks and model mounts. Production deployments require HTTPS/WSS and a
-   TURN configuration appropriate to the deployment network.
+1. DeepSpace composer dictation captures mono PCM16 audio in an `AudioWorklet`
+   and sends it to the authenticated FastAPI WebSocket at
+   `/api/v1/deepspace/stt/stream`. A short-lived, single-use ticket binds the
+   stream to the authenticated user and tenant.
+2. The backend runs local `sherpa-onnx` streaming STT and sends interim and
+   final text to the composer. Dictation only fills the input; the user submits
+   the message explicitly.
+3. Aevora voice conversations use the authenticated WebSocket at
+   `/api/v1/voice/aevora/live`. Pipeline mode connects the selected STT, LLM,
+   and TTS providers; native mode relays supported realtime-provider sessions.
+   Provider credentials remain on the server.
+4. Browser microphone permission and HTTPS/WSS are required outside local
+   development. Aevora's current browser voice path does not require a separate
+   LiveKit server, TURN service, or SIP gateway.
 
 ## 8. Scheduled and long-running work
 

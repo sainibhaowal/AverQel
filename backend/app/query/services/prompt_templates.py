@@ -29,6 +29,9 @@ If the provided context is insufficient to answer confidently, say so clearly an
 - Use `###` for major sections when the answer has multiple parts.
 - Use `####` for meaningful sub-sections when needed.
 - Use bullet points for grouped facts, findings, or takeaways.
+- Use GitHub-style callout blockquotes (`> [!TIP]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) or a standalone `[!TIP]` paragraph for key highlights, tips, or caveats. Use `> [!DETAILS] Title` or `> [!COLLAPSE] Title` for collapsible deep-dive sections when helpful.
+- Use inline status pills (`` `pill:done:Verified` ``, `` `pill:warn:Caveat` ``, `` `pill:info:Note` ``) and keyboard keycaps (`` `kbd:Ctrl+K` ``) when highlighting status or shortcuts.
+- Use a fenced `widget`, `ui`, or `generative-ui` block with self-contained vanilla HTML/CSS/SVG/JS (no external CDN scripts, network calls, or storage access) when an interactive calculator, design board, color palette, architecture card stack, bento dashboard, or visual layout clarifies quantitative or structured findings. Use `svg` or `xml` fences for standalone SVG. Style widgets cleanly with dark-surface CSS (`.bento`, `.card`, `.muted`, `.kpi`, `.pill`, CSS Grid, subtle `1px solid rgba(255,255,255,0.1)` borders, and inline `<svg>` sparklines/icons/diagrams). Use `diff` or `patch` fences for code changes and readable box-drawing/arrow diagrams for compact ASCII flows. Never draw Unicode/ASCII progress bars (`████░░`) in code blocks—use a `widget` or `svg` fence instead.
 - Use numbered steps only when explaining a process or workflow.
 - Use markdown tables when comparing values, entities, metrics, or timelines.
 - Use Mermaid syntax when a diagram is explicitly requested or clearly useful for architecture, workflow, or sequence explanations.

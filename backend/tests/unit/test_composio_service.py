@@ -9,6 +9,7 @@ import pytest
 from app.integrations.services.composio_service import (
     ComposioConfigurationError,
     ComposioService,
+    _key_validation_error,
     classify_composio_tool,
     composio_callback_url,
     composio_provider_slug,
@@ -67,6 +68,75 @@ def test_composio_callback_url_requires_trusted_origin_and_binds_toolkit() -> No
     )
     assert composio_callback_url("http://averqel.example", "gmail") is None
     assert composio_callback_url("https://user:password@averqel.example", "gmail") is None
+
+
+@pytest.mark.unit_no_db
+@pytest.mark.parametrize(
+    ("status_code", "expected_status", "message_fragment"),
+    [
+        (401, 401, "rejected this project API key"),
+        (403, 403, "Toolkit read access"),
+        (429, 429, "rate-limited"),
+        (503, 502, "temporarily unavailable"),
+    ],
+)
+def test_composio_key_validation_preserves_safe_upstream_failure_category(
+    status_code: int,
+    expected_status: int,
+    message_fragment: str,
+) -> None:
+    error = Exception("vendor-secret-response-body")
+    error.response = SimpleNamespace(status_code=status_code)  # type: ignore[attr-defined]
+    classified = _key_validation_error(error)
+
+    assert classified.status_code == expected_status
+    assert message_fragment in str(classified)
+    assert "vendor-secret-response-body" not in str(classified)
+
+
+@pytest.mark.unit_no_db
+def test_composio_key_validation_distinguishes_timeout_and_connection_failures() -> None:
+    class APITimeoutError(Exception):
+        pass
+
+    class APIConnectionError(Exception):
+        pass
+
+    timeout = _key_validation_error(APITimeoutError("provider details"))
+    connection = _key_validation_error(APIConnectionError("provider details"))
+
+    assert timeout.status_code == 504
+    assert "timed out" in str(timeout)
+    assert connection.status_code == 503
+    assert "could not reach Composio" in str(connection)
+
+
+@pytest.mark.unit_no_db
+def test_composio_configuration_error_keeps_explicit_http_status() -> None:
+    error = ComposioConfigurationError("Access denied.", status_code=403)
+
+    assert error.status_code == 403
+
+
+@pytest.mark.unit_no_db
+def test_composio_user_api_key_is_rejected_with_project_key_guidance(
+    settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unexpected_sdk_call(_api_key: str) -> None:
+        pytest.fail("User API keys should be rejected before making a Composio request.")
+
+    monkeypatch.setattr("app.integrations.services.composio_service._sdk", unexpected_sdk_call)
+    service = ComposioService(None, settings)  # type: ignore[arg-type]
+
+    with pytest.raises(ComposioConfigurationError, match="requires a Project API key") as error:
+        service.configure_key(
+            tenant_id=uuid.uuid4(),
+            user_id=uuid.uuid4(),
+            api_key="uak_composio-user-key-placeholder",
+        )
+
+    assert "uak_composio-user-key-placeholder" not in str(error.value)
 
 
 @pytest.mark.unit_no_db

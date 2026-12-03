@@ -55,6 +55,35 @@ def _safe_function_name(value: str) -> str:
     return normalized[:48]
 
 
+def normalize_mcp_result_for_agent(result: dict[str, Any]) -> dict[str, Any]:
+    """Expose one authoritative representation of a remote MCP result to models.
+
+    MCP servers may return the same payload as structured content and rendered
+    text. Keep the structured payload when available, otherwise prefer the
+    rendered text and use raw content only as a last resort. The raw runtime
+    result remains unchanged for API callers and audit handling.
+    """
+    if result.get("status") == "error":
+        return result
+
+    is_error = bool(result.get("is_error") or result.get("isError"))
+    structured = result.get("structuredContent")
+    if structured is None:
+        structured = result.get("structured_content")
+    if structured is not None:
+        return {"data": structured, "is_error": is_error}
+
+    rendered_text = result.get("rendered_text")
+    if isinstance(rendered_text, str) and rendered_text.strip():
+        return {"text": rendered_text.strip(), "is_error": is_error}
+
+    content = result.get("content")
+    if content is not None:
+        return {"content": content, "is_error": is_error}
+
+    return result
+
+
 @dataclass(frozen=True, slots=True)
 class DeepSpaceMCPTool:
     """One namespaced, conversation-scoped MCP tool binding."""
@@ -292,7 +321,7 @@ class DeepSpaceMCPBridge:
         ).scalar_one_or_none()
         if server is None:
             raise RuntimeError("MCP connection is no longer available.")
-        return await execute_mcp_server_tool(
+        result = await execute_mcp_server_tool(
             db=self.db,
             settings=self.settings,
             server=server,
@@ -301,3 +330,4 @@ class DeepSpaceMCPBridge:
             conversation_id=conversation_id,
             approval_granted=approval_granted,
         )
+        return normalize_mcp_result_for_agent(result)

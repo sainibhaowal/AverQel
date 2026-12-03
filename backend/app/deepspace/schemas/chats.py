@@ -174,6 +174,33 @@ class EditAndRegenerateRequest(RegenerateRequest):
         return str(value or "").strip()
 
 
+class ForkConversationRequest(BaseModel):
+    up_to_message_id: uuid.UUID | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class RevertConversationRequest(BaseModel):
+    to_message_id: uuid.UUID
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PermissionRuleSchema(BaseModel):
+    tool: str = Field(min_length=1, max_length=100)
+    pattern: str = Field(default="*", min_length=1, max_length=300)
+    action: Literal["allow", "ask", "deny"] = "allow"
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ConversationPermissionsUpdate(BaseModel):
+    rules: list[PermissionRuleSchema] = Field(default_factory=list, max_length=100)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class QueueTurnRequest(BaseModel):
     message: str = Field(default="", max_length=4000)
     client_request_id: str | None = Field(default=None, max_length=255)
