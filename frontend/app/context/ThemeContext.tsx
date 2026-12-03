@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 type Theme = "dark" | "light";
 
@@ -17,7 +18,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const THEME_STORAGE_KEY = "averqel-theme";
 const THEME_CHANGE_EVENT = "averqel-theme-change";
 export const THEME_TRANSITION_DURATION_MS = 360;
-export const THEME_WAVE_DURATION_MS = 920;
+export const THEME_WAVE_DURATION_MS = 780;
 
 function readThemeSnapshot(): Theme {
   if (typeof window === "undefined") {
@@ -60,8 +61,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const hasMountedThemeRef = useRef(false);
   const transitionTimeoutRef = useRef<number | null>(null);
-  const waveTimeoutRef = useRef<number | null>(null);
-  const themeWaveSequenceRef = useRef(0);
+  const viewTransitionActiveRef = useRef(false);
+  const viewTransitionSequenceRef = useRef(0);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -73,7 +74,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       transitionTimeoutRef.current = null;
     }
 
-    if (!isInitialThemeSync && !prefersReducedMotion) {
+    if (!isInitialThemeSync && !prefersReducedMotion && !viewTransitionActiveRef.current) {
       root.classList.add("theme-transitioning");
       transitionTimeoutRef.current = window.setTimeout(() => {
         root.classList.remove("theme-transitioning");
@@ -93,13 +94,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (transitionTimeoutRef.current !== null) {
         window.clearTimeout(transitionTimeoutRef.current);
       }
-      if (waveTimeoutRef.current !== null) {
-        window.clearTimeout(waveTimeoutRef.current);
-      }
+      viewTransitionSequenceRef.current += 1;
+      viewTransitionActiveRef.current = false;
       const root = document.documentElement;
-      root.classList.remove("theme-transitioning", "theme-wave-transition");
-      root.style.removeProperty("--theme-wave-x");
-      root.style.removeProperty("--theme-wave-y");
+      root.classList.remove("theme-transitioning");
+      root.style.removeProperty("--theme-wave-old-layer");
+      root.style.removeProperty("--theme-wave-new-layer");
     };
   }, []);
 
@@ -120,34 +120,68 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (transitionTimeoutRef.current !== null) {
-      window.clearTimeout(transitionTimeoutRef.current);
-      transitionTimeoutRef.current = null;
-    }
-    if (waveTimeoutRef.current !== null) {
-      window.clearTimeout(waveTimeoutRef.current);
-      waveTimeoutRef.current = null;
-    }
     const waveOrigin = origin
       ? "x" in origin
         ? origin
         : { x: origin.clientX, y: origin.clientY }
       : undefined;
-    root.classList.remove("theme-transitioning");
-    root.style.setProperty("--theme-wave-x", `${waveOrigin?.x ?? window.innerWidth / 2}px`);
-    root.style.setProperty("--theme-wave-y", `${waveOrigin?.y ?? window.innerHeight / 2}px`);
-    root.classList.add("theme-wave-transition");
 
-    const waveSequence = ++themeWaveSequenceRef.current;
-    const clearWaveState = () => {
-      if (themeWaveSequenceRef.current !== waveSequence) return;
-      root.classList.remove("theme-wave-transition");
-      root.style.removeProperty("--theme-wave-x");
-      root.style.removeProperty("--theme-wave-y");
-      waveTimeoutRef.current = null;
-    };
+    if (document.startViewTransition) {
+      const x = waveOrigin?.x ?? window.innerWidth / 2;
+      const y = waveOrigin?.y ?? window.innerHeight / 2;
+      const farthestCorner = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      const reverseTowardButton = theme === "light";
+      const transitionSequence = ++viewTransitionSequenceRef.current;
+      root.style.setProperty("--theme-wave-old-layer", reverseTowardButton ? "2" : "1");
+      root.style.setProperty("--theme-wave-new-layer", reverseTowardButton ? "1" : "2");
+      viewTransitionActiveRef.current = true;
+
+      try {
+        const transition = document.startViewTransition(() => {
+          flushSync(() => setTheme(nextTheme));
+        });
+        const clearWaveState = () => {
+          if (transitionSequence !== viewTransitionSequenceRef.current) return;
+          viewTransitionActiveRef.current = false;
+          root.style.removeProperty("--theme-wave-old-layer");
+          root.style.removeProperty("--theme-wave-new-layer");
+        };
+
+        void transition.finished.then(clearWaveState, clearWaveState);
+        void transition.ready
+          .then(() => {
+            const circleAtButton = (radius: number) => `circle(${radius}px at ${x}px ${y}px)`;
+            const pseudoElement = reverseTowardButton
+              ? "::view-transition-old(root)"
+              : "::view-transition-new(root)";
+            const clipPath = reverseTowardButton
+              ? [circleAtButton(farthestCorner), circleAtButton(0)]
+              : [circleAtButton(0), circleAtButton(farthestCorner)];
+
+            root.animate(
+              { clipPath },
+              {
+                duration: THEME_WAVE_DURATION_MS,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                fill: "both",
+                pseudoElement,
+              },
+            );
+          })
+          .catch(() => undefined);
+        return;
+      } catch {
+        if (transitionSequence !== viewTransitionSequenceRef.current) return;
+        viewTransitionActiveRef.current = false;
+        root.style.removeProperty("--theme-wave-old-layer");
+        root.style.removeProperty("--theme-wave-new-layer");
+      }
+    }
+
     setTheme(nextTheme);
-    waveTimeoutRef.current = window.setTimeout(clearWaveState, THEME_WAVE_DURATION_MS);
   };
 
   return (
