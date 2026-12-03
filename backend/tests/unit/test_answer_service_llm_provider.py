@@ -38,6 +38,9 @@ def test_answer_service_uses_llm_provider_when_enabled(
 
     settings = get_settings()
     service = AnswerService(settings.query_no_result_answer_text, settings)
+    # This regression verifies provider response mapping. Keep the independent
+    # Redis-backed budget guard out of the assertion's scope.
+    monkeypatch.setattr(service, "_allow_llm_usage", lambda **_kwargs: True)
     chunks = [
         RetrievedChunk(
             document_id=UUID("11111111-1111-7111-8111-111111111111"),

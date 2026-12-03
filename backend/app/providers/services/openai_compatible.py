@@ -1627,6 +1627,12 @@ class OpenAICompatibleProvider:
                 advertised=model_info,
             )
         configured = self.endpoint_settings.reasoning
+        discovered = merge_reasoning_capabilities(
+            "custom",
+            str(model_info.get("id") or ""),
+            base_url=self.base_url,
+            advertised=model_info,
+        )
         advertised_efforts = self._advertised_reasoning_efforts(model_info)
         efforts = [
             effort
@@ -1636,13 +1642,18 @@ class OpenAICompatibleProvider:
         ]
         if not configured.effort_parameter:
             efforts = []
-        return {
+        configured_capabilities = {
             "supports_reasoning": bool(efforts or configured.toggle_parameter),
             "reasoning_capabilities_known": True,
             "reasoning_visibility": "provider_exposed" if efforts else "hidden",
             "supports_thinking_summary_stream": bool(efforts)
             and configured.expose_response_reasoning,
             "supported_reasoning_efforts": efforts,
+            "reasoning_effort_values": {
+                effort: configured.effort_values[effort]
+                for effort in efforts
+                if effort in configured.effort_values
+            },
             "supports_thinking_toggle": bool(
                 configured.toggle_parameter or configured.effort_off_value is not None
             ),
@@ -1658,6 +1669,36 @@ class OpenAICompatibleProvider:
                 ["reasoning_content"] if configured.expose_response_reasoning else []
             ),
         }
+        if discovered.get("reasoning_capabilities_known") is True:
+            if configured.effort_parameter:
+                # A provider setting supplies the wire field; the model catalog
+                # supplies the exact values that are safe for this model.
+                discovered_efforts = discovered.get("supported_reasoning_efforts")
+                supported_efforts = list(efforts)
+                if isinstance(discovered_efforts, list):
+                    supported_efforts = [
+                        effort for effort in efforts if effort in discovered_efforts
+                    ]
+                configured_capabilities["supported_reasoning_efforts"] = supported_efforts
+                discovered_values = discovered.get("reasoning_effort_values")
+                configured_values = dict(configured.effort_values)
+                if isinstance(discovered_values, dict):
+                    for effort in supported_efforts:
+                        native_value = discovered_values.get(effort)
+                        if isinstance(native_value, str):
+                            configured_values[effort] = native_value
+                configured_capabilities["reasoning_effort_values"] = configured_values
+                configured_capabilities["supports_reasoning"] = bool(
+                    configured_capabilities["supported_reasoning_efforts"]
+                    or configured.toggle_parameter
+                )
+            else:
+                # A native catalog descriptor is sufficient for a custom
+                # OpenAI-compatible endpoint; request shaping below applies
+                # the standard reasoning_effort dialect when no custom field
+                # was configured.
+                return discovered
+        return configured_capabilities
 
     @staticmethod
     def _advertised_reasoning_efforts(model_info: dict[str, Any]) -> list[str] | None:
@@ -1937,7 +1978,15 @@ class OpenAICompatibleProvider:
         ):
             return
         if self.provider_name == "custom":
-            self._apply_custom_reasoning_settings(payload, request, enabled=reasoning_enabled)
+            settings = self.endpoint_settings.reasoning
+            if settings.effort_parameter or settings.toggle_parameter:
+                self._apply_custom_reasoning_settings(payload, request, enabled=reasoning_enabled)
+            else:
+                self._apply_discovered_reasoning_settings(
+                    payload,
+                    request,
+                    reasoning_enabled=reasoning_enabled,
+                )
             return
         provider_type = str(request.metadata.get("provider_type") or self.provider_name).lower()
         if provider_type == "larprouter":
@@ -2209,6 +2258,8 @@ class OpenAICompatibleProvider:
             # catalogs omit the field name. Use only the documented dialects
             # whose provider adapter owns this mapping.
             if provider_type in {
+                "custom",
+                "openai-compatible",
                 "openai",
                 "nvidia-nim",
                 "groq",
@@ -2217,6 +2268,7 @@ class OpenAICompatibleProvider:
                 "mistral",
                 "moonshot",
                 "zai",
+                "vllm",
             }:
                 controls = {"reasoning_effort"}
                 if provider_type in {"groq", "groq-openai-compatible"}:
@@ -2234,7 +2286,16 @@ class OpenAICompatibleProvider:
             and not controls
             and capabilities.get("supports_thinking_toggle") is True
         ):
-            if provider_type in {"openai", "nvidia-nim", "mistral", "moonshot", "zai"}:
+            if provider_type in {
+                "custom",
+                "openai-compatible",
+                "openai",
+                "nvidia-nim",
+                "mistral",
+                "moonshot",
+                "zai",
+                "vllm",
+            }:
                 controls = {"reasoning_effort_none"}
                 if provider_type in {"moonshot", "zai"}:
                     controls.add("thinking_disabled")
@@ -2250,6 +2311,13 @@ class OpenAICompatibleProvider:
             if not effort and efforts:
                 effort = efforts[0]
             native_effort = effort_values.get(effort, effort) if effort else None
+            if native_effort == "thinking":
+                has_toggle_control = bool(
+                    controls & {"thinking_enabled", "enable_thinking_true", "include_reasoning"}
+                )
+                native_effort = None if has_toggle_control else "medium"
+            elif native_effort == "off":
+                native_effort = "none"
             if "reasoning_effort" in controls and native_effort:
                 payload["reasoning_effort"] = native_effort
             if "reasoning" in controls and native_effort:
