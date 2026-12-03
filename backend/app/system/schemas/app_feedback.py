@@ -49,7 +49,9 @@ FeedbackStatus = Literal["new", "triaged", "planned", "in_progress", "completed"
 
 class AppFeedbackCreate(BaseModel):
     campaign_id: uuid.UUID | None = None
-    encrypted_payload: str = Field(..., min_length=100, max_length=150_000)
+    subject: str | None = Field(default=None, min_length=1, max_length=255)
+    content: str | None = Field(default=None, min_length=1, max_length=20_000)
+    encrypted_payload: str | None = Field(default=None, min_length=100, max_length=150_000)
     category: FeedbackCategory = "suggestion"
 
     model_config = ConfigDict(extra="forbid")
@@ -76,7 +78,8 @@ class AppFeedbackUpdate(BaseModel):
 
 
 class AppFeedbackMessageCreate(BaseModel):
-    encrypted_payload: str = Field(..., min_length=100, max_length=150_000)
+    body: str | None = Field(default=None, min_length=1, max_length=20_000)
+    encrypted_payload: str | None = Field(default=None, min_length=100, max_length=150_000)
 
     model_config = ConfigDict(extra="forbid")
 

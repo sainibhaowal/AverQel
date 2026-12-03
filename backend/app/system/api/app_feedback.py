@@ -7,7 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import desc, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import AuthContext, get_auth_context
+from app.auth.dependencies import (
+    AuthContext,
+    get_auth_context,
+    require_user_mfa_for_support_feedback,
+)
 from app.auth.rbac import require_permissions
 from app.auth.tenancy import TenantContext, get_tenant_context
 from app.core.config import get_settings
@@ -205,17 +209,29 @@ def _admin_detail(db: Session, feedback: AppFeedback) -> AdminAppFeedbackDetailR
     )
 
 
-@router.post("/submit", response_model=AppFeedbackResponse)
+@router.post(
+    "/submit",
+    response_model=AppFeedbackResponse,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def submit_app_feedback(
     payload: AppFeedbackCreate,
     auth: AuthContext = Depends(get_auth_context),
     tenant: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ) -> AppFeedbackResponse:
-    _validate_encrypted_payload(
-        payload.encrypted_payload,
-        _feedback_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
-    )
+    if payload.encrypted_payload:
+        _validate_encrypted_payload(
+            payload.encrypted_payload,
+            _feedback_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
+        )
+        subject, content = "[Encrypted feedback]", "[Encrypted]"
+    elif (
+        payload.subject and payload.content and payload.subject.strip() and payload.content.strip()
+    ):
+        subject, content = payload.subject.strip(), payload.content.strip()
+    else:
+        raise HTTPException(status_code=422, detail="Subject and feedback details are required")
     RateLimitService(get_settings()).enforce_feedback_submission_limit(
         tenant_id=str(tenant.tenant_id), user_id=str(auth.user_id)
     )
@@ -233,8 +249,8 @@ def submit_app_feedback(
         tenant_id=tenant.tenant_id,
         user_id=auth.user_id,
         campaign_id=payload.campaign_id,
-        subject="[Encrypted feedback]",
-        content="[Encrypted]",
+        subject=subject,
+        content=content,
         encrypted_payload=payload.encrypted_payload,
         category=payload.category,
         status="new",
@@ -248,7 +264,7 @@ def submit_app_feedback(
         event_domain="feedback",
         event_type="feedback_received",
         title="Feedback received",
-        message="Your encrypted feedback was received.",
+        message="Your feedback was received.",
         href=f"/dashboard/feedback?feedback={feedback.id}",
         resource_id=str(feedback.id),
         idempotency_key=f"feedback:received:{feedback.id}",
@@ -266,7 +282,11 @@ def submit_app_feedback(
     return AppFeedbackResponse.model_validate(feedback)
 
 
-@router.get("/mine", response_model=list[AppFeedbackResponse])
+@router.get(
+    "/mine",
+    response_model=list[AppFeedbackResponse],
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def list_my_feedback(
     response: Response,
     auth: AuthContext = Depends(get_auth_context),
@@ -287,7 +307,11 @@ def list_my_feedback(
     return [AppFeedbackResponse.model_validate(item) for item in items]
 
 
-@router.get("/mine/{feedback_id}", response_model=AppFeedbackDetailResponse)
+@router.get(
+    "/mine/{feedback_id}",
+    response_model=AppFeedbackDetailResponse,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def get_my_feedback(
     feedback_id: uuid.UUID,
     response: Response,
@@ -302,7 +326,11 @@ def get_my_feedback(
     return _detail(db, feedback, include_internal=False, tenant_id_to_restore=tenant.tenant_id)
 
 
-@router.post("/mine/{feedback_id}/messages", response_model=AppFeedbackDetailResponse)
+@router.post(
+    "/mine/{feedback_id}/messages",
+    response_model=AppFeedbackDetailResponse,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def add_user_feedback_message(
     feedback_id: uuid.UUID,
     payload: AppFeedbackMessageCreate,
@@ -313,17 +341,23 @@ def add_user_feedback_message(
     feedback = _feedback_for_user(
         db, feedback_id=feedback_id, tenant_id=tenant.tenant_id, user_id=auth.user_id
     )
-    _validate_encrypted_payload(
-        payload.encrypted_payload,
-        _feedback_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
-    )
+    if payload.encrypted_payload:
+        _validate_encrypted_payload(
+            payload.encrypted_payload,
+            _feedback_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
+        )
+        message_body = "[Encrypted message]"
+    elif payload.body and payload.body.strip():
+        message_body = payload.body.strip()
+    else:
+        raise HTTPException(status_code=422, detail="Message body is required")
     db.add(
         AppFeedbackMessage(
             tenant_id=tenant.tenant_id,
             feedback_id=feedback.id,
             author_user_id=auth.user_id,
             author_role="user",
-            body="[Encrypted message]",
+            body=message_body,
             encrypted_payload=payload.encrypted_payload,
         )
     )
@@ -344,7 +378,11 @@ def add_user_feedback_message(
     return detail
 
 
-@router.get("/campaigns", response_model=list[FeedbackCampaignResponse])
+@router.get(
+    "/campaigns",
+    response_model=list[FeedbackCampaignResponse],
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def list_active_campaigns(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
@@ -663,18 +701,24 @@ def add_admin_feedback_message(
     if feedback is None:
         raise HTTPException(status_code=404, detail="Feedback not found")
     internal = payload.visibility == "internal"
-    admin_key_id = _admin_feedback_key_id(db, admin_user_id=auth.user_id)
-    expected_key_ids = (
-        {admin_key_id} if internal else _feedback_key_ids(db, user_id=feedback.user_id)
-    )
-    _validate_encrypted_payload(payload.encrypted_payload, expected_key_ids)
+    if payload.encrypted_payload:
+        admin_key_id = _admin_feedback_key_id(db, admin_user_id=auth.user_id)
+        expected_key_ids = (
+            {admin_key_id} if internal else _feedback_key_ids(db, user_id=feedback.user_id)
+        )
+        _validate_encrypted_payload(payload.encrypted_payload, expected_key_ids)
+        message_body = "[Encrypted message]"
+    elif payload.body and payload.body.strip():
+        message_body = payload.body.strip()
+    else:
+        raise HTTPException(status_code=422, detail="Message body is required")
     db.add(
         AppFeedbackMessage(
             tenant_id=feedback.tenant_id,
             feedback_id=feedback.id,
             author_user_id=auth.user_id,
             author_role="admin",
-            body="[Encrypted message]",
+            body=message_body,
             encrypted_payload=payload.encrypted_payload,
             is_internal=internal,
         )
@@ -688,7 +732,7 @@ def add_admin_feedback_message(
             event_domain="feedback",
             event_type="feedback_reply",
             title="AverQel replied to your feedback",
-            message="There is a new encrypted reply to your feedback.",
+            message="There is a new reply to your feedback.",
             href=f"/dashboard/feedback?feedback={feedback.id}",
             resource_id=str(feedback.id),
             idempotency_key=f"feedback:reply:{uuid.uuid4()}",

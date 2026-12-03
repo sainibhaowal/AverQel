@@ -33,6 +33,13 @@ valid code verifies the current session. Turning off TOTP is blocked for allowli
 administrators. After a deployment applies the session migration, an administrator who already had
 TOTP enabled must sign in again and complete the second-factor challenge before using admin APIs.
 
+The user-facing Support and Feedback APIs also require every signed-in user to enroll TOTP and
+complete the authenticator challenge on the current session. This gate is independent of the
+platform-admin allowlist and applies to ticket and feedback reads, submissions, replies, campaigns,
+and support attachments. API keys and sessions without an MFA verification cannot access these
+routes. `GET /api/v1/auth/profile` reports `totp_enabled` and whether the current session has
+`mfa_verified`.
+
 The platform-wide Audit Logs endpoint has an account security filter. It includes account creation,
 provider email verification when an OAuth account is first created, completed password/OAuth
 sign-ins and their MFA result, failed sign-ins, lockout events, password changes, session revocation,
@@ -55,11 +62,11 @@ The Audit Logs UI displays event timestamps in UTC and abbreviates actor/tenant 
 in its table for readability; expanding a row shows the full available references. The API returns
 the recorded event outcome separately from its action name. See the
 [platform administration guide](06-platform-administration.md) for all six admin modules, their
-permissions, and the difference between sign-in MFA and support/feedback encryption.
+permissions, and the separation between sign-in MFA and support content storage.
 
 ## Account profile and first-run setup
 
-The authenticated `GET /api/v1/auth/profile` response includes the account's `display_name`, `avatar`, `status`, `totp_enabled`, and `onboarding_completed` values alongside its email, tenant, and roles. The `PUT /api/v1/auth/profile` request can update only `display_name`, `avatar`, and `onboarding_completed`; email and roles are read-only in this route. The endpoint derives the user and tenant from the validated authentication context.
+The authenticated `GET /api/v1/auth/profile` response includes the account's `display_name`, `avatar`, `status`, `totp_enabled`, `mfa_verified` for the current session, and `onboarding_completed` values alongside its email, tenant, and roles. The `PUT /api/v1/auth/profile` request can update only `display_name`, `avatar`, and `onboarding_completed`; email and roles are read-only in this route. The endpoint derives the user and tenant from the validated authentication context.
 
 Display names are trimmed, limited to 48 characters, and cannot contain ASCII control characters. Avatar values are limited to 700,000 characters and must be image data or an HTTPS image URL. The frontend crops and resizes uploaded photos before saving them. Avatar data remains on the user record and may be included in shared-collection responses where member avatars are shown. Do not put secrets or sensitive documents in an avatar.
 

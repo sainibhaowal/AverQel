@@ -88,6 +88,11 @@ def resolve_request_priority(path: str) -> str:
     path = path.lower()
     if "/auth/" in path or "/login" in path or "/verify" in path:
         return "CRITICAL"
+    # These collection endpoints are requested directly by the visible chat
+    # workspace. They must remain available during resource pressure so users
+    # can open and create conversations; background sync is handled separately.
+    if path.rstrip("/") in {"/api/v1/chats", "/api/v1/deepspace/chats"}:
+        return "INTERACTIVE"
     if "/chats" in path and "/chats/" not in path:
         return "BACKGROUND"
     if "/documents" in path and ("/documents/" not in path or "/documents/events" in path):

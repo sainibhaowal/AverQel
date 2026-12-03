@@ -32,3 +32,12 @@ def test_api_metrics_port_is_internal_in_production_and_loopback_in_development(
     )
     assert development_api is not None
     assert '      - "127.0.0.1:1000:1000"' in development_api.group("service")
+
+
+def test_local_https_gateway_accepts_the_localhost_browser_origin() -> None:
+    config = (BACKEND_ROOT / "ops" / "caddy" / "Caddyfile.localprod").read_text()
+
+    assert re.search(
+        r"https://\{\$AVERQEL_DOMAIN\},\s+https://localhost,\s+https://127\.0\.0\.1\s+\{",
+        config,
+    )

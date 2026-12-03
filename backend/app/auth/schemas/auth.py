@@ -104,6 +104,7 @@ class ProfileResponse(BaseModel):
     created_at: datetime
     last_login_at: datetime | None
     totp_enabled: bool = False
+    mfa_verified: bool = False
     avatar: str | None = None
     onboarding_completed: bool = False
 

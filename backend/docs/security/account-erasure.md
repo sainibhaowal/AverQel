@@ -26,12 +26,9 @@ If a purge is already processing, account erasure returns `409 ACCOUNT_DELETION_
 two operations cannot race. In a tenant with other users, their account-owned records and shared
 tenant records remain. If the deleted account was the tenant's last member, the tenant is removed.
 
-Before erasing an account, check whether it owns the platform Support/Feedback encryption key.
-That key is currently tied to its creator's user row, and account deletion cascades to the stored key
-backup. The product has no key-transfer or recovery workflow, so deleting its owner can leave
-existing support and feedback content encrypted to an unavailable administrator key. Keep the owner
-account active until an approved key-recovery plan exists. See the
-[platform-administration guide](../platform/06-platform-administration.md#support-and-feedback-encryption-is-not-mfa).
+New Support and Feedback content is stored as plaintext, so account erasure does not depend on a
+platform encryption-key owner. Older encrypted records are retained in their existing format and
+remain unreadable in the current interface; account erasure does not decrypt them.
 
 Before relational rows are deleted, the service creates durable cleanup jobs for account-owned
 document files, dataset derivatives, support attachments, Qel Connect media, DeepSpace media and
