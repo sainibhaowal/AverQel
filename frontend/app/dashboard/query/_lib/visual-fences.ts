@@ -328,9 +328,7 @@ export function inferVisualFenceKind(language: string, value: string): VisualFen
     }
     if (
       typeof payload.title === "string" &&
-      ["steps", "timeline", "comparison", "feature_grid", "stats"].includes(
-        String(payload.layout),
-      ) &&
+      normalizeInfographicLayout(payload.layout) !== null &&
       Array.isArray(payload.items) &&
       payload.items.length >= 2 &&
       payload.items.every(
@@ -404,4 +402,44 @@ function decodeHtmlEntities(value: string): string {
   const textarea = document.createElement("textarea");
   textarea.innerHTML = value;
   return textarea.value;
+}
+
+const INFOGRAPHIC_LAYOUT_ALIASES: Record<
+  string,
+  "steps" | "timeline" | "comparison" | "feature_grid" | "stats"
+> = {
+  steps: "steps",
+  step: "steps",
+  process: "steps",
+  sequence: "steps",
+  timeline: "timeline",
+  comparison: "comparison",
+  compare: "comparison",
+  feature_grid: "feature_grid",
+  "feature-grid": "feature_grid",
+  grid: "feature_grid",
+  features: "feature_grid",
+  cards: "feature_grid",
+  stats: "stats",
+  stat: "stats",
+  metrics: "stats",
+  kpi: "stats",
+  kpis: "stats",
+};
+
+export function normalizeInfographicLayout(
+  rawLayout: unknown,
+): "steps" | "timeline" | "comparison" | "feature_grid" | "stats" | null {
+  if (typeof rawLayout !== "string") return null;
+  return INFOGRAPHIC_LAYOUT_ALIASES[rawLayout.trim().toLowerCase()] ?? null;
+}
+
+export function readInfographicItemDescription(item: Record<string, unknown>): string | null {
+  for (const key of ["description", "content", "text", "summary", "body"] as const) {
+    const value = item[key];
+    if (typeof value === "string" && value.trim()) {
+      return value;
+    }
+  }
+  return null;
 }

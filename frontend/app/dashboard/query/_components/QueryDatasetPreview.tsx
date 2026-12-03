@@ -3,7 +3,7 @@
 import { AlertCircle, Search, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 interface DatasetRowWindow {
   filename: string;

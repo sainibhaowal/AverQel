@@ -7,7 +7,7 @@ import {
   isRetryableStreamStatus,
   isRetryableStreamTransportError,
   normalizeStreamTransportMessage,
-} from "@/app/lib/streaming/sseTransport";
+} from "@/lib/streaming/sseTransport";
 
 import { parseSseFrames, type QueryStreamEvent } from "../_lib/stream-protocol";
 

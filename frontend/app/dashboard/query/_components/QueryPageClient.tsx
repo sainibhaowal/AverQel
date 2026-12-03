@@ -27,9 +27,9 @@ import toast from "react-hot-toast";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
-import ChatSidebar from "@/app/components/dashboard/ChatSidebar";
-import PDFPreviewModal from "@/app/components/query/PDFPreviewModal";
-import ConfirmationModal from "@/app/components/ui/ConfirmationModal";
+import ChatSidebar from "@/components/dashboard/ChatSidebar";
+import PDFPreviewModal from "@/components/query/PDFPreviewModal";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { useAuth } from "@/app/context/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
 import {
@@ -55,8 +55,8 @@ import {
   subscribeQueryUploads,
 } from "../_lib/query-uploads";
 import { MAX_QUERY_ATTACHMENTS } from "../_lib/query-limits";
-import { useVisibilityAwareInterval } from "@/app/hooks/useVisibilityAwareInterval";
-import QelConnectMark from "@/app/components/ui/QelConnectMark";
+import { useVisibilityAwareInterval } from "@/hooks/useVisibilityAwareInterval";
+import QelConnectMark from "@/components/ui/QelConnectMark";
 
 import MessageThread from "./MessageThread";
 import QueryDatasetPreview from "./QueryDatasetPreview";

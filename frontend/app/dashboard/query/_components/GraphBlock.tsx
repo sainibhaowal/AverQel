@@ -303,9 +303,13 @@ export default function GraphBlock({ block, onChange }: GraphBlockProps) {
     }
 
     setImportError(null);
+    if (!onChange) {
+      setImportError("Diagram changes could not be saved in this view.");
+      return;
+    }
     setSaving(true);
     try {
-      const saved = await onChange?.({
+      const saved = await onChange({
         ...block,
         source: "graph_json",
         syntax: JSON.stringify(draft),

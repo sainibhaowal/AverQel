@@ -16,7 +16,7 @@ import type { QueryThreadMessage } from "../_lib/stream-protocol";
 
 import AssistantMessage from "./AssistantMessage";
 import UserMessage from "./UserMessage";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { useAuth } from "../../../context/AuthContext";
 
 interface MessageThreadProps {
