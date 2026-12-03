@@ -8,7 +8,11 @@ from fastapi.responses import Response
 from sqlalchemy import case, desc, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import AuthContext, get_auth_context
+from app.auth.dependencies import (
+    AuthContext,
+    get_auth_context,
+    require_user_mfa_for_support_feedback,
+)
 from app.auth.models.user import User
 from app.auth.rbac import require_permissions
 from app.auth.tenancy import TenantContext, get_tenant_context
@@ -209,17 +213,32 @@ def _detail(
     )
 
 
-@router.post("/tickets", response_model=SupportTicketResponse)
+@router.post(
+    "/tickets",
+    response_model=SupportTicketResponse,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def create_ticket(
     payload: SupportTicketCreate,
     auth: AuthContext = Depends(get_auth_context),
     tenant: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ) -> SupportTicketResponse:
-    _validate_payload_or_422(
-        payload.encrypted_payload,
-        _conversation_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
-    )
+    if payload.encrypted_payload:
+        _validate_payload_or_422(
+            payload.encrypted_payload,
+            _conversation_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
+        )
+        subject, description = "[Encrypted support request]", "[Encrypted]"
+    elif (
+        payload.subject
+        and payload.description
+        and payload.subject.strip()
+        and payload.description.strip()
+    ):
+        subject, description = payload.subject.strip(), payload.description.strip()
+    else:
+        raise HTTPException(status_code=422, detail="Subject and description are required")
     RateLimitService(get_settings()).enforce_support_submission_limit(
         tenant_id=str(tenant.tenant_id), user_id=str(auth.user_id)
     )
@@ -228,8 +247,8 @@ def create_ticket(
     ticket = SupportTicket(
         tenant_id=tenant.tenant_id,
         user_id=auth.user_id,
-        subject="[Encrypted support request]",
-        description="[Encrypted]",
+        subject=subject,
+        description=description,
         encrypted_payload=payload.encrypted_payload,
         category=payload.category,
         status="open",
@@ -255,7 +274,7 @@ def create_ticket(
         event_domain="support",
         event_type="ticket_received",
         title="Support request received",
-        message="Your encrypted support request was received.",
+        message="Your support request was received.",
         href=f"/dashboard/support?ticket={ticket.id}",
         resource_id=ticket.id,
         idempotency_key=f"support:received:{ticket.id}",
@@ -273,7 +292,11 @@ def create_ticket(
     return SupportTicketResponse.model_validate(ticket)
 
 
-@router.get("/tickets", response_model=list[SupportTicketResponse])
+@router.get(
+    "/tickets",
+    response_model=list[SupportTicketResponse],
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def list_my_tickets(
     response: Response,
     auth: AuthContext = Depends(get_auth_context),
@@ -296,7 +319,11 @@ def list_my_tickets(
     return [SupportTicketResponse.model_validate(ticket) for ticket in tickets]
 
 
-@router.get("/tickets/{ticket_id}", response_model=SupportTicketDetailResponse)
+@router.get(
+    "/tickets/{ticket_id}",
+    response_model=SupportTicketDetailResponse,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def get_my_ticket(
     ticket_id: uuid.UUID,
     response: Response,
@@ -311,7 +338,11 @@ def get_my_ticket(
     return _detail(db, ticket, include_internal=False, tenant_id_to_restore=tenant.tenant_id)
 
 
-@router.post("/tickets/{ticket_id}/messages", response_model=SupportTicketDetailResponse)
+@router.post(
+    "/tickets/{ticket_id}/messages",
+    response_model=SupportTicketDetailResponse,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def add_user_ticket_message(
     ticket_id: uuid.UUID,
     payload: SupportTicketMessageCreate,
@@ -322,10 +353,16 @@ def add_user_ticket_message(
     ticket = _ticket_for_user(
         db, ticket_id=ticket_id, tenant_id=tenant.tenant_id, user_id=auth.user_id
     )
-    _validate_payload_or_422(
-        payload.encrypted_payload,
-        _conversation_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
-    )
+    if payload.encrypted_payload:
+        _validate_payload_or_422(
+            payload.encrypted_payload,
+            _conversation_key_ids(db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id),
+        )
+        message_body = "[Encrypted message]"
+    elif payload.body and payload.body.strip():
+        message_body = payload.body.strip()
+    else:
+        raise HTTPException(status_code=422, detail="Message body is required")
     if ticket.status in {"resolved", "closed"}:
         old_status = ticket.status
         ticket.status = "open"
@@ -345,7 +382,7 @@ def add_user_ticket_message(
             ticket_id=ticket.id,
             author_user_id=auth.user_id,
             author_role="user",
-            body="[Encrypted message]",
+            body=message_body,
             encrypted_payload=payload.encrypted_payload,
         )
     )
@@ -357,7 +394,7 @@ def add_user_ticket_message(
         event_domain="support",
         event_type="ticket_user_reply",
         title="User replied to a support request",
-        message="A user added an encrypted reply to a support request.",
+        message="A user replied to a support request.",
         href=f"/dashboard/admin/support?ticket={ticket.id}",
         resource_id=f"{ticket.id}:user-reply:{uuid.uuid4()}",
     )
@@ -371,11 +408,12 @@ def add_user_ticket_message(
     "/tickets/{ticket_id}/attachments",
     response_model=SupportTicketAttachmentResponse,
     status_code=201,
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
 )
 async def upload_ticket_attachment(
     ticket_id: uuid.UUID,
     file: UploadFile = SUPPORT_ATTACHMENT_FILE,
-    encrypted_metadata: str = Form(..., max_length=12_000),
+    encrypted_metadata: str | None = Form(default=None, max_length=12_000),
     auth: AuthContext = Depends(get_auth_context),
     tenant: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
@@ -386,19 +424,26 @@ async def upload_ticket_attachment(
     RateLimitService(get_settings()).enforce_support_submission_limit(
         tenant_id=str(tenant.tenant_id), user_id=str(auth.user_id)
     )
-    payload = await file.read(MAX_SUPPORT_ATTACHMENT_BYTES + 17)
-    if len(payload) > MAX_SUPPORT_ATTACHMENT_BYTES + 16:
+    payload = await file.read(MAX_SUPPORT_ATTACHMENT_BYTES + 1)
+    if len(payload) > MAX_SUPPORT_ATTACHMENT_BYTES:
         raise HTTPException(status_code=413, detail="Support attachments are limited to 5 MiB")
-    if len(payload) < 16:
-        raise HTTPException(status_code=422, detail="Encrypted attachment is incomplete")
-    expected_key_ids = _conversation_key_ids(
-        db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id
-    )
-    try:
-        validate_attachment_metadata(encrypted_metadata, expected_key_ids)
-    except EncryptedPayloadError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    filename, content_type = "Encrypted attachment.bin", "application/octet-stream"
+    if encrypted_metadata is not None:
+        if len(payload) < 16:
+            raise HTTPException(status_code=422, detail="Encrypted attachment is incomplete")
+        expected_key_ids = _conversation_key_ids(
+            db, user_id=auth.user_id, tenant_id_to_restore=tenant.tenant_id
+        )
+        try:
+            validate_attachment_metadata(encrypted_metadata, expected_key_ids)
+        except EncryptedPayloadError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if encrypted_metadata is not None:
+        filename, content_type = "Encrypted attachment.bin", "application/octet-stream"
+    else:
+        filename = (file.filename or "support-attachment").replace("\\", "/").rsplit("/", 1)[-1]
+        filename = "".join(char for char in filename if char >= " " and char != "\x7f").strip()
+        filename = filename[:255] or "support-attachment"
+        content_type = (file.content_type or "application/octet-stream")[:100]
     StorageQuotaService(db).ensure_capacity(
         tenant_id=tenant.tenant_id,
         roles=auth.roles,
@@ -409,11 +454,11 @@ async def upload_ticket_attachment(
         tenant_id=tenant.tenant_id,
         ticket_id=ticket.id,
         uploaded_by_user_id=auth.user_id,
-        filename=filename,
+        filename=filename[:255],
         content_type=content_type,
         size_bytes=len(payload),
         encrypted_metadata=encrypted_metadata,
-        is_encrypted=True,
+        is_encrypted=encrypted_metadata is not None,
         storage_bucket=get_settings().minio_bucket,
         storage_key=f"{tenant.tenant_id}/pending/{uuid.uuid4()}",
     )
@@ -423,7 +468,7 @@ async def upload_ticket_attachment(
         stored = StorageService(get_settings()).put_bytes(
             tenant_id=tenant.tenant_id,
             document_id=row.id,
-            filename=f"support-{row.id}.bin",
+            filename=f"support-{row.id}-{filename[:80]}",
             content_type=content_type,
             payload=payload,
         )
@@ -464,7 +509,10 @@ def _read_ticket_attachment(
     return row, data
 
 
-@router.get("/tickets/{ticket_id}/attachments/{attachment_id}")
+@router.get(
+    "/tickets/{ticket_id}/attachments/{attachment_id}",
+    dependencies=[Depends(require_user_mfa_for_support_feedback)],
+)
 def download_ticket_attachment(
     ticket_id: uuid.UUID,
     attachment_id: uuid.UUID,
@@ -935,7 +983,7 @@ async def encrypt_legacy_support_attachment(
                 pass
         if isinstance(exc, HTTPException):
             raise
-        raise HTTPException(status_code=503, detail="Unable to encrypt support attachment") from exc
+        raise HTTPException(status_code=503, detail="Unable to store support attachment") from exc
     return _attachment_response(row)
 
 
@@ -960,18 +1008,24 @@ def add_admin_ticket_message(
         raise HTTPException(status_code=404, detail="Ticket not found")
     ticket, user_email = result
     is_internal = payload.visibility == "internal"
-    admin_key_id = _admin_key_id(db, admin_user_id=auth.user_id)
-    expected_key_ids = (
-        {admin_key_id} if is_internal else _conversation_key_ids(db, user_id=ticket.user_id)
-    )
-    _validate_payload_or_422(payload.encrypted_payload, expected_key_ids)
+    if payload.encrypted_payload:
+        admin_key_id = _admin_key_id(db, admin_user_id=auth.user_id)
+        expected_key_ids = (
+            {admin_key_id} if is_internal else _conversation_key_ids(db, user_id=ticket.user_id)
+        )
+        _validate_payload_or_422(payload.encrypted_payload, expected_key_ids)
+        message_body = "[Encrypted message]"
+    elif payload.body and payload.body.strip():
+        message_body = payload.body.strip()
+    else:
+        raise HTTPException(status_code=422, detail="Message body is required")
     db.add(
         SupportTicketMessage(
             tenant_id=ticket.tenant_id,
             ticket_id=ticket.id,
             author_user_id=auth.user_id,
             author_role="admin",
-            body="[Encrypted message]",
+            body=message_body,
             encrypted_payload=payload.encrypted_payload,
             is_internal=is_internal,
         )
@@ -988,7 +1042,7 @@ def add_admin_ticket_message(
             event_domain="support",
             event_type="ticket_reply",
             title="Support replied to your request",
-            message="There is a new encrypted reply to your support request.",
+            message="There is a new reply to your support request.",
             href=f"/dashboard/support?ticket={ticket.id}",
             resource_id=ticket.id,
             idempotency_key=f"support:reply:{uuid.uuid4()}",
