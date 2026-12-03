@@ -1415,6 +1415,50 @@ def test_custom_model_reasoning_is_intersection_of_config_and_model_advertisemen
     assert capabilities["supported_reasoning_efforts"] == ["low"]
 
 
+def test_custom_model_uses_modern_catalog_reasoning_metadata_without_manual_setup() -> None:
+    provider = OpenAICompatibleProvider(provider_name="custom")
+
+    capabilities = provider._reasoning_capabilities_for_model(
+        {
+            "id": "native-reasoner",
+            "capabilities": {
+                "reasoning": {
+                    "supported": True,
+                    "effort": ["low", "medium", "high", "xhigh", "max"],
+                }
+            },
+        }
+    )
+
+    assert capabilities["reasoning_capabilities_known"] is True
+    assert capabilities["supported_reasoning_efforts"] == [
+        "low",
+        "medium",
+        "high",
+        "very_high",
+        "extreme_high",
+    ]
+
+    request = ChatGenerateRequest(
+        model="native-reasoner",
+        messages=[{"role": "user", "content": "Explain this."}],
+        temperature=0.1,
+        max_tokens=64,
+        base_url="https://endpoint.example/v1",
+        reasoning_enabled=True,
+        reasoning_effort="extreme_high",
+        metadata={
+            "provider_type": "custom",
+            "model_reasoning_capabilities": capabilities,
+        },
+    )
+    payload: dict[str, object] = {}
+
+    provider._apply_reasoning_request_settings(payload, request)
+
+    assert payload == {"reasoning_effort": "max"}
+
+
 def test_custom_embedding_payload_can_send_dimensions_and_reorders_indexed_results(
     monkeypatch,
 ) -> None:

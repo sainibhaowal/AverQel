@@ -47,6 +47,7 @@ def test_normalize_gemini_usage_metadata() -> None:
         "output_tokens": 40,
         "cached_input_tokens": 150,
         "cache_write_input_tokens": None,
+        "reasoning_tokens": None,
         "usage_source": "provider",
     }
 

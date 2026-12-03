@@ -135,6 +135,65 @@ def test_advertised_reasoning_metadata_normalizes_native_effort_names() -> None:
     assert capabilities["request_controls_off"] == ["reasoning_effort_none"]
 
 
+def test_modern_catalog_reasoning_effort_metadata_exposes_native_variants() -> None:
+    capabilities = merge_reasoning_capabilities(
+        "openai-compatible",
+        "vendor/reasoner-v11",
+        advertised={
+            "capabilities": {
+                "reasoning": {
+                    "supported": True,
+                    "toggle": True,
+                    "effort": ["none", "low", "medium", "high", "xhigh", "max"],
+                    "default": "medium",
+                }
+            }
+        },
+    )
+
+    assert capabilities["reasoning_capabilities_known"] is True
+    assert capabilities["supported_reasoning_efforts"] == [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "very_high",
+        "extreme_high",
+    ]
+    assert capabilities["reasoning_effort_values"] == {
+        "none": "none",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "very_high": "xhigh",
+        "extreme_high": "max",
+    }
+    assert capabilities["supports_thinking_toggle"] is True
+    assert capabilities["default_reasoning_effort"] == "medium"
+
+
+def test_legacy_reasoning_options_and_variant_settings_are_merged() -> None:
+    capabilities = merge_reasoning_capabilities(
+        "openai-compatible",
+        "vendor/reasoner-v12",
+        advertised={
+            "reasoning_options": [
+                {"type": "effort", "values": ["low", "high", "max"]},
+                {"type": "toggle"},
+            ],
+            "variants": [
+                {"id": "low", "settings": {"reasoningEffort": "low"}},
+                {"id": "max", "settings": {"reasoningEffort": "max"}},
+            ],
+        },
+    )
+
+    assert capabilities["reasoning_capabilities_known"] is True
+    assert capabilities["supported_reasoning_efforts"] == ["low", "high", "extreme_high"]
+    assert capabilities["reasoning_effort_values"]["extreme_high"] == "max"
+    assert capabilities["supports_thinking_toggle"] is True
+
+
 def test_advertised_reasoning_metadata_keeps_new_and_model_specific_efforts() -> None:
     capabilities = merge_reasoning_capabilities(
         "openai",

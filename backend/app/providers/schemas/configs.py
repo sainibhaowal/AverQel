@@ -25,6 +25,7 @@ class ProviderConfigCreateRequest(BaseModel):
     supports_embeddings: bool = False
     supports_reranking: bool = False
     supports_web_search: bool = False
+    supports_voice: bool = False
     supports_model_listing: bool = False
     supports_model_install: bool = False
     default_chat_model: str | None = None

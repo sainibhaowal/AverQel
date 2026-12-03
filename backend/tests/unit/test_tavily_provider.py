@@ -52,3 +52,4 @@ def test_tavily_provider_parses_search_response() -> None:
     assert response.request_id == "req_123"
     assert response.results[0].title == "Result One"
     assert response.results[0].url == "https://example.com/one"
+    assert response.results[0].favicon == "https://example.com/favicon.ico"

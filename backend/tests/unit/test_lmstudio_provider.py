@@ -197,6 +197,31 @@ def test_lmstudio_provider_uses_advertised_reasoning_options_and_native_values()
     )
     assert custom_payload["reasoning_effort"] == "tier-5"
 
+    thinking_payload: dict[str, object] = {}
+    thinking_request = ChatGenerateRequest(
+        model="vendor/thinking-toggle-model",
+        messages=[{"role": "user", "content": "hello"}],
+        temperature=0.0,
+        max_tokens=64,
+        base_url="http://localhost:1234/v1",
+        reasoning_enabled=True,
+        reasoning_effort="thinking",
+        metadata={
+            "provider_type": "openai-compatible",
+            "reasoning_mode": "explicit",
+            "model_reasoning_capabilities": {
+                "reasoning_capabilities_known": True,
+                "supports_reasoning": True,
+                "supported_reasoning_efforts": ["thinking"],
+                "request_controls_on": ["reasoning_effort"],
+            },
+        },
+    )
+    adapter._apply_discovered_reasoning_settings(
+        thinking_payload, thinking_request, reasoning_enabled=True
+    )
+    assert thinking_payload["reasoning_effort"] == "medium"
+
 
 def test_lmstudio_unknown_model_without_advertised_options_keeps_provider_default() -> None:
     model = LMStudioProvider()._build_model_info(

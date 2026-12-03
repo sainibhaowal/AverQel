@@ -15,6 +15,7 @@ class ProviderCatalogEntry(BaseModel):
     supports_embeddings: bool
     supports_reranking: bool
     supports_web_search: bool = False
+    supports_voice: bool = False
     supports_model_listing: bool
     supports_model_install: bool
     supports_account_linking: bool
@@ -45,6 +46,7 @@ class ProviderSummaryMixin(BaseModel):
     supports_embeddings: bool
     supports_reranking: bool
     supports_web_search: bool = False
+    supports_voice: bool = False
     supports_model_listing: bool
     supports_model_install: bool
     default_chat_model: str | None = None
