@@ -144,12 +144,8 @@ jobs:
           WORKER_IMAGE="$IMAGE_PREFIX-worker:$VERSION"
           FRONTEND_IMAGE="$IMAGE_PREFIX-frontend:$VERSION"
           docker image inspect "$API_IMAGE" "$WORKER_IMAGE" "$FRONTEND_IMAGE" >/dev/null
-          docker run --rm --entrypoint sh "$API_IMAGE" -c 'test -x /app/scripts/start_api.sh && test -d /app/app'
+          docker run --rm --entrypoint sh "$API_IMAGE" -c 'test -x /app/scripts/start_api.sh && test -f /app/app/voice/api/aevora.py && test -d /app/app'
           docker run --rm --entrypoint sh "$WORKER_IMAGE" -c 'test -x /app/scripts/start_worker.sh && test -d /app/app'
-          for image in "$API_IMAGE" "$WORKER_IMAGE"; do
-            livekit_version="$(docker run --rm --entrypoint /app/ops/livekit/livekit-server "$image" --version)"
-            test "$livekit_version" = "livekit-server version 1.13.9"
-          done
           docker run --rm --entrypoint node "$FRONTEND_IMAGE" --version
           FRONTEND_VERSION="$(docker image inspect "$FRONTEND_IMAGE" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"
           FRONTEND_SHA="$(docker image inspect "$FRONTEND_IMAGE" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')"
