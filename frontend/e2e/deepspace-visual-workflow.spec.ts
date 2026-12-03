@@ -544,6 +544,10 @@ test.describe("DeepSpace visual workflow", () => {
     await expectRoundedRectangle(doneChartEdit);
     await expect(doneChartEdit).toHaveCSS("background-color", "rgb(15, 118, 110)");
     await expect(doneChartEdit).toHaveCSS("color", "rgb(255, 255, 255)");
+    await authenticatedPage.getByRole("button", { name: "Add point" }).click();
+    await expect(
+      authenticatedPage.getByRole("spinbutton", { name: "Chart point 4 value" }),
+    ).toBeVisible();
     await authenticatedPage.getByLabel("Live equation (x → y)").fill("y = 5*x + 1");
     await authenticatedPage.getByRole("button", { name: "Recalculate" }).click();
     await expect(authenticatedPage.getByRole("img", { name: state.block.title })).toBeVisible();
@@ -557,6 +561,7 @@ test.describe("DeepSpace visual workflow", () => {
     };
     expect(savedChartSource.equation).toBe("y = 5*x + 1");
     expect(savedChartSource.series).toEqual(state.block.series);
+    expect(savedChartSource.series).toHaveLength(4);
     expect(savedChartSource.series[0]).toEqual({ label: "Q1", value: 99 });
 
     for (const format of ["SVG", "PNG", "PDF"] as const) {

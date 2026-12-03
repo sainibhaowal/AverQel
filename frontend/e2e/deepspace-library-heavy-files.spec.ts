@@ -11,7 +11,8 @@ test.describe("DeepSpace heavy Library authenticated matrix", () => {
         viewport === "desktop" ? { width: 1440, height: 900 } : { width: 900, height: 900 },
       );
       await authenticatedPage.goto("/dashboard/deepspace");
-      await expect(authenticatedPage.getByText(/DeepSpace/i).first()).toBeVisible();
+      await expect(authenticatedPage.getByPlaceholder("Message DeepSpace...")).toBeVisible();
+      await expect(authenticatedPage.getByRole("button", { name: "Library", exact: true })).toBeVisible();
       await expect(authenticatedPage.locator("body")).not.toContainText("Internal Server Error");
     });
   }
