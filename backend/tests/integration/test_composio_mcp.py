@@ -170,6 +170,42 @@ def test_composio_key_is_user_managed_encrypted_and_isolated(
     assert client.get("/api/v1/admin/providers/composio", headers=_headers(user)).status_code == 404
 
 
+def test_composio_key_validation_returns_actionable_auth_error_without_leaking_key(
+    client: TestClient,
+    seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
+    monkeypatch,
+) -> None:
+    user = seed_user(
+        "tenant-composio-invalid-key",
+        "composio-invalid-key@example.com",
+        "StrongPass!1234",
+        ("user",),
+    )
+
+    class _UnauthorizedError(Exception):
+        response = SimpleNamespace(status_code=401)
+
+    def reject_key(_api_key: str) -> None:
+        raise _UnauthorizedError("sensitive upstream response")
+
+    monkeypatch.setattr("app.integrations.services.composio_service._sdk", reject_key)
+    project_key = "composio-test-invalid-project-key"
+
+    response = client.put(
+        "/api/v1/mcp/composio/credential",
+        headers=_headers(user),
+        json={"api_key": project_key},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == (
+        "Composio rejected this project API key. Check that it is active and copied from the intended project."
+    )
+    assert project_key not in response.text
+    assert "sensitive upstream response" not in response.text
+    assert "configured" not in response.json()
+
+
 def test_composio_toolkit_details_accepts_leading_underscore_slug(
     client: TestClient,
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
@@ -622,5 +658,5 @@ def test_deepspace_discovers_and_executes_composio_tool_for_owning_user(
     result = anyio.run(execute)
 
     assert result["is_error"] is False
-    assert "Message loaded" in result["rendered_text"]
+    assert result["data"] == {"message_id": "message-123"}
     assert remote_calls == [("GMAIL_GET_MESSAGE", {"message_id": "message-123"})]

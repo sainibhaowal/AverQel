@@ -86,7 +86,9 @@ are found through the live catalog rather than a fixed provider-name profile.
 Every MCP execution retains the existing tenant/user ownership, connection
 status, catalog revision, policy, risk classification, approval gate, audit,
 and upstream schema validation. This discovery interface grants no new
-permission and cannot bypass approval.
+permission and cannot bypass approval. If connection policy blocks an MCP call,
+the current run stops as blocked; DeepSpace does not ask the model to retry the
+call or route around the denial.
 
 ## Provider and streaming behavior
 

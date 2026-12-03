@@ -5,12 +5,17 @@ answers directly when no action is needed. When work requires tools, it loads
 only selected schemas from the request-authorized catalog. Substantial
 multi-step work can use a persisted task plan; after the plan is verified, the
 model responds in ordinary assistant text. Cancellation, user input, approval,
-the durable run deadline, or a runtime safety blocker can pause execution.
+or a runtime safety blocker can pause execution. There is no fixed model-round
+count or aggregate run-time ceiling; the model chooses when to finish, subject
+to per-request timeouts and the existing capability budgets.
 
 ## Runtime contract
 
 The loop is owned by `app/deepspace/services/chat_service.py`. Provider calls
-continue within the durable run deadline and existing per-capability budgets.
+continue until the model finishes, the user cancels, or a pause/blocker occurs.
+Each provider request and tool execution has its own timeout, while the turn
+has no aggregate wall-clock deadline. The detached worker renews its
+owner-checked Redis lock while streaming so long turns keep exclusive ownership.
 Independent native read-only calls can run concurrently during an in-progress
 task when their inputs do not depend on one another. The same provider turn
 cannot combine that batch with discovery, MCP, task-ledger changes, writes,
@@ -24,6 +29,15 @@ Native provider events are forwarded as DeepSpace SSE events, including
 `ask_user_question`, and `agent_status`. These events describe actual provider
 output or runtime actions; DeepSpace does not synthesize an extra user prompt
 to advance its task loop.
+
+Tool execution failures are returned to the model in the matching tool result
+without automatically repeating the action, since a side effect may have
+occurred before an error was observed. The model can inspect the failure and
+choose another authorized approach or explain the blocker in its own response.
+Approval and policy checks remain enforced; the model cannot retry around a
+denial. Provider transport failures remain subject to their existing bounded
+retry behavior because the model cannot reason about a request that never
+reached it.
 
 Completed reply metrics separate two first-output measurements. End-to-end
 TTFT runs from DeepSpace beginning to handle the request to the first visible
@@ -284,6 +298,17 @@ is bounded by `DEEPSPACE_MCP_MAX_RESULT_CHARS` so a large remote page cannot
 refill the conversation context unexpectedly. These rules live in the shared
 MCP broker and apply to every tool-capable model provider.
 
+Before a tool result reaches the model, the bridge exposes one representation:
+structured data when available, otherwise rendered text, and raw content only
+as a fallback. This prevents a provider's structured result and its duplicate
+text rendering from being counted as separate records. For list requests,
+DeepSpace passes the user's requested record count through the selected MCP
+tool's supported input field; there is no Gmail-specific fixed row count. It
+reports only returned records and does not repeat rows to reach the requested
+count. Provider limits and the configured MCP/model context character budgets
+can still reduce how much of a large result fits in one turn, and truncation is
+reported rather than silently filled with repeated rows.
+
 The runtime settings are:
 
 - `DEEPSPACE_MCP_MAX_SEARCH_RESULTS=5`;
@@ -351,6 +376,9 @@ message at priority and asks the active run to cancel; it does not depend on a
 browser tab remaining open. Each record stores the submitting tenant, user,
 conversation, request id, and an authorization snapshot. Queue reads, removal,
 and dispatch are all scoped to that same tenant/user/conversation boundary.
+If PostgreSQL aborts an enqueue transaction because of a deadlock, the API
+retries the same idempotent request with the same request id before returning a
+temporary service error.
 
 Queue state reports an ID as active only after a dispatcher has claimed the
 turn (or a durable runtime row confirms it is active). The next queued ID is
@@ -541,3 +569,15 @@ Ollama pull results into the provider contracts. The existing one-use ticket,
 single-owner WebSocket, Redis request queue, frame limits, and cancellation
 path are shared with the Codex desktop bridge. Omitting `runtime_target` keeps
 the existing server-side LM Studio/Ollama path unchanged.
+
+## OpenCode-aligned catalog, usage, and session controls
+
+- **Model catalog & live sync (`app/providers/services/models_catalog.py`):** Loads the compact `models.dev` snapshot (`backend/app/providers/data/models_catalog.json.gz`) and supports live ETag-cached synchronization from `https://models.opencode.ai/api.json` via `GET /api/v1/providers/models/catalog/status` and `POST /api/v1/providers/models/catalog/sync`. Enriches context windows, output limits, pricing, and reasoning efforts across all providers (including `opencode-zen`, `nvidia-nim`, `openai`, `anthropic`, `google`, `deepseek`, `openrouter`, `groq`, `xai`, `mistral`).
+- **Protocol-specific thinking overlays (`resolve_thinking_payload_overlay`):** Translates the user's selected reasoning effort into each provider's native payload shape (OpenAI Responses `reasoning` + `reasoning.encrypted_content`, Anthropic `thinking.budget_tokens` + `output_config.effort`, Google `thinking_config`, DeepSeek `thinking`, and NVIDIA NIM `chat_template_kwargs`).
+- **Reasoning tokens, cost, and rate limits (`app/providers/services/usage_normalizer.py`):** Extracts `reasoning_tokens` and HTTP rate-limit headers (`GET /api/v1/providers/usage-limits`), and computes per-turn `cost_usd` in `chat_service.py`.
+- **Smart retry policy (`app/providers/services/model_retry.py`):** Implements bounded `Retry-After` parsing (15-minute cap), `x-should-retry` header respect, and exponential backoff with jitter for `429`, `502`/`503`/`504`/`529`, and unreachable network errors.
+- **Session fork, turn revert, permissions, and workspace instructions (`app/deepspace/api/chats.py`):**
+  - `POST /api/v1/deepspace/chats/{conversation_id}/fork` forks a conversation up to a chosen message checkpoint.
+  - `POST /api/v1/deepspace/chats/{conversation_id}/revert` reverts a conversation back to a chosen message checkpoint.
+  - `GET/PUT /api/v1/deepspace/chats/{conversation_id}/permissions` and `app/deepspace/services/permission_rules.py` evaluate `allow`/`ask`/`deny` glob rules per tool and target.
+  - `GET /api/v1/deepspace/chats/workspace-instructions` and `app/deepspace/services/instruction_discovery.py` discover `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `.cursorrules` files in the workspace hierarchy.

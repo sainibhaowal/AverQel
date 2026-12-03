@@ -33,6 +33,26 @@ _CARD_TONES = {
     "neutral": "neutral",
 }
 
+_INFOGRAPHIC_LAYOUT_ALIASES = {
+    "steps": "steps",
+    "step": "steps",
+    "process": "steps",
+    "sequence": "steps",
+    "timeline": "timeline",
+    "comparison": "comparison",
+    "compare": "comparison",
+    "feature_grid": "feature_grid",
+    "feature-grid": "feature_grid",
+    "grid": "feature_grid",
+    "features": "feature_grid",
+    "cards": "feature_grid",
+    "stats": "stats",
+    "stat": "stats",
+    "metrics": "stats",
+    "kpi": "stats",
+    "kpis": "stats",
+}
+
 
 class GalleryItem(BaseModel):
     src: str
@@ -170,6 +190,36 @@ def _normalize_visual_fence_body(kind: str, body: str) -> str:
             if normalized_details != details:
                 payload["details"] = normalized_details
 
+    if normalized_kind == "infographic":
+        layout = payload.get("layout")
+        if isinstance(layout, str):
+            canonical_layout = _INFOGRAPHIC_LAYOUT_ALIASES.get(layout.strip().lower())
+            if canonical_layout is not None and canonical_layout != layout:
+                payload["layout"] = canonical_layout
+                changed = True
+
+        items = payload.get("items")
+        if isinstance(items, list):
+            normalized_items: list[Any] = []
+            for entry in items:
+                if not isinstance(entry, dict):
+                    normalized_items.append(entry)
+                    continue
+                item = dict(entry)
+                if "description" not in item or item.get("description") is None:
+                    for alias in ("content", "text", "summary", "body"):
+                        if isinstance(item.get(alias), str):
+                            item["description"] = item.pop(alias)
+                            changed = True
+                            break
+                for alias in ("content", "text", "summary", "body"):
+                    if alias in item:
+                        item.pop(alias)
+                        changed = True
+                normalized_items.append(item)
+            if normalized_items != items:
+                payload["items"] = normalized_items
+
     sources = payload.get("sources")
     if isinstance(sources, list):
         normalized_sources: list[Any] = []
@@ -221,9 +271,15 @@ def _infer_visual_json_kind(language: str, body: str) -> str | None:
         isinstance(item, dict) and isinstance(item.get("src"), str) for item in items
     ):
         return "gallery"
+    raw_layout = payload.get("layout")
+    canonical_layout = (
+        _INFOGRAPHIC_LAYOUT_ALIASES.get(raw_layout.strip().lower())
+        if isinstance(raw_layout, str)
+        else None
+    )
     if (
         isinstance(payload.get("title"), str)
-        and payload.get("layout") in {"steps", "timeline", "comparison", "feature_grid", "stats"}
+        and canonical_layout in {"steps", "timeline", "comparison", "feature_grid", "stats"}
         and isinstance(items, list)
         and len(items) >= 2
         and all(isinstance(item, dict) and isinstance(item.get("title"), str) for item in items)

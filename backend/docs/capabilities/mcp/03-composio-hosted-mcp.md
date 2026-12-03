@@ -8,7 +8,7 @@ Composio's catalog is dynamic. AverQel fetches and paginates toolkit and tool me
 
 ## 1. User setup
 
-1. Create or select your own Composio project and copy its project API key.
+1. Create or select your own Composio project and copy its Project API key from **Settings → Project Settings → API Keys**. A Composio User API key (usually `uak_…`) is a different credential and is not accepted by this AverQel setup.
 2. In AverQel, open **Providers → MCP**, choose **+** to browse provider families, then select **Composio**. Enter the key in its setup panel and choose **Validate and save**. AverQel validates catalog access before storing it.
 3. Open **MCP Marketplace**, search or browse the live catalog, and choose **View details** to inspect the description, app/authentication links, categories, authentication methods, catalog version, and available tools with their descriptions and input fields. Tool results load in pages; choose **Load more tools** when shown.
 4. Choose **Connect**. For an OAuth app, complete that app's consent flow in Composio. Each app authorization is associated with your AverQel account; each user must authorize their own external app account.
@@ -72,7 +72,7 @@ The integration stores an encrypted Composio hosted-session identifier in AverQe
 
 - **Marketplace asks for a key:** open **Providers → MCP** and add your own Composio project API key. No platform-admin allowlist or admin key setup is required.
 - **Composio status returns HTTP 500:** check the API log and database migration head. Revision `20261019_0004` repairs databases where the old platform-only credential table was recorded as the account-scoped migration. It preserves the old table and creates the per-user table; do not delete or manually reshape the credential table.
-- **Key validation fails:** confirm the key belongs to your Composio project, has catalog/session permissions, and that outbound HTTPS/DNS is available. Provider exception details are redacted from the response.
+- **Key validation fails:** a User API key (`uak_…`) is rejected with a specific message because this setup requires a Project API key. Other responses distinguish an invalid/revoked Project API key (401), missing Toolkit read permission (403), rate limiting (429), timeout (504), and temporary Composio/network errors (502/503). A key that can read the catalog may still need Session management write access to connect apps and Tool execution write access to run actions. The original provider response and key are never returned to the browser or written to application logs. Check the key's project and scoped permissions in Composio, then retry.
 - **OAuth Connect is disabled:** configure the deployment's public HTTPS origin (`AVERQEL_PUBLIC_ORIGIN`). Local development can use an HTTP localhost origin. No Composio project callback-verifier setup is required.
 - **Callback is rejected:** return to the AverQel account that started authorization and restart the app connection. AverQel accepts only the pending Composio account ID saved for that user's selected app.
 - **Connected app has no tools:** inspect its Installed connection status, then refresh its catalog. Check worker health and the Composio project's session/tool permissions.

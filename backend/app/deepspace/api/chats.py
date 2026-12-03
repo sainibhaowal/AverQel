@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -22,6 +23,7 @@ from fastapi import (
 )
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
@@ -46,11 +48,13 @@ from app.deepspace.schemas.chats import (
     ConversationAppendContentRequest,
     ConversationCreateRequest,
     ConversationListResponse,
+    ConversationPermissionsUpdate,
     ConversationRetentionProtectionRequest,
     ConversationRetentionSchema,
     ConversationSchema,
     ConversationUpdate,
     EditAndRegenerateRequest,
+    ForkConversationRequest,
     MemoryFactSchema,
     MemoryPreferencesSchema,
     MemoryPreferencesUpdateRequest,
@@ -66,6 +70,7 @@ from app.deepspace.schemas.chats import (
     QueueTurnRequest,
     RegenerateRequest,
     RetryFailedTurnRequest,
+    RevertConversationRequest,
     VisualBlockUpdateRequest,
 )
 from app.deepspace.services.chat_service import sse
@@ -509,8 +514,13 @@ def _serialize_message(message: Any) -> MessageSchema:
     )
 
 
+def _history_message_sort_key(message: MessageSchema) -> tuple[str, str]:
+    """Use one stable order for database, proxy, and merged history pages."""
+    return str(message.created_at), str(message.id)
+
+
 _VISUAL_FENCE_CONTENT_RE = re.compile(
-    r"(?P<open>```(?P<kind>chart|card|graph|gallery|infographic)[^\r\n]*\r?\n)"
+    r"(?P<open>```(?P<kind>chart|card|graph|gallery|infographic|json)[^\r\n]*\r?\n)"
     r"(?P<body>[\s\S]*?)(?P<close>\r?\n```)",
     re.IGNORECASE,
 )
@@ -555,11 +565,75 @@ def _source_visual_block_revision(content: str, metadata: dict[str, Any], block_
     return max(revisions, default=0)
 
 
-def _replace_visual_fence_content(content: str, *, block_id: str, block: dict[str, Any]) -> str:
+def _source_block_matches_fence(
+    parsed: dict[str, Any], previous_block: dict[str, Any] | None
+) -> bool:
+    """Match a fence to its stored block when the Markdown has no stable ID."""
+    if not previous_block:
+        return False
+    comparable_keys = (
+        "title",
+        "chart_type",
+        "series",
+        "series_groups",
+        "equation",
+        "syntax",
+        "graph",
+        "items",
+    )
+    keys = [key for key in comparable_keys if key in previous_block]
+    return bool(keys) and all(parsed.get(key) == previous_block.get(key) for key in keys)
+
+
+def _stable_block_id(prefix: str, source: str) -> str:
+    """Mirror frontend stableBlockId(prefix, source) 32-bit hash for fence matching."""
+    hash_val = 0
+    for ch in source:
+        hash_val = (hash_val * 31 + ord(ch)) & 0xFFFFFFFF
+        if hash_val >= 0x80000000:
+            hash_val -= 0x100000000
+    abs_val = abs(hash_val)
+    if abs_val == 0:
+        return f"{prefix}-0"
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out: list[str] = []
+    while abs_val:
+        abs_val, rem = divmod(abs_val, 36)
+        out.append(digits[rem])
+    return f"{prefix}-{''.join(reversed(out))}"
+
+
+def _format_updated_visual_fence(
+    match: re.Match[str],
+    *,
+    block_id: str,
+    block: dict[str, Any],
+) -> str:
+    updated = dict(block)
+    updated["id"] = block_id
+    updated["block_id"] = block_id
+    # Once the canonical id is present, subsequent edits find the block by
+    # id. Keeping the original source string would become stale.
+    updated["source_markdown"] = None
+    return (
+        f"{match.group('open')}"
+        f"{json.dumps(updated, ensure_ascii=False, indent=2)}"
+        f"{match.group('close')}"
+    )
+
+
+def _replace_visual_fence_content(
+    content: str,
+    *,
+    block_id: str,
+    block: dict[str, Any],
+    previous_block: dict[str, Any] | None = None,
+) -> str:
     """Refresh the Markdown source for a visual edit so chat reloads its model."""
     source_markdown = block.get("source_markdown")
+    block_type = str(block.get("type") or "").lower()
 
-    if block.get("type") == "diagram" and block.get("source") == "mermaid":
+    if block_type == "diagram" and block.get("source") == "mermaid":
         source_mermaid = block.get("source_mermaid")
         syntax = block.get("syntax")
         if isinstance(syntax, str):
@@ -571,34 +645,72 @@ def _replace_visual_fence_content(content: str, *, block_id: str, block: dict[st
                     isinstance(source_mermaid, str)
                     and match.group("body").strip() == source_mermaid.strip()
                 )
-                if not source_matches:
+                previous_syntax = (
+                    previous_block.get("syntax") if isinstance(previous_block, dict) else None
+                )
+                previous_mermaid = (
+                    previous_block.get("source_mermaid")
+                    if isinstance(previous_block, dict)
+                    else None
+                )
+                previous_source_matches = (
+                    isinstance(previous_syntax, str)
+                    and match.group("body").strip() == previous_syntax.strip()
+                ) or (
+                    isinstance(previous_mermaid, str)
+                    and match.group("body").strip() == previous_mermaid.strip()
+                )
+                if not source_matches and not previous_source_matches:
                     continue
                 replacement = f"{match.group('open')}{syntax}{match.group('close')}"
                 return f"{content[:match.start()]}{replacement}{content[match.end():]}"
 
-    def replace(match: re.Match[str]) -> str:
+    fallback_matches: list[re.Match[str]] = []
+    title_matches: list[re.Match[str]] = []
+    block_title = block.get("title")
+
+    for match in _VISUAL_FENCE_CONTENT_RE.finditer(content):
         body = match.group("body")
+        kind = match.group("kind").lower()
         try:
             parsed = json.loads(body)
         except (TypeError, ValueError):
-            return match.group(0)
+            continue
         if not isinstance(parsed, dict):
-            return match.group(0)
+            continue
+
         id_matches = parsed.get("id") == block_id or parsed.get("block_id") == block_id
         source_matches = (
             isinstance(source_markdown, str) and body.strip() == source_markdown.strip()
         )
-        if not id_matches and not source_matches:
-            return match.group(0)
-        updated = dict(block)
-        updated["id"] = block_id
-        updated["block_id"] = block_id
-        # Once the canonical id is present, subsequent edits find the block by
-        # id. Keeping the original source string would become stale.
-        updated["source_markdown"] = None
-        return f"{match.group('open')}{json.dumps(updated, ensure_ascii=False, indent=2)}{match.group('close')}"
+        stored_block_matches = _source_block_matches_fence(parsed, previous_block)
+        prefixes = {f"deepspace-{kind}"}
+        if block_type:
+            prefixes.add(f"deepspace-{block_type}")
+        stable_id_matches = any(
+            _stable_block_id(prefix, candidate) == block_id
+            for prefix in prefixes
+            for candidate in (body, body.strip())
+        )
+        if id_matches or source_matches or stored_block_matches or stable_id_matches:
+            replacement = _format_updated_visual_fence(match, block_id=block_id, block=block)
+            return f"{content[:match.start()]}{replacement}{content[match.end():]}"
 
-    return _VISUAL_FENCE_CONTENT_RE.sub(replace, content, count=1)
+        if block_type and kind == block_type:
+            fallback_matches.append(match)
+            if isinstance(block_title, str) and parsed.get("title") == block_title:
+                title_matches.append(match)
+
+    chosen = (
+        title_matches[0]
+        if len(title_matches) == 1
+        else fallback_matches[0] if len(fallback_matches) == 1 else None
+    )
+    if chosen is not None:
+        replacement = _format_updated_visual_fence(chosen, block_id=block_id, block=block)
+        return f"{content[:chosen.start()]}{replacement}{content[chosen.end():]}"
+
+    return content
 
 
 @router.patch(
@@ -654,6 +766,20 @@ async def update_visual_block(
     visual_blocks = dict(stored) if isinstance(stored, dict) else {}
     current = visual_blocks.get(payload.block_id)
     current_record = dict(current) if isinstance(current, dict) else {}
+    previous_block = current_record.get("block")
+    if not isinstance(previous_block, dict):
+        previous_block = None
+        raw_blocks = metadata.get("blocks")
+        if isinstance(raw_blocks, list):
+            for raw_block in raw_blocks:
+                if not isinstance(raw_block, dict):
+                    continue
+                if (
+                    raw_block.get("id") == payload.block_id
+                    or raw_block.get("block_id") == payload.block_id
+                ):
+                    previous_block = raw_block
+                    break
     content = (
         message.active_version.content if message.active_version is not None else message.content
     )
@@ -695,6 +821,7 @@ async def update_visual_block(
         content,
         block_id=payload.block_id,
         block=next_block,
+        previous_block=previous_block,
     )
     updated = repo.create_message_version(
         tenant_id=auth.tenant_id,
@@ -1239,9 +1366,13 @@ async def get_chat_history(
         client_proxy_registry,
     )
 
+    storage_proxy_connected = client_proxy_registry.is_storage_connected(
+        str(auth.tenant_id), str(auth.user_id)
+    )
+    storage_proxy_history_unavailable = False
     proxied_messages: list[MessageSchema] | None = None
     has_more = False
-    if client_proxy_registry.is_storage_connected(str(auth.tenant_id), str(auth.user_id)):
+    if storage_proxy_connected:
         try:
             data = await client_proxy_registry.db_proxy_call(
                 str(auth.tenant_id),
@@ -1281,6 +1412,7 @@ async def get_chat_history(
             # A suspended browser-side storage proxy must not hide the
             # server's durable chat history. Fall through to PostgreSQL,
             # which also contains the run/event journal used for reconnect.
+            storage_proxy_history_unavailable = True
             logger.warning(
                 "DeepSpace storage proxy history read failed; using server history",
                 exc_info=True,
@@ -1311,6 +1443,15 @@ async def get_chat_history(
             kind=CONVERSATION_KIND,
         )
         if conversation is None:
+            if storage_proxy_history_unavailable:
+                # A missing server-side mirror does not prove that a
+                # client-owned conversation was deleted. Returning 404 here
+                # makes the UI discard the saved selection and local drafts.
+                raise ApiError(
+                    code="STORAGE_UNAVAILABLE",
+                    message="Conversation history is temporarily unavailable from client storage.",
+                    status_code=503,
+                )
             raise ApiError(
                 code="CONVERSATION_NOT_FOUND",
                 message="Conversation not found",
@@ -1400,10 +1541,7 @@ async def get_chat_history(
                 merged.extend(server_by_id.values())
                 serialized_messages = sorted(
                     merged,
-                    # Keep the proxy page's canonical order for equal creation
-                    # timestamps; message IDs are not a reliable tie-breaker
-                    # for client-owned UUIDs.
-                    key=lambda item: str(item.created_at),
+                    key=_history_message_sort_key,
                 )
         except Exception:  # noqa: BLE001
             # A proxy-backed conversation may intentionally not exist in the
@@ -2174,20 +2312,32 @@ def enqueue_deepspace_turn(
             assistant_message_id=payload.regenerate_message_id,
         )
     try:
-        turn = DeepSpaceTurnQueueStore(db).enqueue(
-            tenant_id=auth.tenant_id,
-            user_id=auth.user_id,
-            conversation_id=conversation_id,
-            client_request_id=request_id,
-            prompt=prompt,
-            regenerate_message_id=payload.regenerate_message_id,
-            thinking_enabled=payload.thinking_enabled,
-            reasoning_effort=payload.reasoning_effort,
-            roles=sorted(auth.roles),
-            permissions=sorted(auth.permissions),
-            steer=payload.steer,
-            attachment_file_ids=attachment_file_ids,
-        )
+        for attempt in range(3):
+            try:
+                turn = DeepSpaceTurnQueueStore(db).enqueue(
+                    tenant_id=auth.tenant_id,
+                    user_id=auth.user_id,
+                    conversation_id=conversation_id,
+                    client_request_id=request_id,
+                    prompt=prompt,
+                    regenerate_message_id=payload.regenerate_message_id,
+                    thinking_enabled=payload.thinking_enabled,
+                    reasoning_effort=payload.reasoning_effort,
+                    roles=sorted(auth.roles),
+                    permissions=sorted(auth.permissions),
+                    steer=payload.steer,
+                    attachment_file_ids=attachment_file_ids,
+                )
+                break
+            except OperationalError as exc:
+                sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(exc.orig, "pgcode", None)
+                if sqlstate != "40P01" or attempt == 2:
+                    raise
+                db.rollback()
+                # A deadlock aborts the full PostgreSQL transaction. Retry the
+                # same idempotent request after releasing locks from the
+                # competing queue/worker transaction.
+                time.sleep(0.05 * (attempt + 1))
     except StorageQuotaExceededError as exc:
         raise ApiError(
             code="STORAGE_QUOTA_EXCEEDED",
@@ -3418,3 +3568,184 @@ async def evaluate_memory_quality(
     }
     report.setdefault("session_retention_days", retention_days)
     return MemoryRetentionReportSchema.model_validate(report)
+
+
+@router.post("/{conversation_id}/fork", response_model=ConversationSchema)
+def fork_conversation(
+    conversation_id: uuid.UUID,
+    payload: ForkConversationRequest,
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> ConversationSchema:
+    """Fork a DeepSpace conversation up to an optional message checkpoint."""
+    repo = DeepSpaceChatRepository(db)
+    source = repo.get_conversation(
+        tenant_id=auth.tenant_id,
+        conversation_id=conversation_id,
+        user_id=auth.user_id,
+        kind=CONVERSATION_KIND,
+    )
+    if source is None:
+        raise ApiError(
+            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+        )
+
+    messages = list(
+        repo.get_messages(
+            tenant_id=auth.tenant_id,
+            conversation_id=conversation_id,
+            user_id=auth.user_id,
+            kind=CONVERSATION_KIND,
+        )
+    )
+    if payload.up_to_message_id is not None:
+        cutoff_idx = next(
+            (idx for idx, msg in enumerate(messages) if msg.id == payload.up_to_message_id),
+            None,
+        )
+        if cutoff_idx is None:
+            raise ApiError(
+                code="MESSAGE_NOT_FOUND", message="Checkpoint message not found.", status_code=404
+            )
+        messages = messages[: cutoff_idx + 1]
+
+    fork_title = (payload.title or f"{source.title} (Fork)").strip()[:100]
+    forked = repo.create_conversation(
+        tenant_id=auth.tenant_id,
+        user_id=auth.user_id,
+        title=fork_title,
+        kind=CONVERSATION_KIND,
+        content_html=source.content_html,
+    )
+    for msg in messages:
+        content = msg.active_version.content if msg.active_version is not None else msg.content
+        meta = dict(msg.metadata_json or {})
+        meta["forked_from_conversation_id"] = str(conversation_id)
+        meta["forked_from_message_id"] = str(msg.id)
+        repo.add_message(
+            tenant_id=auth.tenant_id,
+            conversation_id=forked.id,
+            kind=CONVERSATION_KIND,
+            role=msg.role,
+            content=content,
+            metadata_json=meta,
+        )
+    db.commit()
+    db.refresh(forked)
+    return ConversationSchema.model_validate(forked)
+
+
+@router.post("/{conversation_id}/revert", response_model=list[MessageSchema])
+def revert_conversation(
+    conversation_id: uuid.UUID,
+    payload: RevertConversationRequest,
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> list[MessageSchema]:
+    """Revert a DeepSpace conversation back to a specific message checkpoint."""
+    repo = DeepSpaceChatRepository(db)
+    conversation = repo.get_conversation(
+        tenant_id=auth.tenant_id,
+        conversation_id=conversation_id,
+        user_id=auth.user_id,
+        kind=CONVERSATION_KIND,
+        for_update=True,
+    )
+    if conversation is None:
+        raise ApiError(
+            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+        )
+
+    messages = list(
+        repo.get_messages(
+            tenant_id=auth.tenant_id,
+            conversation_id=conversation_id,
+            user_id=auth.user_id,
+            kind=CONVERSATION_KIND,
+        )
+    )
+    cutoff_idx = next(
+        (idx for idx, msg in enumerate(messages) if msg.id == payload.to_message_id),
+        None,
+    )
+    if cutoff_idx is None:
+        raise ApiError(
+            code="MESSAGE_NOT_FOUND", message="Target message not found.", status_code=404
+        )
+
+    for msg in messages[cutoff_idx + 1 :]:
+        db.delete(msg)
+    db.commit()
+    remaining = repo.get_messages(
+        tenant_id=auth.tenant_id,
+        conversation_id=conversation_id,
+        user_id=auth.user_id,
+        kind=CONVERSATION_KIND,
+    )
+    return [_serialize_message(m) for m in remaining]
+
+
+@router.get("/{conversation_id}/permissions", response_model=dict[str, Any])
+def get_conversation_permissions(
+    conversation_id: uuid.UUID,
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Return granular tool permission rules configured for this conversation."""
+    repo = DeepSpaceChatRepository(db)
+    conversation = repo.get_conversation(
+        tenant_id=auth.tenant_id,
+        conversation_id=conversation_id,
+        user_id=auth.user_id,
+        kind=CONVERSATION_KIND,
+    )
+    if conversation is None:
+        raise ApiError(
+            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+        )
+    meta = getattr(conversation, "metadata_json", None)
+    rules = list(meta.get("permission_rules") or []) if isinstance(meta, dict) else []
+    return {"conversation_id": str(conversation_id), "rules": rules}
+
+
+@router.put("/{conversation_id}/permissions", response_model=dict[str, Any])
+def update_conversation_permissions(
+    conversation_id: uuid.UUID,
+    payload: ConversationPermissionsUpdate,
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Persist granular tool permission rules (allow/ask/deny) for this conversation."""
+    repo = DeepSpaceChatRepository(db)
+    conversation = repo.get_conversation(
+        tenant_id=auth.tenant_id,
+        conversation_id=conversation_id,
+        user_id=auth.user_id,
+        kind=CONVERSATION_KIND,
+        for_update=True,
+    )
+    if conversation is None:
+        raise ApiError(
+            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+        )
+    serialized = [rule.model_dump() for rule in payload.rules]
+    existing_meta = getattr(conversation, "metadata_json", None)
+    next_meta = dict(existing_meta) if isinstance(existing_meta, dict) else {}
+    next_meta["permission_rules"] = serialized
+    if hasattr(conversation, "metadata_json"):
+        conversation.metadata_json = next_meta
+    db.commit()
+    return {"conversation_id": str(conversation_id), "rules": serialized}
+
+
+@router.get("/workspace-instructions", response_model=dict[str, Any])
+def get_workspace_instructions(
+    workspace_path: str | None = Query(default=None),
+    auth: AuthContext = Depends(get_auth_context),
+) -> dict[str, Any]:
+    """Discover AGENTS.md / CLAUDE.md / GEMINI.md instruction files for the workspace."""
+    _ = auth
+    from app.deepspace.services.instruction_discovery import discover_workspace_instructions
+
+    root = workspace_path or "."
+    return {"instructions": discover_workspace_instructions(root)}

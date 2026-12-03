@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -30,6 +31,28 @@ from app.platform.database.session import get_session_factory, set_db_tenant_con
 from app.platform.worker.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+
+_WORKER_LOCK_TTL_SECONDS = 24 * 60 * 60
+_WORKER_LOCK_REFRESH_SECONDS = 60
+_RENEW_WORKER_LOCK_SCRIPT = """
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+    return redis.call('EXPIRE', KEYS[1], ARGV[2])
+end
+return 0
+"""
+
+
+def _renew_worker_lock(lock: Any, *, key: str, token: str) -> bool:
+    """Extend a long-running turn's lease only while this worker owns it."""
+    return bool(
+        lock.eval(
+            _RENEW_WORKER_LOCK_SCRIPT,
+            1,
+            key,
+            token,
+            _WORKER_LOCK_TTL_SECONDS,
+        )
+    )
 
 
 @celery_app.task(name="deepspace.index_conversation")  # type: ignore[misc]
@@ -182,6 +205,7 @@ def run_deepspace_task(
     # owner token so this worker can release only its own lock on completion.
     lock_token = str(getattr(self.request, "id", "") or uuid.uuid4())
     lock_acquired = False
+    last_lock_refresh = 0.0
     finalize_queue = False
     resolved_conversation_id = parsed_conversation_id
     terminal_status: str | None = None
@@ -211,7 +235,8 @@ def run_deepspace_task(
         session.commit()
 
     try:
-        lock_acquired = bool(lock.set(lock_key, lock_token, nx=True, ex=60 * 60 * 24))
+        lock_acquired = bool(lock.set(lock_key, lock_token, nx=True, ex=_WORKER_LOCK_TTL_SECONDS))
+        last_lock_refresh = time.monotonic()
         if not lock_acquired:
             return "already-running"
         session.execute(text("SET ROLE aks_app"))
@@ -286,7 +311,8 @@ def run_deepspace_task(
         event_fanout: AsyncRunEventFanout | None = None
 
         async def execute() -> None:
-            nonlocal event_fanout, resolved_conversation_id, resolved_run_id, terminal_error
+            nonlocal event_fanout, last_lock_refresh, resolved_conversation_id
+            nonlocal resolved_run_id, terminal_error
             nonlocal terminal_frame_seen, terminal_run_status, terminal_status
             try:
                 async for frame in service.stream_turn(
@@ -303,6 +329,21 @@ def run_deepspace_task(
                     resume_from_request_id=resume_from_request_id,
                     attachment_file_ids=attachment_file_ids,
                 ):
+                    now = time.monotonic()
+                    if now - last_lock_refresh >= _WORKER_LOCK_REFRESH_SECONDS:
+                        try:
+                            lock_renewed = _renew_worker_lock(lock, key=lock_key, token=lock_token)
+                        except redis.RedisError:
+                            logger.warning("Could not refresh DeepSpace worker lock", exc_info=True)
+                            if now - last_lock_refresh >= (
+                                _WORKER_LOCK_TTL_SECONDS - _WORKER_LOCK_REFRESH_SECONDS
+                            ):
+                                raise
+                            lock_renewed = None
+                        if lock_renewed is False:
+                            raise RuntimeError("DeepSpace worker lost ownership of its run lock")
+                        if lock_renewed:
+                            last_lock_refresh = now
                     data_line = next(
                         (
                             line[5:].strip()

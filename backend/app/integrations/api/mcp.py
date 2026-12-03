@@ -106,16 +106,7 @@ def _composio_service(session: Session) -> ComposioService:
 
 
 def _composio_error(exc: ComposioConfigurationError) -> HTTPException:
-    message = str(exc)
-    status_code = (
-        status.HTTP_409_CONFLICT
-        if any(
-            marker in message.casefold()
-            for marker in ("key", "verif", "matching", "does not match")
-        )
-        else status.HTTP_400_BAD_REQUEST
-    )
-    return HTTPException(status_code=status_code, detail=message)
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
 
 
 @router.get("/composio/status", response_model=MCPComposioStatusRead)
@@ -1197,10 +1188,10 @@ def connect_marketplace_entry(
                 server=server,
                 user_id=auth.user_id,
             )
-        except Exception:
+        except Exception as exc:
             logger.exception("MCP OAuth start failed for server %s", server.id)
             server.status = "needs_auth"
-            server.last_error = "MCP OAuth setup failed"
+            server.last_error = _safe_oauth_setup_error(exc)
             session.commit()
             set_db_tenant_context(session, auth.tenant_id)
             result.setup_required = True
@@ -1258,6 +1249,18 @@ def uninstall_server(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+def _safe_oauth_setup_error(exc: Exception) -> str:
+    """Return a concise, secret-free reason for direct MCP OAuth setup failures."""
+    if isinstance(exc, ValueError):
+        detail = str(exc).strip()
+        if detail and "://" not in detail:
+            return f"MCP OAuth setup failed: {detail[:180]}"
+    status_code = getattr(getattr(exc, "response", None), "status_code", None)
+    if isinstance(status_code, int):
+        return f"MCP OAuth setup failed: remote server returned HTTP {status_code}."
+    return "MCP OAuth setup failed"
+
+
 @router.post("/servers/{server_id}/oauth/start", response_model=MCPOAuthStartResponse)
 def start_oauth(
     server_id: uuid.UUID,
@@ -1280,7 +1283,7 @@ def start_oauth(
         )
     except Exception as exc:
         logger.exception("MCP OAuth start request failed for server %s", server_id)
-        raise HTTPException(status_code=400, detail="MCP OAuth setup failed") from exc
+        raise HTTPException(status_code=400, detail=_safe_oauth_setup_error(exc)) from exc
     return MCPOAuthStartResponse(authorization_url=url)
 
 
