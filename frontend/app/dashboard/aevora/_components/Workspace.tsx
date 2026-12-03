@@ -692,8 +692,8 @@ export default function AevoraRightWorkspacePane({
       style={{ width, flexBasis: width }}
     >
       {/* Right Pane Tabs */}
-      <div className="border-border/70 flex items-center justify-between gap-1 border-b px-2.5 py-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      <div className="border-border/70 flex items-start justify-between gap-1 border-b px-2.5 py-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {effectiveOpenSurfaceTabs.map((id) => {
             const TabIcon = AEVORA_TAB_META[id].icon;
             const shortLabel = AEVORA_SHORT_TAB_LABELS[id];
@@ -1099,7 +1099,7 @@ export default function AevoraRightWorkspacePane({
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={contentTransition}
-                  className="custom-scrollbar border-border/70 bg-surface-1/60 flex items-center gap-1 overflow-x-auto border-b px-2 py-1.5"
+                  className="border-border/70 bg-surface-1/60 flex flex-wrap items-center gap-1 border-b px-2 py-1.5"
                 >
                   <AnimatePresence initial={false} mode="popLayout">
                     {openTabs.map((tabName) => {
