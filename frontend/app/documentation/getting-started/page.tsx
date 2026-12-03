@@ -45,9 +45,9 @@ export default function GettingStartedPage() {
       <DocsSection title="Switch appearance">
         <p>
           Use the sun or moon button in the dashboard header to switch between light and dark
-          appearance. A smooth color wave expands from the button while the colors crossfade. The
-          selected appearance is saved in this browser. The wave follows your reduced-motion
-          preference and leaves the page content visible throughout the transition.
+          appearance. Two soft mint shockwaves expand from the button while the colors crossfade.
+          The selected appearance is saved in this browser. The waves follow your reduced-motion
+          preference and leave the page content visible throughout the transition.
         </p>
       </DocsSection>
       <DocsSection title="Choose your next guide">

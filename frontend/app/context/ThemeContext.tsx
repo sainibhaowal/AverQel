@@ -17,7 +17,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const THEME_STORAGE_KEY = "averqel-theme";
 const THEME_CHANGE_EVENT = "averqel-theme-change";
 export const THEME_TRANSITION_DURATION_MS = 360;
-export const THEME_WAVE_DURATION_MS = 780;
+export const THEME_WAVE_DURATION_MS = 920;
 
 function readThemeSnapshot(): Theme {
   if (typeof window === "undefined") {
