@@ -4,16 +4,9 @@ const conversationId = "00000000-0000-0000-0000-000000000301";
 
 test.describe("DeepSpace queue recovery", () => {
   // The isolated Next server compiles this large route on first use.
-  test.describe.configure({ timeout: 60_000 });
+  test.describe.configure({ timeout: 120_000 });
 
-  test("resumes the queue and waits for a worker claim before attaching", async ({
-    authenticatedPage,
-  }) => {
-    let paused = true;
-    let workerClaimed = false;
-    let workerStarted = false;
-    const streamBodies: Array<Record<string, unknown>> = [];
-
+  test("shows queued work without pause or resume controls", async ({ authenticatedPage }) => {
     await authenticatedPage.route(
       `**/api/v1/deepspace/chats/${conversationId}/queue/state`,
       async (route) => {
@@ -21,8 +14,8 @@ test.describe("DeepSpace queue recovery", () => {
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            paused,
-            active_request_id: workerClaimed ? "queued-next" : null,
+            paused: true,
+            active_request_id: null,
           }),
         });
       },
@@ -30,64 +23,27 @@ test.describe("DeepSpace queue recovery", () => {
     await authenticatedPage.route(
       `**/api/v1/deepspace/chats/${conversationId}/queue`,
       async (route) => {
-        const turns = workerStarted
-          ? []
-          : [
-              {
-                client_request_id: "queued-next",
-                prompt: "Run the first pending prompt",
-                priority: 0,
-                sequence: 1,
-                status: "queued",
-              },
-            ];
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify(turns),
+          body: JSON.stringify([
+            {
+              client_request_id: "queued-next",
+              prompt: "Run the first pending prompt",
+              priority: 0,
+              sequence: 1,
+              status: "queued",
+            },
+          ]),
         });
       },
     );
-    await authenticatedPage.route(
-      `**/api/v1/deepspace/chats/${conversationId}/queue/resume`,
-      async (route) => {
-        paused = false;
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({ paused: false, active_request_id: null }),
-        });
-      },
-    );
-    await authenticatedPage.route("**/api/v1/deepspace/chats/stream", async (route) => {
-      const body = JSON.parse(route.request().postData() ?? "{}") as Record<string, unknown>;
-      streamBodies.push(body);
-      workerStarted = true;
-      await route.fulfill({
-        status: 200,
-        contentType: "text/event-stream; charset=utf-8",
-        headers: { "Cache-Control": "no-cache" },
-        body:
-          `event: start\ndata: {"conversation_id":"${conversationId}","message_id":"assistant-next","client_request_id":"queued-next"}\n\n` +
-          `event: done\ndata: {"conversation_id":"${conversationId}","message_id":"assistant-next","status":"completed"}\n\n`,
-      });
-    });
 
     await authenticatedPage.goto("/dashboard/deepspace");
-    const resumeButton = authenticatedPage.getByRole("button", { name: "Resume queue" });
-    await expect(resumeButton).toBeVisible();
     await expect(authenticatedPage.getByText("Run the first pending prompt")).toBeVisible();
-    await resumeButton.click();
-
-    await expect.poll(() => streamBodies.length).toBe(0);
-    workerClaimed = true;
-    await expect.poll(() => streamBodies.length).toBe(1);
-    expect(streamBodies[0]).toMatchObject({
-      conversation_id: conversationId,
-      client_request_id: "queued-next",
-      reconnect: true,
-    });
-    await expect(authenticatedPage.getByRole("button", { name: "Resume queue" })).toHaveCount(0);
+    await expect(
+      authenticatedPage.getByRole("button", { name: /pause queue|resume queue/i }),
+    ).toHaveCount(0);
   });
 
   test("retries a failed prompt as a new request and reconnects to that attempt", async ({
