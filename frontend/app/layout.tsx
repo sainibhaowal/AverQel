@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
-import ToastProvider from "@/app/components/layout/ToastProvider";
-import CursorSweepProvider from "@/app/components/layout/CursorSweepProvider";
+import ToastProvider from "@/components/layout/ToastProvider";
+import CursorSweepProvider from "@/components/layout/CursorSweepProvider";
 import { BRAND_NAME } from "@/lib/brand";
-import AverQelDialogHost from "@/app/components/ui/AverQelDialogHost";
-import AppTooltipLayer from "@/app/components/ui/AppTooltipLayer";
+import AverQelDialogHost from "@/components/ui/AverQelDialogHost";
+import AppTooltipLayer from "@/components/ui/AppTooltipLayer";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const PRODUCT_SUMMARY =
   "AI workspace for documents, grounded answers, agent workflows, and team messaging";
@@ -48,7 +52,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="scroll-smooth"
+      className={cn("scroll-smooth", "font-sans", geist.variable)}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

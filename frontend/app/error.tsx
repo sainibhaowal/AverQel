@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { AlertOctagon, RefreshCcw } from "lucide-react";
-import AverQelLogo from "@/app/components/ui/AverQelLogo";
+import AverQelLogo from "@/components/ui/AverQelLogo";
 
 export default function GlobalError({
   error,

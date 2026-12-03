@@ -4,8 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AverQelExactBrand from "@/app/components/ui/AverQelExactBrand";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { getApiBaseUrl } from "../../../lib/api";
 
 function getPasswordStrength(pw: string): {

@@ -16,18 +16,11 @@ import {
   Paperclip,
 } from "lucide-react";
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import ProfileAvatar from "@/app/components/profile/ProfileAvatar";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 import { fetchWithAuth } from "@/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
-import { useSupportEncryption } from "@/app/dashboard/support/SupportEncryptionGate";
-import SupportEncryptionMigration from "@/app/dashboard/admin/SupportEncryptionMigration";
-import {
-  decryptSupportAttachment,
-  decryptSupportPayload,
-  encryptSupportPayload,
-} from "@/lib/supportEncryption";
 
 interface Ticket {
   id: string;
@@ -96,8 +89,6 @@ interface UserSummary {
 function SupportContent() {
   const { user } = useAuth();
   const authenticatedUserId = user?.id;
-  const encryption = useSupportEncryption("admin");
-  const cryptoContext = encryption.context;
   const searchParams = useSearchParams();
   const queryUserId = searchParams.get("user");
   const queryTicketId = searchParams.get("ticket");
@@ -151,20 +142,7 @@ function SupportContent() {
           ((data.users ?? []) as QueueUserProfile[]).map((profile) => [profile.user_id, profile]),
         );
         const byUser = new Map<string, UserSummary>();
-        const decryptedTickets = await Promise.all(
-          (data.items as Ticket[]).map(async (ticket) => {
-            if (!cryptoContext || !ticket.encrypted_payload) return ticket;
-            return {
-              ...ticket,
-              ...(await decryptSupportPayload<{ subject: string; description: string }>(
-                ticket.encrypted_payload,
-                cryptoContext.privateKey,
-                cryptoContext.keyId,
-              )),
-            };
-          }),
-        );
-        for (const ticket of decryptedTickets) {
+        for (const ticket of data.items as Ticket[]) {
           const userId = ticket.user_id ?? "unknown";
           const email = ticket.user_email ?? "Unknown user";
           const profile = userProfiles.get(userId);
@@ -244,83 +222,48 @@ function SupportContent() {
     searchQuery,
     pageOffset,
     authenticatedUserId,
-    cryptoContext,
   ]);
 
   useEffect(() => {
-    if (!encryption.ready || !cryptoContext) return;
     queueMicrotask(() => void loadData());
-  }, [loadData, encryption.ready, cryptoContext]);
+  }, [loadData]);
 
   const loadTicketDetail = useCallback(async (ticketId: string) => {
     try {
       const res = await fetchWithAuth(`/support/admin/tickets/${ticketId}`);
       if (!res.ok) throw new Error(`Ticket could not be loaded (${res.status})`);
       const detail = (await res.json()) as TicketDetail;
-      if (!cryptoContext) throw new Error("Support encryption is locked.");
-      const ticketContent = detail.encrypted_payload
-        ? await decryptSupportPayload<{ subject: string; description: string }>(
-            detail.encrypted_payload,
-            cryptoContext.privateKey,
-            cryptoContext.keyId,
-          )
-        : null;
-      const messages = await Promise.all(
-        detail.messages.map(async (message) =>
-          message.encrypted_payload
-            ? {
-                ...message,
-                ...(await decryptSupportPayload<{ body: string }>(
-                  message.encrypted_payload,
-                  cryptoContext.privateKey,
-                  cryptoContext.keyId,
-                )),
-              }
-            : message,
-        ),
-      );
       setTicketDetails((current) => ({
         ...current,
-        [ticketId]: { ...detail, ...(ticketContent ?? {}), messages },
+        [ticketId]: detail,
       }));
     } catch (err) {
       console.error(err);
       toast.error("Could not load this support conversation.");
     }
-  }, [cryptoContext]);
+  }, []);
 
   useEffect(() => {
-    if (!encryption.ready || !cryptoContext) return;
     const ticketId = new URLSearchParams(window.location.search).get("ticket");
     if (ticketId) {
       queueMicrotask(() => void loadTicketDetail(ticketId));
     }
-  }, [encryption.ready, cryptoContext, loadTicketDetail]);
+  }, [loadTicketDetail]);
 
   async function downloadAttachment(
     url: string,
     filename: string,
     isEncrypted = false,
-    encryptedMetadata?: string | null,
   ) {
     try {
-      if (!cryptoContext) throw new Error("Support encryption is locked.");
+      if (isEncrypted) throw new Error("This older attachment is encrypted and cannot be opened here.");
       const response = await fetchWithAuth(url);
       if (!response.ok) throw new Error(`Attachment download failed (${response.status})`);
       const downloaded = await response.blob();
-      const file =
-        isEncrypted && encryptedMetadata
-          ? await decryptSupportAttachment(
-              await downloaded.arrayBuffer(),
-              encryptedMetadata,
-              cryptoContext.privateKey,
-              cryptoContext.keyId,
-            )
-          : { blob: downloaded, filename, contentType: downloaded.type };
-      const objectUrl = URL.createObjectURL(file.blob);
+      const objectUrl = URL.createObjectURL(downloaded);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = file.filename;
+      anchor.download = filename;
       anchor.click();
       URL.revokeObjectURL(objectUrl);
     } catch (error) {
@@ -331,22 +274,12 @@ function SupportContent() {
 
   async function sendReply(ticketId: string) {
     if (!replyDraft.trim()) return;
-    if (!cryptoContext) return;
     setSaving(true);
     try {
-      const ticket = ticketDetails[ticketId];
-      if (!ticket?.user_id) throw new Error("The ticket owner key is unavailable.");
-      const recipients =
-        visibility === "internal"
-          ? [cryptoContext.ownPublicKey]
-          : [
-              cryptoContext.ownPublicKey,
-              await readUserPublicKey(ticket.user_id),
-            ];
       const res = await fetchWithAuth(`/support/admin/tickets/${ticketId}/messages`, {
         method: "POST",
         body: JSON.stringify({
-          encrypted_payload: await encryptSupportPayload({ body: replyDraft.trim() }, recipients),
+          body: replyDraft.trim(),
           visibility,
         }),
       });
@@ -362,12 +295,6 @@ function SupportContent() {
     } finally {
       setSaving(false);
     }
-  }
-
-  async function readUserPublicKey(userId: string) {
-    const response = await fetchWithAuth(`/support/encryption/users/${userId}/public-key`);
-    if (!response.ok) throw new Error("The user has not initialized encrypted support yet.");
-    return (await response.json()) as { key_id: string; public_key: string };
   }
 
   const handleUpdateStatus = async (ticketId: string, newStatus: string) => {
@@ -465,8 +392,6 @@ function SupportContent() {
     }
   };
 
-  if (!encryption.ready || !cryptoContext) return encryption.panel;
-
   return (
     <div className="dashboard-theme-scope flex min-h-[calc(100svh-14rem)] w-full flex-col lg:h-[calc(100svh-14rem)]">
       <DashboardSectionHeader
@@ -478,8 +403,6 @@ function SupportContent() {
         backHref="/dashboard"
         backLabel="Back To Dashboard"
       />
-
-      <SupportEncryptionMigration mode="support" context={cryptoContext} />
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <div className="border-border bg-card rounded-xl border px-4 py-2 text-xs">
@@ -810,7 +733,6 @@ function SupportContent() {
                                             attachment.download_url,
                                             attachment.filename,
                                             Boolean(attachment.is_encrypted),
-                                            attachment.encrypted_metadata,
                                           )
                                         }
                                         className="border-border bg-surface-1 text-body hover:border-primary/40 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"

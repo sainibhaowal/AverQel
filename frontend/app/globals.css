@@ -1,5 +1,17 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "tw-shimmer";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant data-open {
+  &:where([data-state="open"], [data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-panel-open {
+  &:where([data-panel-open]:not([data-panel-open="false"])) {
+    @slot;
+  }
+}
 @plugin "@tailwindcss/typography";
 @import "katex/dist/katex.min.css";
 @import "./dashboard/deepspace/animations.css";
@@ -8,6 +20,79 @@ html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
   scrollbar-gutter: stable both-edges;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* Theme changes crossfade paint only. Keeping layout and transform properties
+ * out of this short-lived rule prevents panels from jumping while the palette
+ * changes, and preserves the existing interaction animations. */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning body *,
+html.theme-transitioning body *::before,
+html.theme-transitioning body *::after {
+  transition-property:
+    background-color, border-color, color, fill, stroke, box-shadow, text-shadow, outline-color,
+    caret-color !important;
+  transition-duration: 360ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html.theme-wave-transition::after {
+  content: "";
+  position: fixed;
+  z-index: 2147483647;
+  top: var(--theme-wave-y, 50vh);
+  left: var(--theme-wave-x, 50vw);
+  width: 400vmax;
+  height: 400vmax;
+  margin: -200vmax;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgb(16 185 129 / 0.04) 0 69%,
+    rgb(16 185 129 / 0.2) 69.5% 70.2%,
+    rgb(16 185 129 / 0.06) 70.8% 72%,
+    transparent 73%
+  );
+  animation: theme-wave-ripple 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes theme-wave-ripple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.01);
+  }
+
+  55% {
+    opacity: 0.65;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning,
+  html.theme-transitioning body,
+  html.theme-transitioning body *,
+  html.theme-transitioning body *::before,
+  html.theme-transitioning body *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  html.theme-wave-transition::after {
+    animation-duration: 0ms !important;
+  }
 }
 
 body {
@@ -271,6 +356,12 @@ button {
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-border: var(--glass-border);
+  --color-muted: var(--surface-1);
+  --color-muted-foreground: var(--text-muted);
+  --color-popover: var(--surface-0);
+  --color-ring: var(--focus-ring);
+  --color-destructive: var(--status-danger);
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
@@ -491,6 +582,19 @@ body {
   color: var(--foreground);
 }
 
+.welcome-flow-dialog input:disabled,
+.welcome-flow-dialog select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.welcome-flow-dialog button:focus-visible,
+.welcome-provider-trigger:focus-visible,
+.welcome-provider-menu [role="option"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .welcome-provider-trigger,
 .welcome-provider-menu {
   border: 1px solid var(--glass-border);
@@ -498,14 +602,483 @@ body {
   color: var(--foreground);
 }
 
-.welcome-provider-trigger:focus-visible,
-.welcome-provider-menu [role="option"]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 .welcome-provider-menu {
   box-shadow: var(--elevation-2);
+}
+
+.welcome-flow-badge {
+  border-color: var(--accent-pill-border);
+  background: var(--accent-pill-bg);
+  color: var(--accent-pill-text);
+}
+
+.dark .welcome-flow-badge {
+  border-color: rgba(94, 234, 212, 0.15);
+  background: rgba(94, 234, 212, 0.06);
+  color: rgba(204, 251, 241, 0.7);
+}
+
+.welcome-step-active {
+  background: var(--light-cool-solid);
+}
+
+.dark .welcome-step-active {
+  background: #5eead4;
+}
+
+.welcome-step-idle {
+  background: rgba(35, 83, 57, 0.18);
+}
+
+.dark .welcome-step-idle {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.welcome-step-label {
+  color: var(--text-body);
+}
+
+.dark .welcome-step-label {
+  color: #cbd5e1;
+}
+
+.welcome-ghost-btn {
+  color: var(--text-muted);
+}
+
+.welcome-ghost-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-strong);
+}
+
+.dark .welcome-ghost-btn {
+  color: #94a3b8;
+}
+
+.dark .welcome-ghost-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+
+.welcome-accent-tile {
+  border-color: var(--light-cool-border);
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+
+.dark .welcome-accent-tile {
+  border-color: rgba(153, 246, 228, 0.15);
+  background: rgba(94, 234, 212, 0.07);
+  color: #ccfbf1;
+}
+
+.welcome-feature-tile {
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+
+.dark .welcome-feature-tile {
+  background: rgba(94, 234, 212, 0.08);
+  color: #99f6e4;
+}
+
+.welcome-accent-ink {
+  color: var(--light-cool-ink);
+}
+
+.dark .welcome-accent-ink {
+  color: #99f6e4;
+}
+
+.welcome-accent-eyebrow {
+  color: var(--light-cool-ink);
+}
+
+.dark .welcome-accent-eyebrow {
+  color: rgba(153, 246, 228, 0.7);
+}
+
+.welcome-subcard {
+  border-color: var(--glass-border);
+  background: rgba(237, 242, 235, 0.72);
+}
+
+.dark .welcome-subcard {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.welcome-field-label {
+  color: var(--text-body);
+}
+
+.dark .welcome-field-label {
+  color: #cbd5e1;
+}
+
+.welcome-muted-notice {
+  border-color: var(--glass-border);
+  background: rgba(237, 242, 235, 0.75);
+  color: var(--text-muted);
+}
+
+.dark .welcome-muted-notice {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(148, 163, 184, 0.05);
+  color: #94a3b8;
+}
+
+.welcome-warning-banner {
+  border-color: rgba(180, 83, 9, 0.28);
+  background: rgba(217, 119, 6, 0.1);
+  color: #78350f;
+}
+
+.dark .welcome-warning-banner {
+  border-color: rgba(253, 230, 138, 0.1);
+  background: rgba(254, 243, 199, 0.035);
+  color: rgba(254, 243, 199, 0.75);
+}
+
+.welcome-warning-note {
+  color: #78350f;
+}
+
+.dark .welcome-warning-note {
+  color: rgba(253, 230, 138, 0.8);
+}
+
+.welcome-choice-selected {
+  border-color: var(--light-cool-border);
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+  font-weight: 600;
+}
+
+.dark .welcome-choice-selected {
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.08);
+  color: #ccfbf1;
+}
+
+.welcome-choice-idle {
+  border-color: var(--glass-border);
+  background: var(--surface-0);
+  color: var(--text-body);
+}
+
+.welcome-choice-idle:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-strong);
+}
+
+.dark .welcome-choice-idle {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.dark .welcome-choice-idle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+}
+
+.welcome-secondary-btn {
+  border-color: var(--glass-border);
+  background: var(--surface-0);
+  color: var(--text-body);
+}
+
+.welcome-secondary-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-strong);
+}
+
+.welcome-secondary-btn:disabled {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.dark .welcome-secondary-btn {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.dark .welcome-secondary-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+
+.welcome-primary-btn {
+  border: 1px solid transparent;
+  background: var(--light-cool-solid);
+  color: hsl(var(--primary-foreground));
+}
+
+.welcome-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.welcome-primary-btn:disabled {
+  border-color: var(--glass-border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.dark .welcome-primary-btn {
+  border-color: transparent;
+  background: #5eead4;
+  color: #020617;
+}
+
+.dark .welcome-primary-btn:hover:not(:disabled) {
+  filter: none;
+  background: #99f6e4;
+}
+
+.dark .welcome-primary-btn:disabled {
+  border-color: transparent;
+  background: #5eead4;
+  color: #020617;
+  opacity: 0.5;
+}
+
+.welcome-provider-option {
+  color: var(--text-body);
+}
+
+.welcome-provider-option:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-strong);
+}
+
+.welcome-provider-option-selected {
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+  font-weight: 600;
+}
+
+.welcome-provider-option-selected:hover:not(:disabled) {
+  background: rgba(31, 112, 72, 0.18);
+  color: var(--light-cool-ink);
+}
+
+.welcome-provider-option:disabled {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.dark .welcome-provider-option {
+  color: #cbd5e1;
+}
+
+.dark .welcome-provider-option:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+}
+
+.dark .welcome-provider-option-selected {
+  background: rgba(94, 234, 212, 0.15);
+  color: #ccfbf1;
+  font-weight: 500;
+}
+
+.dark .welcome-provider-option-selected:hover:not(:disabled) {
+  background: rgba(94, 234, 212, 0.18);
+  color: #ccfbf1;
+}
+
+.dark .welcome-provider-option:disabled {
+  color: #64748b;
+  opacity: 0.5;
+}
+
+.welcome-error-text {
+  color: var(--status-danger);
+}
+
+.dark .welcome-error-text {
+  color: #fca5a5;
+}
+
+.welcome-error-banner {
+  border-color: rgba(180, 35, 50, 0.28);
+  background: rgba(180, 35, 50, 0.08);
+  color: #991b2b;
+}
+
+.dark .welcome-error-banner {
+  border-color: rgba(248, 113, 113, 0.2);
+  background: rgba(248, 113, 113, 0.05);
+  color: #fecaca;
+}
+
+.welcome-success-banner {
+  border-color: var(--light-cool-border);
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+
+.dark .welcome-success-banner {
+  border-color: rgba(52, 211, 153, 0.2);
+  background: rgba(52, 211, 153, 0.05);
+  color: #a7f3d0;
+}
+
+.welcome-inline-link {
+  color: var(--text-muted);
+  text-decoration-color: var(--light-cool-border);
+}
+
+.welcome-inline-link:hover {
+  color: var(--text-strong);
+}
+
+.dark .welcome-inline-link {
+  color: #94a3b8;
+  text-decoration-color: rgba(255, 255, 255, 0.2);
+}
+
+.dark .welcome-inline-link:hover {
+  color: #ffffff;
+}
+
+/* Codex desktop sign-in panel adapts smoothly between light workspace green
+ * surfaces and the dark workspace palette (used in onboarding and Settings). */
+.codex-login-panel {
+  border-color: var(--light-cool-border);
+  background: var(--surface-1);
+}
+
+.dark .codex-login-panel {
+  border-color: rgba(45, 212, 191, 0.2);
+  background: rgba(4, 47, 46, 0.2);
+}
+
+.codex-login-icon {
+  border-color: var(--light-cool-border);
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+
+.dark .codex-login-icon {
+  border-color: rgba(94, 234, 212, 0.2);
+  background: rgba(45, 212, 191, 0.1);
+  color: #99f6e4;
+}
+
+.codex-accent-text {
+  color: var(--light-cool-ink);
+}
+
+.dark .codex-accent-text {
+  color: #ccfbf1;
+}
+
+.codex-tinted-btn {
+  border-color: var(--light-cool-border);
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+
+.codex-tinted-btn:hover:not(:disabled) {
+  background: rgba(31, 112, 72, 0.18);
+}
+
+.dark .codex-tinted-btn {
+  border-color: rgba(94, 234, 212, 0.25);
+  background: rgba(45, 212, 191, 0.1);
+  color: #ccfbf1;
+}
+
+.dark .codex-tinted-btn:hover:not(:disabled) {
+  background: rgba(45, 212, 191, 0.15);
+}
+
+.codex-outline-btn {
+  border-color: var(--glass-border);
+  background: var(--surface-0);
+  color: var(--text-body);
+}
+
+.codex-outline-btn:hover:not(:disabled) {
+  border-color: var(--light-cool-border);
+  background: var(--surface-2);
+  color: var(--light-cool-ink);
+}
+
+.dark .codex-outline-btn {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.dark .codex-outline-btn:hover:not(:disabled) {
+  border-color: rgba(94, 234, 212, 0.25);
+  background: transparent;
+  color: #ccfbf1;
+}
+
+.codex-danger-outline-btn {
+  border-color: var(--glass-border);
+  background: var(--surface-0);
+  color: var(--text-body);
+}
+
+.codex-danger-outline-btn:hover:not(:disabled) {
+  border-color: rgba(180, 35, 50, 0.35);
+  background: rgba(180, 35, 50, 0.06);
+  color: #991b2b;
+}
+
+.dark .codex-danger-outline-btn {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.dark .codex-danger-outline-btn:hover:not(:disabled) {
+  border-color: rgba(252, 165, 165, 0.25);
+  background: transparent;
+  color: #fecaca;
+}
+
+.codex-amber-alert {
+  border-color: rgba(180, 83, 9, 0.28);
+  background: rgba(217, 119, 6, 0.1);
+  color: #78350f;
+}
+
+.dark .codex-amber-alert {
+  border-color: rgba(251, 191, 36, 0.2);
+  background: rgba(69, 26, 3, 0.2);
+  color: #fde68a;
+}
+
+.codex-error-alert {
+  border-color: rgba(180, 35, 50, 0.28);
+  background: rgba(180, 35, 50, 0.08);
+  color: #991b2b;
+}
+
+.dark .codex-error-alert {
+  border-color: rgba(248, 113, 113, 0.2);
+  background: rgba(69, 10, 10, 0.2);
+  color: #fecaca;
+}
+
+.codex-notice-alert {
+  border-color: var(--light-cool-border);
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+
+.dark .codex-notice-alert {
+  border-color: rgba(94, 234, 212, 0.2);
+  background: rgba(4, 47, 46, 0.2);
+  color: #ccfbf1;
 }
 
 html:not(.dark) .welcome-flow-dialog .text-slate-100,
@@ -5276,6 +5849,19 @@ html:not(.dark) .deepspace-model-provider-chevron {
  * Keep it isolated from paint-heavy effects during the short width transition. */
 .dashboard-sidebar-shell {
   contain: paint;
+}
+
+/* The mobile drawer should only animate compositor properties. A full-screen
+ * backdrop blur forces the browser to repaint the whole dashboard on every
+ * frame and makes the first open feel stuck on lower-power devices. */
+.dashboard-mobile-nav {
+  isolation: isolate;
+  will-change: transform;
+}
+
+.dashboard-mobile-nav-backdrop {
+  contain: paint;
+  will-change: opacity;
 }
 
 /* Composio MCP marketplace light palette. Keep the cards crisp and readable,

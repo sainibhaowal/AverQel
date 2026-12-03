@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { completeComposioOAuth } from "@/lib/mcp-api";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 export default function ComposioCallbackClient() {
   const searchParams = useSearchParams();

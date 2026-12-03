@@ -31,9 +31,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import CollectionDetailClient from "./[collectionId]/CollectionDetailClient";
 import { getUnreadCount, incrementUnreadCount, saveLocalMessage } from "@/lib/localDb";
 import { deriveKey, decryptMessage } from "@/lib/crypto";
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
-import QelConnectMark from "@/app/components/ui/QelConnectMark";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
+import QelConnectMark from "@/components/ui/QelConnectMark";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 interface Collection {
   id: string;

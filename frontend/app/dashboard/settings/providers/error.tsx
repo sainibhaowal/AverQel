@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { AlertTriangle, Cable, RefreshCw } from "lucide-react";
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 
 export default function ProvidersErrorPage({
   error,

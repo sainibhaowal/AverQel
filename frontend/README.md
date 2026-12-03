@@ -36,6 +36,20 @@ The frontend development server listens on `http://127.0.0.1:1030`.
 
 Open [http://127.0.0.1:1030](http://127.0.0.1:1030) with your browser to see the result.
 
+## Frontend source layout
+
+`app/` owns Next.js routes and route-specific UI. Shared and reusable UI belongs
+in the single `components/` directory and should be imported through the
+`@/components/...` alias. Shared frontend utilities, API clients, streaming
+helpers, and platform code belong in the single `lib/` directory and should be
+imported through `@/lib/...`. Shared React hooks belong in `hooks/` and should
+be imported through `@/hooks/...`. Helpers used only by one route may stay in
+that route's `_lib/` folder; route-only UI may stay in `_components/`. Do not
+create parallel `app/components/`, `app/lib/`, or `app/hooks/` shared roots.
+
+Vitest tests live under `tests/unit/`, grouped by feature or shared concern.
+Playwright browser tests live separately under `e2e/`.
+
 ## Tavily Web Search Provider
 
 DeepSpace can use Tavily for opt-in web search. Add a Tavily connection from
@@ -83,8 +97,9 @@ server-side logout failure without blocking the user.
 
 DeepSpace loads independent panels independently. A slow conversation-history, vitals, workspace, or
 runtime request shows a visible warning and a Retry action while the rest of the workspace remains
-usable. Normal agent runtime selection uses verified or cached provider metadata; live provider model
-discovery belongs to provider-management refresh flows so an unavailable provider catalog cannot hold
+usable. Normal agent runtime selection uses verified or cached provider metadata. When reasoning metadata
+is unknown, DeepSpace starts bounded background discovery for every enabled chat provider and merges
+each per-model descriptor as it arrives; an unavailable provider catalog never blocks the composer or
 the API request loop.
 
 ### DeepSpace live activity timeline
@@ -114,6 +129,15 @@ An in-flight turn is durable: navigating away or refreshing reloads its saved
 assistant message and reconnects with the same request ID. This is a replay
 attachment, not a second model run, so completed timeline entries, tool state,
 checkpoints, and the final answer remain in their original turn order.
+
+History reconciliation uses the same stable timestamp-and-message ordering for
+server and client-owned records. Stream events are scoped to the active request
+identity, so a delayed event from an older reader cannot update a newer
+assistant row. Clarification answers reuse the paused run's request identity;
+they do not create a second continuation stream. Failed queue turns remain
+visible in the queue bar with a retry action even when their error card is not
+present in the loaded history; retry waits for that exact worker claim before
+reconnecting the stream.
 
 The composer selects the enabled chat assignment when one exists. If it does
 not, it selects the enabled provider's `default_chat_model`; discovered model

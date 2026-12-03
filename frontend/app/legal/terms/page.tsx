@@ -1,5 +1,5 @@
-import PolicyLayout from "@/app/components/legal/PolicyLayout";
-import PolicySection from "@/app/components/legal/PolicySection";
+import PolicyLayout from "@/components/legal/PolicyLayout";
+import PolicySection from "@/components/legal/PolicySection";
 
 export default function TermsPage() {
   return (

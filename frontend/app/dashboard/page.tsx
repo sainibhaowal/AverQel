@@ -31,17 +31,17 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import UploadModal from "@/app/components/dashboard/documents/UploadModal";
-import ParticleAccelerator from "@/app/components/dashboard/ParticleAccelerator";
-import DeepSpaceMark from "@/app/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/app/components/ui/QelConnectMark";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import UploadModal from "@/components/dashboard/documents/UploadModal";
+import ParticleAccelerator from "@/components/dashboard/ParticleAccelerator";
+import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
+import QelConnectMark from "@/components/ui/QelConnectMark";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { QEL_CONNECT_NAME } from "@/lib/brand";
 import { hasAdminRole, hasProviderAccess } from "@/lib/roles";
 import { fetchWithAuth } from "../../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import { useVisibilityAwareInterval } from "@/app/hooks/useVisibilityAwareInterval";
+import { useVisibilityAwareInterval } from "@/hooks/useVisibilityAwareInterval";
 import { useRealtimeEvents, type RealtimeConnectionState } from "@/lib/realtime";
 
 const DASHBOARD_DEEPSPACE_LOGO_SOURCE = "/DeepSpace Logo/DeepSpace_Logo_Only_NoBlack_Exact.svg";

@@ -3,7 +3,7 @@
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Download, FileText, ShieldCheck } from "lucide-react";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { getApiBaseUrl } from "@/lib/api";
 
 interface SharedDocument {

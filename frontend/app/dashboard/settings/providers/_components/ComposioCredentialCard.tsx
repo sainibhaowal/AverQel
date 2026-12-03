@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertCircle, CheckCircle2, ExternalLink, KeyRound, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
 import {
   getComposioStatus,
   removeComposioApiKey,
@@ -81,10 +81,7 @@ export default function ComposioCredentialCard() {
   };
 
   return (
-    <section
-      className="col-span-full space-y-5"
-      aria-labelledby="composio-provider-heading"
-    >
+    <section className="col-span-full space-y-5" aria-labelledby="composio-provider-heading">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
           <p className="text-foreground flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase">
@@ -145,7 +142,7 @@ export default function ComposioCredentialCard() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Get an API key from the Composio dashboard (opens in a new tab)"
-                className="text-foreground inline-flex items-center gap-1 text-sm underline decoration-primary/60 underline-offset-4 hover:decoration-primary"
+                className="text-foreground decoration-primary/60 hover:decoration-primary inline-flex items-center gap-1 text-sm underline underline-offset-4"
               >
                 Get an API key <ExternalLink size={13} aria-hidden="true" />
               </a>
@@ -158,12 +155,12 @@ export default function ComposioCredentialCard() {
                 value={apiKey}
                 onChange={(event) => setApiKey(event.target.value)}
                 placeholder="Paste your Composio project API key"
-                className="border-glass-border bg-surface-0 text-foreground placeholder:text-foreground/65 focus:border-primary focus:ring-primary/40 min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2"
+                className="border-glass-border bg-surface-0 text-foreground placeholder:text-foreground/65 focus:border-primary focus:ring-primary/40 min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm transition outline-none focus:ring-2"
               />
               <button
                 type="submit"
                 disabled={saving || !apiKey.trim()}
-                className="bg-primary text-primary-foreground focus-visible:ring-primary/50 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-foreground disabled:opacity-100"
+                className="bg-primary text-primary-foreground focus-visible:ring-primary/50 hover:bg-primary/90 disabled:bg-surface-2 disabled:text-foreground inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-100"
               >
                 {saving ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
                 {saving
@@ -186,8 +183,10 @@ export default function ComposioCredentialCard() {
               ) : null}
             </div>
             <p className="text-foreground/75 text-xs leading-5">
-              Find the key in your Composio project settings. AverQel validates it before saving and
-              never sends the saved key back to your browser.
+              Copy the Project API key from Composio Settings → Project Settings → API Keys. A User
+              API key (usually starts with <code>uak_</code>) is a different credential and cannot
+              be used here. AverQel validates the project key before saving and never sends the
+              saved key back to your browser.
             </p>
           </form>
         )}

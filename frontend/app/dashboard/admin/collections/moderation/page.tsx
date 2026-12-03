@@ -5,9 +5,9 @@ import { ChevronDown, ChevronLeft, ChevronRight, History, RefreshCw, Flag } from
 import toast from "react-hot-toast";
 
 import { fetchWithAuth } from "@/lib/api";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import RoundedSelect from "@/components/ui/RoundedSelect";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 type ReportStatus = "open" | "reviewing" | "resolved" | "dismissed";
 type StatusFilter = ReportStatus | "all";

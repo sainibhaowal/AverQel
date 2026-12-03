@@ -22,7 +22,7 @@ export default function PrivacySecurityPage() {
           },
           {
             title: "Content boundaries",
-            body: "New and migrated support and feedback text is encrypted in the browser for the submitter and the single platform-key owner. Routing metadata remains visible; legacy records need the admin migration.",
+            body: "New support and feedback content is stored by AverQel and readable by authorized platform administrators. Legacy encrypted records are not readable in the current interface.",
           },
         ]}
       />
@@ -58,22 +58,20 @@ export default function PrivacySecurityPage() {
           </li>
         </ul>
       </DocsSection>
-      <DocsSection title="Sign-in MFA versus support encryption">
+      <DocsSection title="Sign-in MFA and support data">
         <p>
-          TOTP MFA is an account sign-in protection used to gate platform-admin actions. Support and
-          feedback encryption uses a separate passphrase-protected key to protect message content in
-          the browser. A user creates that key once; it stays unlocked across Support and Feedback
-          navigation for four hours of inactivity and clears on sign-out, login-session expiry, page
-          reload, or tab close. The platform administrator must also initialize the shared public
-          key. This message encryption does not make other AverQel content server-blind or
-          end-to-end encrypted.
+          TOTP MFA remains required for platform-admin actions. All signed-in users must also enroll
+          an authenticator and verify their current session before using Support or Feedback. These
+          features do not ask users for a separate encryption passphrase. New message content and
+          attachments are stored by AverQel and are readable by authorized platform administrators.
+          This change does not alter encryption or access controls for credentials, other product
+          data, or external integrations.
         </p>
         <p>
-          Support and feedback encryption exists to keep message bodies unreadable in database
-          storage while still allowing you and the support administrator to read and reply in the
-          browser. It does not hide routing details such as account, category, status, or
-          timestamps. Composio key encryption protects credentials at rest; AverQel&apos;s running
-          server must decrypt them to call Composio.
+          Existing support and feedback records created with the previous browser-encryption flow
+          remain encrypted and are not readable in the current interface. Composio key encryption
+          protects credentials at rest; AverQel&apos;s running server must decrypt them to call
+          Composio.
         </p>
       </DocsSection>
       <DocsSection title="Permission modes and precedence">
@@ -108,24 +106,17 @@ export default function PrivacySecurityPage() {
       <DocsSection title="Admin and operational boundaries">
         <p>
           Administrative access is role- and route-specific, and platform-wide routes require an
-          account in the configured platform-admin allowlist. The user and single platform-key owner
-          are the intended decryption recipients for support and feedback. Other allowlisted
-          administrators cannot unlock the key, so the current queue UI cannot open for their
-          accounts. Internal notes are key-owner-only. Legacy Support Manager and Feedback Manager
-          assignments do not grant access to those queues. The feedback queue omits submitter email
-          and account IDs. Designated Qel Connect moderators can read report details only inside
-          their active tenant. Support and feedback metadata remain service-visible, and only the
-          platform-key owner can decrypt the messages by design. The browser-based admin migration
-          must be run to convert old plaintext records; backups can retain old copies until expiry.
-          Privileged support, feedback, and moderation reads and changes are recorded in the audit
-          log.
+          account in the configured platform-admin allowlist. Authorized platform administrators
+          can read support and feedback message content; the feedback queue omits submitter email and
+          account IDs. Internal notes are not returned to submitters. Legacy Support Manager and
+          Feedback Manager assignments do not grant access to those queues. Designated Qel Connect
+          moderators can read report details only inside their active tenant. Privileged support,
+          feedback, and moderation reads and changes are recorded in the audit log.
         </p>
         <p>
-          Browser encryption does not protect content from a compromised device or from a
-          compromised live server that changes the application code or recipient keys. The server
-          cannot malware-scan encrypted attachments. This application encryption has not been
-          independently audited; do not read it as a guarantee that all AverQel content is
-          end-to-end encrypted.
+          Support and Feedback content is subject to the service&apos;s access controls and storage
+          protections. Do not include passwords, API keys, recovery codes, private documents, or
+          other secrets in a support request.
         </p>
         <p>
           The default account view shows email, status, roles, and MFA status without per-user usage

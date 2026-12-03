@@ -22,18 +22,23 @@ interface User {
   avatar?: string | null;
   account_status?: string;
   totp_enabled?: boolean;
+  mfa_verified?: boolean;
   onboarding_completed?: boolean;
 }
 
 interface ProfileResponse {
   user_id: string;
   tenant_id: string;
+  collection_code: string;
   email: string;
   roles: string[];
   display_name: string | null;
   avatar: string | null;
   status: string;
+  created_at: string;
+  last_login_at: string | null;
   totp_enabled: boolean;
+  mfa_verified: boolean;
   onboarding_completed: boolean;
 }
 
@@ -50,6 +55,45 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+let profileRequest: { key: string; promise: Promise<ProfileResponse> } | null = null;
+
+function profileRequestKey(): string {
+  if (typeof window === "undefined") return "server";
+  return `${localStorage.getItem("averqel_token") ?? ""}:${localStorage.getItem("averqel_tenant_id") ?? ""}`;
+}
+
+async function requestProfile(): Promise<ProfileResponse> {
+  const key = profileRequestKey();
+  if (profileRequest?.key === key) return profileRequest.promise;
+
+  const request = (async () => {
+    const response = (await fetchWithAuth("/auth/profile")) as Response;
+    if (!response.ok) throw new Error("Could not load your account profile.");
+    const profile = (await response.json()) as ProfileResponse;
+    if (
+      typeof profile.user_id !== "string" ||
+      typeof profile.tenant_id !== "string" ||
+      typeof profile.email !== "string" ||
+      !Array.isArray(profile.roles)
+    ) {
+      throw new Error("The account profile response was invalid.");
+    }
+    return profile;
+  })();
+
+  const entry = { key, promise: request };
+  profileRequest = entry;
+  void request.then(
+    () => {
+      if (profileRequest === entry) profileRequest = null;
+    },
+    () => {
+      if (profileRequest === entry) profileRequest = null;
+    },
+  );
+  return request;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,17 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async (): Promise<ProfileResponse> => {
-    const response = (await fetchWithAuth("/auth/profile")) as Response;
-    if (!response.ok) throw new Error("Could not load your account profile.");
-    const profile = (await response.json()) as ProfileResponse;
-    if (
-      typeof profile.user_id !== "string" ||
-      typeof profile.tenant_id !== "string" ||
-      typeof profile.email !== "string" ||
-      !Array.isArray(profile.roles)
-    ) {
-      throw new Error("The account profile response was invalid.");
-    }
+    const profile = await requestProfile();
     setUser((current) =>
       current && current.id === profile.user_id
         ? {
@@ -84,6 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             avatar: profile.avatar,
             account_status: profile.status,
             totp_enabled: profile.totp_enabled,
+            mfa_verified: profile.mfa_verified,
             onboarding_completed: profile.onboarding_completed,
           }
         : current,
@@ -97,7 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || profileLoadedUserId === user.id) return;
 
     let active = true;
     void Promise.resolve()
@@ -109,7 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [user?.id, refreshProfile]);
+  }, [profileLoadedUserId, user?.id, refreshProfile]);
 
   useEffect(() => {
     const clearClientSession = () => {
@@ -173,6 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       let restoredUser: User | null = null;
+      let profileVerified = false;
       if (storedUser) {
         try {
           restoredUser = JSON.parse(storedUser) as User;
@@ -206,6 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               avatar?: unknown;
               status?: unknown;
               totp_enabled?: unknown;
+              mfa_verified?: unknown;
               onboarding_completed?: unknown;
             };
             if (
@@ -214,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               typeof profile.email === "string" &&
               Array.isArray(profile.roles)
             ) {
+              profileVerified = true;
               restoredUser = {
                 id: profile.user_id,
                 email: profile.email,
@@ -225,6 +263,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 account_status: typeof profile.status === "string" ? profile.status : undefined,
                 totp_enabled:
                   typeof profile.totp_enabled === "boolean" ? profile.totp_enabled : undefined,
+                mfa_verified:
+                  typeof profile.mfa_verified === "boolean" ? profile.mfa_verified : undefined,
                 onboarding_completed:
                   typeof profile.onboarding_completed === "boolean"
                     ? profile.onboarding_completed
@@ -243,6 +283,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (restoredUser) {
         setUser(restoredUser);
+        if (profileVerified) {
+          setProfileLoadedUserId(restoredUser.id);
+        }
       }
 
       if (!cancelled) {

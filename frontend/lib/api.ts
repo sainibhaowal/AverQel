@@ -151,11 +151,39 @@ function requestTimeoutFor(endpoint: string, override?: number): number {
   return DEFAULT_API_TIMEOUT_MS;
 }
 
+const SAFE_NETWORK_RETRY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const NETWORK_RETRY_DELAYS_MS = [150, 300] as const;
+
+function waitForNetworkRetry(delayMs: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason ?? new DOMException("The operation was aborted", "AbortError"));
+      return;
+    }
+
+    const retryTimer = globalThis.setTimeout(() => {
+      cleanup();
+      resolve();
+    }, delayMs);
+    const abortRetry = () => {
+      cleanup();
+      reject(signal.reason ?? new DOMException("The operation was aborted", "AbortError"));
+    };
+    const cleanup = () => {
+      globalThis.clearTimeout(retryTimer);
+      signal.removeEventListener("abort", abortRetry);
+    };
+
+    signal.addEventListener("abort", abortRetry, { once: true });
+  });
+}
+
 async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit,
   timeoutMs: number,
   endpoint: string,
+  retryNetworkErrors = false,
 ): Promise<Response> {
   const controller = new AbortController();
   const externalSignal = init.signal;
@@ -169,8 +197,29 @@ async function fetchWithTimeout(
   }
 
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  const method = String(init.method ?? "GET").toUpperCase();
+  const retryDelays =
+    SAFE_NETWORK_RETRY_METHODS.has(method) || retryNetworkErrors ? NETWORK_RETRY_DELAYS_MS : [];
+  let networkRetryCount = 0;
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    while (true) {
+      try {
+        return await fetch(input, { ...init, signal: controller.signal });
+      } catch (error) {
+        if (controller.signal.aborted && !externalSignal?.aborted) {
+          throw new ApiRequestTimeoutError(endpoint, timeoutMs);
+        }
+        if (externalSignal?.aborted || networkRetryCount >= retryDelays.length) {
+          throw error;
+        }
+
+        // Browser transport failures such as ERR_NETWORK_CHANGED happen before
+        // a response exists. Retry idempotent reads and explicitly-marked
+        // idempotent discovery operations; ordinary writes are never replayed.
+        await waitForNetworkRetry(retryDelays[networkRetryCount], controller.signal);
+        networkRetryCount += 1;
+      }
+    }
   } catch (error) {
     if (controller.signal.aborted && !externalSignal?.aborted) {
       throw new ApiRequestTimeoutError(endpoint, timeoutMs);
@@ -198,7 +247,8 @@ export function resolveApiUrl(endpoint: string): string {
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const basePath = new URL(baseUrl, "https://averqel.invalid").pathname.replace(/\/+$/, "");
   const relativeEndpoint =
-    basePath && basePath !== "/" &&
+    basePath &&
+    basePath !== "/" &&
     (cleanEndpoint === basePath || cleanEndpoint.startsWith(`${basePath}/`))
       ? cleanEndpoint.slice(basePath.length) || "/"
       : cleanEndpoint;
@@ -439,6 +489,7 @@ export async function fetchWithAuth(
     _isRetry?: boolean;
     _skipAuthRefresh?: boolean;
     _serviceBusyRetryCount?: number;
+    _retryNetworkErrors?: boolean;
     timeoutMs?: number;
     silentTimeout?: boolean;
     suppressErrorToast?: boolean;
@@ -449,6 +500,7 @@ export async function fetchWithAuth(
     _isRetry,
     _skipAuthRefresh,
     _serviceBusyRetryCount = 0,
+    _retryNetworkErrors = false,
     timeoutMs,
     silentTimeout,
     suppressErrorToast,
@@ -502,6 +554,7 @@ export async function fetchWithAuth(
       },
       requestTimeoutFor(endpoint, timeoutMs),
       endpointPath,
+      _retryNetworkErrors,
     );
   } catch (error) {
     if (error instanceof ApiRequestTimeoutError && !silentTimeout) {
@@ -527,6 +580,7 @@ export async function fetchWithAuth(
         silentTimeout,
         suppressErrorToast,
         _isRetry: true,
+        _retryNetworkErrors,
       });
     }
 
@@ -572,6 +626,7 @@ export async function fetchWithAuth(
           _isRetry,
           _skipAuthRefresh,
           _serviceBusyRetryCount: _serviceBusyRetryCount + 1,
+          _retryNetworkErrors,
           timeoutMs,
           silentTimeout,
           suppressErrorToast,

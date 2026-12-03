@@ -14,9 +14,9 @@ import MCPHealthStatus from "./_components/MCPHealthStatus";
 import MCPComposioPanel from "./_components/MCPComposioPanel";
 import MCPLoadingIndicator from "./_components/MCPLoadingIndicator";
 import { readMCPActiveContext } from "@/lib/mcp-context";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import { useRealtimeEvents } from "@/lib/realtime";
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
 
 export default function MCPDashboard() {
   const searchParams = useSearchParams();
