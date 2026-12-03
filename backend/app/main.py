@@ -43,6 +43,7 @@ from app.system.services.otel import (
     instrument_sqlalchemy,
     telemetry_span,
 )
+from app.voice.api import aevora as voice_aevora
 
 
 def _build_cors_kwargs(settings: Settings) -> dict[str, object]:
@@ -136,6 +137,7 @@ def create_app() -> FastAPI:
     app.include_router(deepspace_sandbox.router, prefix=settings.api_prefix)
     app.include_router(deepspace_schedules.router, prefix=settings.api_prefix)
     app.include_router(deepspace_stt.router, prefix=settings.api_prefix)
+    app.include_router(voice_aevora.router, prefix=settings.api_prefix)
     app.include_router(admin.access_router, prefix=settings.api_prefix)
     app.include_router(admin.router, prefix=settings.api_prefix)
     app.include_router(contact.router, prefix=settings.api_prefix)

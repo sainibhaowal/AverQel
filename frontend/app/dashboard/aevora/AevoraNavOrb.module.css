@@ -1,0 +1,24 @@
+.orb {
+  filter: drop-shadow(0 0 1px rgba(37, 99, 235, 0.55));
+  transform-origin: center;
+  animation: aevora-nav-orb-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes aevora-nav-orb-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 1px rgba(37, 99, 235, 0.45));
+  }
+
+  50% {
+    transform: translateY(-1px) scale(1.08);
+    filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.78));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    animation: none;
+  }
+}
