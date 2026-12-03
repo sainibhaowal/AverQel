@@ -4,10 +4,40 @@ export function normalizeMarkdown(content: string): string {
   return unwrapped
     .replace(/\r\n?/g, "\n")
     .split(/(```[\s\S]*?```)/g)
-    .map((segment, index) => (index % 2 === 1 ? segment : normalizeMarkdownText(segment)))
+    .map((segment, index) =>
+      index % 2 === 1
+        ? segment
+        : normalizeMarkdownText(normalizeSafeDetailsHtml(segment)),
+    )
     .join("")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/**
+ * Convert only a plain HTML details/summary wrapper to the supported safe
+ * Markdown callout. ReactMarkdown deliberately does not render arbitrary raw
+ * HTML; enabling raw HTML globally would make assistant output executable.
+ */
+function normalizeSafeDetailsHtml(content: string): string {
+  return content.replace(
+    /<details(?:\s[^>]*)?>\s*<summary(?:\s[^>]*)?>([\s\S]*?)<\/summary>([\s\S]*?)<\/details\s*>/gi,
+    (_match, rawSummary: string, rawBody: string) => {
+      const summary = rawSummary.replace(/<[^>]*>/g, "").trim() || "Details";
+      const body = rawBody
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/(?:p|div|section|article|ul|ol|li|h[1-6])\s*>/gi, "\n")
+        .replace(/<(?:p|div|section|article|ul|ol|li|h[1-6])(?:\s[^>]*)?>/gi, "")
+        .trim();
+      const quotedBody = body
+        ? body
+            .split("\n")
+            .map((line) => (line.trim() ? `> ${line}` : ">"))
+            .join("\n")
+        : ">";
+      return `\n> [!DETAILS] ${summary}\n${quotedBody}\n`;
+    },
+  );
 }
 
 const MARKDOWN_BLOCK_PATTERN = /(^|\n)\s*(?:#{1,6}\s|[-*+]\s+|\d+[.)]\s+|>|```)/m;
@@ -133,11 +163,16 @@ function normalizeMarkdownText(content: string): string {
         separatorIndex += 1;
       }
       const separatorCells = separatorIndex < lines.length ? pipeCells(lines[separatorIndex]!) : [];
-      if (isTableSeparator(separatorCells)) {
+      const hasRecoverableShortSeparator =
+        headerCells.length > 1 &&
+        separatorCells.length === 1 &&
+        /^:?-{2,}:?$/.test(separatorCells[0] ?? "");
+      if (isTableSeparator(separatorCells) || hasRecoverableShortSeparator) {
         // Providers sometimes insert a blank line between a table header and
-        // its separator. Treat this pair as one table only when the next line
-        // is unambiguously a Markdown separator, so normal pipe prose stays
-        // untouched.
+        // its separator, or emit only one separator cell for a wider table.
+        // The header and separator are enough to render the table while its
+        // first data row is still streaming; waiting for a complete row makes
+        // the Markdown source flash as paragraph text first.
         if (normalizedLines.length && normalizedLines[normalizedLines.length - 1]?.trim()) {
           normalizedLines.push("");
         }

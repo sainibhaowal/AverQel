@@ -67,11 +67,11 @@ export default function DeepSpaceVisualArtifactWorkspace({
 }: {
   value: string;
   onChange: (value: string) => void;
-  onBlockChange: (block: StructuredBlock) => void | Promise<void>;
+  onBlockChange: (block: StructuredBlock) => void | boolean | Promise<void | boolean>;
 }) {
   const [error, setError] = useState<string | null>(null);
   const pendingBlockRef = useRef<StructuredBlock | null>(null);
-  const syncingBlockRef = useRef(false);
+  const flushPromiseRef = useRef<Promise<boolean> | null>(null);
   const onBlockChangeRef = useRef(onBlockChange);
   useEffect(() => {
     onBlockChangeRef.current = onBlockChange;
@@ -80,28 +80,27 @@ export default function DeepSpaceVisualArtifactWorkspace({
   const document = parseVisualDocument(value);
   if (!document) return null;
 
-  const flushBlockChanges = async () => {
-    if (syncingBlockRef.current) return;
-    syncingBlockRef.current = true;
-    try {
+  const flushBlockChanges = (): Promise<boolean> => {
+    if (flushPromiseRef.current) return flushPromiseRef.current;
+
+    const flush = (async () => {
+      let succeeded = true;
       while (pendingBlockRef.current) {
         const pending = pendingBlockRef.current;
         pendingBlockRef.current = null;
-        try {
-          await onBlockChangeRef.current(pending);
-          setError(null);
-        } catch (caught) {
-          setError(
-            caught instanceof Error
-              ? caught.message
-              : "The visual artifact could not be synchronized.",
-          );
-        }
+        const saved = await onBlockChangeRef.current(pending);
+        if (saved === false) succeeded = false;
       }
-    } finally {
-      syncingBlockRef.current = false;
+      return succeeded;
+    })();
+
+    flushPromiseRef.current = flush;
+    const finish = () => {
+      if (flushPromiseRef.current === flush) flushPromiseRef.current = null;
       if (pendingBlockRef.current) void flushBlockChanges();
-    }
+    };
+    void flush.then(finish, finish);
+    return flush;
   };
 
   const withError = (content: ReactNode) => (
@@ -115,7 +114,7 @@ export default function DeepSpaceVisualArtifactWorkspace({
     </div>
   );
 
-  const update = (block: StructuredBlock) => {
+  const update = (block: StructuredBlock): Promise<boolean> => {
     setError(null);
     const revision = (block as { revision?: number }).revision ?? document.revision + 1;
     const next = {
@@ -129,7 +128,7 @@ export default function DeepSpaceVisualArtifactWorkspace({
     };
     onChange(JSON.stringify(next, null, 2));
     pendingBlockRef.current = next.data;
-    void flushBlockChanges();
+    return flushBlockChanges();
   };
 
   switch (document.data.type) {
@@ -145,7 +144,21 @@ export default function DeepSpaceVisualArtifactWorkspace({
     case "card":
       return withError(
         <VisualBlockExport block={document.data}>
-          <RichInfoCard block={document.data} onChange={update} />
+          <RichInfoCard
+            block={document.data}
+            onChange={async (next) => {
+              try {
+                return await update(next);
+              } catch (caught) {
+                setError(
+                  caught instanceof Error
+                    ? caught.message
+                    : "The visual artifact could not be synchronized.",
+                );
+                return true;
+              }
+            }}
+          />
         </VisualBlockExport>,
       );
     case "infographic":
@@ -173,15 +186,16 @@ export default function DeepSpaceVisualArtifactWorkspace({
         <VisualBlockExport block={document.data}>
           <GalleryBlock
             payload={document.data}
-            onChange={(gallery) =>
-              update({
+            onChange={async (gallery) => {
+              const saved = await update({
                 ...document.data,
                 ...gallery,
                 id: document.block_id,
                 block_id: document.block_id,
                 type: "gallery",
-              })
-            }
+              });
+              if (!saved) throw new Error("The visual artifact could not be synchronized.");
+            }}
           />
         </VisualBlockExport>,
       );

@@ -1,14 +1,38 @@
 "use client";
 
-import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Copy, Download } from "lucide-react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  memo,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Copy,
+  Download,
+  Info,
+  Lightbulb,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import DeepSpaceWidgetBlock from "./DeepSpaceWidgetBlock";
+import DeepSpaceHtmlPreview from "./DeepSpaceHtmlPreview";
+
 import { normalizeMarkdown, normalizeThinkingDisplay } from "../_lib/markdown";
 import { isMermaidErrorSvg } from "../../query/_lib/mermaid";
-import { sanitizeMermaidSyntax } from "../../query/_components/CodeBlock";
+import { renderHighlightedCode, sanitizeMermaidSyntax } from "../../query/_components/CodeBlock";
 import AdaptiveMarkdownTable from "../../_components/AdaptiveMarkdownTable";
 import ChartBlock from "../../query/_components/ChartBlock";
 import GraphBlock from "../../query/_components/GraphBlock";
@@ -24,7 +48,9 @@ import { parseVisualChart } from "../../query/_lib/chart-parser";
 import {
   inferVisualFenceKind,
   markCompletedVisualFences,
+  normalizeInfographicLayout,
   normalizePersistedRichContent,
+  readInfographicItemDescription,
   repairMismatchedVisualFences,
   STREAMING_VISUAL_FENCE_PREFIX,
   unwrapPersistedVisualFence,
@@ -41,9 +67,31 @@ import { exportDiagramPdf, exportDiagramPng, exportDiagramSvg } from "@/lib/clie
 import { useTheme } from "../../../context/ThemeContext";
 
 import { RichInfoCard } from "./DeepSpaceRichContent";
+import { stripDeepSpaceSourcesSection } from "./DeepSpaceSourcesDrawer";
 
 const MERMAID_EXPORT_ITEM_CLASS =
   "text-foreground rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 enabled:hover:bg-primary/10 enabled:hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40";
+
+const MAX_CACHED_MERMAID_RESULTS = 24;
+
+type MermaidRenderCache = {
+  svg: Map<string, string>;
+  pending: Map<string, Promise<string>>;
+};
+
+function createMermaidRenderCache(): MermaidRenderCache {
+  return { svg: new Map(), pending: new Map() };
+}
+
+function rememberMermaidSvg(cache: MermaidRenderCache, key: string, svg: string): void {
+  cache.svg.delete(key);
+  cache.svg.set(key, svg);
+  while (cache.svg.size > MAX_CACHED_MERMAID_RESULTS) {
+    const oldestKey = cache.svg.keys().next().value;
+    if (typeof oldestKey !== "string") break;
+    cache.svg.delete(oldestKey);
+  }
+}
 
 function DeepSpaceTableHeader({ children }: { children?: ReactNode }) {
   return (
@@ -59,22 +107,44 @@ function DeepSpaceTableCell({ children }: { children?: ReactNode }) {
 }
 DeepSpaceTableCell.displayName = "td";
 
-function MermaidPreview({ source }: { source: string }) {
+const MermaidPreview = memo(function MermaidPreview({
+  source,
+  blockKey,
+  cache,
+}: {
+  source: string;
+  blockKey: string;
+  cache: MermaidRenderCache;
+}) {
   const id = useId().replace(/:/g, "");
-  const [svg, setSvg] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const sanitizedSource = useMemo(() => sanitizeMermaidSyntax(source), [source]);
+  const { theme } = useTheme();
+  const cacheKey = `${blockKey}:${theme}:${sanitizedSource}`;
+  const [rendered, setRendered] = useState<{ key: string; svg: string } | null>(() => {
+    const cachedSvg = cache.svg.get(cacheKey);
+    return cachedSvg ? { key: cacheKey, svg: cachedSvg } : null;
+  });
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState<"png" | "pdf" | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const sanitizedSource = useMemo(() => sanitizeMermaidSyntax(source), [source]);
-  const { theme } = useTheme();
+  const cachedSvg = cache.svg.get(cacheKey);
+  const svg = cachedSvg ?? rendered?.svg ?? null;
+  const hasError = errorKey === cacheKey;
 
   useEffect(() => {
     let cancelled = false;
-    void import("mermaid")
-      .then(async ({ default: mermaid }) => {
+    if (cachedSvg) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    let renderPromise = cache.pending.get(cacheKey);
+    if (!renderPromise) {
+      renderPromise = import("mermaid").then(async ({ default: mermaid }) => {
         const isDark = theme === "dark";
         mermaid.initialize({
           startOnLoad: false,
@@ -100,15 +170,27 @@ function MermaidPreview({ source }: { source: string }) {
         if (!parsed) throw new Error("Invalid Mermaid syntax.");
         const result = await mermaid.render(`deepspace-${id}`, sanitizedSource);
         if (isMermaidErrorSvg(result.svg)) throw new Error("Invalid Mermaid syntax.");
-        if (!cancelled) setSvg(result.svg);
+        rememberMermaidSvg(cache, cacheKey, result.svg);
+        return result.svg;
+      });
+      cache.pending.set(cacheKey, renderPromise);
+      void renderPromise.then(
+        () => cache.pending.delete(cacheKey),
+        () => cache.pending.delete(cacheKey),
+      );
+    }
+
+    void renderPromise
+      .then((nextSvg) => {
+        if (!cancelled) setRendered({ key: cacheKey, svg: nextSvg });
       })
       .catch(() => {
-        if (!cancelled) setError(true);
+        if (!cancelled) setErrorKey(cacheKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [id, sanitizedSource, theme]);
+  }, [cache, cacheKey, cachedSvg, id, sanitizedSource, theme]);
 
   const copySource = async () => {
     setCopyError(null);
@@ -212,11 +294,11 @@ function MermaidPreview({ source }: { source: string }) {
         </div>
       </div>
       <div className="overflow-x-auto">
-        {svg ? (
+        {svg && !hasError ? (
           <div data-visual-export-source="diagram" dangerouslySetInnerHTML={{ __html: svg }} />
         ) : (
           <pre className="text-xs text-cyan-100">
-            <code>{error ? sanitizedSource : "Rendering diagram…"}</code>
+            <code>{hasError ? sanitizedSource : "Rendering diagram…"}</code>
           </pre>
         )}
       </div>
@@ -235,7 +317,8 @@ function MermaidPreview({ source }: { source: string }) {
       ) : null}
     </div>
   );
-}
+});
+MermaidPreview.displayName = "MermaidPreview";
 
 function isAsciiDiagram(source: string): boolean {
   const lines = source.split("\n").filter((line) => line.trim());
@@ -249,7 +332,7 @@ function isAsciiDiagram(source: string): boolean {
   return structuralLines >= 2 && hasFlow;
 }
 
-function AsciiDiagramPreview({ source }: { source: string }) {
+const AsciiDiagramPreview = memo(function AsciiDiagramPreview({ source }: { source: string }) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
 
@@ -268,7 +351,10 @@ function AsciiDiagramPreview({ source }: { source: string }) {
   };
 
   return (
-    <section className="group relative my-4 overflow-hidden rounded-xl border border-slate-300 bg-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:border-white/10 dark:bg-black/25 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
+    <section
+      data-testid="ascii-diagram-preview"
+      className="group relative my-4 overflow-hidden rounded-xl border border-slate-300 bg-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:border-white/10 dark:bg-black/25 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
+    >
       <div className="absolute top-3 right-3 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100">
         <button
           type="button"
@@ -292,7 +378,8 @@ function AsciiDiagramPreview({ source }: { source: string }) {
       ) : null}
     </section>
   );
-}
+});
+AsciiDiagramPreview.displayName = "AsciiDiagramPreview";
 
 type MarkdownVisualCallbacks = {
   messageId?: string;
@@ -301,6 +388,7 @@ type MarkdownVisualCallbacks = {
     block: StructuredBlock,
   ) => void | boolean | StructuredBlock | Promise<void | boolean | StructuredBlock>;
   onSaveVisualArtifact?: (block: StructuredBlock) => void | Promise<void>;
+  onSaveHtmlArtifact?: (filename: string, html: string) => Promise<void>;
   onImportGalleryAsset?: (
     messageId: string,
     url: string,
@@ -309,7 +397,7 @@ type MarkdownVisualCallbacks = {
   onRetainGalleryAsset?: (messageId: string, fileId: string) => Promise<GalleryAssetRef>;
 };
 
-function ChartPreview({
+const ChartPreview = memo(function ChartPreview({
   source,
   callbacks,
 }: {
@@ -355,12 +443,12 @@ function ChartPreview({
       <ChartBlock
         block={block as never}
         onChange={async (next) => {
-          if (!callbacks.messageId || !callbacks.onVisualBlockChange) return undefined;
+          if (!callbacks.messageId || !callbacks.onVisualBlockChange) return false;
           const saved = await callbacks.onVisualBlockChange(callbacks.messageId, {
             ...block,
             ...next,
           } as StructuredBlock);
-          return saved === false || typeof saved === "boolean" ? saved : undefined;
+          return saved === false ? false : true;
         }}
         onSaveArtifact={
           callbacks.onSaveVisualArtifact
@@ -370,9 +458,10 @@ function ChartPreview({
       />
     </VisualBlockExport>
   );
-}
+});
+ChartPreview.displayName = "ChartPreview";
 
-function CardPreview({
+const CardPreview = memo(function CardPreview({
   source,
   callbacks,
 }: {
@@ -410,9 +499,10 @@ function CardPreview({
       />
     </VisualBlockExport>
   );
-}
+});
+CardPreview.displayName = "CardPreview";
 
-function InfographicPreview({
+const InfographicPreview = memo(function InfographicPreview({
   source,
   callbacks,
 }: {
@@ -449,9 +539,10 @@ function InfographicPreview({
       />
     </VisualBlockExport>
   );
-}
+});
+InfographicPreview.displayName = "InfographicPreview";
 
-function GraphPreview({
+const GraphPreview = memo(function GraphPreview({
   source,
   callbacks,
 }: {
@@ -479,12 +570,100 @@ function GraphPreview({
                 } as StructuredBlock);
                 return saved === false ? false : undefined;
               }
+            : () => false
+        }
+      />
+    </VisualBlockExport>
+  );
+});
+GraphPreview.displayName = "GraphPreview";
+
+const GalleryPreview = memo(function GalleryPreview({
+  source,
+  callbacks,
+}: {
+  source: string;
+  callbacks: MarkdownVisualCallbacks;
+}) {
+  const gallery = useMemo(() => parseGalleryPayload(source), [source]);
+  const galleryBlock = useMemo(() => {
+    if (!gallery) return null;
+    return (
+      toGalleryBlock(gallery) ?? {
+        id: stableBlockId("deepspace-gallery", source),
+        block_id: stableBlockId("deepspace-gallery", source),
+        type: "gallery" as const,
+        title: gallery.title ?? "Gallery",
+        items: gallery.items,
+      }
+    );
+  }, [gallery, source]);
+  const persistedGallery = useMemo(
+    () =>
+      gallery && galleryBlock
+        ? {
+            ...gallery,
+            id: gallery.id ?? galleryBlock.id,
+            block_id: gallery.block_id ?? galleryBlock.id,
+          }
+        : null,
+    [gallery, galleryBlock],
+  );
+  const onChange = useMemo(
+    () =>
+      (next: Parameters<NonNullable<React.ComponentProps<typeof GalleryBlock>["onChange"]>>[0]) => {
+        const nextBlock = toGalleryBlock(next);
+        if (!callbacks.messageId || !callbacks.onVisualBlockChange || !nextBlock) {
+          return undefined;
+        }
+        return Promise.resolve(callbacks.onVisualBlockChange(callbacks.messageId, nextBlock)).then(
+          (saved) => {
+            if (saved === false) {
+              throw new Error("The gallery update could not be saved to this chat.");
+            }
+          },
+        );
+      },
+    [callbacks],
+  );
+
+  if (!gallery || !galleryBlock || !persistedGallery) {
+    return (
+      <pre className="my-4 overflow-x-auto rounded-xl border border-white/10 bg-black/30 p-4 text-xs leading-6 text-cyan-100">
+        <code>{source}</code>
+      </pre>
+    );
+  }
+
+  return (
+    <VisualBlockExport block={galleryBlock}>
+      <GalleryBlock
+        payload={persistedGallery}
+        onChange={onChange}
+        onImportAsset={
+          callbacks.messageId && callbacks.onImportGalleryAsset
+            ? (url, retention) =>
+                callbacks.onImportGalleryAsset!(callbacks.messageId!, url, retention)
+            : undefined
+        }
+        onRetainAsset={
+          callbacks.messageId && callbacks.onRetainGalleryAsset
+            ? (fileId) => callbacks.onRetainGalleryAsset!(callbacks.messageId!, fileId)
+            : undefined
+        }
+        onSaveArtifact={
+          callbacks.onSaveVisualArtifact
+            ? (next) => {
+                const nextBlock = toGalleryBlock(next);
+                return nextBlock ? callbacks.onSaveVisualArtifact!(nextBlock) : undefined;
+              }
             : undefined
         }
       />
     </VisualBlockExport>
   );
-}
+});
+GalleryPreview.displayName = "GalleryPreview";
 
 function toGalleryBlock(
   payload: ReturnType<typeof parseGalleryPayload>,
@@ -705,12 +884,12 @@ function parseCardPayload(source: string): StreamCardBlock | null {
 function parseInfographicPayload(source: string): StreamInfographicBlock | null {
   try {
     const payload = JSON.parse(source) as Record<string, unknown>;
-    const layouts = ["steps", "timeline", "comparison", "feature_grid", "stats"] as const;
+    const layout = payload ? normalizeInfographicLayout(payload.layout) : null;
     if (
       !payload ||
       Array.isArray(payload) ||
       typeof payload.title !== "string" ||
-      !layouts.includes(payload.layout as (typeof layouts)[number]) ||
+      layout === null ||
       !Array.isArray(payload.items) ||
       payload.items.length < 2 ||
       payload.items.length > 8
@@ -724,7 +903,7 @@ function parseInfographicPayload(source: string): StreamInfographicBlock | null 
       return [
         {
           title: item.title,
-          description: typeof item.description === "string" ? item.description : null,
+          description: readInfographicItemDescription(item),
           value:
             typeof item.value === "string" || typeof item.value === "number" ? item.value : null,
           date: typeof item.date === "string" ? item.date : null,
@@ -733,7 +912,6 @@ function parseInfographicPayload(source: string): StreamInfographicBlock | null 
         },
       ];
     });
-    const layout = payload.layout as StreamInfographicBlock["layout"];
     if (
       items.length < 2 ||
       (layout === "timeline" && items.some((item) => !item.date?.trim())) ||
@@ -768,9 +946,12 @@ function parseInfographicPayload(source: string): StreamInfographicBlock | null 
   }
 }
 
-function DiffPreview({ source }: { source: string }) {
+const DiffPreview = memo(function DiffPreview({ source }: { source: string }) {
   return (
-    <pre className="my-4 overflow-x-auto rounded-xl border border-white/10 bg-black/30 py-3 text-xs leading-6">
+    <pre
+      data-testid="diff-preview"
+      className="my-4 overflow-x-auto rounded-xl border border-white/10 bg-black/30 py-3 text-xs leading-6"
+    >
       <code className="block min-w-max font-mono">
         {source.split("\n").map((line, index) => {
           const tone =
@@ -795,6 +976,181 @@ function DiffPreview({ source }: { source: string }) {
       </code>
     </pre>
   );
+});
+DiffPreview.displayName = "DiffPreview";
+
+type CalloutKind = "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION";
+
+const CALLOUT_META: Record<
+  CalloutKind,
+  { label: string; border: string; bg: string; title: string; Icon: typeof Info }
+> = {
+  NOTE: {
+    label: "Note",
+    border: "border-sky-400/50",
+    bg: "bg-sky-400/10",
+    title: "text-sky-300",
+    Icon: Info,
+  },
+  TIP: {
+    label: "Tip",
+    border: "border-emerald-400/50",
+    bg: "bg-emerald-400/10",
+    title: "text-emerald-300",
+    Icon: Lightbulb,
+  },
+  IMPORTANT: {
+    label: "Important",
+    border: "border-violet-400/50",
+    bg: "bg-violet-400/10",
+    title: "text-violet-300",
+    Icon: Sparkles,
+  },
+  WARNING: {
+    label: "Warning",
+    border: "border-amber-400/50",
+    bg: "bg-amber-400/10",
+    title: "text-amber-300",
+    Icon: AlertTriangle,
+  },
+  CAUTION: {
+    label: "Caution",
+    border: "border-rose-400/50",
+    bg: "bg-rose-400/10",
+    title: "text-rose-300",
+    Icon: ShieldAlert,
+  },
+};
+
+function extractCalloutPrefix(
+  node: ReactNode,
+): { kind: CalloutKind | "DETAILS"; summary?: string; rest: ReactNode } | null {
+  if (Array.isArray(node)) {
+    const arr = Children.toArray(node);
+    if (arr.length === 0) return null;
+    const first = extractCalloutPrefix(arr[0]);
+    if (!first) return null;
+    const restItems = [first.rest, ...arr.slice(1)].filter(
+      (item) => item !== "" && item !== null && item !== undefined,
+    );
+    return {
+      kind: first.kind,
+      summary: first.summary,
+      rest: restItems.length > 0 ? <>{restItems}</> : null,
+    };
+  }
+  if (typeof node === "string") {
+    const detailsMatch = node.match(/^\s*\[!(DETAILS|COLLAPSE)\]\s*([^\n]*)\n?/i);
+    if (detailsMatch) {
+      const summary = detailsMatch[2]?.trim() || "Details";
+      return {
+        kind: "DETAILS",
+        summary,
+        rest: node.slice(detailsMatch[0].length),
+      };
+    }
+    const match = node.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i);
+    if (!match) return null;
+    return {
+      kind: match[1].toUpperCase() as CalloutKind,
+      rest: node.slice(match[0].length),
+    };
+  }
+  if (isValidElement(node)) {
+    const el = node as ReactElement<{ children?: ReactNode }>;
+    const inner = Children.toArray(el.props.children);
+    if (inner.length === 0) return null;
+    const first = extractCalloutPrefix(inner[0]);
+    if (!first) return null;
+    const updatedChildren = [first.rest, ...inner.slice(1)].filter(
+      (item) => item !== "" && item !== null && item !== undefined,
+    );
+    return {
+      kind: first.kind,
+      summary: first.summary,
+      rest: updatedChildren.length > 0 ? cloneElement(el, undefined, ...updatedChildren) : null,
+    };
+  }
+  return null;
+}
+
+function renderCalloutOrBlockquote(children: ReactNode) {
+  const nodes = Children.toArray(children);
+  const firstIdx = nodes.findIndex((item) => typeof item !== "string" || item.trim().length > 0);
+  if (firstIdx >= 0) {
+    const parsed = extractCalloutPrefix(nodes[firstIdx]);
+    if (parsed) {
+      const bodyNodes = [
+        ...nodes.slice(0, firstIdx),
+        ...(parsed.rest ? [parsed.rest] : []),
+        ...nodes.slice(firstIdx + 1),
+      ];
+      if (parsed.kind === "DETAILS") {
+        return (
+          <details
+            data-callout-kind="DETAILS"
+            className="my-4 rounded-xl border border-white/12 bg-white/[0.03] px-4 py-2.5"
+          >
+            <summary className="text-foreground/90 cursor-pointer list-none text-xs font-semibold select-none">
+              <span className="inline-flex items-center gap-1.5">
+                <ChevronDown size={13} className="text-cyan-300" />
+                {parsed.summary || "Details"}
+              </span>
+            </summary>
+            <div className="mt-2.5 border-t border-white/8 pt-2.5 text-sm leading-relaxed [&>p:last-child]:mb-0">
+              {bodyNodes}
+            </div>
+          </details>
+        );
+      }
+      const meta = CALLOUT_META[parsed.kind];
+      const CalloutIcon = meta.Icon;
+      return (
+        <div
+          data-callout-kind={parsed.kind}
+          className={`my-4 rounded-xl border border-l-4 border-white/10 ${meta.border} ${meta.bg} px-4 py-3`}
+        >
+          <div className={`mb-1.5 flex items-center gap-2 text-xs font-bold tracking-wide uppercase ${meta.title}`}>
+            <CalloutIcon size={14} />
+            <span>{meta.label}</span>
+          </div>
+          <div className="text-sm leading-relaxed [&>p:last-child]:mb-0">{bodyNodes}</div>
+        </div>
+      );
+    }
+  }
+  return (
+    <blockquote className="deepspace-markdown-blockquote my-3 border-l-2 border-cyan-400/50 bg-cyan-400/5 px-4 py-3">
+      {children}
+    </blockquote>
+  );
+}
+
+const PILL_TONES: Record<string, string> = {
+  done: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
+  ok: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
+  success: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
+  warn: "border-amber-400/40 bg-amber-400/15 text-amber-200",
+  warning: "border-amber-400/40 bg-amber-400/15 text-amber-200",
+  error: "border-rose-400/40 bg-rose-400/15 text-rose-200",
+  danger: "border-rose-400/40 bg-rose-400/15 text-rose-200",
+  info: "border-sky-400/40 bg-sky-400/15 text-sky-200",
+};
+
+function renderInlineStatusPill(raw: string): ReactNode | null {
+  const match = raw.match(/^(?:pill|badge):([a-z0-9_-]+)(?::(.+))?$/i);
+  if (!match) return null;
+  const toneKey = match[1].toLowerCase();
+  const label = (match[2] ?? match[1]).trim();
+  const toneClass = PILL_TONES[toneKey] ?? "border-white/20 bg-white/10 text-foreground/90";
+  return (
+    <span
+      data-status-pill={toneKey}
+      className={`mx-0.5 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-[11px] font-semibold ${toneClass}`}
+    >
+      {label}
+    </span>
+  );
 }
 
 const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
@@ -804,6 +1160,7 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
   messageId,
   onVisualBlockChange,
   onSaveVisualArtifact,
+  onSaveHtmlArtifact,
   onImportGalleryAsset,
   onRetainGalleryAsset,
 }: {
@@ -816,6 +1173,7 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
     block: StructuredBlock,
   ) => void | boolean | StructuredBlock | Promise<void | boolean | StructuredBlock>;
   onSaveVisualArtifact?: (block: StructuredBlock) => void | Promise<void>;
+  onSaveHtmlArtifact?: (filename: string, html: string) => Promise<void>;
   onImportGalleryAsset?: (
     messageId: string,
     url: string,
@@ -828,6 +1186,7 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
       messageId,
       onVisualBlockChange,
       onSaveVisualArtifact,
+      onSaveHtmlArtifact,
       onImportGalleryAsset,
       onRetainGalleryAsset,
     }),
@@ -836,21 +1195,33 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
       onImportGalleryAsset,
       onRetainGalleryAsset,
       onSaveVisualArtifact,
+      onSaveHtmlArtifact,
       onVisualBlockChange,
     ],
   );
+  const [visualCache] = useState(createMermaidRenderCache);
   const components = useMemo<Components>(
     () => ({
       pre: ({ children }) => <>{children}</>,
-      code: ({ children, className, ...props }) => {
+      code: ({ children, className, node, ...props }) => {
         const language = className?.match(/language-([^\s]+)/i)?.[1]?.toLowerCase() ?? "";
         const streamingVisual = language.startsWith(STREAMING_VISUAL_FENCE_PREFIX);
         const fenceLanguage = streamingVisual
           ? language.slice(STREAMING_VISUAL_FENCE_PREFIX.length)
           : language;
         const value = String(children).replace(/\n$/, "");
+        const visualBlockKey = `${fenceLanguage}:${node?.position?.start.line ?? "unknown"}:${node?.position?.start.column ?? "unknown"}`;
         const inline = !className && !String(children).includes("\n");
         if (inline) {
+          const pill = renderInlineStatusPill(value);
+          if (pill) return pill;
+          if (/^kbd:.+/i.test(value)) {
+            return (
+              <kbd className="mx-0.5 inline-flex items-center rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-[inset_0_-1px_0_rgba(255,255,255,0.18)]">
+                {value.slice(4).trim()}
+              </kbd>
+            );
+          }
           return (
             <code className={className} {...props}>
               {children}
@@ -883,7 +1254,7 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
           };
           return (
             <VisualBlockExport block={diagram} onSaveArtifact={callbacks.onSaveVisualArtifact}>
-              <MermaidPreview source={visualValue} />
+              <MermaidPreview source={visualValue} blockKey={visualBlockKey} cache={visualCache} />
             </VisualBlockExport>
           );
         }
@@ -902,65 +1273,41 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
           return <GraphPreview source={visualValue} callbacks={callbacks} />;
         }
         if (visualReady && visualLanguage === "gallery") {
-          const gallery = parseGalleryPayload(visualValue);
-          if (gallery) {
-            const galleryBlock = toGalleryBlock(gallery) ?? {
-              id: stableBlockId("deepspace-gallery", visualValue),
-              block_id: stableBlockId("deepspace-gallery", visualValue),
-              type: "gallery" as const,
-              title: gallery.title ?? "Gallery",
-              items: gallery.items,
-            };
-            const persistedGallery = {
-              ...gallery,
-              id: gallery.id ?? galleryBlock.id,
-              block_id: gallery.block_id ?? galleryBlock.id,
-            };
-            return (
-              <VisualBlockExport block={galleryBlock}>
-                <GalleryBlock
-                  payload={persistedGallery}
-                  onChange={(next) => {
-                    const nextBlock = toGalleryBlock(next);
-                    if (!callbacks.messageId || !callbacks.onVisualBlockChange || !nextBlock) {
-                      return undefined;
-                    }
-                    return Promise.resolve(
-                      callbacks.onVisualBlockChange(callbacks.messageId, nextBlock),
-                    ).then((saved) => {
-                      if (saved === false) {
-                        throw new Error("The gallery update could not be saved to this chat.");
-                      }
-                    });
-                  }}
-                  onImportAsset={
-                    callbacks.messageId && callbacks.onImportGalleryAsset
-                      ? (url, retention) =>
-                          callbacks.onImportGalleryAsset!(callbacks.messageId!, url, retention)
-                      : undefined
-                  }
-                  onRetainAsset={
-                    callbacks.messageId && callbacks.onRetainGalleryAsset
-                      ? (fileId) => callbacks.onRetainGalleryAsset!(callbacks.messageId!, fileId)
-                      : undefined
-                  }
-                  onSaveArtifact={
-                    callbacks.onSaveVisualArtifact
-                      ? (next) => {
-                          const nextBlock = toGalleryBlock(next);
-                          return nextBlock ? callbacks.onSaveVisualArtifact!(nextBlock) : undefined;
-                        }
-                      : undefined
-                  }
-                />
-              </VisualBlockExport>
-            );
-          }
+          return <GalleryPreview source={visualValue} callbacks={callbacks} />;
+        }
+        if (visualReady && fenceLanguage === "html") {
+          return (
+            <DeepSpaceHtmlPreview
+              source={value}
+              messageId={messageId ?? visualBlockKey}
+              onSaveArtifact={callbacks.onSaveHtmlArtifact}
+            />
+          );
+        }
+        if (
+          fenceLanguage === "widget" ||
+          fenceLanguage === "ui" ||
+          fenceLanguage === "generative-ui" ||
+          fenceLanguage === "svg" ||
+          (fenceLanguage === "xml" && value.trimStart().startsWith("<svg"))
+        ) {
+          return (
+            <DeepSpaceWidgetBlock
+              source={value}
+              language={fenceLanguage === "svg" ? "svg" : fenceLanguage}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
         }
         return (
-          <pre className="my-4 overflow-x-auto rounded-xl border border-white/10 bg-black/30 p-4 text-xs leading-6 text-cyan-100">
-            <code className={className} {...props}>
-              {value || (streaming ? " " : "")}
+          <pre className="my-4 max-h-[min(50vh,35rem)] overflow-auto overscroll-contain rounded-xl border border-white/10 bg-black/30 p-4 text-xs leading-6 text-cyan-100">
+            <code
+              className={`${className ?? ""} block min-w-max font-mono [font-variant-ligatures:none]`}
+              data-code-language={fenceLanguage || "text"}
+              {...props}
+            >
+              {value ? renderHighlightedCode(value, fenceLanguage) : streaming ? " " : null}
             </code>
           </pre>
         );
@@ -1023,11 +1370,16 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
       ),
       th: DeepSpaceTableHeader,
       td: DeepSpaceTableCell,
-      p: ({ children }) => (
-        <p className={`text-foreground/90 ${compact ? "my-1 leading-5" : "my-3 leading-8"}`}>
-          {children}
-        </p>
-      ),
+      p: ({ children }) => {
+        if (extractCalloutPrefix(children)) {
+          return renderCalloutOrBlockquote(children);
+        }
+        return (
+          <p className={`text-foreground/90 ${compact ? "my-1 leading-5" : "my-3 leading-8"}`}>
+            {children}
+          </p>
+        );
+      },
       a: ({ href, children }) => (
         <a
           href={href}
@@ -1071,11 +1423,7 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
         ) : (
           <input {...props} />
         ),
-      blockquote: ({ children }) => (
-        <blockquote className="deepspace-markdown-blockquote my-3 border-l-2 border-cyan-400/50 bg-cyan-400/5 px-4 py-3">
-          {children}
-        </blockquote>
-      ),
+      blockquote: ({ children }) => renderCalloutOrBlockquote(children),
       img: ({ src, alt }) => (
         <span className="my-4 block max-w-full" data-markdown-image>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1098,7 +1446,7 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
         </span>
       ),
     }),
-    [callbacks, compact, streaming],
+    [callbacks, compact, streaming, visualCache],
   );
   // Stream events are already batched once per animation frame by
   // useDeepSpaceStream. Deferring a second time here caused each new delta to
@@ -1109,7 +1457,9 @@ const DeepSpaceMarkdownRenderer = memo(function DeepSpaceMarkdownRenderer({
   const normalizedContent = useMemo(() => {
     const normalized = normalizeMarkdown(
       repairMismatchedVisualFences(
-        normalizePersistedRichContent(compact ? normalizeThinkingDisplay(content) : content),
+        normalizePersistedRichContent(
+          compact ? normalizeThinkingDisplay(content) : stripDeepSpaceSourcesSection(content),
+        ),
       ),
     );
     return streaming ? markCompletedVisualFences(normalized) : normalized;

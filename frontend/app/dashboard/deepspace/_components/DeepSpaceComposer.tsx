@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import ProviderLogo from "@/app/components/providers/ProviderLogo";
+import ProviderLogo from "@/components/providers/ProviderLogo";
 import type { DeepSpaceMessageAttachment } from "../_lib/deepspace-stream";
 import { formatReasoningEffortLabel, isValidReasoningEffort } from "../_lib/reasoning-options";
 import type { TaskProgress } from "../_lib/task-progress";
@@ -135,6 +135,7 @@ interface DeepSpaceComposerProps {
   sttActive?: boolean;
   dictationSessionOpen?: boolean;
   dictationControlPending?: boolean;
+  dictationDisabled?: boolean;
   dictationElapsedSeconds?: number;
   ttsActive?: boolean;
   onSttToggle?: () => void;
@@ -316,6 +317,7 @@ export default function DeepSpaceComposer({
   sttActive = false,
   dictationSessionOpen = false,
   dictationControlPending = false,
+  dictationDisabled = false,
   dictationElapsedSeconds = 0,
   ttsActive = false,
   onSttToggle,
@@ -1716,8 +1718,8 @@ export default function DeepSpaceComposer({
                     whileHover={{ scale: 1.07 }}
                     whileTap={{ scale: 0.93 }}
                     transition={{ type: "spring", stiffness: 460, damping: 24 }}
-                    disabled={dictationControlPending}
-                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 ${
+                    disabled={dictationControlPending || dictationDisabled}
+                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
                       sttActive
                         ? "border border-emerald-400/50 bg-gradient-to-br from-emerald-500/35 to-cyan-500/25 text-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.45)]"
                         : "border border-transparent text-white/55 hover:bg-white/[0.08] hover:text-emerald-300"
@@ -1777,7 +1779,11 @@ export default function DeepSpaceComposer({
                   </motion.button>
                   <div className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 -translate-x-1/2 opacity-0 transition-all group-hover:pointer-events-auto group-hover:mb-3 group-hover:opacity-100">
                     <div className="rounded-md border border-white/10 bg-black/85 px-2 py-1 text-[9px] font-bold tracking-wider whitespace-nowrap text-white uppercase shadow-xl backdrop-blur-sm">
-                      {dictationSessionOpen ? "Stop dictation" : "Dictate to composer"}
+                      {dictationDisabled
+                        ? "Disabled while Aevora active"
+                        : dictationSessionOpen
+                          ? "Stop dictation"
+                          : "Dictate to composer"}
                     </div>
                   </div>
                 </div>

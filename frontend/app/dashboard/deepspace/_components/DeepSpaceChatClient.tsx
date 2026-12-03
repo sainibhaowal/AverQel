@@ -20,8 +20,8 @@ import toast from "react-hot-toast";
 import { useAuth } from "@/app/context/AuthContext";
 import { hasAdminRole } from "@/lib/roles";
 
-import ChatSidebar from "@/app/components/dashboard/ChatSidebar";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import ChatSidebar from "@/components/dashboard/ChatSidebar";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { fetchWithAuth } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { saveMCPActiveContext } from "@/lib/mcp-context";
@@ -239,6 +239,7 @@ interface DeepSpaceChatClientProps {
   onAgentNoteCommitted?: (update: { conversationId: string; contentHtml: string }) => void;
   onVisualBlockChange?: (messageId: string, block: StructuredBlock) => void | Promise<void>;
   onSaveVisualArtifact?: (block: StructuredBlock) => void | Promise<void>;
+  onSaveHtmlArtifact?: (filename: string, html: string) => Promise<void>;
   onSelectNote?: (noteId: string) => void;
   onNewNote?: () => Promise<unknown> | void;
   onConversationRenamed?: (note: {
@@ -350,6 +351,7 @@ export default function DeepSpaceChatClient({
   onAgentNoteCommitted,
   onVisualBlockChange,
   onSaveVisualArtifact,
+  onSaveHtmlArtifact,
   onSelectNote,
   onNewNote,
   onConversationRenamed,
@@ -928,6 +930,7 @@ export default function DeepSpaceChatClient({
               method: "PATCH",
               body: JSON.stringify({
                 block_id: block.id,
+                expected_revision: visualRevisionRef.current.get(queueKey) ?? 0,
                 block: nextBlock,
               }),
             },
@@ -956,24 +959,51 @@ export default function DeepSpaceChatClient({
             payload?.error && typeof payload.error === "object"
               ? (payload.error as Record<string, unknown>)
               : null;
-          const validationMessages = Array.isArray(detail)
-            ? detail
-                .map((item) =>
-                  item && typeof item === "object" ? (item as Record<string, unknown>).msg : null,
-                )
-                .filter((message): message is string => typeof message === "string")
-                .join("; ")
-            : null;
-          const message =
-            (detailRecord?.message as string | undefined) ??
-            (typeof detail === "string" ? detail : null) ??
-            validationMessages ??
-            (typeof errorRecord?.message === "string" ? errorRecord.message : null) ??
-            (response.status === 409
-              ? "This visual changed while saving. Keep your draft open and try again."
-              : `Visual edit could not be saved (HTTP ${response.status}).`);
-          toast.error(message, { id: toastId });
-          return false;
+          const revisionDetails =
+            errorRecord?.details && typeof errorRecord.details === "object"
+              ? (errorRecord.details as Record<string, unknown>)
+              : null;
+          if (response.status === 409 && typeof revisionDetails?.revision === "number") {
+            visualRevisionRef.current.set(queueKey, revisionDetails.revision);
+            try {
+              response = await saveVisualBlock(submittedBlock);
+            } catch {
+              toast.error("Visual edit could not be saved. Check your connection and retry.", {
+                id: toastId,
+              });
+              return false;
+            }
+            if (response.ok) {
+              // The one conflict retry succeeded; process its saved payload below.
+            } else {
+              toast.error(
+                "This visual changed again while saving. Keep your draft open and try again.",
+                { id: toastId },
+              );
+              return false;
+            }
+          } else {
+            const validationMessages = Array.isArray(detail)
+              ? detail
+                  .map((item) =>
+                    item && typeof item === "object"
+                      ? (item as Record<string, unknown>).msg
+                      : null,
+                  )
+                  .filter((message): message is string => typeof message === "string")
+                  .join("; ")
+              : null;
+            const message =
+              (detailRecord?.message as string | undefined) ??
+              (typeof detail === "string" ? detail : null) ??
+              validationMessages ??
+              (typeof errorRecord?.message === "string" ? errorRecord.message : null) ??
+              (response.status === 409
+                ? "This visual changed while saving. Keep your draft open and try again."
+                : `Visual edit could not be saved (HTTP ${response.status}).`);
+            toast.error(message, { id: toastId });
+            return false;
+          }
         }
         const savedMessage = (await response.json()) as {
           content?: string;
@@ -2195,34 +2225,16 @@ export default function DeepSpaceChatClient({
   ]);
 
   const startQueuedTurnEdit = useCallback(
-    async (clientRequestId: string) => {
+    (clientRequestId: string) => {
       const conversationId = getReadyConversationId();
       if (!conversationId || editingQueuedTurn || queueAction) return;
       const turn = queuedTurns.find((item) => item.clientRequestId === clientRequestId);
       if (!turn || turn.status !== "queued") return;
-      setQueueAction(`edit:${clientRequestId}`);
-      try {
-        const response = (await fetchWithAuth(
-          `/deepspace/chats/queued/${encodeURIComponent(clientRequestId)}/cancel`,
-          { method: "POST" },
-        )) as Response;
-        if (!response.ok) {
-          throw new Error("This prompt already started and can no longer be moved to the composer.");
-        }
-        if (getReadyConversationId() !== conversationId) return;
-        setQueuedTurns((current) =>
-          current.filter((item) => item.clientRequestId !== clientRequestId),
-        );
-        editingQueuedTurnRef.current = null;
-        setEditingQueuedTurn(null);
-        queueEditDraftRef.current = null;
-        setQuery(turn.prompt);
-        toast.success("Prompt moved to the composer. Edit it, then send or queue it again.");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to move this prompt to the composer.");
-      } finally {
-        setQueueAction(null);
-      }
+      queueEditDraftRef.current = queryRef.current;
+      const edit = { clientRequestId, originalPrompt: turn.prompt };
+      editingQueuedTurnRef.current = edit;
+      setEditingQueuedTurn(edit);
+      setQuery(turn.prompt);
     },
     [editingQueuedTurn, getReadyConversationId, queueAction, queuedTurns],
   );
@@ -3831,6 +3843,7 @@ export default function DeepSpaceChatClient({
                 onRetryFailedTurn={retryFailedTurn}
                 onVisualBlockChange={handleVisualBlockChange}
                 onSaveVisualArtifact={onSaveVisualArtifact}
+                onSaveHtmlArtifact={onSaveHtmlArtifact}
                 onImportGalleryAsset={handleImportGalleryAsset}
                 onRetainGalleryAsset={handleRetainGalleryAsset}
               />

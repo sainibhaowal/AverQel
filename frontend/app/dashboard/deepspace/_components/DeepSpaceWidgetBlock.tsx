@@ -1,0 +1,262 @@
+"use client";
+
+import { Check, Code2, Copy, Download, Eye, FolderPlus, Maximize2, Sparkles, X } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { saveAevoraFile } from "@/app/dashboard/aevora/_lib/api";
+import { buildRichWidgetHtml } from "@/app/dashboard/_components/RichCodePreviews";
+import { renderHighlightedCode } from "@/app/dashboard/query/_components/CodeBlock";
+
+interface DeepSpaceWidgetBlockProps {
+  source: string;
+  language?: string;
+  streaming?: boolean;
+  defaultPreview?: boolean;
+}
+
+export default function DeepSpaceWidgetBlock({
+  source,
+  language = "widget",
+  streaming = false,
+  defaultPreview = true,
+}: DeepSpaceWidgetBlockProps) {
+  const widgetId = useId();
+  const [mode, setMode] = useState<"preview" | "code">(defaultPreview ? "preview" : "code");
+  const [height, setHeight] = useState(240);
+  const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [savingWorkspace, setSavingWorkspace] = useState(false);
+  const [savedWorkspace, setSavedWorkspace] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState(false);
+
+  const srcDoc = useMemo(
+    () => buildRichWidgetHtml(source, widgetId, "deepspace-widget-height"),
+    [source, widgetId],
+  );
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [expanded]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const payload = event.data as { type?: string; id?: string; height?: number } | null;
+      if (
+        payload &&
+        payload.type === "deepspace-widget-height" &&
+        payload.id === widgetId &&
+        typeof payload.height === "number" &&
+        Number.isFinite(payload.height)
+      ) {
+        setHeight(
+          Math.max(language === "svg" ? 220 : 120, Math.min(640, Math.ceil(payload.height) + 4)),
+        );
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [widgetId, language]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(source);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1200);
+    } catch {
+      // Ignore clipboard failures in restricted contexts.
+    }
+  };
+
+  const handleDownloadHtml = () => {
+    const blob = new Blob([srcDoc], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `deepspace-widget-${Date.now()}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveToWorkspace = async () => {
+    if (savingWorkspace) return;
+    setSavingWorkspace(true);
+    setWorkspaceError(false);
+    setSavedWorkspace(false);
+    try {
+      const saved = await saveAevoraFile(`widget-${Date.now()}.html`, srcDoc);
+      if (!saved) {
+        setWorkspaceError(true);
+        return;
+      }
+      setSavedWorkspace(true);
+      window.setTimeout(() => setSavedWorkspace(false), 1800);
+    } catch {
+      setWorkspaceError(true);
+    } finally {
+      setSavingWorkspace(false);
+    }
+  };
+
+  if (streaming && defaultPreview) {
+    return (
+      <div className="my-4 rounded-2xl border border-cyan-400/25 bg-cyan-400/5 px-4 py-3 text-xs text-cyan-100/80">
+        <div className="flex items-center gap-2 font-medium">
+          <Sparkles size={14} className="animate-pulse text-cyan-300" />
+          <span>Building interactive widget…</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="deepspace-widget-block"
+      className="my-4 overflow-hidden rounded-2xl border border-white/12 bg-black/30"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-3.5 py-2 text-[11px]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-200">
+          <Sparkles size={12} className="text-cyan-300" />
+          {language === "svg" ? "SVG Preview" : language === "html" ? "HTML Preview" : "Interactive Widget"}
+        </span>
+        <div className="flex items-center gap-1">
+          <div className="flex items-center rounded-lg border border-white/10 bg-black/30 p-0.5 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setMode("preview")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition ${
+                mode === "preview"
+                  ? "bg-cyan-400/20 text-cyan-200"
+                  : "text-foreground/60 hover:text-foreground"
+              }`}
+            >
+              <Eye size={10} />
+              Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("code")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition ${
+                mode === "code"
+                  ? "bg-cyan-400/20 text-cyan-200"
+                  : "text-foreground/60 hover:text-foreground"
+              }`}
+            >
+              <Code2 size={10} />
+              Code
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadHtml}
+            aria-label="Download widget (.html)"
+            title="Download widget (.html)"
+            className="text-foreground/65 hover:text-foreground rounded-lg border border-white/10 bg-black/30 p-1.5 transition"
+          >
+            <Download size={11} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveToWorkspace()}
+            disabled={savingWorkspace}
+            aria-label="Save widget to Aevora Workspace"
+            title="Save widget to Aevora Workspace"
+            className="text-foreground/65 hover:text-foreground inline-flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-[10px] transition"
+          >
+            {savedWorkspace ? (
+              <Check size={11} className="text-emerald-400" />
+            ) : (
+              <FolderPlus size={11} />
+            )}
+            <span aria-live="polite">
+              {savingWorkspace ? "Saving…" : savedWorkspace ? "Saved" : "Workspace"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label="Expand widget fullscreen"
+            title="Expand widget fullscreen"
+            className="text-foreground/65 hover:text-foreground rounded-lg border border-white/10 bg-black/30 p-1.5 transition"
+          >
+            <Maximize2 size={11} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            aria-label="Copy widget source"
+            title="Copy widget source"
+            className="text-foreground/65 hover:text-foreground rounded-lg border border-white/10 bg-black/30 p-1.5 transition"
+          >
+            {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+          </button>
+        </div>
+      </div>
+
+      {mode === "preview" ? (
+        <iframe
+          title="DeepSpace Interactive Widget"
+          sandbox="allow-scripts"
+          srcDoc={srcDoc}
+          style={{ height }}
+          className="block w-full border-0 bg-transparent"
+        />
+      ) : (
+        <pre className="max-h-[min(50vh,35rem)] overflow-auto overscroll-contain bg-[#090d16] p-4 font-mono text-xs leading-6">
+          <code className="block min-w-max font-mono">
+            {renderHighlightedCode(source, language)}
+          </code>
+        </pre>
+      )}
+
+      {workspaceError ? (
+        <p role="alert" className="border-t border-rose-400/20 px-3.5 py-2 text-xs text-rose-200">
+          Could not save widget to Aevora Workspace. Try again.
+        </p>
+      ) : null}
+
+      {expanded ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded Interactive Widget"
+          className="fixed inset-0 z-50 flex flex-col bg-black/80 p-4 backdrop-blur-sm sm:p-8"
+        >
+          <div className="mb-3 flex items-center justify-between rounded-2xl border border-white/15 bg-zinc-950/90 px-4 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-2 font-semibold text-cyan-200">
+              <Sparkles size={14} className="text-cyan-300" />
+              Interactive Widget
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadHtml}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[11px] text-white/80 hover:text-white"
+              >
+                <Download size={12} />
+                Download .html
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                title="Close fullscreen"
+                className="rounded-lg border border-white/15 p-1.5 text-white/80 hover:text-white"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+          <iframe
+            title="DeepSpace Interactive Widget Fullscreen"
+            sandbox="allow-scripts"
+            srcDoc={srcDoc}
+            className="min-h-0 w-full flex-1 rounded-2xl border border-white/15 bg-zinc-950"
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
