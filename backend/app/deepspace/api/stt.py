@@ -113,7 +113,9 @@ async def stt_stream_websocket(websocket: WebSocket) -> None:
         settings = get_settings()
         ticket = str(websocket.query_params.get("ticket") or "").strip()
         if ticket:
-            redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
+            redis_client = aioredis.from_url(  # type: ignore[no-untyped-call]
+                settings.redis_url, decode_responses=True
+            )
             await _authenticate_stt_ticket(ticket, redis_client)
         else:
             db = SessionLocal()
