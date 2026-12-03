@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Zap } from "lucide-react";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import ParticleBackground from "../../components/marketing/ParticleBackground";
-import AverQelLogo from "../../components/ui/AverQelLogo";
+import ParticleBackground from "@/components/marketing/ParticleBackground";
+import AverQelLogo from "@/components/ui/AverQelLogo";
 import { docsNavGroups } from "./docsNav";
 
 export function DocsShell({

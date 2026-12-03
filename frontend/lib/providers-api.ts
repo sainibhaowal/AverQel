@@ -8,6 +8,7 @@ export type ProviderCatalogEntry = {
   supports_embeddings: boolean;
   supports_reranking?: boolean;
   supports_web_search?: boolean;
+  supports_voice?: boolean;
   supports_model_listing: boolean;
   supports_model_install: boolean;
   supports_account_linking: boolean;
@@ -47,6 +48,7 @@ export type ProviderConfig = {
   supports_embeddings: boolean;
   supports_reranking?: boolean;
   supports_web_search?: boolean;
+  supports_voice?: boolean;
   supports_model_listing: boolean;
   supports_model_install: boolean;
   default_chat_model: string | null;
@@ -73,6 +75,11 @@ export type ProviderModel = {
   last_seen_at: string | null;
 };
 
+export type ProviderVoiceOption = {
+  id: string;
+  label: string;
+};
+
 export type ProviderAssignment = {
   id: string;
   tenant_id: string;
@@ -88,6 +95,14 @@ export type ProviderAssignment = {
   updated_at: string;
 };
 
+export const PROVIDERS_CHANGED_EVENT = "averqel:providers-changed";
+export const PROVIDER_MODELS_CHANGED_EVENT = "averqel:provider-models-changed";
+
+function dispatchProviderChange(eventName: string, detail?: { providerId?: string }): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(eventName, { detail }));
+}
+
 export type PreviewProviderModelsInput = {
   workspace_id?: string | null;
   provider_type: string;
@@ -97,6 +112,7 @@ export type PreviewProviderModelsInput = {
   supports_embeddings?: boolean;
   supports_reranking?: boolean;
   supports_web_search?: boolean;
+  supports_voice?: boolean;
   supports_model_listing?: boolean;
   metadata_json?: Record<string, unknown>;
   api_key?: string | null;
@@ -123,6 +139,7 @@ export type CreateProviderInput = {
   supports_embeddings?: boolean;
   supports_reranking?: boolean;
   supports_web_search?: boolean;
+  supports_voice?: boolean;
   supports_model_listing?: boolean;
   supports_model_install?: boolean;
   default_chat_model?: string | null;
@@ -143,6 +160,7 @@ export type UpdateProviderInput = Partial<
     | "supports_embeddings"
     | "supports_reranking"
     | "supports_web_search"
+    | "supports_voice"
     | "supports_model_listing"
     | "supports_model_install"
   >
@@ -194,7 +212,10 @@ async function parseJson<T>(response: Response): Promise<T> {
   return data as T;
 }
 
-async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+async function request<T>(
+  endpoint: string,
+  options?: RequestInit & { _retryNetworkErrors?: boolean; suppressErrorToast?: boolean },
+): Promise<T> {
   const response = (await fetchWithAuth(endpoint, options)) as Response;
   return parseJson<T>(response);
 }
@@ -205,26 +226,37 @@ export async function listProviders(workspaceId?: string | null): Promise<Provid
   return data.items;
 }
 
-export function createProvider(payload: CreateProviderInput): Promise<ProviderConfig> {
-  return request<ProviderConfig>("/providers", {
+export async function createProvider(payload: CreateProviderInput): Promise<ProviderConfig> {
+  const provider = await request<ProviderConfig>("/providers", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  dispatchProviderChange(PROVIDERS_CHANGED_EVENT, { providerId: provider.id });
+  return provider;
 }
 
 export function getProvider(id: string): Promise<ProviderConfig> {
   return request<ProviderConfig>(`/providers/${id}`);
 }
 
-export function updateProvider(id: string, payload: UpdateProviderInput): Promise<ProviderConfig> {
-  return request<ProviderConfig>(`/providers/${id}`, {
+export async function updateProvider(
+  id: string,
+  payload: UpdateProviderInput,
+): Promise<ProviderConfig> {
+  const provider = await request<ProviderConfig>(`/providers/${id}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });
+  dispatchProviderChange(PROVIDERS_CHANGED_EVENT, { providerId: provider.id });
+  return provider;
 }
 
-export function deleteProvider(id: string): Promise<{ provider_id: string; status: string }> {
-  return request<{ provider_id: string; status: string }>(`/providers/${id}`, { method: "DELETE" });
+export async function deleteProvider(id: string): Promise<{ provider_id: string; status: string }> {
+  const result = await request<{ provider_id: string; status: string }>(`/providers/${id}`, {
+    method: "DELETE",
+  });
+  dispatchProviderChange(PROVIDERS_CHANGED_EVENT, { providerId: id });
+  return result;
 }
 
 export function testProvider(id: string): Promise<ProviderTestResult> {
@@ -239,7 +271,51 @@ export async function refreshProviderModels(id: string): Promise<ProviderModel[]
   const data = await request<{ items: ProviderModel[] }>(`/providers/${id}/models/refresh`, {
     method: "POST",
   });
+  dispatchProviderChange(PROVIDER_MODELS_CHANGED_EVENT, { providerId: id });
   return data.items;
+}
+
+export type ReasoningDiscoveryItem = {
+  model_name: string;
+  model_kind: string;
+  reasoning_capabilities_known: boolean;
+  supported_reasoning_efforts: string[];
+  reasoning_effort_values: Record<string, string>;
+  supports_reasoning: boolean;
+  supports_thinking_toggle: boolean;
+  request_controls_on: string[];
+  request_controls_off: string[];
+  default_reasoning_effort: string | null;
+  reasoning_visibility: string;
+  discovery_method: string;
+  discovery_error: string | null;
+};
+
+export type ReasoningDiscoveryResponse = {
+  provider_config_id: string;
+  provider_type: string;
+  discovered: ReasoningDiscoveryItem[];
+  skipped: string[];
+  errors: string[];
+};
+
+export async function discoverReasoningCapabilities(
+  id: string,
+  modelNames?: string[],
+): Promise<ReasoningDiscoveryResponse> {
+  const body = modelNames ? { model_names: modelNames } : {};
+  const data = await request<ReasoningDiscoveryResponse>(
+    `/providers/${id}/models/reasoning/discover`,
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+      // Discovery is a bounded, idempotent provider probe. It is safe to
+      // replay only this explicitly-marked POST when the browser changes
+      // networks before a response exists.
+      _retryNetworkErrors: true,
+    },
+  );
+  return data;
 }
 
 export async function listProviderModels(id: string): Promise<ProviderModel[]> {
@@ -247,14 +323,58 @@ export async function listProviderModels(id: string): Promise<ProviderModel[]> {
   return data.items;
 }
 
-export async function previewProviderModels(
+export async function listProviderVoiceOptions(
+  id: string,
+  modelName: string,
+): Promise<ProviderVoiceOption[]> {
+  const query = modelName ? `?model_name=${encodeURIComponent(modelName)}` : "";
+  const data = await request<{ items: ProviderVoiceOption[] }>(
+    `/providers/${encodeURIComponent(id)}/voice-options${query}`,
+  );
+  return data.items;
+}
+
+type InFlightProviderModelPreview = {
+  apiKey: string | null;
+  promise: Promise<ProviderModel[]>;
+};
+
+const inFlightProviderModelPreviews = new Map<string, InFlightProviderModelPreview[]>();
+let providerModelPreviewQueue: Promise<void> = Promise.resolve();
+
+export function previewProviderModels(
   payload: PreviewProviderModelsInput,
 ): Promise<ProviderModel[]> {
-  const data = await request<{ items: ProviderModel[] }>("/providers/models/preview", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-  return data.items;
+  const publicPayload = { ...payload, api_key: undefined };
+  const requestKey = JSON.stringify(publicPayload);
+  const apiKey = payload.api_key ?? null;
+  const inFlight = inFlightProviderModelPreviews.get(requestKey) ?? [];
+  const existing = inFlight.find((entry) => entry.apiKey === apiKey);
+  if (existing) return existing.promise;
+
+  const promise = providerModelPreviewQueue
+    .then(async () => {
+      const data = await request<{ items: ProviderModel[] }>("/providers/models/preview", {
+        method: "POST",
+        body: JSON.stringify(payload),
+        suppressErrorToast: true,
+      });
+      return data.items;
+    })
+    .finally(() => {
+      const current = inFlightProviderModelPreviews.get(requestKey);
+      if (!current) return;
+      const remaining = current.filter((entry) => entry.promise !== promise);
+      if (remaining.length > 0) inFlightProviderModelPreviews.set(requestKey, remaining);
+      else inFlightProviderModelPreviews.delete(requestKey);
+    });
+
+  providerModelPreviewQueue = promise.then(
+    () => undefined,
+    () => undefined,
+  );
+  inFlightProviderModelPreviews.set(requestKey, [...inFlight, { apiKey, promise }]);
+  return promise;
 }
 
 export function pullProviderModel(
@@ -321,13 +441,15 @@ export function getOpenAIOAuthStatus(): Promise<ProviderOAuthStatus> {
   return request<ProviderOAuthStatus>("/providers/oauth/openai/status");
 }
 
-export function disconnectProvider(
+export async function disconnectProvider(
   id: string,
 ): Promise<{ provider_id: string; revoked_secret_count: number }> {
-  return request<{ provider_id: string; revoked_secret_count: number }>(
+  const result = await request<{ provider_id: string; revoked_secret_count: number }>(
     `/providers/${id}/disconnect`,
     { method: "POST" },
   );
+  dispatchProviderChange(PROVIDERS_CHANGED_EVENT, { providerId: id });
+  return result;
 }
 
 export function refreshProviderToken(

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
 import toast from "react-hot-toast";
 
 type Rule = { id: string; name: string; enabled: boolean; priority: number };

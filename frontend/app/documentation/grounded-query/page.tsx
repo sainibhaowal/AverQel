@@ -49,7 +49,13 @@ export default function GroundedQueryDocsPage() {
           continues as Markdown. Tables show a copy button and an <strong>Export</strong> menu above
           the table when you hover it or focus the controls with the keyboard. Export offers CSV and
           XLSX in a floating menu below the Export button. It overlays content without moving table
-          rows.
+          rows. Query also renders GitHub-style callouts, collapsible <code>[!DETAILS]</code> and
+          <code>[!COLLAPSE]</code> sections, status pills, keyboard keycaps, highlighted code, and
+          diff or compact ASCII previews. <code>widget</code>, <code>ui</code>,
+          <code>generative-ui</code>, <code>svg</code>, and SVG-rooted <code>xml</code> fences open
+          in a script-only sandbox with Preview/Code, download, fullscreen, copy, and save controls.
+          Widgets save to Aevora&apos;s Files workspace. If a save fails, Query shows an error so you
+          can retry.
         </p>
       </DocsSection>
       <DocsSection title="Ask exact questions about CSV and TSV files">

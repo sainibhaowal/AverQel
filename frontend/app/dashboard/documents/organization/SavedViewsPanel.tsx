@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import AverQelLoading from "@/components/ui/AverQelLoading";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 import toast from "react-hot-toast";
 
 type SavedFilters = {

@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
+import AverQelLoading from "@/components/ui/AverQelLoading";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
 import toast from "react-hot-toast";
 
 type Choice = { id: string; name: string };

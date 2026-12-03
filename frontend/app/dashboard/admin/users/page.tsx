@@ -14,11 +14,11 @@ import {
   Users,
 } from "lucide-react";
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { fetchWithAuth } from "@/lib/api";
 import { getRoleLabel } from "@/lib/roles";
-import ConfirmationModal from "@/app/components/ui/ConfirmationModal";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
 
 interface UserSummary {
   user_id: string;

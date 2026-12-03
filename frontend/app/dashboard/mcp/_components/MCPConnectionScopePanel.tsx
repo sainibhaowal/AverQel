@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Zap } from "lucide-react";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 import {
   getMCPScopedConnections,

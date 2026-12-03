@@ -12,8 +12,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { readServerSentEvents } from "./metricsStream";
 
 interface MetricsSummary {

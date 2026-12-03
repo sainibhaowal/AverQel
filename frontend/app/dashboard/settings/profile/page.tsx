@@ -27,11 +27,11 @@ import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 import { getRoleLabel } from "@/lib/roles";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import ProfileIdentityEditor, {
   type ProfileIdentityDraft,
-} from "@/app/components/profile/ProfileIdentityEditor";
+} from "@/components/profile/ProfileIdentityEditor";
 import { useAuth } from "@/app/context/AuthContext";
 
 interface ProfileData {
@@ -215,7 +215,7 @@ export default function ProfilePage() {
       setBackupCodes(data.backup_codes);
       setTwoFaStep("backup");
       if (profile) setProfile({ ...profile, totp_enabled: true });
-      updateUserProfile({ totp_enabled: true });
+      updateUserProfile({ totp_enabled: true, mfa_verified: true });
     } catch (e) {
       setTwoFaError(e instanceof Error ? e.message : "Confirmation failed.");
     } finally {
@@ -236,7 +236,7 @@ export default function ProfilePage() {
         throw new Error(err.detail || err.message || "Failed to disable 2FA.");
       }
       if (profile) setProfile({ ...profile, totp_enabled: false });
-      updateUserProfile({ totp_enabled: false });
+      updateUserProfile({ totp_enabled: false, mfa_verified: false });
       setShowDisable2fa(false);
       setDisablePassword("");
     } catch (e) {

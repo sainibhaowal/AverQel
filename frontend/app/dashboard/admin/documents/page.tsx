@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileStack, Loader2, RefreshCcw, ShieldCheck } from "lucide-react";
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import { fetchWithAuth } from "@/lib/api";
 
 interface TenantDocumentSummary {

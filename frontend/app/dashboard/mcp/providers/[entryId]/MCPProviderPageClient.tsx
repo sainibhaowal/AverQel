@@ -13,7 +13,7 @@ import {
 } from "@/lib/mcp-api";
 
 import MCPProviderDetails from "../../_components/MCPProviderDetails";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 export default function MCPProviderPageClient() {
   const routeParams = useParams();

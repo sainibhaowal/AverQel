@@ -14,23 +14,24 @@ import {
   ChevronDown,
   ChevronUp,
   PlugZap,
+  AudioLines,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 
-import ProviderDeleteDialog from "@/app/components/providers/ProviderDeleteDialog";
-import ProviderDisableDialog from "@/app/components/providers/ProviderDisableDialog";
-import ProviderForm from "@/app/components/providers/ProviderForm";
-import ProviderListTable from "@/app/components/providers/ProviderListTable";
-import ProviderLogo from "@/app/components/providers/ProviderLogo";
-import ProviderRuntimeCard from "@/app/components/providers/ProviderRuntimeCard";
+import ProviderDeleteDialog from "@/components/providers/ProviderDeleteDialog";
+import ProviderDisableDialog from "@/components/providers/ProviderDisableDialog";
+import ProviderForm from "@/components/providers/ProviderForm";
+import ProviderListTable from "@/components/providers/ProviderListTable";
+import ProviderLogo from "@/components/providers/ProviderLogo";
+import ProviderRuntimeCard from "@/components/providers/ProviderRuntimeCard";
 import ComposioCredentialCard from "./_components/ComposioCredentialCard";
 import {
   providerHasConfiguredRuntime,
   providerMatchesInventoryTab,
-} from "@/app/components/providers/provider-visibility";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+} from "@/components/providers/provider-visibility";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import type {
   ProviderCatalogEntry,
   ProviderConfig,
@@ -51,7 +52,7 @@ import {
   pullProviderModel,
 } from "@/lib/providers-api";
 
-type TabKind = "runtime" | "chat" | "embedding" | "reranker" | "web" | "mcp";
+type TabKind = "runtime" | "chat" | "embedding" | "reranker" | "web" | "voice" | "mcp";
 
 const HIDDEN_CATALOG_TYPES = new Set(["groq-openai-compatible"]);
 const DESKTOP_ONLY_LOCAL_TYPES = new Set(["lmstudio", "ollama"]);
@@ -72,7 +73,22 @@ function compareProvidersForDefault(a: ProviderConfig, b: ProviderConfig): numbe
 
 export default function ProvidersSettingsPage() {
   const [entered, setEntered] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKind>("chat");
+  const [activeTab, setActiveTab] = useState<TabKind>(() => {
+    if (typeof window === "undefined") return "chat";
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (
+      param === "runtime" ||
+      param === "chat" ||
+      param === "embedding" ||
+      param === "reranker" ||
+      param === "web" ||
+      param === "voice" ||
+      param === "mcp"
+    ) {
+      return param;
+    }
+    return "chat";
+  });
   const [providers, setProviders] = useState<ProviderConfig[]>([]);
   const [catalog, setCatalog] = useState<ProviderCatalogEntry[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
@@ -390,6 +406,10 @@ export default function ProvidersSettingsPage() {
         providers
           .filter((p) => p.enabled && providerMatchesInventoryTab(p, "web"))
           .sort(compareProvidersForDefault)[0] || null,
+      voice:
+        providers
+          .filter((p) => p.enabled && providerMatchesInventoryTab(p, "voice"))
+          .sort(compareProvidersForDefault)[0] || null,
     }),
     [providers],
   );
@@ -426,6 +446,14 @@ export default function ProvidersSettingsPage() {
       pingState: runtimeActive.web ? pingStates[runtimeActive.web.id] : undefined,
       onPing: () => runtimeActive.web && handleTest(runtimeActive.web),
       onDisconnect: () => runtimeActive.web && setDisconnectTarget(runtimeActive.web),
+    },
+    {
+      key: "voice" as const,
+      title: "Voice active",
+      provider: runtimeActive.voice,
+      pingState: runtimeActive.voice ? pingStates[runtimeActive.voice.id] : undefined,
+      onPing: () => runtimeActive.voice && handleTest(runtimeActive.voice),
+      onDisconnect: () => runtimeActive.voice && setDisconnectTarget(runtimeActive.voice),
     },
   ].filter((card) => card.provider && providerHasConfiguredRuntime(card.provider));
 
@@ -501,6 +529,12 @@ export default function ProvidersSettingsPage() {
                   label="Web"
                   icon={<Globe2 size={12} />}
                   onClick={() => handleTabChange("web")}
+                />
+                <NavItem
+                  active={activeTab === "voice"}
+                  label="Voice"
+                  icon={<AudioLines size={12} />}
+                  onClick={() => handleTabChange("voice")}
                 />
                 <NavItem
                   active={activeTab === "mcp"}
@@ -783,6 +817,8 @@ export default function ProvidersSettingsPage() {
                                     return Boolean(entry.supports_reranking);
                                   if (activeTab === "web")
                                     return Boolean(entry.supports_web_search);
+                                  if (activeTab === "voice")
+                                    return Boolean(entry.supports_voice);
                                   return true;
                                 })
                                 .map((entry) => {
@@ -905,7 +941,9 @@ export default function ProvidersSettingsPage() {
                               ? "embedding"
                               : activeTab === "reranker"
                                 ? "reranker"
-                                : "web"
+                                : activeTab === "voice"
+                                  ? "voice"
+                                  : "web"
                         }
                         saving={
                           !!(

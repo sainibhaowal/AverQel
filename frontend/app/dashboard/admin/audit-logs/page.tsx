@@ -20,7 +20,7 @@ import {
   type SetStateAction,
 } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 
 type SelectOptionValue = string | number;
 type SelectOnChange<T extends SelectOptionValue> = Dispatch<SetStateAction<T>>;

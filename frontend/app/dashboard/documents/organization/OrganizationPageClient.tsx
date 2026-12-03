@@ -20,8 +20,8 @@ import {
 import { fetchWithAuth } from "@/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
 import { hasAdminRole, hasDocumentOrganizationAdvancedAccess } from "@/lib/roles";
-import { averqelConfirm, averqelPrompt } from "@/app/components/ui/AverQelDialogHost";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import { averqelConfirm, averqelPrompt } from "@/components/ui/AverQelDialogHost";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 import toast from "react-hot-toast";
 import SavedViewsPanel from "./SavedViewsPanel";
 import ClassificationRulesPanel from "./ClassificationRulesPanel";

@@ -38,7 +38,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fetchWithAuth } from "@/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { hasDocumentOrganizationAdvancedAccess } from "@/lib/roles";
 import {
@@ -47,10 +47,10 @@ import {
   getRealtimeStatusRefreshDelay,
   isTerminalDocumentStatus,
 } from "../_lib/status-polling";
-import { saveDocumentContentToDeepSpace } from "@/app/lib/deepspace-document-notes";
+import { saveDocumentContentToDeepSpace } from "@/lib/deepspace-document-notes";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { averqelAlert, averqelConfirm, averqelPrompt } from "@/app/components/ui/AverQelDialogHost";
+import { averqelAlert, averqelConfirm, averqelPrompt } from "@/components/ui/AverQelDialogHost";
 
 interface DocumentMetadata {
   document_id: string;

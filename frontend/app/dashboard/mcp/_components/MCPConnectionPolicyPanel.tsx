@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 
 import {
   updateMCPPolicy,

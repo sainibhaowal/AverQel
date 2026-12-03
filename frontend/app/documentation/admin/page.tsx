@@ -96,34 +96,21 @@ export default function AdminDocsPage() {
           and moderator notes are not returned to the person who submitted the request.
         </p>
       </DocsSection>
-      <DocsSection title="Support encryption is different from sign-in MFA">
+      <DocsSection title="Support data and sign-in MFA">
         <p>
-          TOTP MFA verifies an administrator&apos;s sign-in session and is required for platform
-          administration. The Support and Feedback encryption passphrase unlocks a browser-held
-          private key so its owner can read encrypted message content; it does not sign the user in
-          and is not requested for each ticket or reply. One platform administrator initializes and
-          owns the shared public key; only that same account can unlock its private key. Another
-          allowlisted administrator receives HTTP 403 at the key endpoint, so the current Support
-          and Feedback UI cannot open for that account. Each user initializes their own key once.
-          The key stays unlocked across Support and Feedback navigation for up to four hours without
-          activity; sign-out, login-session expiry, a reload, or closing the page clears the
-          in-memory key.
+          TOTP MFA protects platform-administrator sign-in and remains required for platform
+          administration. Support and Feedback no longer require a separate encryption key or
+          passphrase. New message content is stored by AverQel and can be read by authorized
+          platform administrators. Existing messages created with the previous encrypted flow
+          remain encrypted and are not readable in the current interface.
         </p>
         <p>
-          The application does not currently support platform-key transfer or recovery. Keep the
-          owner account active and protect its passphrase. Erasing the owner account removes its
-          stored key backup and may make existing administrator copies unreadable. Assignment to
-          another administrator does not transfer decryption access.
-        </p>
-        <p>
-          If the platform key is missing, Support or Feedback cannot encrypt new messages and the
-          public-key request returns HTTP 503 until an administrator initializes it. A user without
-          a personal key receives HTTP 404 from the personal-key lookup and should complete the
-          one-time setup. See the{" "}
+          The queues remain limited to allowlisted platform administrators with the required
+          permissions. Internal support and feedback notes are not returned to submitters. See the{" "}
           <a className="text-primary underline" href="/documentation/support">
             Support guide
           </a>{" "}
-          for the user setup steps.
+          for user-facing data handling details.
         </p>
       </DocsSection>
       <DocsSection title="Deletion and operations">

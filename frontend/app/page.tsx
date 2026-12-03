@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import Footer from "@/app/components/layout/Footer";
-import HeroSection from "@/app/components/marketing/HeroSection";
-import CallToAction from "@/app/components/marketing/CallToAction";
-import ProductDomains from "@/app/components/marketing/ProductDomains";
-import ContactSection from "@/app/components/marketing/ContactSection";
+import Footer from "@/components/layout/Footer";
+import HeroSection from "@/components/marketing/HeroSection";
+import CallToAction from "@/components/marketing/CallToAction";
+import ProductDomains from "@/components/marketing/ProductDomains";
+import AevoraVoiceShowcase from "@/components/marketing/AevoraVoiceShowcase";
+import ContactSection from "@/components/marketing/ContactSection";
 
 export default function Home() {
   useEffect(() => {
@@ -24,6 +25,7 @@ export default function Home() {
       <div className="relative z-10">
         <HeroSection />
         <ProductDomains />
+        <AevoraVoiceShowcase />
         <CallToAction />
         <ContactSection />
         <Footer />
