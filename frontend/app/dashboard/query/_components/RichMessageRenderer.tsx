@@ -2,10 +2,10 @@
 
 import { memo } from "react";
 
-import FeedbackActions from "@/app/components/query/FeedbackActions";
-import FollowUpSuggestions from "@/app/components/query/FollowUpSuggestions";
-import ReasoningTrace from "@/app/components/query/ReasoningTrace";
-import ReferenceTiles from "@/app/components/query/ReferenceTiles";
+import FeedbackActions from "@/components/query/FeedbackActions";
+import FollowUpSuggestions from "@/components/query/FollowUpSuggestions";
+import ReasoningTrace from "@/components/query/ReasoningTrace";
+import ReferenceTiles from "@/components/query/ReferenceTiles";
 
 import { normalizeMarkdown } from "../_lib/markdown";
 import type { QueryThreadMessage, StructuredBlock } from "../_lib/stream-protocol";

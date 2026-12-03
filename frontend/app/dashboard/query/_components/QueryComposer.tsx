@@ -20,8 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import ProviderLogo from "@/app/components/providers/ProviderLogo";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import ProviderLogo from "@/components/providers/ProviderLogo";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { fetchWithAuth } from "@/lib/api";
 import { MAX_QUERY_ATTACHMENTS } from "../_lib/query-limits";
 

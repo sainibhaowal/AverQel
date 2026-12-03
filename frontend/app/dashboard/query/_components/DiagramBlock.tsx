@@ -9,7 +9,7 @@ import { isMermaidErrorSvg } from "../_lib/mermaid";
 
 import CodeBlock, { sanitizeMermaidSyntax } from "./CodeBlock";
 import GraphBlock from "./GraphBlock";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 
 interface DiagramBlockProps {
   block: StreamDiagramBlock;
@@ -241,7 +241,10 @@ export default function DiagramBlock({
   const mountedRef = useRef(true);
 
   const persistChange = async (next: StreamDiagramBlock): Promise<boolean> => {
-    if (!onChange) return true;
+    if (!onChange) {
+      setActionError("Diagram changes could not be saved in this view.");
+      return false;
+    }
     setActionError(null);
     setActionStatus(null);
     try {
@@ -276,13 +279,6 @@ export default function DiagramBlock({
       setSavingArtifact(false);
     }
   };
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      setDraftSyntax(block.syntax);
-      setEditingSyntax(false);
-    });
-  }, [block.id, block.syntax]);
 
   useEffect(() => {
     queueMicrotask(() => {
