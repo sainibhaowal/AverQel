@@ -98,8 +98,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       viewTransitionActiveRef.current = false;
       const root = document.documentElement;
       root.classList.remove("theme-transitioning");
+      root.style.removeProperty("--theme-wave-x");
+      root.style.removeProperty("--theme-wave-y");
+      root.style.removeProperty("--theme-wave-radius");
+      root.style.removeProperty("--theme-wave-duration");
       root.style.removeProperty("--theme-wave-old-layer");
       root.style.removeProperty("--theme-wave-new-layer");
+      root.style.removeProperty("--theme-wave-old-animation");
+      root.style.removeProperty("--theme-wave-new-animation");
     };
   }, []);
 
@@ -129,14 +135,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (document.startViewTransition) {
       const x = waveOrigin?.x ?? window.innerWidth / 2;
       const y = waveOrigin?.y ?? window.innerHeight / 2;
-      const farthestCorner = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y),
-      );
+      const farthestCorner =
+        Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 2;
       const reverseTowardButton = theme === "light";
       const transitionSequence = ++viewTransitionSequenceRef.current;
+      root.style.setProperty("--theme-wave-x", `${x}px`);
+      root.style.setProperty("--theme-wave-y", `${y}px`);
+      root.style.setProperty("--theme-wave-radius", `${farthestCorner}px`);
+      root.style.setProperty("--theme-wave-duration", `${THEME_WAVE_DURATION_MS}ms`);
       root.style.setProperty("--theme-wave-old-layer", reverseTowardButton ? "2" : "1");
       root.style.setProperty("--theme-wave-new-layer", reverseTowardButton ? "1" : "2");
+      root.style.setProperty(
+        "--theme-wave-old-animation",
+        reverseTowardButton ? "theme-wave-contract" : "none",
+      );
+      root.style.setProperty(
+        "--theme-wave-new-animation",
+        reverseTowardButton ? "none" : "theme-wave-expand",
+      );
       viewTransitionActiveRef.current = true;
 
       try {
@@ -146,38 +162,29 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const clearWaveState = () => {
           if (transitionSequence !== viewTransitionSequenceRef.current) return;
           viewTransitionActiveRef.current = false;
+          root.style.removeProperty("--theme-wave-x");
+          root.style.removeProperty("--theme-wave-y");
+          root.style.removeProperty("--theme-wave-radius");
+          root.style.removeProperty("--theme-wave-duration");
           root.style.removeProperty("--theme-wave-old-layer");
           root.style.removeProperty("--theme-wave-new-layer");
+          root.style.removeProperty("--theme-wave-old-animation");
+          root.style.removeProperty("--theme-wave-new-animation");
         };
 
         void transition.finished.then(clearWaveState, clearWaveState);
-        void transition.ready
-          .then(() => {
-            const circleAtButton = (radius: number) => `circle(${radius}px at ${x}px ${y}px)`;
-            const pseudoElement = reverseTowardButton
-              ? "::view-transition-old(root)"
-              : "::view-transition-new(root)";
-            const clipPath = reverseTowardButton
-              ? [circleAtButton(farthestCorner), circleAtButton(0)]
-              : [circleAtButton(0), circleAtButton(farthestCorner)];
-
-            root.animate(
-              { clipPath },
-              {
-                duration: THEME_WAVE_DURATION_MS,
-                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                fill: "both",
-                pseudoElement,
-              },
-            );
-          })
-          .catch(() => undefined);
         return;
       } catch {
         if (transitionSequence !== viewTransitionSequenceRef.current) return;
         viewTransitionActiveRef.current = false;
+        root.style.removeProperty("--theme-wave-x");
+        root.style.removeProperty("--theme-wave-y");
+        root.style.removeProperty("--theme-wave-radius");
+        root.style.removeProperty("--theme-wave-duration");
         root.style.removeProperty("--theme-wave-old-layer");
         root.style.removeProperty("--theme-wave-new-layer");
+        root.style.removeProperty("--theme-wave-old-animation");
+        root.style.removeProperty("--theme-wave-new-animation");
       }
     }
 
