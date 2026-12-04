@@ -55,6 +55,9 @@ export const initialQueryThreadState: QueryThreadState = {
   lastModelName: null,
 };
 
+const OPTIMISTIC_HISTORY_MATCH_WINDOW_MS = 30 * 60 * 1000;
+const HISTORY_CLOCK_SKEW_TOLERANCE_MS = 10 * 1000;
+
 function mergeUniqueCitations(existing: CitationItem[], incoming: CitationItem): CitationItem[] {
   if (existing.some((item) => item.chunk_id === incoming.chunk_id)) {
     return existing;
@@ -551,6 +554,115 @@ function findLastAssistantId(messages: QueryThreadMessage[]): string | null {
   return null;
 }
 
+function isOptimisticMessage(message: QueryThreadMessage): boolean {
+  return message.id.startsWith(`${message.role}_`);
+}
+
+function normalizedMessageContent(message: QueryThreadMessage): string {
+  return (message.rawContent ?? message.content).replace(/\s+/g, " ").trim();
+}
+
+function reconcileOptimisticMessage(
+  optimistic: QueryThreadMessage,
+  persisted: QueryThreadMessage,
+): QueryThreadMessage {
+  const optimisticVersion =
+    optimistic.versions.find((version) => version.id === optimistic.activeVersionId) ??
+    optimistic.versions[optimistic.versions.length - 1];
+  const persistedVersion =
+    persisted.versions.find((version) => version.id === persisted.activeVersionId) ??
+    persisted.versions[persisted.versions.length - 1];
+  if (!optimisticVersion || !persistedVersion) {
+    return { ...optimistic, id: persisted.id, createdAt: persisted.createdAt };
+  }
+
+  const mergedVersion: QueryThreadMessageVersion = {
+    ...persistedVersion,
+    ...optimisticVersion,
+    id: persistedVersion.id,
+    versionIndex: persistedVersion.versionIndex,
+    sourceType: persistedVersion.sourceType,
+    createdAt: persistedVersion.createdAt,
+    content: optimisticVersion.content || persistedVersion.content,
+    rawContent: optimisticVersion.rawContent || persistedVersion.rawContent,
+    citations: optimisticVersion.citations.length
+      ? optimisticVersion.citations
+      : persistedVersion.citations,
+    blocks: optimisticVersion.blocks.length ? optimisticVersion.blocks : persistedVersion.blocks,
+    artifacts: optimisticVersion.artifacts.length
+      ? optimisticVersion.artifacts
+      : persistedVersion.artifacts,
+    trace: optimisticVersion.trace ?? persistedVersion.trace,
+    followups: optimisticVersion.followups.length
+      ? optimisticVersion.followups
+      : persistedVersion.followups,
+    statusHistory:
+      optimisticVersion.statusHistory.length >= persistedVersion.statusHistory.length
+        ? optimisticVersion.statusHistory
+        : persistedVersion.statusHistory,
+    output: optimisticVersion.output.length ? optimisticVersion.output : persistedVersion.output,
+    files: optimisticVersion.files.length ? optimisticVersion.files : persistedVersion.files,
+    thinkingContent: optimisticVersion.thinkingContent ?? persistedVersion.thinkingContent,
+    confidence: optimisticVersion.confidence ?? persistedVersion.confidence,
+    traceId: optimisticVersion.traceId ?? persistedVersion.traceId,
+    cached: optimisticVersion.cached ?? persistedVersion.cached,
+    structured: optimisticVersion.structured ?? persistedVersion.structured,
+    error: optimisticVersion.error ?? persistedVersion.error,
+    status: optimisticVersion.status === "streaming" ? persistedVersion.status : optimisticVersion.status,
+    streamPhase: optimisticVersion.streamPhase ?? persistedVersion.streamPhase,
+  };
+  const versions = persisted.versions.map((version) =>
+    version.id === persistedVersion.id ? mergedVersion : version,
+  );
+
+  return applyVersionToMessage(
+    {
+      ...persisted,
+      versions,
+      versionCount: persisted.versionCount,
+    },
+    mergedVersion,
+  );
+}
+
+function findMatchingHistoryIndex(
+  optimistic: QueryThreadMessage,
+  incoming: QueryThreadMessage[],
+  available: Set<number>,
+): number {
+  const content = normalizedMessageContent(optimistic);
+  if (!content) return -1;
+
+  const optimisticTime = Date.parse(optimistic.createdAt);
+  let bestIndex = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  incoming.forEach((candidate, index) => {
+    if (
+      !available.has(index) ||
+      candidate.role !== optimistic.role ||
+      normalizedMessageContent(candidate) !== content
+    ) {
+      return;
+    }
+    const candidateTime = Date.parse(candidate.createdAt);
+    const timeDelta =
+      Number.isFinite(optimisticTime) && Number.isFinite(candidateTime)
+        ? candidateTime - optimisticTime
+        : 0;
+    const distance = Math.abs(timeDelta);
+    if (
+      timeDelta < -HISTORY_CLOCK_SKEW_TOLERANCE_MS ||
+      timeDelta > OPTIMISTIC_HISTORY_MATCH_WINDOW_MS ||
+      distance >= bestDistance
+    ) {
+      return;
+    }
+    bestIndex = index;
+    bestDistance = distance;
+  });
+  return bestIndex;
+}
+
 export function queryThreadReducer(
   state: QueryThreadState,
   action: QueryThreadAction,
@@ -563,7 +675,19 @@ export function queryThreadReducer(
       const incoming = action.messages.map(fromHistoryMessage);
       const merged = new Map<string, QueryThreadMessage>();
       if (state.currentConversationId === action.conversationId) {
-        for (const message of state.messages) merged.set(message.id, message);
+        const availableHistory = new Set(incoming.map((_, index) => index));
+        for (const message of state.messages) {
+          if (isOptimisticMessage(message)) {
+            const matchingIndex = findMatchingHistoryIndex(message, incoming, availableHistory);
+            if (matchingIndex >= 0) {
+              const persisted = incoming[matchingIndex];
+              if (persisted) incoming[matchingIndex] = reconcileOptimisticMessage(message, persisted);
+              availableHistory.delete(matchingIndex);
+              continue;
+            }
+          }
+          merged.set(message.id, message);
+        }
       }
       for (const message of incoming) merged.set(message.id, message);
       const messages = [...merged.values()].sort((left, right) =>
