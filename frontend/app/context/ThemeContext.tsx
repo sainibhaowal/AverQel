@@ -52,6 +52,12 @@ function getServerThemeSnapshot(): Theme {
   return "dark";
 }
 
+function restoreInlineBackgroundColor(root: HTMLElement, backgroundColor: string | null) {
+  if (backgroundColor !== null) {
+    root.style.backgroundColor = backgroundColor;
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useSyncExternalStore<Theme>(
     subscribeThemeStore,
@@ -63,6 +69,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const transitionTimeoutRef = useRef<number | null>(null);
   const viewTransitionActiveRef = useRef(false);
   const viewTransitionSequenceRef = useRef(0);
+  const viewTransitionPreviousBackgroundColorRef = useRef<string | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -106,6 +113,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.removeProperty("--theme-wave-new-layer");
       root.style.removeProperty("--theme-wave-old-animation");
       root.style.removeProperty("--theme-wave-new-animation");
+      const previousBackgroundColor = viewTransitionPreviousBackgroundColorRef.current;
+      restoreInlineBackgroundColor(root, previousBackgroundColor);
+      viewTransitionPreviousBackgroundColorRef.current = null;
     };
   }, []);
 
@@ -139,6 +149,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 2;
       const reverseTowardButton = theme === "light";
       const transitionSequence = ++viewTransitionSequenceRef.current;
+      if (viewTransitionPreviousBackgroundColorRef.current === null) {
+        viewTransitionPreviousBackgroundColorRef.current = root.style.backgroundColor;
+      }
+      // Scrollbar gutters sit outside the root snapshot, so preserve their old
+      // canvas color through the outward light reveal. On the reverse wipe the
+      // gutter stays outside the shrinking light layer and should show dark.
+      const previousCanvasBackground = getComputedStyle(root)
+        .getPropertyValue("--background")
+        .trim();
+      if (previousCanvasBackground) {
+        root.style.backgroundColor = previousCanvasBackground;
+      }
       root.style.setProperty("--theme-wave-x", `${x}px`);
       root.style.setProperty("--theme-wave-y", `${y}px`);
       root.style.setProperty("--theme-wave-radius", `${farthestCorner}px`);
@@ -158,6 +180,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       try {
         const transition = document.startViewTransition(() => {
           flushSync(() => setTheme(nextTheme));
+          if (nextTheme === "dark") {
+            const nextCanvasBackground = getComputedStyle(root)
+              .getPropertyValue("--background")
+              .trim();
+            if (nextCanvasBackground) {
+              root.style.backgroundColor = nextCanvasBackground;
+            }
+          }
         });
         const clearWaveState = () => {
           if (transitionSequence !== viewTransitionSequenceRef.current) return;
@@ -170,6 +200,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           root.style.removeProperty("--theme-wave-new-layer");
           root.style.removeProperty("--theme-wave-old-animation");
           root.style.removeProperty("--theme-wave-new-animation");
+          const previousBackgroundColor = viewTransitionPreviousBackgroundColorRef.current;
+          restoreInlineBackgroundColor(root, previousBackgroundColor);
+          viewTransitionPreviousBackgroundColorRef.current = null;
         };
 
         void transition.finished.then(clearWaveState, clearWaveState);
@@ -185,6 +218,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         root.style.removeProperty("--theme-wave-new-layer");
         root.style.removeProperty("--theme-wave-old-animation");
         root.style.removeProperty("--theme-wave-new-animation");
+        const previousBackgroundColor = viewTransitionPreviousBackgroundColorRef.current;
+        restoreInlineBackgroundColor(root, previousBackgroundColor);
+        viewTransitionPreviousBackgroundColorRef.current = null;
       }
     }
 

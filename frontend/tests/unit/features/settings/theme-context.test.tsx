@@ -40,6 +40,8 @@ describe("ThemeProvider", () => {
       "theme-transitioning",
     );
     document.documentElement.style.colorScheme = "";
+    document.documentElement.style.removeProperty("--background");
+    document.documentElement.style.removeProperty("background-color");
     document.documentElement.style.removeProperty("--theme-wave-x");
     document.documentElement.style.removeProperty("--theme-wave-y");
     document.documentElement.style.removeProperty("--theme-wave-radius");
@@ -61,6 +63,8 @@ describe("ThemeProvider", () => {
       "theme-transitioning",
     );
     document.documentElement.style.colorScheme = "";
+    document.documentElement.style.removeProperty("--background");
+    document.documentElement.style.removeProperty("background-color");
     document.documentElement.style.removeProperty("--theme-wave-x");
     document.documentElement.style.removeProperty("--theme-wave-y");
     document.documentElement.style.removeProperty("--theme-wave-radius");
@@ -107,6 +111,7 @@ describe("ThemeProvider", () => {
     );
 
     const toggle = screen.getByRole("button", { name: "Toggle theme" });
+    document.documentElement.style.setProperty("--background", "#0b0f0c");
     await act(async () => {
       fireEvent.click(toggle, { clientX: 48, clientY: 32 });
       await Promise.resolve();
@@ -136,6 +141,7 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.style.getPropertyValue("--theme-wave-duration")).toBe(
       `${THEME_WAVE_DURATION_MS}ms`,
     );
+    expect(document.documentElement.style.backgroundColor).toBe("rgb(11, 15, 12)");
 
     await act(async () => {
       fireEvent.click(toggle, { clientX: 48, clientY: 32 });
@@ -163,6 +169,60 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.style.getPropertyValue("--theme-wave-new-layer")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--theme-wave-new-animation")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--theme-wave-radius")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("background-color")).toBe("");
+  });
+
+  it("restores the original canvas background if the provider unmounts mid-transition", async () => {
+    const startViewTransition = vi.fn((update: () => void) => {
+      update();
+      return {
+        ready: Promise.resolve(),
+        finished: new Promise<void>(() => {}),
+      } as ViewTransition;
+    });
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: startViewTransition,
+    });
+    document.documentElement.style.backgroundColor = "rgb(5, 6, 7)";
+    document.documentElement.style.setProperty("--background", "#0b0f0c");
+
+    const { unmount } = render(
+      <ThemeProvider>
+        <ThemeHarness />
+      </ThemeProvider>,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Toggle theme" }), {
+        clientX: 48,
+        clientY: 32,
+      });
+      await Promise.resolve();
+    });
+
+    expect(document.documentElement.style.backgroundColor).toBe("rgb(11, 15, 12)");
+    unmount();
+    expect(document.documentElement.style.backgroundColor).toBe("rgb(5, 6, 7)");
+  });
+
+  it("restores the canvas background when the browser rejects a view transition", () => {
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: vi.fn(() => {
+        throw new Error("View transition is unavailable");
+      }),
+    });
+    document.documentElement.style.setProperty("--background", "#0b0f0c");
+
+    render(
+      <ThemeProvider>
+        <ThemeHarness />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle theme" }));
+
+    expect(screen.getByTestId("theme-value")).toHaveTextContent("light");
+    expect(document.documentElement.style.getPropertyValue("background-color")).toBe("");
   });
 
   it("skips the transition when reduced motion is preferred", () => {
