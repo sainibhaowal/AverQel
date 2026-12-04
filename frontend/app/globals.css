@@ -50,7 +50,7 @@ html.theme-transitioning body *::after {
 ::view-transition-new(root) {
   display: block;
   mix-blend-mode: normal;
-  animation-duration: var(--theme-wave-duration, 780ms);
+  animation-duration: var(--theme-wave-duration, 520ms);
   animation-timing-function: linear;
   animation-fill-mode: both;
 }
