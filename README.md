@@ -317,7 +317,7 @@ a public issue; use a private GitHub Security Advisory.
 - [Frontend and DeepSpace guide](frontend/README.md)
 - [Electron desktop guide](applications/desktop/README.md)
 - [Support guide](SUPPORT.md)
-- [Changelog](CHANGELOG.md)
+- [Changelog](CHANGELOGS/CHANGELOG.md)
 
 ## License and community
 
