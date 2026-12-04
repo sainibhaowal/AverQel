@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import logging
+import threading
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -43,6 +46,11 @@ from app.providers.schemas import (
     ProviderOAuthStatusResponse,
     ProviderRotateSecretRequest,
     ProviderTestResponse,
+    ProviderVoiceOption,
+    ProviderVoiceOptionsResponse,
+    ReasoningDiscoveryItem,
+    ReasoningDiscoveryRequest,
+    ReasoningDiscoveryResponse,
 )
 from app.providers.services import (
     ProviderHealthService,
@@ -50,7 +58,7 @@ from app.providers.services import (
     ProviderModelsService,
     ProviderOAuthService,
 )
-from app.providers.services.base import ProviderRequestError
+from app.providers.services.base import ProviderCapabilityError, ProviderRequestError
 from app.providers.services.context_window import resolve_verified_context_window
 from app.providers.services.openai_compatible_config import (
     openai_compatible_settings,
@@ -61,7 +69,11 @@ from app.providers.services.provider_models_service import (
     provider_request_error_to_api_error,
     release_model_discovery_slot,
 )
+from app.providers.services.provider_secret_service import ProviderSecretService
 from app.providers.services.reasoning_capabilities import merge_reasoning_capabilities
+from app.providers.services.reasoning_capability_discovery import (
+    ReasoningCapabilityDiscoveryService,
+)
 from app.providers.services.registry import ProviderRegistry
 from app.system.services.user_notifications import add_user_notification, notify_platform_admins
 
@@ -135,6 +147,16 @@ def _provider_config_response(
     supports_web_search = provider.provider_type in {"tavily", "searxng"} or bool(
         dict(provider.metadata_json or {}).get("supports_web_search")
     )
+    supports_voice = provider.provider_type in {
+        "gemini_live",
+        "openai_live",
+        "cartesia",
+        "elevenlabs",
+        "deepgram",
+        "groq",
+        "lmstudio",
+        "ollama",
+    } or bool(dict(provider.metadata_json or {}).get("supports_voice"))
     return ProviderConfigResponse(
         id=provider.id,
         tenant_id=provider.tenant_id,
@@ -151,6 +173,7 @@ def _provider_config_response(
         supports_embeddings=provider.supports_embeddings,
         supports_reranking=provider.supports_reranking,
         supports_web_search=supports_web_search,
+        supports_voice=supports_voice,
         supports_model_listing=provider.supports_model_listing,
         supports_model_install=provider.supports_model_install,
         default_chat_model=provider.default_chat_model,
@@ -263,6 +286,14 @@ def _model_response(
         context_source = context_source or verified.source
     if context_source:
         capabilities["context_window_source"] = context_source
+    from app.providers.services.models_catalog import lookup_model_catalog_entry
+
+    catalog_entry = lookup_model_catalog_entry(row.model_name, provider_type=provider_type)
+    if catalog_entry is not None:
+        if catalog_entry.max_output_tokens is not None and "max_output_tokens" not in capabilities:
+            capabilities["max_output_tokens"] = catalog_entry.max_output_tokens
+        if catalog_entry.pricing is not None and "pricing" not in capabilities:
+            capabilities["pricing"] = catalog_entry.pricing.to_dict()
     return ProviderModelResponse(
         id=getattr(row, "id", None),
         provider_config_id=getattr(row, "provider_config_id", None),
@@ -493,6 +524,7 @@ async def create_provider(
         supports_embeddings=payload.supports_embeddings,
         supports_reranking=payload.supports_reranking,
         supports_web_search=payload.supports_web_search,
+        supports_voice=payload.supports_voice,
         supports_model_listing=payload.supports_model_listing,
         supports_model_install=payload.supports_model_install,
         default_chat_model=payload.default_chat_model,
@@ -567,28 +599,57 @@ def preview_models(
     registry = ProviderRegistry(settings)
     acquire_model_discovery_slot("preview")
     try:
-        discovery_api_key = (
-            None if payload.provider_type.strip().lower() == "cline" else payload.api_key
+        from app.providers.services.voice_api_provider import (
+            VOICE_PROVIDER_TYPES,
+            VoiceApiProvider,
         )
-        discovery = registry.get_model_discovery_provider_from_config(
-            provider, api_key=discovery_api_key
-        )
-        logger.info(
-            f"Model discovery for {payload.provider_type}: base_url={getattr(discovery, 'base_url', 'N/A')}"
-        )
-        listing_available = bool(
-            provider_model_listing_enabled(
-                payload.provider_type,
-                payload.supports_model_listing,
+
+        if payload.provider_type in VOICE_PROVIDER_TYPES:
+            voice_provider = VoiceApiProvider(
+                provider_type=payload.provider_type,
+                base_url=payload.api_base_url,
+                api_key=payload.api_key,
             )
-            and getattr(discovery, "supports_model_listing", True)
-        )
-        infos = list(discovery.list_models()) if listing_available and payload.supports_chat else []
-        logger.info(f"Found {len(infos)} chat models, supports_chat={payload.supports_chat}")
-        if listing_available and payload.supports_embeddings:
-            infos.extend(list(discovery.list_embedding_models()))
-        if listing_available and payload.supports_reranking:
-            infos.extend(list(discovery.list_reranker_models()))
+            infos = voice_provider.list_voice_models()
+        else:
+            discovery_api_key = (
+                None if payload.provider_type.strip().lower() == "cline" else payload.api_key
+            )
+            discovery = registry.get_model_discovery_provider_from_config(
+                provider, api_key=discovery_api_key
+            )
+            logger.info(
+                f"Model discovery for {payload.provider_type}: base_url={getattr(discovery, 'base_url', 'N/A')}"
+            )
+            listing_available = bool(
+                provider_model_listing_enabled(
+                    payload.provider_type,
+                    payload.supports_model_listing,
+                )
+                and getattr(discovery, "supports_model_listing", True)
+            )
+            infos = (
+                list(discovery.list_models()) if listing_available and payload.supports_chat else []
+            )
+            logger.info(f"Found {len(infos)} chat models, supports_chat={payload.supports_chat}")
+            if listing_available and payload.supports_embeddings:
+                infos.extend(list(discovery.list_embedding_models()))
+            if listing_available and payload.supports_reranking:
+                infos.extend(list(discovery.list_reranker_models()))
+            if payload.provider_type == "groq" and payload.api_key:
+                infos.extend(
+                    VoiceApiProvider(
+                        provider_type=payload.provider_type,
+                        base_url=payload.api_base_url,
+                        api_key=payload.api_key,
+                    ).list_voice_models()
+                )
+    except ProviderCapabilityError as exc:
+        raise ApiError(
+            code="PROVIDER_TEST_FAILED",
+            message=str(exc),
+            status_code=400,
+        ) from exc
     except ProviderRequestError as exc:
         logger.error(f"ProviderRequestError: {exc}")
         raise provider_request_error_to_api_error(exc, operation="preview") from exc
@@ -643,6 +704,138 @@ def preview_models(
             )
         )
     return ProviderModelListResponse(items=items)
+
+
+_VOICE_OPTIONS_CACHE_TTL_SECONDS = 60.0
+_VOICE_OPTIONS_CACHE_MAX_ENTRIES = 64
+_VOICE_OPTIONS_CACHE_LOCK = threading.Lock()
+_VOICE_OPTIONS_CACHE: dict[str, tuple[float, list[dict[str, str]]]] = {}
+_VOICE_OPTIONS_KEY_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _load_cached_voice_options(
+    *,
+    provider_id: uuid.UUID,
+    provider_type: str,
+    base_url: str | None,
+    api_key: str | None,
+    timeout_seconds: int,
+    model_name: str | None,
+) -> list[dict[str, str]]:
+    from app.providers.services.voice_api_provider import VoiceApiProvider
+
+    # Static catalogs do not perform network I/O and need no caching or locking.
+    if provider_type not in {"cartesia", "elevenlabs"}:
+        return VoiceApiProvider(
+            provider_type=provider_type,
+            base_url=base_url,
+            api_key=api_key,
+            timeout_seconds=timeout_seconds,
+        ).list_voice_personas(model=model_name)
+
+    key_digest = hashlib.sha256((api_key or "").encode("utf-8")).hexdigest()[:16]
+    cache_key = f"{provider_id}:{provider_type}:{base_url or ''}:{model_name or ''}:{key_digest}"
+    now = time.monotonic()
+
+    with _VOICE_OPTIONS_CACHE_LOCK:
+        cached = _VOICE_OPTIONS_CACHE.get(cache_key)
+        if cached is not None and cached[0] > now:
+            return cached[1]
+        key_lock = _VOICE_OPTIONS_KEY_LOCKS.setdefault(cache_key, threading.Lock())
+
+    with key_lock:
+        now = time.monotonic()
+        with _VOICE_OPTIONS_CACHE_LOCK:
+            cached = _VOICE_OPTIONS_CACHE.get(cache_key)
+            if cached is not None and cached[0] > now:
+                return cached[1]
+
+        options = VoiceApiProvider(
+            provider_type=provider_type,
+            base_url=base_url,
+            api_key=api_key,
+            timeout_seconds=timeout_seconds,
+        ).list_voice_personas(model=model_name)
+
+        with _VOICE_OPTIONS_CACHE_LOCK:
+            if len(_VOICE_OPTIONS_CACHE) >= _VOICE_OPTIONS_CACHE_MAX_ENTRIES:
+                _VOICE_OPTIONS_CACHE.clear()
+            _VOICE_OPTIONS_CACHE[cache_key] = (
+                time.monotonic() + _VOICE_OPTIONS_CACHE_TTL_SECONDS,
+                options,
+            )
+        return options
+
+
+@router.get(
+    "/{provider_id}/voice-options",
+    response_model=ProviderVoiceOptionsResponse,
+    dependencies=[Depends(require_permissions("providers:read"))],
+)
+def get_provider_voice_options(
+    provider_id: uuid.UUID,
+    model_name: str | None = Query(default=None, max_length=200),
+    request_tenant_id: uuid.UUID = Depends(require_request_tenant_id),
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> ProviderVoiceOptionsResponse:
+    """Return the provider's available speech personas without exposing its key."""
+    _enforce_tenant_scope(request_tenant_id, auth)
+    provider = ProviderManagementService(db).get_provider(
+        tenant_id=auth.tenant_id,
+        provider_config_id=provider_id,
+        actor_user_id=auth.user_id,
+    )
+    if not provider.enabled:
+        raise ApiError(
+            code="PROVIDER_TEST_FAILED",
+            message="Enable this provider before loading its voice personas.",
+            status_code=400,
+        )
+    from app.providers.services.voice_api_provider import VOICE_PROVIDER_TYPES
+
+    if provider.provider_type not in VOICE_PROVIDER_TYPES | {"groq", "lmstudio", "ollama"}:
+        raise ApiError(
+            code="PROVIDER_TEST_FAILED",
+            message="The selected provider does not expose voice personas.",
+            status_code=400,
+        )
+    api_key = ProviderSecretService(db).get_secret_value(
+        tenant_id=auth.tenant_id,
+        provider_config_id=provider.id,
+        secret_type="api_key",
+    )
+    if not api_key and provider.provider_type not in {"lmstudio", "ollama"}:
+        raise ApiError(
+            code="PROVIDER_TEST_FAILED",
+            message="The selected voice provider is missing an API key.",
+            status_code=400,
+        )
+
+    try:
+        options = _load_cached_voice_options(
+            provider_id=provider.id,
+            provider_type=provider.provider_type,
+            base_url=provider.api_base_url,
+            api_key=api_key,
+            timeout_seconds=provider.timeout_seconds,
+            model_name=model_name,
+        )
+    except ProviderCapabilityError as exc:
+        raise ApiError(
+            code="PROVIDER_TEST_FAILED",
+            message=str(exc),
+            status_code=400,
+        ) from exc
+    except ProviderRequestError as exc:
+        raise provider_request_error_to_api_error(exc, operation="preview") from exc
+
+    return ProviderVoiceOptionsResponse(
+        provider_config_id=provider.id,
+        provider_type=provider.provider_type,
+        model_name=model_name,
+        items=[ProviderVoiceOption(**item) for item in options],
+    )
 
 
 @router.post(
@@ -1056,6 +1249,61 @@ def pull_provider_model(
 
 
 @router.post(
+    "/{provider_id}/models/reasoning/discover",
+    response_model=ReasoningDiscoveryResponse,
+    dependencies=[Depends(require_permissions("providers:test"))],
+)
+def discover_reasoning_capabilities(
+    provider_id: uuid.UUID,
+    payload: ReasoningDiscoveryRequest | None = None,
+    request_tenant_id: uuid.UUID = Depends(require_request_tenant_id),
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> ReasoningDiscoveryResponse:
+    _enforce_tenant_scope(request_tenant_id, auth)
+    service = ReasoningCapabilityDiscoveryService(db, ProviderRegistry(settings))
+    result = service.discover_for_provider(
+        tenant_id=auth.tenant_id,
+        provider_config_id=provider_id,
+        actor_user_id=auth.user_id,
+        model_names=payload.model_names if payload else None,
+    )
+    _commit_or_rollback(
+        db=db,
+        message="Failed to persist reasoning capability discoveries.",
+        context={
+            "tenant_id": str(auth.tenant_id),
+            "provider_id": str(provider_id),
+        },
+    )
+    return ReasoningDiscoveryResponse(
+        provider_config_id=str(result.provider_config_id),
+        provider_type=result.provider_type,
+        discovered=[
+            ReasoningDiscoveryItem(
+                model_name=d.model_name,
+                model_kind=d.model_kind,
+                reasoning_capabilities_known=d.reasoning_capabilities_known,
+                supported_reasoning_efforts=d.supported_reasoning_efforts,
+                reasoning_effort_values=d.reasoning_effort_values,
+                supports_reasoning=d.supports_reasoning,
+                supports_thinking_toggle=d.supports_thinking_toggle,
+                request_controls_on=d.request_controls_on,
+                request_controls_off=d.request_controls_off,
+                default_reasoning_effort=d.default_reasoning_effort,
+                reasoning_visibility=d.reasoning_visibility,
+                discovery_method=d.discovery_method,
+                discovery_error=d.discovery_error,
+            )
+            for d in result.discovered
+        ],
+        skipped=result.skipped,
+        errors=result.errors,
+    )
+
+
+@router.post(
     "/oauth/openai/start",
     response_model=ProviderOAuthStartResponse,
     dependencies=[Depends(require_permissions("providers:oauth"))],
@@ -1214,3 +1462,50 @@ def rotate_provider_secret(
         context={"tenant_id": str(auth.tenant_id), "provider_id": str(provider_id)},
     )
     return ProviderDisconnectResponse(provider_id=str(provider_id), revoked_secret_count=0)
+
+
+@router.get(
+    "/models/catalog/status",
+    dependencies=[Depends(require_permissions("providers:read"))],
+)
+def get_models_catalog_status(
+    request_tenant_id: uuid.UUID = Depends(require_request_tenant_id),
+    auth: AuthContext = Depends(get_auth_context),
+) -> dict[str, Any]:
+    """Return the active models.dev catalog source, counts, and last sync timestamp."""
+    _enforce_tenant_scope(request_tenant_id, auth)
+    from app.providers.services.models_catalog import get_catalog_status
+
+    return get_catalog_status()
+
+
+@router.post(
+    "/models/catalog/sync",
+    dependencies=[Depends(require_permissions("providers:test"))],
+)
+def sync_models_catalog(
+    force: bool = Query(default=False),
+    request_tenant_id: uuid.UUID = Depends(require_request_tenant_id),
+    auth: AuthContext = Depends(get_auth_context),
+) -> dict[str, Any]:
+    """Sync the live models.dev catalog from https://models.opencode.ai/api.json."""
+    _enforce_tenant_scope(request_tenant_id, auth)
+    from app.providers.services.models_catalog import sync_live_models_catalog
+
+    return sync_live_models_catalog(force=force)
+
+
+@router.get(
+    "/usage-limits",
+    dependencies=[Depends(require_permissions("providers:read"))],
+)
+def get_providers_usage_limits(
+    provider_key: str | None = Query(default=None),
+    request_tenant_id: uuid.UUID = Depends(require_request_tenant_id),
+    auth: AuthContext = Depends(get_auth_context),
+) -> dict[str, Any]:
+    """Return observed provider request/token rate-limit headers and reset timers."""
+    _enforce_tenant_scope(request_tenant_id, auth)
+    from app.providers.services.usage_normalizer import get_provider_rate_limits
+
+    return {"limits": get_provider_rate_limits(provider_key)}

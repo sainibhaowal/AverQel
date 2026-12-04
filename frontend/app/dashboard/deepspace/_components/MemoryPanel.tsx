@@ -20,7 +20,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { apiV1 } from "@/lib/api";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 type MemoryScope = "user" | "session" | "global";
 

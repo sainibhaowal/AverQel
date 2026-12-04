@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 
 def _close(client: redis.Redis) -> None:
-    client.close()  # type: ignore[no-untyped-call]
+    client.close()
 
 
 class LocalDesktopRuntimeProvider(

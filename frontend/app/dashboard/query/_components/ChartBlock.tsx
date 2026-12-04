@@ -15,7 +15,7 @@ import {
   ScatterChart as ScatterChartIcon,
   ShieldCheck,
 } from "lucide-react";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 
 import type {
   StreamChartBlock,
@@ -47,6 +47,8 @@ const CHART_COLORS = [
   "hsl(20, 100%, 50%)",
 ];
 
+const CHART_CONTENT_HEIGHT_CLASS = "min-h-[28rem] sm:min-h-[32rem]";
+
 const CHART_SOURCE_METADATA_KEYS = new Set([
   "assets",
   "block_id",
@@ -74,6 +76,34 @@ function withSynchronizedChartSource(block: StreamChartBlock): StreamChartBlock 
   return { ...block, raw_payload: source, source_markdown: source };
 }
 
+function seriesValueInputKey(pointIndex: number): string {
+  return `series:${pointIndex}`;
+}
+
+function groupedValueInputKey(groupIndex: number, pointIndex: number): string {
+  return `group:${groupIndex}:${pointIndex}`;
+}
+
+function createNumericDraftValues(block: StreamChartBlock): Record<string, string> {
+  const values: Record<string, string> = {};
+  block.series.forEach((point, pointIndex) => {
+    values[seriesValueInputKey(pointIndex)] = String(point.value ?? 0);
+  });
+  block.series_groups?.forEach((group, groupIndex) => {
+    group.points.forEach((point, pointIndex) => {
+      values[groupedValueInputKey(groupIndex, pointIndex)] = String(point.value ?? 0);
+    });
+  });
+  return values;
+}
+
+function parseDraftValue(rawValue: string | undefined, fallback: number): number | null {
+  if (rawValue === undefined) return fallback;
+  if (!rawValue.trim()) return null;
+  const parsed = Number(rawValue);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 // Re-defining the main component with Tooltip state
 const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }: ChartBlockProps) {
   const chartAreaRef = useRef<HTMLDivElement>(null);
@@ -92,9 +122,13 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
   const [draftGroups, setDraftGroups] = useState<StreamChartSeriesGroup[]>(
     () => block.series_groups?.map((group) => ({ ...group, points: [...group.points] })) ?? [],
   );
+  const [numericDraftValues, setNumericDraftValues] = useState<Record<string, string>>(() =>
+    createNumericDraftValues(block),
+  );
   const [equationInput, setEquationInput] = useState(block.equation ?? "");
   const [equationError, setEquationError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [editStatus, setEditStatus] = useState<string | null>(null);
   const [artifactError, setArtifactError] = useState<string | null>(null);
   const [artifactStatus, setArtifactStatus] = useState<string | null>(null);
   const [savingArtifact, setSavingArtifact] = useState(false);
@@ -226,19 +260,52 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
   };
 
   const updatePoint = (index: number, key: "label" | "value", value: string) => {
+    if (key === "value") {
+      setNumericDraftValues((current) => ({ ...current, [seriesValueInputKey(index)]: value }));
+      const parsed = parseDraftValue(value, Number.NaN);
+      if (parsed === null) return;
+      setDraftState((current) => ({
+        blockId: block.id,
+        series: (current.blockId === block.id ? current.series : block.series).map(
+          (point, pointIndex) =>
+            pointIndex === index ? { ...point, value: parsed } : point,
+        ),
+        equation: current.blockId === block.id ? current.equation : (block.equation ?? null),
+      }));
+      return;
+    }
+
     setDraftState((current) => ({
       blockId: block.id,
       series: (current.blockId === block.id ? current.series : block.series).map(
         (point, pointIndex) =>
           pointIndex === index
-            ? {
-                ...point,
-                [key]: key === "value" ? (value === "" ? 0 : Number(value)) : value,
-              }
+            ? { ...point, label: value }
             : point,
       ),
       equation: current.blockId === block.id ? current.equation : (block.equation ?? null),
     }));
+  };
+
+  const updateGroupedPointValue = (groupIndex: number, pointIndex: number, rawValue: string) => {
+    setNumericDraftValues((current) => ({
+      ...current,
+      [groupedValueInputKey(groupIndex, pointIndex)]: rawValue,
+    }));
+    const parsed = parseDraftValue(rawValue, Number.NaN);
+    if (parsed === null) return;
+    setDraftGroups((current) =>
+      current.map((group, index) =>
+        index === groupIndex
+          ? {
+              ...group,
+              points: group.points.map((point, index) =>
+                index === pointIndex ? { ...point, value: parsed } : point,
+              ),
+            }
+          : group,
+      ),
+    );
   };
 
   const resetDraft = () => {
@@ -246,8 +313,10 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
     setDraftGroups(
       block.series_groups?.map((group) => ({ ...group, points: [...group.points] })) ?? [],
     );
+    setNumericDraftValues(createNumericDraftValues(block));
     setEquationInput(block.equation ?? "");
     setEquationError(null);
+    setEditStatus(null);
     setIsEditing(false);
   };
 
@@ -257,29 +326,68 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
       setDraftGroups(
         block.series_groups?.map((group) => ({ ...group, points: [...group.points] })) ?? [],
       );
+      setNumericDraftValues(createNumericDraftValues(block));
       setEquationInput(block.equation ?? "");
       setEquationError(null);
+      setEditStatus(null);
+      setSaveError(null);
     }
     setIsEditing((current) => !current);
   };
 
   const commitEditing = async () => {
     if (editingCurrentBlock) {
+      let hasInvalidValue = false;
+      const committedSeries = draftSeries.map((point, pointIndex) => {
+        const value = parseDraftValue(
+          numericDraftValues[seriesValueInputKey(pointIndex)],
+          point.value,
+        );
+        if (value === null) {
+          hasInvalidValue = true;
+          return point;
+        }
+        return { ...point, value };
+      });
+      const committedGroups = activeGroups.map((group, groupIndex) => ({
+        ...group,
+        points: group.points.map((point, pointIndex) => {
+          const value = parseDraftValue(
+            numericDraftValues[groupedValueInputKey(groupIndex, pointIndex)],
+            point.value,
+          );
+          if (value === null) {
+            hasInvalidValue = true;
+            return point;
+          }
+          return { ...point, value };
+        }),
+      }));
+      if (hasInvalidValue) {
+        setSaveError("Enter a valid number for every chart point before saving.");
+        return;
+      }
       const nextBlock = withSynchronizedChartSource({
         ...block,
-        series: draftSeries,
-        series_groups: activeGroups.length > 0 ? activeGroups : block.series_groups,
+        series: committedSeries,
+        series_groups: activeGroups.length > 0 ? committedGroups : block.series_groups,
         equation: activeEquation,
         revision: (block.revision ?? 0) + 1,
       });
       setSaveError(null);
+      setEditStatus(null);
+      if (!onChange) {
+        setSaveError("Chart changes could not be saved in this view.");
+        return;
+      }
       setIsSaving(true);
       try {
-        const saved = await onChange?.(nextBlock);
+        const saved = await onChange(nextBlock);
         if (saved === false) {
           setSaveError("Chart changes could not be saved. Try again.");
           return;
         }
+        setEditStatus("Saved");
       } catch {
         setSaveError("Chart changes could not be saved. Try again.");
         return;
@@ -408,6 +516,14 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
               {saveError}
             </p>
           ) : null}
+          {editStatus ? (
+            <p
+              className="mt-2 text-right text-[11px] text-emerald-700 dark:text-emerald-300"
+              role="status"
+            >
+              {editStatus}
+            </p>
+          ) : null}
           {artifactError ? (
             <p
               className="mt-2 text-right text-[11px] text-rose-600 dark:text-rose-300"
@@ -432,7 +548,7 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Activity className="h-3.5 w-3.5" />
-              {block.series.length} points
+              {activeBlock.series.length} points
             </span>
             {block.parser_source ? (
               <span className="inline-flex items-center gap-1.5 capitalize">
@@ -461,7 +577,9 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const nextSeriesIndex = draftSeries.length;
+                    const nextGroupPointIndex = activeGroups[0]?.points.length ?? 0;
                     setDraftState((current) => {
                       const series = current.blockId === block.id ? current.series : block.series;
                       return {
@@ -472,8 +590,32 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                             ? current.equation
                             : (block.equation ?? null),
                       };
-                    })
-                  }
+                    });
+                    setDraftGroups((current) => {
+                      if (current.length === 0) return current;
+                      const pointIndex = current[0]?.points.length ?? 0;
+                      return current.map((group, groupIndex) =>
+                        groupIndex === 0
+                          ? {
+                              ...group,
+                              points: [
+                                ...group.points,
+                                { label: `Point ${pointIndex + 1}`, value: 0 },
+                              ],
+                            }
+                          : group,
+                      );
+                    });
+                    setNumericDraftValues((current) => ({
+                      ...current,
+                      [seriesValueInputKey(nextSeriesIndex)]: "0",
+                      ...(activeGroups.length > 0
+                        ? {
+                            [groupedValueInputKey(0, nextGroupPointIndex)]: "0",
+                          }
+                        : {}),
+                    }));
+                  }}
                   className="visual-block-action inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px]"
                 >
                   <Plus className="h-3 w-3" /> Add point
@@ -487,7 +629,7 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                 </div>
                 {activeGroups.map((group, groupIndex) => (
                   <div
-                    key={`${block.id}-group-${group.name}-${groupIndex}`}
+                    key={`${block.id}-group-${groupIndex}`}
                     className="border-glass-border bg-background/45 rounded-xl border p-3"
                   >
                     <div className="mb-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto_auto]">
@@ -555,7 +697,7 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                     <div className="grid gap-2 sm:grid-cols-2">
                       {group.points.map((point, pointIndex) => (
                         <div
-                          key={`${group.name}-${pointIndex}`}
+                          key={`${block.id}-group-${groupIndex}-point-${pointIndex}`}
                           className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2"
                         >
                           <input
@@ -582,29 +724,14 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                           <input
                             aria-label={`Series ${groupIndex + 1} point ${pointIndex + 1} value`}
                             inputMode="decimal"
+                            step="any"
                             type="number"
-                            value={String(point.value ?? 0)}
+                            value={
+                              numericDraftValues[groupedValueInputKey(groupIndex, pointIndex)] ??
+                              String(point.value ?? 0)
+                            }
                             onChange={(event) =>
-                              setDraftGroups((current) =>
-                                current.map((item, index) =>
-                                  index === groupIndex
-                                    ? {
-                                        ...item,
-                                        points: item.points.map((candidate, candidateIndex) =>
-                                          candidateIndex === pointIndex
-                                            ? {
-                                                ...candidate,
-                                                value:
-                                                  event.target.value === ""
-                                                    ? 0
-                                                    : Number(event.target.value),
-                                              }
-                                            : candidate,
-                                        ),
-                                      }
-                                    : item,
-                                ),
-                              )
+                              updateGroupedPointValue(groupIndex, pointIndex, event.target.value)
                             }
                             className="border-glass-border bg-background/70 text-foreground rounded-lg border px-2.5 py-2 text-xs outline-none"
                           />
@@ -662,6 +789,13 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                   }
                   setEquationError(null);
                   setDraftState({ blockId: block.id, series: nextSeries, equation: expression });
+                  setNumericDraftValues((current) => {
+                    const next = { ...current };
+                    nextSeries.forEach((point, index) => {
+                      next[seriesValueInputKey(index)] = String(point.value);
+                    });
+                    return next;
+                  });
                   setManualView("chart");
                   setSaveError(null);
                 }}
@@ -673,7 +807,7 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
             <div className="grid gap-2 sm:grid-cols-2">
               {draftSeries.map((point, index) => (
                 <div
-                  key={`${index}-${String(point.label)}`}
+                  key={`${block.id}-series-point-${index}`}
                   className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2"
                 >
                   <input
@@ -685,8 +819,11 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                   <input
                     aria-label={`Chart point ${index + 1} value`}
                     inputMode="decimal"
+                    step="any"
                     type="number"
-                    value={String(point.value ?? 0)}
+                    value={
+                      numericDraftValues[seriesValueInputKey(index)] ?? String(point.value ?? 0)
+                    }
                     onChange={(event) => updatePoint(index, "value", event.target.value)}
                     className="border-glass-border bg-background/70 text-foreground focus:ring-primary/30 rounded-lg border px-2.5 py-2 text-xs outline-none focus:ring-2"
                   />
@@ -695,14 +832,20 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
             </div>
           </div>
         ) : null}
-        <div ref={chartAreaRef} className="relative min-w-0" data-chart-tooltip-boundary>
+        <div
+          ref={chartAreaRef}
+          className={`relative min-w-0 ${CHART_CONTENT_HEIGHT_CLASS}`}
+          data-chart-tooltip-boundary
+        >
           {view === "payload" && hasPayload ? (
-            <div className="bg-background/55 rounded-[1.3rem] border border-black/5 p-4 dark:border-white/8">
+            <div
+              className={`bg-background/55 rounded-[1.3rem] border border-black/5 p-4 dark:border-white/8 ${CHART_CONTENT_HEIGHT_CLASS}`}
+            >
               <div className="text-foreground/55 mb-3 flex items-center gap-2 border-b border-black/5 pb-2 text-xs dark:border-white/8">
                 <FileJson className="h-4 w-4" />
                 <span>{block.is_streaming ? "Streaming payload" : "Raw payload"}</span>
               </div>
-              <pre className="text-foreground/76 overflow-auto text-[11px] leading-6 break-words whitespace-pre-wrap">
+              <pre className="text-foreground/76 max-h-[24rem] overflow-auto text-[11px] leading-6 break-words whitespace-pre-wrap sm:max-h-[28rem]">
                 {activeBlock.raw_payload}
               </pre>
             </div>

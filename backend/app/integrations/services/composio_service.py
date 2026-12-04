@@ -35,6 +35,55 @@ COMPOSIO_SCHEMA_FIELD_LIMIT = 100
 class ComposioConfigurationError(RuntimeError):
     """A safe-to-display Composio configuration or catalog error."""
 
+    def __init__(self, message: str, *, status_code: int = 400) -> None:
+        self.status_code = status_code
+        super().__init__(message)
+
+
+def _key_validation_error(exc: Exception) -> ComposioConfigurationError:
+    """Map Composio SDK failures to safe, actionable messages without exposing payloads."""
+    response = getattr(exc, "response", None)
+    status_code = getattr(response, "status_code", None)
+    if not isinstance(status_code, int):
+        status_code = getattr(exc, "status_code", None)
+
+    if status_code == 401:
+        return ComposioConfigurationError(
+            "Composio rejected this project API key. Check that it is active and copied from the intended project.",
+            status_code=401,
+        )
+    if status_code == 403:
+        return ComposioConfigurationError(
+            "This Composio project key cannot read the toolkit catalog. Enable Toolkit read access for the key.",
+            status_code=403,
+        )
+    if status_code == 429:
+        return ComposioConfigurationError(
+            "Composio rate-limited key validation. Wait a moment, then try again.",
+            status_code=429,
+        )
+    if isinstance(status_code, int) and status_code >= 500:
+        return ComposioConfigurationError(
+            "Composio is temporarily unavailable. Try validating the key again shortly.",
+            status_code=502,
+        )
+
+    error_name = type(exc).__name__.casefold()
+    if "timeout" in error_name:
+        return ComposioConfigurationError(
+            "Composio key validation timed out. Check the connection and try again.",
+            status_code=504,
+        )
+    if "connection" in error_name or "network" in error_name:
+        return ComposioConfigurationError(
+            "AverQel could not reach Composio to validate the key. Check outbound HTTPS/DNS and retry.",
+            status_code=503,
+        )
+    return ComposioConfigurationError(
+        "Composio could not validate this project API key. Check the key and its Toolkit read permission.",
+        status_code=400,
+    )
+
 
 @dataclass(frozen=True, slots=True)
 class ComposioConnectionStart:
@@ -430,13 +479,15 @@ class ComposioService:
             or any(ord(char) < 32 for char in normalized)
         ):
             raise ComposioConfigurationError("Enter a valid Composio project API key.")
+        if normalized.startswith("uak_"):
+            raise ComposioConfigurationError(
+                "This is a Composio User API key. AverQel requires a Project API key; copy it from Composio Settings → Project Settings → API Keys."
+            )
         try:
             _sdk(normalized)._client.toolkits.list(limit=1, type="native")
         except Exception as exc:  # noqa: BLE001
-            # Provider exception text may include request details; never echo it.
-            raise ComposioConfigurationError(
-                "Composio rejected the API key or is temporarily unavailable."
-            ) from exc
+            # SDK exception bodies can contain provider details; expose only a safe classification.
+            raise _key_validation_error(exc) from exc
 
         existing = _credential_query(self.db, tenant_id=tenant_id, user_id=user_id)
         had_existing = existing is not None
@@ -865,7 +916,9 @@ class ComposioService:
             .with_for_update()
         ).scalar_one_or_none()
         if server is None:
-            raise ComposioConfigurationError("No matching Composio app connection was started.")
+            raise ComposioConfigurationError(
+                "No matching Composio app connection was started.", status_code=409
+            )
         config = dict(server.config or {})
         if (
             config.get("composio_pending_connected_account_id") != account_id
@@ -878,7 +931,9 @@ class ComposioService:
                 server_id=server.id,
             )
         ):
-            raise ComposioConfigurationError("The Composio session does not match this app.")
+            raise ComposioConfigurationError(
+                "The Composio session does not match this app.", status_code=409
+            )
 
         if status == "failed":
             config.pop("composio_pending_connected_account_id", None)
@@ -914,7 +969,8 @@ class ComposioService:
             )
         ):
             raise ComposioConfigurationError(
-                "The Composio account does not match this AverQel user and app."
+                "The Composio account does not match this AverQel user and app.",
+                status_code=409,
             )
 
         server.account_identity = {"account_id": account_id, "identity_source": "composio"}

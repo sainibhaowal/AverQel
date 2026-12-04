@@ -23,11 +23,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import ProfileAvatar from "@/app/components/profile/ProfileAvatar";
+import SupportFeedbackMfaGate from "@/components/auth/SupportFeedbackMfaGate";
+import ProfileAvatar from "@/components/profile/ProfileAvatar";
 import { useAuth } from "@/app/context/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
-import { useSupportEncryption } from "@/app/dashboard/support/SupportEncryptionGate";
-import { decryptSupportPayload, encryptSupportPayload } from "@/lib/supportEncryption";
 
 interface Campaign {
   id: string;
@@ -80,35 +79,6 @@ interface FeedbackSubmission {
   encrypted_payload?: string | null;
   messages: FeedbackMessage[];
   participants?: ConversationParticipant[];
-}
-
-async function decryptFeedback(
-  item: FeedbackSubmission,
-  privateKey: CryptoKey,
-  keyId: string,
-): Promise<FeedbackSubmission> {
-  const content = item.encrypted_payload
-    ? await decryptSupportPayload<{ subject: string; content: string }>(
-        item.encrypted_payload,
-        privateKey,
-        keyId,
-      )
-    : null;
-  const messages = await Promise.all(
-    (item.messages ?? []).map(async (message) =>
-      message.encrypted_payload
-        ? {
-            ...message,
-            ...(await decryptSupportPayload<{ body: string }>(
-              message.encrypted_payload,
-              privateKey,
-              keyId,
-            )),
-          }
-        : message,
-    ),
-  );
-  return { ...item, ...(content ?? {}), messages };
 }
 
 const categories: Array<{
@@ -226,12 +196,18 @@ function feedbackStatusColor(status: string): string {
   }
 }
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 
 export default function FeedbackPage() {
+  return (
+    <SupportFeedbackMfaGate>
+      <FeedbackContent />
+    </SupportFeedbackMfaGate>
+  );
+}
+
+function FeedbackContent() {
   const { user } = useAuth();
-  const encryption = useSupportEncryption("user");
-  const cryptoContext = encryption.context;
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [campaignError, setCampaignError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -270,13 +246,8 @@ export default function FeedbackPage() {
     try {
       const res = await fetchWithAuth("/app-feedback/mine");
       if (!res.ok) throw new Error(`Failed to load feedback (${res.status})`);
-      if (!cryptoContext) throw new Error("Support encryption is locked.");
       const rows = (await res.json()) as FeedbackSubmission[];
-      setMyFeedback(
-        await Promise.all(
-          rows.map((item) => decryptFeedback(item, cryptoContext.privateKey, cryptoContext.keyId)),
-        ),
-      );
+      setMyFeedback(rows);
       setFeedbackHistoryError(null);
     } catch (err) {
       console.error("Failed to fetch submitted feedback", err);
@@ -291,13 +262,7 @@ export default function FeedbackPage() {
       const res = await fetchWithAuth(`/app-feedback/mine/${id}`);
       if (!res.ok) throw new Error(`Failed to load feedback thread (${res.status})`);
       const detail = (await res.json()) as FeedbackSubmission;
-      if (!cryptoContext) throw new Error("Support encryption is locked.");
-      const decrypted = await decryptFeedback(
-        detail,
-        cryptoContext.privateKey,
-        cryptoContext.keyId,
-      );
-      setFeedbackDetails((current) => ({ ...current, [id]: decrypted }));
+      setFeedbackDetails((current) => ({ ...current, [id]: detail }));
     } catch (err) {
       console.error(err);
       toast.error("Could not load this feedback conversation.");
@@ -306,24 +271,14 @@ export default function FeedbackPage() {
 
   async function sendFeedbackReply(id: string) {
     if (!replyDraft.trim()) return;
-    if (!cryptoContext) return;
     setSendingReply(true);
     try {
       const res = await fetchWithAuth(`/app-feedback/mine/${id}/messages`, {
         method: "POST",
-        body: JSON.stringify({
-          encrypted_payload: await encryptSupportPayload({ body: replyDraft.trim() }, [
-            cryptoContext.ownPublicKey,
-            cryptoContext.adminPublicKey,
-          ]),
-        }),
+        body: JSON.stringify({ body: replyDraft.trim() }),
       });
       if (!res.ok) throw new Error(`Reply failed (${res.status})`);
-      const detail = await decryptFeedback(
-        (await res.json()) as FeedbackSubmission,
-        cryptoContext.privateKey,
-        cryptoContext.keyId,
-      );
+      const detail = (await res.json()) as FeedbackSubmission;
       setFeedbackDetails((current) => ({ ...current, [id]: detail }));
       setMyFeedback((current) =>
         current.map((item) =>
@@ -341,15 +296,13 @@ export default function FeedbackPage() {
   }
 
   useEffect(() => {
-    if (!encryption.ready || !cryptoContext) return;
     queueMicrotask(() => {
       void fetchCampaigns();
       void fetchMyFeedback();
     });
-  }, [encryption.ready, cryptoContext]);
+  }, []);
 
   useEffect(() => {
-    if (!encryption.ready || !cryptoContext) return;
     const feedbackId = new URLSearchParams(window.location.search).get("feedback");
     if (feedbackId) {
       queueMicrotask(() => {
@@ -357,11 +310,10 @@ export default function FeedbackPage() {
         void loadFeedbackDetail(feedbackId);
       });
     }
-  }, [encryption.ready, cryptoContext]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cryptoContext) return;
     setSubmitting(true);
     try {
       const res = await fetchWithAuth("/app-feedback/submit", {
@@ -369,19 +321,13 @@ export default function FeedbackPage() {
         body: JSON.stringify({
           category: formData.category,
           campaign_id: selectedCampaign?.id || null,
-          encrypted_payload: await encryptSupportPayload(
-            { subject: formData.subject.trim(), content: formData.content.trim() },
-            [cryptoContext.ownPublicKey, cryptoContext.adminPublicKey],
-          ),
+          subject: formData.subject.trim(),
+          content: formData.content.trim(),
         }),
       });
 
       if (res.ok) {
-        const created = await decryptFeedback(
-          (await res.json()) as FeedbackSubmission,
-          cryptoContext.privateKey,
-          cryptoContext.keyId,
-        );
+        const created = (await res.json()) as FeedbackSubmission;
         setSuccess(true);
         setFormData({ subject: "", content: "", category: "suggestion" });
         setSelectedCampaign(null);
@@ -399,8 +345,6 @@ export default function FeedbackPage() {
       setSubmitting(false);
     }
   };
-
-  if (!encryption.ready || !cryptoContext) return encryption.panel;
 
   return (
     <div className="feedback-page-theme w-full space-y-10">

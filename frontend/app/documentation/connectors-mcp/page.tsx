@@ -10,11 +10,11 @@ export default function ConnectorsMcpDocsPage() {
         items={[
           {
             title: "Your Composio key",
-            body: "Under Dashboard → Providers → MCP, choose + to browse provider families, then select Composio to open its setup panel. Add your own Composio project API key there; AverQel encrypts and scopes it to your account and never returns it to the browser.",
+            body: "Under Dashboard → Providers → MCP, choose + to browse provider families, then select Composio to open its setup panel. Add your own Composio Project API key from Settings → Project Settings → API Keys; a User API key (usually uak_…) is a different credential. AverQel encrypts the project key, scopes it to your account, and never returns it to the browser.",
           },
           {
             title: "Live app catalog",
-            body: "MCP Marketplace loads Composio's current apps and tools on request. Search and pagination let you explore the catalog without a fixed app-count promise.",
+            body: "MCP Marketplace loads Composio's current apps and tools on request. Scroll the page to browse more app cards; search and pagination let you explore the catalog without a fixed app-count promise.",
           },
           {
             title: "Your app accounts",
@@ -130,7 +130,10 @@ export default function ConnectorsMcpDocsPage() {
           </li>
           <li>
             <strong>Key validation fails:</strong> confirm it belongs to your Composio project and
-            that AverQel can reach Composio over HTTPS.
+            that it is a Project API key (not a User API key, usually starting with uak_) and has
+            Toolkit read access. The message distinguishes an invalid key, missing permission, rate
+            limiting, and a temporary connection problem. Connecting apps may also require Session
+            management write access; running tools may require Tool execution write access.
           </li>
           <li>
             <strong>OAuth is unavailable:</strong> check the public HTTPS callback URL, the

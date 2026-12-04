@@ -29,8 +29,8 @@ The exact recent-MFA window is deployment-configurable from 1 to 60 minutes.
 | --- | --- | --- |
 | **Users** | Review accounts, tenant, active state, roles, MFA status, creation time, and last successful sign-in. Disable, reactivate, force logout, or erase an account. | Separate server permissions gate reads and each action. Disable blocks sign-in and revokes sessions; force logout revokes sessions without deleting data. Account erasure requires recent MFA and the exact `DELETE <account email>` confirmation. The currently signed-in account and configured bootstrap admins are protected. The UI does not assign staff roles. |
 | **Audit Logs** | Review platform-wide events; filter by action, account ID, or security events; page through results. | Requires `admin:audit_logs:read`. Audit rows expose action, recorded outcome/status, actor and target references, resource, trace reference, and safe authentication metadata. They exclude prompts, documents, chats, passwords, MFA codes, IP addresses, and device details. Audit timestamps are displayed in UTC. The table abbreviates actor and tenant IDs to the first UUID segment and trace IDs to eight characters; expanding a row shows the full available references. |
-| **Support Management** | Triage cross-tenant tickets, assign active platform admins, update status and priority, reply, add admin-only notes, and migrate eligible legacy content. | Requires the support read/write permissions and a platform-admin session. Message text and attachments are encrypted in the browser for the submitter and the single platform-key owner. Only the account that created the platform key can unlock message content or run migration; another allowlisted admin receives `403` at the key endpoint, so the current UI cannot open the queue for that account. See [support and feedback security](05-feedback-support-notifications.md). |
-| **Feedback Management** | Review submissions, update review status, reply in the encrypted thread, and create feedback campaigns. | Requires feedback read/write permissions and a platform-admin session. Submitter email and account ID are omitted from the review queue. Only the platform-key owner can unlock message content; another allowlisted admin receives `403` at the key endpoint, so the current UI cannot open the queue for that account. |
+| **Support Management** | Triage cross-tenant tickets, assign active platform admins, update status and priority, reply, and add admin-only notes. | Requires the support read/write permissions and a platform-admin session. New message text and attachments are readable by authorized platform administrators. Legacy encrypted records remain unreadable in the current interface. See [support and feedback data handling](05-feedback-support-notifications.md). |
+| **Feedback Management** | Review submissions, update review status, reply, and create feedback campaigns. | Requires feedback read/write permissions and a platform-admin session. Submitter email and account ID are omitted from the review queue. New message text is readable by authorized platform administrators; legacy encrypted records remain unreadable in the current interface. |
 | **Data Deletion** | Erase one account, review/retry failed storage-cleanup jobs, or request a tenant-content purge. | Account erasure removes the selected account and its owned live records; it is not the tenant-purge workflow. Purging tenant content retains user accounts and selected operational records. A second authorized admin can approve a purge immediately; a sole admin can self-approve after the configured hold (24 hours by default, bounded to 24–168 hours). Requests, approvals, and cancellations require recent MFA and are audited. Backups and external-provider copies follow their own retention controls. |
 | **System Metrics** | View service-wide request/error counters, instrumented database operations, worker retries, and selected DeepSpace counters through a live snapshot stream. | Requires `admin:metrics:read` and platform-admin access. The dashboard reports live, partial, reconnecting, or unavailable state; counters are operational signals, not per-user usage records or an uptime guarantee. Shared Redis metric storage must be available. The raw Prometheus scrape route is not a public admin UI and is blocked by the production gateway. |
 
@@ -87,34 +87,21 @@ After account erasure, security history retains minimal anonymous metadata; a
 separate administrator erasure event keeps the target's opaque account UUID
 (not email) so an authorized operator can find the event later.
 
-## Support and feedback encryption is not MFA
+## Support data handling and MFA
 
-These encryption mechanisms address different risks:
+These controls address different risks:
 
 | Mechanism | Why it exists and who can decrypt | Who sets it up |
 | --- | --- | --- |
 | Sign-in MFA (TOTP) | Confirms an authenticator challenge for the login session. It protects platform-admin access and recent-MFA deletion actions; it does not encrypt application content. | Each account required to use MFA enrolls an authenticator in account security. |
-| Support/feedback content encryption | Avoids storing new message text as readable database content while still letting the submitter and the single platform-key owner read and reply. Message bodies and attachments are encrypted in the browser; the service still sees routing metadata. | One platform admin account creates and owns the platform key. Each user creates a personal key with a passphrase of at least 14 characters the first time they open Support or Feedback. |
+| Support/feedback content | New message text and attachments are stored by AverQel and readable by authorized platform administrators. Existing browser-encrypted records remain encrypted and are not readable in the current interface. | No extra key or passphrase is required. Access is controlled by the authenticated user and platform-admin permissions. |
 | Composio key/session encryption | Protects the user's Composio project key and hosted-session reference at rest and binds them to their tenant/account. The running server decrypts them when calling Composio, so this is not server-blind or end-to-end encryption. | Each user supplies their own Composio project key; the server's connector-secret encryption backend must be configured. |
 | Model-provider secret encryption | Protects provider credentials at rest. The running backend needs the secret to send requests to the selected model provider. | The account owner adds the provider credential; the operator configures the backend secret-encryption key. |
 
-The user passphrase is never sent to the API. The browser keeps the unlocked
-private key in memory across Support and Feedback navigation, then locks it after
-four hours without activity, on sign-out, when the login session expires, or
-when the page is reloaded/closed. This is a rolling idle timeout, not a fixed
-four-hour session from sign-in. The passphrase cannot be recovered by AverQel.
-The current source uses a four-hour idle timeout; it does not use a fixed
-12-hour unlock window.
-
-The platform encryption key is owned by the administrator account that created
-it. Only that account can retrieve and unlock its encrypted private-key backup;
-other allowlisted administrators receive `403` and cannot decrypt message
-bodies or perform legacy migration; the current queue UI cannot open under
-those accounts even when they otherwise have route permissions. The application
-has no key transfer or recovery workflow. Keep the owner account active and protect its passphrase;
-losing the passphrase or erasing that account can make existing platform-key
-copies unreadable in AverQel. The UI may assign tickets to another admin, but
-assignment does not transfer decryption access.
+TOTP MFA remains an administrator sign-in control. It does not encrypt support
+message content; support content is readable to authorized service and queue
+administrators. The old support encryption-key endpoints remain available for
+compatibility with existing encrypted records and older clients.
 
 The per-user Composio key replaces reliance on one shared platform credential:
 each user connects and controls their own app accounts, and another AverQel

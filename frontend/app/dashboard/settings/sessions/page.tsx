@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { LogOut, MonitorSmartphone, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { fetchWithAuth } from "@/lib/api";
 
 const PAGE_SIZE = 25;

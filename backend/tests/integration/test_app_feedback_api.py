@@ -10,6 +10,7 @@ from app.platform.database.session import set_db_tenant_context
 from app.system.models.app_feedback import AppFeedback, FeedbackCampaign
 from app.system.models.audit_log import AuditLog
 from tests.conftest import SeededUser
+from tests.helpers.auth import mfa_verified_headers
 from tests.helpers.support_encryption import create_encrypted_payload, register_support_key
 
 
@@ -39,7 +40,7 @@ def test_app_feedback_campaigns_and_admin_submissions_round_trip(
         ("admin",),
     )
     get_settings().bootstrap_super_admin_emails = [seeded.email]
-    headers = _auth_headers(seeded, roles={"admin"})
+    headers = mfa_verified_headers(client, seeded, roles={"admin"})
     admin_key_id = register_support_key(client, headers, scope="platform_admin")
     user_key_id = register_support_key(client, headers, scope="user")
 
@@ -160,7 +161,7 @@ def test_app_feedback_campaigns_and_admin_submissions_round_trip(
     other = seed_user(
         "Other Tenant", "other-feedback-user@example.org", "StrongPass!1234", ("user",)
     )
-    other_headers = _auth_headers(other)
+    other_headers = mfa_verified_headers(client, other)
     forbidden_detail = client.get(
         f"/api/v1/app-feedback/mine/{submission['id']}", headers=other_headers
     )
@@ -186,21 +187,23 @@ def test_feedback_rows_have_database_tenant_isolation(
         ("admin",),
     )
     get_settings().bootstrap_super_admin_emails = [admin.email]
-    admin_headers = _auth_headers(admin, roles={"admin"})
+    admin_headers = mfa_verified_headers(client, admin, roles={"admin"})
     admin_key_id = register_support_key(client, admin_headers, scope="platform_admin")
-    first_key_id = register_support_key(client, _auth_headers(first), scope="user")
-    second_key_id = register_support_key(client, _auth_headers(second), scope="user")
+    first_headers = mfa_verified_headers(client, first)
+    second_headers = mfa_verified_headers(client, second)
+    first_key_id = register_support_key(client, first_headers, scope="user")
+    second_key_id = register_support_key(client, second_headers, scope="user")
 
     first_submission = client.post(
         "/api/v1/app-feedback/submit",
-        headers=_auth_headers(first),
+        headers=first_headers,
         json={
             "encrypted_payload": create_encrypted_payload([admin_key_id, first_key_id]),
         },
     )
     second_submission = client.post(
         "/api/v1/app-feedback/submit",
-        headers=_auth_headers(second),
+        headers=second_headers,
         json={
             "encrypted_payload": create_encrypted_payload([admin_key_id, second_key_id]),
         },
@@ -235,3 +238,46 @@ def test_feedback_manager_role_alone_cannot_read_global_submissions(
     )
 
     assert response.status_code == 403
+
+
+@pytest.mark.db_commit
+def test_plaintext_feedback_and_replies_need_no_encryption_keys(
+    client: TestClient, db_session, seed_user
+) -> None:
+    user = seed_user(
+        "Plain Feedback User", "plain-feedback@example.org", "StrongPass!1234", ("user",)
+    )
+    admin = seed_user(
+        "Plain Feedback Admin", "plain-feedback-admin@example.org", "StrongPass!1234", ("admin",)
+    )
+    get_settings().bootstrap_super_admin_emails = [admin.email]
+    user_headers = mfa_verified_headers(client, user)
+    admin_headers = mfa_verified_headers(client, admin, roles={"admin"})
+
+    created = client.post(
+        "/api/v1/app-feedback/submit",
+        headers=user_headers,
+        json={"subject": "Helpful search", "content": "Saved searches would help our team."},
+    )
+    assert created.status_code == 200, created.text
+    assert created.json()["subject"] == "Helpful search"
+    feedback_id = created.json()["id"]
+
+    reply = client.post(
+        f"/api/v1/app-feedback/admin/submissions/{feedback_id}/messages",
+        headers=admin_headers,
+        json={"body": "Thanks, we have added it to the product backlog."},
+    )
+    assert reply.status_code == 200, reply.text
+    user_detail = client.get(f"/api/v1/app-feedback/mine/{feedback_id}", headers=user_headers)
+    assert user_detail.status_code == 200
+    assert user_detail.json()["subject"] == "Helpful search"
+    assert user_detail.json()["messages"][0]["body"] == (
+        "Thanks, we have added it to the product backlog."
+    )
+    assert all(message["is_internal"] is False for message in user_detail.json()["messages"])
+
+    set_db_tenant_context(db_session, user.tenant_id)
+    stored = db_session.query(AppFeedback).filter_by(id=feedback_id).one()
+    assert stored.content == "Saved searches would help our team."
+    assert stored.encrypted_payload is None

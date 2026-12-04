@@ -35,6 +35,22 @@ export default function GettingStartedPage() {
           },
         ]}
       />
+      <DocsSection title="Use navigation on a small screen">
+        <p>
+          On phones and narrower tablet windows, open the menu button to show navigation as an
+          overlay above your current workspace. Close it with the X button or the dimmed backdrop;
+          the page underneath keeps its width and does not reflow beside the menu.
+        </p>
+      </DocsSection>
+      <DocsSection title="Switch appearance">
+        <p>
+          Use the sun or moon button in the dashboard header to switch between light and dark
+          appearance. The new appearance spreads across the page from the button in one smooth
+          circular wipe. Switching back reverses the wipe toward the button. Your selected
+          appearance is saved in this browser, and reduced-motion settings disable the animation.
+          Browsers without circular view transitions use a short color crossfade instead.
+        </p>
+      </DocsSection>
       <DocsSection title="Choose your next guide">
         <ul className="list-disc space-y-2 pl-6">
           <li>

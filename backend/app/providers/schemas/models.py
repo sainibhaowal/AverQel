@@ -29,6 +29,22 @@ class ProviderModelListResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class ProviderVoiceOption(BaseModel):
+    id: str
+    label: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ProviderVoiceOptionsResponse(BaseModel):
+    provider_config_id: UUID
+    provider_type: str
+    model_name: str | None = None
+    items: list[ProviderVoiceOption]
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class ProviderModelPreviewRequest(BaseModel):
     workspace_id: UUID | None = None
     provider_type: str
@@ -37,6 +53,7 @@ class ProviderModelPreviewRequest(BaseModel):
     supports_chat: bool = False
     supports_embeddings: bool = False
     supports_reranking: bool = False
+    supports_voice: bool = False
     supports_model_listing: bool = False
     metadata_json: dict[str, Any] = Field(default_factory=dict)
     api_key: str | None = None
@@ -107,5 +124,39 @@ class ProviderModelPullRequest(BaseModel):
 class ProviderModelPullResponse(BaseModel):
     status: str
     message: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ReasoningDiscoveryRequest(BaseModel):
+    model_names: list[str] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ReasoningDiscoveryItem(BaseModel):
+    model_name: str
+    model_kind: str
+    reasoning_capabilities_known: bool
+    supported_reasoning_efforts: list[str]
+    reasoning_effort_values: dict[str, str]
+    supports_reasoning: bool
+    supports_thinking_toggle: bool
+    request_controls_on: list[str]
+    request_controls_off: list[str]
+    default_reasoning_effort: str | None
+    reasoning_visibility: str
+    discovery_method: str
+    discovery_error: str | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ReasoningDiscoveryResponse(BaseModel):
+    provider_config_id: str
+    provider_type: str
+    discovered: list[ReasoningDiscoveryItem]
+    skipped: list[str]
+    errors: list[str]
 
     model_config = ConfigDict(extra="forbid")

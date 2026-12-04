@@ -27,8 +27,8 @@ import {
   Search,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import AverQelLoading from "@/components/ui/AverQelLoading";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 const DEFAULT_AVATAR_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23f59e0b"/><stop offset="100%" stop-color="%2310b981"/></linearGradient></defs><circle cx="50" cy="50" r="50" fill="url(%23g)"/><path d="M50 30a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM50 67c-18 0-32 10-32 20v3h64v-3c0-10-14-20-32-20z" fill="%230f172a"/></svg>`;
 import { fetchWithAuth } from "@/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
@@ -55,7 +55,7 @@ import {
   markPendingChatMessageRetry,
 } from "@/lib/localDb";
 import { AnimatePresence, motion } from "framer-motion";
-import { averqelConfirm, averqelPrompt } from "@/app/components/ui/AverQelDialogHost";
+import { averqelConfirm, averqelPrompt } from "@/components/ui/AverQelDialogHost";
 import { enableCollectionPush } from "@/lib/collection-push";
 
 interface Collection {

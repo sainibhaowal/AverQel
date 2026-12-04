@@ -119,7 +119,7 @@ class WebSearchResponse:
 @dataclass(slots=True, frozen=True)
 class ProviderModelInfo:
     name: str
-    kind: Literal["chat", "embedding", "reranker", "vision", "other"]
+    kind: Literal["chat", "embedding", "reranker", "vision", "voice", "other"]
     context_window: int | None = None
     context_window_source: str | None = None
     max_output_tokens: int | None = None

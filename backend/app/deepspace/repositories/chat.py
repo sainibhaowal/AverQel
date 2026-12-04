@@ -123,7 +123,11 @@ class DeepSpaceChatRepository:
                     StorageLifecycleItem.state == "archived",
                 )
             )
-        stmt = stmt.order_by(Conversation.updated_at.desc()).limit(limit).offset(offset)
+        stmt = (
+            stmt.order_by(Conversation.updated_at.desc(), Conversation.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
         return self.db.execute(stmt).scalars().all()
 
     def list_archived_conversations(
@@ -150,7 +154,7 @@ class DeepSpaceChatRepository:
                 Conversation.user_id == user_id,
                 Conversation.kind == kind,
             )
-            .order_by(StorageLifecycleItem.archived_at.desc().nullslast())
+            .order_by(StorageLifecycleItem.archived_at.desc().nullslast(), Conversation.id.desc())
             .limit(limit)
             .offset(offset)
         )

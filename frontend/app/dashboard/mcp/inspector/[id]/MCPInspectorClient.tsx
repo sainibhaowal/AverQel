@@ -18,8 +18,8 @@ import {
   type MCPTool,
 } from "@/lib/mcp-api";
 import { useRealtimeEvents } from "@/lib/realtime";
-import { averqelConfirm } from "@/app/components/ui/AverQelDialogHost";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 import MCPConnectionPolicyPanel from "../../_components/MCPConnectionPolicyPanel";
 import MCPHealthStatus from "../../_components/MCPHealthStatus";

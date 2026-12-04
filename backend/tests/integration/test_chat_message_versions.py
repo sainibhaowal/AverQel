@@ -173,7 +173,7 @@ def test_deepspace_visual_block_edit_is_revisioned_and_conflict_checked(
             "block": {
                 "id": "chart-1",
                 "type": "chart",
-                "source_markdown": '{"title":"Revenue","chart_type":"line","series":[{"label":"Q1","value":10},{"label":"Q2","value":20}]}',
+                "source_markdown": '{"id":"chart-1","title":"Revenue","chart_type":"line","series":[{"label":"Q1","value":12},{"label":"Q2","value":24}]}',
                 "title": "Revenue",
                 "chart_type": "line",
                 "series": [

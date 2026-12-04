@@ -32,7 +32,7 @@ import {
   writeDeepSpaceNoteDraft,
   type DeepSpaceLocalNoteDraft,
 } from "../_lib/note-drafts";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 
 import DeepSpaceChatClient from "./DeepSpaceChatClient";
 import type {
@@ -1165,6 +1165,28 @@ export default function DeepSpacePageClient() {
     [activeNote],
   );
 
+  const handleSaveHtmlArtifact = useCallback(
+    async (filename: string, html: string) => {
+      if (!activeNote) {
+        throw new Error("Open a conversation before saving HTML to DeepSpace Library.");
+      }
+      const response = (await fetchWithAuth(`/deepspace/library/${activeNote.id}/files`, {
+        method: "POST",
+        body: JSON.stringify({ name: filename, content: html, content_type: "text/html" }),
+      })) as Response;
+      if (!response.ok) {
+        throw new Error(
+          await getResponseErrorMessage(
+            response,
+            "The HTML file could not be saved to DeepSpace Library.",
+          ),
+        );
+      }
+      window.dispatchEvent(new CustomEvent("deepspace-library-changed"));
+    },
+    [activeNote],
+  );
+
   const handleArtifactVisualChange = useCallback(
     async (block: StructuredBlock) => {
       const note = activeNoteRef.current ?? activeNote;
@@ -1677,6 +1699,11 @@ export default function DeepSpacePageClient() {
             <DeepSpaceChatClient
               isPanelActive={showChatPanel}
               activeConversationId={activeNote?.id ?? null}
+              activeConversationTitle={activeNote?.title ?? null}
+              activeConversationCreatedAt={
+                (activeNote as { created_at?: string | null } | null)?.created_at ?? null
+              }
+              activeConversationUpdatedAt={activeNote?.updated_at ?? null}
               currentContent={activeNote?.content_html ?? ""}
               onConversationRenamed={(note) => {
                 setNotes((prev) => prev.map((item) => (item.id === note.id ? note : item)));
@@ -1711,6 +1738,7 @@ export default function DeepSpacePageClient() {
               onAgentNoteCommitted={handleAgentNoteCommitted}
               onVisualBlockChange={handleVisualBlockChange}
               onSaveVisualArtifact={handleSaveVisualArtifact}
+              onSaveHtmlArtifact={handleSaveHtmlArtifact}
               panelMode={legacyPanelMode}
               onSetPanelMode={(mode) => {
                 if (mode === "split") toggleSplitView();

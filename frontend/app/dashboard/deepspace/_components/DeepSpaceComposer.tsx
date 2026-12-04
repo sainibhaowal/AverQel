@@ -3,7 +3,7 @@
 /* Local object URLs are short-lived, private composer previews; Next image optimization cannot fetch them. */
 /* eslint-disable @next/next/no-img-element */
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import {
   Bot,
@@ -12,21 +12,18 @@ import {
   CircleHelp,
   Gauge,
   Mic,
-  MicOff,
   Play,
   Square,
-  Trash2,
   Paperclip,
   X,
   FileText,
   Camera,
   RotateCw,
   FolderOpen,
-  Pencil,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import ProviderLogo from "@/app/components/providers/ProviderLogo";
+import ProviderLogo from "@/components/providers/ProviderLogo";
 import type { DeepSpaceMessageAttachment } from "../_lib/deepspace-stream";
 import { formatReasoningEffortLabel, isValidReasoningEffort } from "../_lib/reasoning-options";
 import type { TaskProgress } from "../_lib/task-progress";
@@ -46,29 +43,9 @@ interface DeepSpaceComposerProps {
   onQueryChange: (value: string) => void;
   onSubmit: (attachments?: DeepSpaceMessageAttachment[]) => void;
   editingQueuedTurnId?: string | null;
-  onEditQueuedTurn?: (clientRequestId: string) => void;
-  onCancelQueueEdit?: () => void;
   onSaveQueueEdit?: (clientRequestId: string, message: string) => Promise<boolean>;
   onStop: () => void;
-  onSteer?: () => void;
-  queuedTurns?: Array<{
-    clientRequestId: string;
-    regenerateMessageId?: string | null;
-    prompt: string;
-    status: string;
-    error?: string | null;
-  }>;
-  queuePaused?: boolean;
-  queuePauseReason?: string | null;
-  queueFailedRequestId?: string | null;
   queueAction?: string | null;
-  onPauseQueue?: () => void;
-  onResumeQueue?: () => void;
-  onClearQueue?: () => void;
-  onCancelQueuedTurn?: (clientRequestId: string) => void;
-  onRetryFailedTurn?: (clientRequestId: string) => void;
-  onSteerQueuedTurn?: (clientRequestId: string) => void;
-  changedFiles?: Array<{ path: string; additions: number; deletions: number }>;
   modelName?: string | null;
   selectedProviderId?: string | null;
   reasoningEffort?: ReasoningEffort | null;
@@ -129,6 +106,7 @@ interface DeepSpaceComposerProps {
     output_tokens?: number | null;
     cached_input_tokens?: number | null;
     cache_write_input_tokens?: number | null;
+    reasoning_tokens?: number | null;
     usage_source?: string;
   } | null;
   providerUsageScope?: string | null;
@@ -138,12 +116,26 @@ interface DeepSpaceComposerProps {
     output_tokens?: number | null;
     cached_input_tokens?: number | null;
     cache_write_input_tokens?: number | null;
+    reasoning_tokens?: number | null;
     usage_source?: string;
   } | null;
   tokenCategorySource?: string | null;
+  sessionTitle?: string | null;
+  totalMessageCount?: number | null;
+  userMessageCount?: number | null;
+  assistantMessageCount?: number | null;
+  sessionReasoningTokens?: number | null;
+  sessionCacheReadTokens?: number | null;
+  sessionCacheWriteTokens?: number | null;
+  sessionProviderInputTokens?: number | null;
+  sessionProviderOutputTokens?: number | null;
+  sessionTotalCostUsd?: number | null;
+  sessionCreatedAt?: string | null;
+  sessionLastActivityAt?: string | null;
   sttActive?: boolean;
   dictationSessionOpen?: boolean;
   dictationControlPending?: boolean;
+  dictationDisabled?: boolean;
   dictationElapsedSeconds?: number;
   ttsActive?: boolean;
   onSttToggle?: () => void;
@@ -207,6 +199,8 @@ export type DeepSpaceRuntimePhase =
   | "completed"
   | "error";
 
+const COMPOSER_INPUT_HISTORY_LIMIT = 50;
+
 const attachmentTooltipClassName =
   "averqel-tooltip-surface pointer-events-none fixed z-[10000] max-w-[min(18rem,calc(100vw-1.5rem))] -translate-y-full rounded-xl border px-3 py-2 text-left text-[11px] leading-4 font-semibold whitespace-normal shadow-xl";
 
@@ -258,25 +252,11 @@ export default function DeepSpaceComposer({
   onQueryChange,
   onSubmit,
   editingQueuedTurnId = null,
-  onEditQueuedTurn,
-  onCancelQueueEdit,
   onSaveQueueEdit,
   onStop,
   stopping = false,
   taskProgress = null,
-  onSteer,
-  queuedTurns = [],
-  queuePaused = false,
-  queuePauseReason = null,
-  queueFailedRequestId = null,
   queueAction = null,
-  onPauseQueue,
-  onResumeQueue,
-  onClearQueue,
-  onCancelQueuedTurn,
-  onRetryFailedTurn,
-  onSteerQueuedTurn,
-  changedFiles = [],
   modelName,
   selectedProviderId = null,
   reasoningEffort = null,
@@ -289,6 +269,8 @@ export default function DeepSpaceComposer({
   contextLimit = null,
   contextRemainingTokens = null,
   safeRemainingTokens = null,
+  sessionInputTokens = null,
+  sessionOutputTokens = null,
   sessionTotalTokens = null,
   requestInputTokens = null,
   requestOutputTokens = null,
@@ -320,9 +302,22 @@ export default function DeepSpaceComposer({
   providerUsageRoundCount = null,
   providerTurnUsage = null,
   tokenCategorySource = null,
+  sessionTitle = null,
+  totalMessageCount = null,
+  userMessageCount = null,
+  assistantMessageCount = null,
+  sessionReasoningTokens = null,
+  sessionCacheReadTokens = null,
+  sessionCacheWriteTokens = null,
+  sessionProviderInputTokens = null,
+  sessionProviderOutputTokens = null,
+  sessionTotalCostUsd = null,
+  sessionCreatedAt = null,
+  sessionLastActivityAt = null,
   sttActive = false,
   dictationSessionOpen = false,
   dictationControlPending = false,
+  dictationDisabled = false,
   dictationElapsedSeconds = 0,
   ttsActive = false,
   onSttToggle,
@@ -335,7 +330,6 @@ export default function DeepSpaceComposer({
   hasRuntimeError = false,
 }: DeepSpaceComposerProps) {
   const shouldShowActiveResponseControls = showActiveResponseControls ?? isStreaming;
-  const reduceMotion = useReducedMotion();
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [modelSearch, setModelSearch] = useState("");
   const [modelGroupExpansion, setModelGroupExpansion] = useState<{
@@ -345,13 +339,16 @@ export default function DeepSpaceComposer({
   const [reasoningDropdownOpen, setReasoningDropdownOpen] = useState(false);
   const [runtimeLegendOpen, setRuntimeLegendOpen] = useState(false);
   const [contextDialogOpen, setContextDialogOpen] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const [activeAttachmentTooltip, setActiveAttachmentTooltip] =
     useState<ActiveAttachmentTooltip | null>(null);
   const priorQueueEditAttachmentsRef = useRef<ComposerAttachment[] | null>(null);
   const previousEditingQueueTurnRef = useRef<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const inputHistoryRef = useRef<string[]>([]);
+  const inputHistoryIndexRef = useRef<number | null>(null);
+  const draftBeforeInputHistoryRef = useRef("");
+  const pendingHistoryCaretRef = useRef<"start" | "end" | null>(null);
   const [attachmentPreview, setAttachmentPreview] = useState<ComposerAttachment | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -420,6 +417,11 @@ export default function DeepSpaceComposer({
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
     if (textarea) resizeComposerTextarea(textarea);
+    if (textarea && pendingHistoryCaretRef.current) {
+      const caret = pendingHistoryCaretRef.current === "start" ? 0 : textarea.value.length;
+      textarea.setSelectionRange(caret, caret);
+      pendingHistoryCaretRef.current = null;
+    }
   }, [query]);
 
   useEffect(() => {
@@ -657,6 +659,18 @@ export default function DeepSpaceComposer({
       await onSaveQueueEdit?.(editingQueuedTurnId, query);
       return;
     }
+    const submittedPrompt = query.trim();
+    if (submittedPrompt) {
+      const previousPrompt = inputHistoryRef.current.at(-1);
+      if (previousPrompt !== submittedPrompt) {
+        inputHistoryRef.current = [
+          ...inputHistoryRef.current,
+          submittedPrompt,
+        ].slice(-COMPOSER_INPUT_HISTORY_LIMIT);
+      }
+    }
+    inputHistoryIndexRef.current = null;
+    draftBeforeInputHistoryRef.current = "";
     onSubmit(
       ready.map((item) => ({
         id: item.id,
@@ -894,230 +908,6 @@ export default function DeepSpaceComposer({
                 : "z-10"
           } ${composerShell} ${shellPadding}`}
         >
-          {queuePaused || queuedTurns.length || changedFiles.length ? (
-            <div className="mb-2 overflow-hidden rounded-t-xl border border-slate-300/80 bg-white/95 shadow-sm dark:border-cyan-300/20 dark:bg-cyan-950/40">
-              {queuePaused || queuedTurns.length ? (
-                <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 text-[11px] dark:border-cyan-300/15">
-                  <span
-                    className={
-                      queuePaused
-                        ? "font-semibold text-amber-700 dark:text-amber-200"
-                        : "font-semibold text-slate-700 dark:text-cyan-100/75"
-                    }
-                  >
-                    {queuePaused ? "Queue paused" : "Queue active"}
-                  </span>
-                  {queuePaused && queuePauseReason ? (
-                    <span
-                      className="min-w-0 flex-1 truncate text-amber-800/80 dark:text-amber-100/60"
-                      title={queuePauseReason}
-                    >
-                      {queuePauseReason}
-                    </span>
-                  ) : (
-                    <span className="flex-1" />
-                  )}
-                  {queuePaused ? (
-                    <button
-                      type="button"
-                      onClick={onResumeQueue}
-                      disabled={queueAction !== null}
-                      className="shrink-0 rounded-md border border-emerald-600/40 bg-emerald-50 px-2 py-1 text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60 dark:border-emerald-300/25 dark:bg-transparent dark:text-emerald-200/85 dark:hover:bg-emerald-300/10"
-                    >
-                      {queueAction === "resume"
-                        ? "Resuming…"
-                        : queueFailedRequestId
-                          ? "Continue queued prompts"
-                          : "Resume queue"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={onPauseQueue}
-                      disabled={queueAction !== null}
-                      className="shrink-0 rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-slate-700 hover:bg-slate-100 dark:border-cyan-300/20 dark:bg-transparent dark:text-cyan-100/70 dark:hover:bg-cyan-300/10"
-                    >
-                      Pause queue
-                    </button>
-                  )}
-                  {queuedTurns.length || queuePaused ? (
-                    <button
-                      type="button"
-                      onClick={onClearQueue}
-                      disabled={queueAction !== null}
-                      aria-label="Clear pending queue"
-                      title="Clear pending queue (chat history is kept)"
-                      className="shrink-0 rounded-md border border-red-300/70 bg-red-50 px-2 py-1 text-red-700 hover:bg-red-100 dark:border-red-300/20 dark:bg-transparent dark:text-red-200/85 dark:hover:bg-red-300/10"
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                      <span className="sr-only">Clear queue</span>
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              {changedFiles.length ? (
-                <button
-                  type="button"
-                  onClick={() => setReviewOpen((open) => !open)}
-                  className="flex w-full items-center justify-between px-3 py-2 text-xs text-cyan-100/80 hover:bg-cyan-300/[0.06]"
-                >
-                  <span>
-                    <strong>
-                      {changedFiles.length} file{changedFiles.length === 1 ? "" : "s"} changed
-                    </strong>
-                    <span className="ml-2 text-emerald-300">
-                      +{changedFiles.reduce((total, file) => total + file.additions, 0)}
-                    </span>
-                    <span className="ml-1 text-red-300">
-                      -{changedFiles.reduce((total, file) => total + file.deletions, 0)}
-                    </span>
-                  </span>
-                  <span>{reviewOpen ? "Hide review" : "Review"}</span>
-                </button>
-              ) : null}
-              {reviewOpen ? (
-                <div className="border-t border-cyan-300/15 px-3 py-2 text-[11px] text-cyan-100/70">
-                  {changedFiles.map((file) => (
-                    <div key={file.path} className="flex justify-between gap-3">
-                      <span className="truncate">{file.path}</span>
-                      <span className="shrink-0 text-emerald-300">+{file.additions}</span>
-                      <span className="shrink-0 text-red-300">-{file.deletions}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-              {queuedTurns.length ? (
-                <div
-                  className="border-t border-slate-200 px-2 py-1.5 dark:border-cyan-300/15"
-                  aria-label="Queued messages"
-                  aria-live="polite"
-                >
-                  {editingQueuedTurnId ? (
-                    <div className="flex items-center gap-2 rounded-md border border-cyan-300/20 bg-cyan-300/[0.06] px-2 py-2 text-[11px] text-cyan-100/80">
-                      <span className="min-w-0 flex-1">
-                        Editing a queued prompt. Saving keeps its current place in line; its
-                        existing attachments stay attached.
-                      </span>
-                      <button
-                        type="button"
-                        onClick={onCancelQueueEdit}
-                        disabled={queueAction !== null}
-                        className="shrink-0 rounded-md px-2 py-1 font-medium text-cyan-100 transition hover:bg-cyan-200/10 disabled:opacity-50"
-                      >
-                        Cancel edit
-                      </button>
-                    </div>
-                  ) : null}
-                  <AnimatePresence initial={false}>
-                    {queuedTurns.map((turn, index) => (
-                      <motion.div
-                        key={turn.clientRequestId}
-                        data-queue-turn-id={turn.clientRequestId}
-                        layout
-                        initial={reduceMotion ? false : { opacity: 0, y: 7, scale: 0.985 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={
-                          reduceMotion
-                            ? { opacity: 0 }
-                            : { opacity: 0, x: -12, height: 0, marginTop: 0, marginBottom: 0 }
-                        }
-                        transition={
-                          reduceMotion
-                            ? { duration: 0.01 }
-                            : {
-                                layout: { type: "spring", stiffness: 480, damping: 38 },
-                                default: { duration: 0.18, ease: "easeOut" },
-                              }
-                        }
-                        className="flex max-w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] text-slate-700 hover:bg-slate-50 dark:text-cyan-100/80 dark:hover:bg-cyan-300/[0.06]"
-                      >
-                        <span className="text-slate-400 dark:text-cyan-200/60">↳</span>
-                        <span className="min-w-0 flex-1 truncate">
-                          {turn.regenerateMessageId ? "Regenerate reply: " : ""}
-                          {turn.prompt}
-                        </span>
-                        <span className="shrink-0 text-[9px] font-semibold tracking-wide text-slate-500 uppercase dark:text-cyan-200/55">
-                          {turn.status === "queued"
-                            ? "Queued"
-                            : turn.status === "running"
-                              ? "Running"
-                              : turn.status === "awaiting_user"
-                                ? "Waiting for answer"
-                                : turn.status === "awaiting_approval"
-                                  ? "Waiting for approval"
-                                  : turn.status === "failed"
-                                    ? "Failed"
-                                    : "Stopping"}
-                        </span>
-                        {turn.status === "queued" &&
-                        !editingQueuedTurnId &&
-                        !turn.regenerateMessageId ? (
-                          <button
-                            type="button"
-                            onClick={() => onEditQueuedTurn?.(turn.clientRequestId)}
-                            disabled={
-                              queueAction !== null ||
-                              attachments.some(
-                                (item) =>
-                                  item.status === "uploading" || item.status === "processing",
-                              )
-                            }
-                            aria-label={`Edit queued message ${index + 1}`}
-                            title="Edit this pending prompt without changing its queue position"
-                            className="flex shrink-0 items-center gap-1 text-cyan-700 transition hover:text-cyan-900 disabled:cursor-wait disabled:opacity-50 dark:text-cyan-100/75 dark:hover:text-white"
-                          >
-                            <Pencil size={11} aria-hidden="true" /> Edit
-                          </button>
-                        ) : null}
-                        {turn.status === "queued" && !editingQueuedTurnId ? (
-                          <button
-                            type="button"
-                            onClick={() => onSteerQueuedTurn?.(turn.clientRequestId)}
-                            disabled={queueAction !== null}
-                            title="Move this prompt ahead of ordinary FIFO items"
-                            className="text-slate-600 transition hover:text-slate-900 disabled:opacity-50 dark:text-cyan-100/65 dark:hover:text-cyan-100"
-                          >
-                            ↳ Steer
-                          </button>
-                        ) : null}
-                        {turn.status !== "failed" ? (
-                          <button
-                            type="button"
-                            onClick={() => onCancelQueuedTurn?.(turn.clientRequestId)}
-                            className="text-slate-400 hover:text-red-600 dark:text-cyan-100/45 dark:hover:text-red-200"
-                            aria-label={`Remove queued message ${index + 1}`}
-                            title="Remove from queue"
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        ) : null}
-                        {turn.status === "failed" && turn.error ? (
-                          <span
-                            className="max-w-[42%] truncate text-red-700/80 dark:text-red-200/70"
-                            title={turn.error}
-                          >
-                            {turn.error}
-                          </span>
-                        ) : null}
-                        {turn.status === "failed" ? (
-                          <button
-                            type="button"
-                            onClick={() => onRetryFailedTurn?.(turn.clientRequestId)}
-                            disabled={queueAction !== null}
-                            title="Retry from the saved checkpoint when available. If it expired, restart this prompt from the beginning; completed actions may repeat."
-                            className="shrink-0 text-cyan-800 transition hover:text-cyan-950 disabled:cursor-wait disabled:opacity-50 dark:text-cyan-200 dark:hover:text-cyan-100"
-                          >
-                            {queueAction === turn.clientRequestId ? "Retrying…" : "Retry prompt"}
-                          </button>
-                        ) : null}
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
           <input
             ref={fileInputRef}
             type="file"
@@ -1323,8 +1113,64 @@ export default function DeepSpaceComposer({
               ref={textareaRef}
               rows={2}
               value={query}
-              onChange={(event) => onQueryChange(event.target.value.slice(0, 4000))}
+              onChange={(event) => {
+                inputHistoryIndexRef.current = null;
+                draftBeforeInputHistoryRef.current = "";
+                onQueryChange(event.target.value.slice(0, 4000));
+              }}
               onKeyDown={(event) => {
+                if (
+                  (event.key === "ArrowUp" || event.key === "ArrowDown") &&
+                  !event.shiftKey &&
+                  !event.altKey &&
+                  !event.ctrlKey &&
+                  !event.metaKey
+                ) {
+                  const textarea = event.currentTarget;
+                  const hasCollapsedSelection =
+                    textarea.selectionStart === textarea.selectionEnd;
+                  const atStart = hasCollapsedSelection && textarea.selectionStart === 0;
+
+                  if (
+                    event.key === "ArrowUp" &&
+                    hasCollapsedSelection &&
+                    (inputHistoryIndexRef.current !== null || atStart) &&
+                    inputHistoryRef.current.length
+                  ) {
+                    event.preventDefault();
+                    const nextIndex =
+                      inputHistoryIndexRef.current === null
+                        ? inputHistoryRef.current.length - 1
+                        : Math.max(0, inputHistoryIndexRef.current - 1);
+                    if (inputHistoryIndexRef.current === null) {
+                      draftBeforeInputHistoryRef.current = query;
+                    }
+                    inputHistoryIndexRef.current = nextIndex;
+                    pendingHistoryCaretRef.current = "end";
+                    onQueryChange(inputHistoryRef.current[nextIndex]);
+                    return;
+                  }
+
+                  if (
+                    event.key === "ArrowDown" &&
+                    hasCollapsedSelection &&
+                    inputHistoryIndexRef.current !== null
+                  ) {
+                    event.preventDefault();
+                    const nextIndex = inputHistoryIndexRef.current + 1;
+                    if (nextIndex >= inputHistoryRef.current.length) {
+                      inputHistoryIndexRef.current = null;
+                      pendingHistoryCaretRef.current = "end";
+                      onQueryChange(draftBeforeInputHistoryRef.current);
+                      draftBeforeInputHistoryRef.current = "";
+                    } else {
+                      inputHistoryIndexRef.current = nextIndex;
+                      pendingHistoryCaretRef.current = "end";
+                      onQueryChange(inputHistoryRef.current[nextIndex]);
+                    }
+                    return;
+                  }
+                }
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
                   submitWithAttachments();
@@ -1420,131 +1266,167 @@ export default function DeepSpaceComposer({
                       ×
                     </button>
                   </div>
-                  <div className="deepspace-diagnostics-metrics grid grid-cols-2 gap-2">
-                    <div className="deepspace-diagnostics-metric deepspace-diagnostics-metric--context rounded-xl border p-2.5">
-                      <span className="deepspace-diagnostics-metric-label text-muted-foreground block">
-                        Latest round context estimate
-                      </span>
-                      <strong className="deepspace-diagnostics-metric-value text-foreground">
-                        {(contextUsedTokens ?? 0).toLocaleString()} /{" "}
-                        {hasContextLimit ? contextLimit?.toLocaleString() : "Unavailable"}
-                      </strong>
-                      <span className="deepspace-diagnostics-metric-percent ml-1">
-                        ({Math.round(contextRatio * 100)}%)
-                      </span>
-                    </div>
-                    <div className="deepspace-diagnostics-metric deepspace-diagnostics-metric--input rounded-xl border p-2.5">
-                      <span className="deepspace-diagnostics-metric-label text-muted-foreground block">
-                        Turn input estimate (all rounds)
-                      </span>
-                      <strong className="deepspace-diagnostics-metric-value text-foreground">
-                        {(requestInputTokens ?? 0).toLocaleString()}
+                  <div className="deepspace-diagnostics-metrics grid grid-cols-2 gap-x-4 gap-y-3 text-[11px]">
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Session</span>
+                      <strong className="text-foreground block truncate font-semibold">
+                        {sessionTitle?.trim() || "New Session"}
                       </strong>
                     </div>
-                    <div className="deepspace-diagnostics-metric deepspace-diagnostics-metric--output rounded-xl border p-2.5">
-                      <span className="deepspace-diagnostics-metric-label text-muted-foreground block">
-                        Turn output estimate
-                      </span>
-                      <strong className="deepspace-diagnostics-metric-value text-foreground">
-                        {(requestOutputTokens ?? 0).toLocaleString()}
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Messages</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(totalMessageCount ?? 0).toLocaleString()}
                       </strong>
                     </div>
-                    <div className="deepspace-diagnostics-metric deepspace-diagnostics-metric--remaining rounded-xl border p-2.5">
-                      <span className="deepspace-diagnostics-metric-label text-muted-foreground block">
-                        Safe remaining
-                      </span>
-                      <strong className="deepspace-diagnostics-metric-value text-foreground">
-                        {hasContextLimit
-                          ? (safeRemainingTokens ?? contextRemainingTokens ?? 0).toLocaleString()
-                          : "Unavailable"}
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Provider</span>
+                      <strong className="text-foreground block truncate font-semibold">
+                        {selectedModelMetadata?.providerName ||
+                          selectedModelMetadata?.providerType ||
+                          "—"}
                       </strong>
                     </div>
-                    <div className="deepspace-diagnostics-metric deepspace-diagnostics-metric--session rounded-xl border p-2.5">
-                      <span className="deepspace-diagnostics-metric-label text-muted-foreground block">
-                        Session total (estimated)
-                      </span>
-                      <strong className="deepspace-diagnostics-metric-value text-foreground">
-                        {(sessionTotalTokens ?? 0).toLocaleString()}
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Model</span>
+                      <strong className="text-foreground block truncate font-semibold">
+                        {selectedModelMetadata?.modelName || modelName || "—"}
                       </strong>
                     </div>
-                    <div className="deepspace-diagnostics-metric deepspace-diagnostics-metric--reserve rounded-xl border p-2.5">
-                      <span className="deepspace-diagnostics-metric-label text-muted-foreground block">
-                        Reserved output budget
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Context Limit</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {hasContextLimit ? contextLimit?.toLocaleString() : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Total Tokens</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(
+                          sessionProviderInputTokens !== null || sessionProviderOutputTokens !== null
+                            ? (sessionProviderInputTokens ?? 0) +
+                              (sessionProviderOutputTokens ?? 0) +
+                              (sessionReasoningTokens ?? 0)
+                            : (sessionTotalTokens ?? 0)
+                        ).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Usage</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {hasContextLimit ? `${Math.round(contextRatio * 100)}%` : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Input Tokens</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(
+                          sessionProviderInputTokens ??
+                          sessionInputTokens ??
+                          requestInputTokens ??
+                          0
+                        ).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Output Tokens</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(
+                          sessionProviderOutputTokens ??
+                          sessionOutputTokens ??
+                          requestOutputTokens ??
+                          0
+                        ).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">
+                        Reasoning Tokens
                       </span>
-                      <strong className="deepspace-diagnostics-metric-value text-foreground">
-                        {(reservedOutputTokens ?? maxOutputTokens ?? 0).toLocaleString()}
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(
+                          sessionReasoningTokens ??
+                          providerTurnUsage?.reasoning_tokens ??
+                          providerUsage?.reasoning_tokens ??
+                          0
+                        ).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">
+                        Cache Tokens (read/write)
+                      </span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(
+                          sessionCacheReadTokens ??
+                          providerTurnUsage?.cached_input_tokens ??
+                          providerUsage?.cached_input_tokens ??
+                          0
+                        ).toLocaleString()}{" "}
+                        /{" "}
+                        {(
+                          sessionCacheWriteTokens ??
+                          providerTurnUsage?.cache_write_input_tokens ??
+                          providerUsage?.cache_write_input_tokens ??
+                          0
+                        ).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">User Messages</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(userMessageCount ?? 0).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">
+                        Assistant Messages
+                      </span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {(assistantMessageCount ?? 0).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Total Cost</span>
+                      <strong className="text-foreground block font-semibold tabular-nums">
+                        {sessionTotalCostUsd === null
+                          ? "—"
+                          : sessionTotalCostUsd === 0 || sessionTotalCostUsd >= 0.01
+                            ? `$${sessionTotalCostUsd.toFixed(2)}`
+                            : `$${sessionTotalCostUsd.toFixed(4)}`}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">
+                        Session Created
+                      </span>
+                      <strong className="text-foreground block font-semibold">
+                        {sessionCreatedAt && !Number.isNaN(Date.parse(sessionCreatedAt))
+                          ? new Date(sessionCreatedAt).toLocaleString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block text-[10px]">Last Activity</span>
+                      <strong className="text-foreground block font-semibold">
+                        {sessionLastActivityAt && !Number.isNaN(Date.parse(sessionLastActivityAt))
+                          ? new Date(sessionLastActivityAt).toLocaleString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })
+                          : "—"}
                       </strong>
                     </div>
                   </div>
-                  <p className="deepspace-diagnostics-description border-border text-muted-foreground mt-3 border-t pt-3">
-                    DeepSpace keeps provider-neutral serialized estimates for every model round. The
-                    latest round context is the current request sent to the provider; turn input and
-                    output include earlier tool and recovery rounds. Provider tokenizers can differ,
-                    so an exact count is shown only when the adapter reports it.
-                  </p>
-                  <p className="text-muted-foreground mt-1">
-                    Conversation: {(conversationVisibleTokens ?? 0).toLocaleString()} tokens ·{" "}
-                    {(userVisibleInputTokens ?? 0).toLocaleString()} in ·{" "}
-                    {(userVisibleOutputTokens ?? 0).toLocaleString()} out
-                  </p>
-                  <p className="text-muted-foreground mt-1">
-                    Local token estimate: system {systemContextTokens?.toLocaleString() ?? "—"} ·
-                    schemas {toolSchemaTokens?.toLocaleString() ?? "—"} · results{" "}
-                    {toolResultTokens?.toLocaleString() ?? "—"} · context{" "}
-                    {uncachedInputTokens?.toLocaleString() ?? "—"}
-                  </p>
-                  <p className="text-muted-foreground mt-1">
-                    Provider usage ({providerUsageScopeLabel})
-                    {providerUsageAvailable
-                      ? `: input ${providerUsage?.input_tokens?.toLocaleString() ?? "—"} · output ${providerUsage?.output_tokens?.toLocaleString() ?? "—"} · cache read ${providerUsage?.cached_input_tokens?.toLocaleString() ?? "not reported"} · cache write ${providerUsage?.cache_write_input_tokens?.toLocaleString() ?? "not reported"}`
-                      : ": not reported by this adapter"}
-                    {providerUsageRoundCount && providerUsageRoundCount > 1
-                      ? ` · ${providerUsageRoundCount} rounds reported`
-                      : ""}
-                  </p>
-                  {providerTurnUsageAvailable ? (
-                    <p className="text-muted-foreground mt-1">
-                      Provider turn total ({providerUsageRoundCount ?? 0} reported rounds): input{" "}
-                      {providerTurnUsage?.input_tokens?.toLocaleString() ?? "not complete"} · output{" "}
-                      {providerTurnUsage?.output_tokens?.toLocaleString() ?? "not complete"} · cache
-                      read{" "}
-                      {providerTurnUsage?.cached_input_tokens?.toLocaleString() ?? "not complete"} ·
-                      cache write{" "}
-                      {providerTurnUsage?.cache_write_input_tokens?.toLocaleString() ??
-                        "not complete"}
-                    </p>
-                  ) : null}
-                  <p className="text-muted-foreground mt-1">
-                    Adaptive budgets (latest round): history{" "}
-                    {adaptiveBudgetLabel(adaptiveHistoryBudgetTokens)} · tool results{" "}
-                    {adaptiveBudgetLabel(adaptiveToolResultBudgetTokens)}
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-[9px]">
-                    Estimate source: {tokenCategorySourceLabel}; turn input{" "}
-                    {requestInputTokensSource === "serialized_request_estimate"
-                      ? "serialized"
-                      : requestInputTokensSource || "unavailable"}
-                    ; turn output{" "}
-                    {requestOutputTokensSource === "serialized_response_estimate"
-                      ? "serialized"
-                      : requestOutputTokensSource || "unavailable"}
-                  </p>
-                  <p className="text-muted-foreground mt-1">
-                    Prompt cache:{" "}
-                    {providerUsageAvailable &&
-                    (providerUsage?.cached_input_tokens != null ||
-                      providerUsage?.cache_write_input_tokens != null)
-                      ? `${promptCacheMode || "provider cache"} reported by provider`
-                      : promptCacheStatus === "native_requested"
-                        ? `${promptCacheMode} requested; provider did not report cache usage`
-                        : promptCacheStatus === "unsupported"
-                          ? "not supported by this adapter"
-                          : promptCacheStatus === "disabled"
-                            ? "disabled"
-                            : promptCacheEligible
-                              ? `${promptCacheMode} eligible; usage not reported yet`
-                              : "not reported"}
-                  </p>
                   <div className="deepspace-diagnostics-footer border-border mt-3 border-t pt-2.5">
                     <div className="text-muted-foreground flex items-center justify-between">
                       <span>
@@ -1817,220 +1699,111 @@ export default function DeepSpaceComposer({
 
               {/* Direct Voice Integration Controls */}
               <div
-                className="relative flex h-8 items-center rounded-lg border border-white/10 bg-black/40 p-0.5 backdrop-blur-md"
+                className={`relative flex h-8 items-center gap-1 rounded-full border p-0.5 backdrop-blur-md transition-all duration-300 ${
+                  sttActive
+                    ? "border-emerald-400/40 bg-emerald-950/45 pr-2 shadow-[0_0_20px_rgba(16,185,129,0.22)]"
+                    : "border-white/10 bg-black/40 hover:border-white/20"
+                }`}
                 data-testid="deepspace-voice-controls"
               >
-                {/* Dictation stays in the composer for review before sending. */}
+                {/* Single interactive mic toggle: click to start, click again to stop. */}
                 <div className="group relative">
                   <motion.button
                     type="button"
-                    onClick={dictationSessionOpen && sttActive ? onDictationPause : onSttToggle}
+                    onClick={onSttToggle}
                     onMouseEnter={() => setHoveredVoiceControl("stt")}
-                    onMouseLeave={() => setHoveredVoiceControl((current) => (current === "stt" ? null : current))}
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={{ type: "spring", stiffness: 450, damping: 25 }}
-                    disabled={dictationControlPending}
-                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-[0.35rem] transition-all duration-200 ${
-                      sttActive
-                        ? "border border-emerald-500/35 bg-emerald-500/25 text-emerald-400 shadow-[0_2px_8px_rgba(16,185,129,0.3)]"
-                        : "border border-transparent text-white/40 hover:text-white/80"
-                    }`}
-                    aria-label={
-                      dictationSessionOpen
-                        ? sttActive
-                          ? "Pause dictation"
-                          : "Resume dictation"
-                        : "Dictate to composer"
+                    onMouseLeave={() =>
+                      setHoveredVoiceControl((current) => (current === "stt" ? null : current))
                     }
+                    whileHover={{ scale: 1.07 }}
+                    whileTap={{ scale: 0.93 }}
+                    transition={{ type: "spring", stiffness: 460, damping: 24 }}
+                    disabled={dictationControlPending || dictationDisabled}
+                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
+                      sttActive
+                        ? "border border-emerald-400/50 bg-gradient-to-br from-emerald-500/35 to-cyan-500/25 text-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.45)]"
+                        : "border border-transparent text-white/55 hover:bg-white/[0.08] hover:text-emerald-300"
+                    }`}
+                    aria-label={dictationSessionOpen ? "Stop dictation" : "Dictate to composer"}
                     aria-pressed={sttActive}
                   >
-                    {/* Active Mode Slider Switch Pill */}
                     {sttActive && (
                       <motion.span
                         layoutId="deepspace-voice-active-pill"
-                        className="absolute inset-0 rounded-[0.35rem] border border-emerald-500/40 bg-emerald-500/25 shadow-[0_2px_10px_rgba(16,185,129,0.35)]"
+                        className="absolute inset-0 rounded-full border border-emerald-400/45 bg-emerald-500/20"
                         transition={{ type: "spring", stiffness: 420, damping: 28 }}
                       />
                     )}
 
-                    {/* Hover Slider Pill */}
                     {hoveredVoiceControl === "stt" && !sttActive && (
                       <motion.span
                         layoutId="deepspace-voice-hover-pill"
-                        className="pointer-events-none absolute inset-0 rounded-[0.35rem] border border-white/10 bg-white/[0.08]"
+                        className="pointer-events-none absolute inset-0 rounded-full border border-emerald-400/25 bg-emerald-500/10"
                         transition={{ type: "spring", stiffness: 420, damping: 30 }}
                       />
                     )}
 
-                    {/* Interactive Voice-to-Text Microphone Icon */}
                     <div className="relative z-10 flex items-center justify-center">
                       {sttActive ? (
                         <motion.div
-                          animate={voiceState === "listening" ? { scale: [1, 1.14, 1] } : {}}
-                          transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut" }}
-                          className="relative flex items-center justify-center text-emerald-300"
+                          animate={{
+                            scale: 1 + Math.min(0.22, voiceActivityLevel * 0.28),
+                          }}
+                          transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                          className="relative flex items-center justify-center text-emerald-200"
                         >
-                          <Mic size={13} className="drop-shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
-                          {voiceState === "listening" && (
-                            <motion.span
-                              className="absolute -inset-1 rounded-full border border-emerald-400/50"
-                              animate={{ scale: [1, 1.5], opacity: [0.75, 0] }}
-                              transition={{ repeat: Infinity, duration: 1.1, ease: "easeOut" }}
-                            />
-                          )}
+                          <Mic size={13} className="drop-shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                          <motion.span
+                            className="pointer-events-none absolute -inset-1.5 rounded-full border border-emerald-400/55"
+                            animate={{ scale: [1, 1.75], opacity: [0.7, 0] }}
+                            transition={{ repeat: Infinity, duration: 1.3, ease: "easeOut" }}
+                          />
+                          <motion.span
+                            className="pointer-events-none absolute -inset-1.5 rounded-full border border-cyan-300/40"
+                            animate={{ scale: [1, 1.9], opacity: [0.55, 0] }}
+                            transition={{
+                              repeat: Infinity,
+                              duration: 1.3,
+                              delay: 0.45,
+                              ease: "easeOut",
+                            }}
+                          />
                         </motion.div>
                       ) : (
-                        <MicOff
+                        <Mic
                           size={13}
-                          className="text-white/45 transition-colors duration-200 group-hover:text-white/90"
+                          className="text-white/55 transition-colors duration-200 group-hover:text-emerald-300"
                         />
                       )}
                     </div>
                   </motion.button>
                   <div className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 -translate-x-1/2 opacity-0 transition-all group-hover:pointer-events-auto group-hover:mb-3 group-hover:opacity-100">
                     <div className="rounded-md border border-white/10 bg-black/85 px-2 py-1 text-[9px] font-bold tracking-wider whitespace-nowrap text-white uppercase shadow-xl backdrop-blur-sm">
-                      {dictationSessionOpen
-                        ? sttActive
-                          ? "Pause dictation"
-                          : "Resume dictation"
-                        : "Dictate to composer"}
+                      {dictationDisabled
+                        ? "Disabled while Aevora active"
+                        : dictationSessionOpen
+                          ? "Stop dictation"
+                          : "Dictate to composer"}
                     </div>
                   </div>
                 </div>
-
-                {/* Voice conversation uses the active DeepSpace chat for both directions. */}
-                <div className="group relative">
-                  <motion.button
-                    type="button"
-                    onClick={onTtsToggle}
-                    onMouseEnter={() => setHoveredVoiceControl("tts")}
-                    onMouseLeave={() => setHoveredVoiceControl((current) => (current === "tts" ? null : current))}
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={{ type: "spring", stiffness: 450, damping: 25 }}
-                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-[0.35rem] transition-all duration-200 ${
-                      ttsActive
-                        ? "bg-primary/20 text-primary border-primary/35 border shadow-[0_2px_8px_rgba(var(--primary),0.3)]"
-                        : "border border-transparent text-white/40 hover:text-white/80"
-                    }`}
-                    aria-label="Voice conversation"
-                    aria-pressed={ttsActive}
-                  >
-                    {/* Active Mode Slider Switch Pill */}
-                    {ttsActive && (
-                      <motion.span
-                        layoutId="deepspace-voice-active-pill"
-                        className="absolute inset-0 rounded-[0.35rem] border border-cyan-500/40 bg-cyan-500/25 shadow-[0_2px_10px_rgba(6,182,212,0.35)]"
-                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                      />
-                    )}
-
-                    {/* Hover Slider Pill */}
-                    {hoveredVoiceControl === "tts" && !ttsActive && (
-                      <motion.span
-                        layoutId="deepspace-voice-hover-pill"
-                        className="pointer-events-none absolute inset-0 rounded-[0.35rem] border border-white/10 bg-white/[0.08]"
-                        transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                      />
-                    )}
-
-                    {/* Interactive Voice Agent Icon (Side-by-side companion + conversational sound waves) */}
-                    <div className="relative z-10 flex items-center justify-center">
-                      {ttsActive ? (
-                        <motion.svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-3.5 w-3.5 text-cyan-300 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]"
-                        >
-                          {/* Companion Persona */}
-                          <circle cx="8" cy="8.5" r="3.5" />
-                          <path d="M2.5 19.5c0-2.8 2.5-4.5 5.5-4.5s5.5 1.7 5.5 4.5" />
-                          {/* Conversational Voice Sound Waves */}
-                          <motion.path
-                            d="M15.5 8.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5"
-                            animate={
-                              voiceState === "speaking"
-                                ? { opacity: [0.35, 1, 0.35], scale: [0.95, 1.12, 0.95] }
-                                : hoveredVoiceControl === "tts"
-                                  ? { opacity: [0.5, 1, 0.5], x: [0, 0.5, 0] }
-                                  : { opacity: 0.9 }
-                            }
-                            transition={{ repeat: Infinity, duration: 0.8, ease: "easeInOut" }}
-                          />
-                          <motion.path
-                            d="M18.8 6c2.2 1.8 3.2 4 3.2 6s-1 4.2-3.2 6"
-                            animate={
-                              voiceState === "speaking"
-                                ? { opacity: [0.2, 1, 0.2], scale: [0.9, 1.18, 0.9] }
-                                : hoveredVoiceControl === "tts"
-                                  ? { opacity: [0.4, 0.9, 0.4], x: [0, 1, 0] }
-                                  : { opacity: 0.7 }
-                            }
-                            transition={{ repeat: Infinity, duration: 0.8, delay: 0.15, ease: "easeInOut" }}
-                          />
-                        </motion.svg>
-                      ) : (
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={1.8}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-3.5 w-3.5 text-white/45 transition-colors duration-200 group-hover:text-white/90"
-                        >
-                          {/* Dormant Companion Persona */}
-                          <circle cx="8" cy="8.5" r="3.5" />
-                          <path d="M2.5 19.5c0-2.8 2.5-4.5 5.5-4.5s5.5 1.7 5.5 4.5" />
-                          {/* Dormant Speech Waves */}
-                          <path d="M15.5 8.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5" opacity="0.6" />
-                          <path d="M18.8 6c2.2 1.8 3.2 4 3.2 6s-1 4.2-3.2 6" opacity="0.35" />
-                        </svg>
-                      )}
-                    </div>
-                  </motion.button>
-                  <div className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 -translate-x-1/2 opacity-0 transition-all group-hover:pointer-events-auto group-hover:mb-3 group-hover:opacity-100">
-                    <div className="rounded-md border border-white/10 bg-black/85 px-2 py-1 text-[9px] font-bold tracking-wider whitespace-nowrap text-white uppercase shadow-xl backdrop-blur-sm">
-                      Voice conversation
-                    </div>
-                  </div>
-                </div>
-
-                {dictationSessionOpen && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onDictationFinish}
-                      disabled={dictationControlPending}
-                      className="flex h-7 w-7 items-center justify-center rounded-[0.35rem] text-emerald-300 transition-colors hover:bg-emerald-400/10 hover:text-emerald-200"
-                      aria-label="Finish dictation"
-                      title="Finish dictation"
-                    >
-                      <Check size={13} />
-                    </button>
-                  </>
-                )}
 
                 <DeepSpaceVoicePresence state={voiceState} activityLevel={voiceActivityLevel} />
+
+                {dictationSessionOpen && (
+                  <span
+                    className="ml-0.5 shrink-0 rounded-full border border-emerald-400/20 bg-black/30 px-1.5 py-0.5 text-[9px] font-medium text-emerald-200/80 tabular-nums"
+                    aria-label={`Dictation time ${formatDictationElapsed(dictationElapsedSeconds)} of 10:00`}
+                    data-testid="dictation-elapsed"
+                  >
+                    {formatDictationElapsed(dictationElapsedSeconds)} / 10:00
+                  </span>
+                )}
               </div>
 
-              {voiceLabel && (
-                <span className="ml-0.5 max-w-[120px] truncate text-[10px] font-semibold tracking-wide text-white/45">
+              {voiceLabel && voiceLabel !== "Listening…" && (
+                <span className="ml-0.5 max-w-[120px] truncate text-[10px] font-semibold tracking-wide text-white/50">
                   {voiceLabel}
-                </span>
-              )}
-              {dictationSessionOpen && (
-                <span
-                  className="shrink-0 text-[9px] text-white/40 tabular-nums"
-                  aria-label={`Dictation time ${formatDictationElapsed(dictationElapsedSeconds)} of 10:00`}
-                  data-testid="dictation-elapsed"
-                >
-                  {formatDictationElapsed(dictationElapsedSeconds)} / 10:00
                 </span>
               )}
             </div>
@@ -2103,37 +1876,26 @@ export default function DeepSpaceComposer({
 
             <div className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
               {isStreaming && shouldShowActiveResponseControls && !editingQueuedTurnId ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={onSteer}
-                    disabled={!query.trim()}
-                    className="deepspace-composer-steer rounded-lg border border-amber-300/35 bg-amber-300/10 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-amber-100 uppercase transition hover:bg-amber-300/20 disabled:cursor-not-allowed disabled:opacity-40"
-                    title="Stop the active response and run this message next"
-                  >
-                    Steer
-                  </button>
-                  <motion.button
-                    type="button"
-                    onClick={onStop}
-                    disabled={stopping}
-                    aria-label={stopping ? "Stopping response" : "Stop response"}
-                    title={
-                      stopping ? "Waiting for the server to stop this response" : "Stop response"
-                    }
-                    className="deepspace-composer-control deepspace-composer-stop flex h-10 w-10 items-center justify-center rounded-xl border border-red-300/45 bg-red-400/10 text-red-100 transition hover:bg-red-400/20 active:scale-95 disabled:cursor-wait disabled:opacity-55"
-                    whileTap={{ scale: 0.94 }}
-                  >
-                    {stopping ? (
-                      <span
-                        className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <StopIcon />
-                    )}
-                  </motion.button>
-                </>
+                <motion.button
+                  type="button"
+                  onClick={onStop}
+                  disabled={stopping}
+                  aria-label={stopping ? "Stopping response" : "Stop response"}
+                  title={
+                    stopping ? "Waiting for the server to stop this response" : "Stop response"
+                  }
+                  className="deepspace-composer-control deepspace-composer-stop flex h-10 w-10 items-center justify-center rounded-xl border border-red-300/45 bg-red-400/10 text-red-100 transition hover:bg-red-400/20 active:scale-95 disabled:cursor-wait disabled:opacity-55"
+                  whileTap={{ scale: 0.94 }}
+                >
+                  {stopping ? (
+                    <span
+                      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <StopIcon />
+                  )}
+                </motion.button>
               ) : null}
               <motion.button
                 type="button"

@@ -24,9 +24,9 @@ import {
   Zap,
 } from "lucide-react";
 
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 import { fetchWithAuth } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
 

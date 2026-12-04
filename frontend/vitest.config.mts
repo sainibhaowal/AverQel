@@ -11,8 +11,8 @@ export default defineConfig({
     // files keeps renderer/theme state isolated and prevents flaky cross-file
     // races while preserving the same assertions and production code paths.
     fileParallelism: false,
-    setupFiles: ["./vitest.setup.ts"],
-    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
+    setupFiles: ["./tests/setup/vitest.setup.ts"],
+    include: ["tests/unit/**/*.test.ts", "tests/unit/**/*.test.tsx"],
     coverage: {
       reportsDirectory: "./.local/coverage",
     },

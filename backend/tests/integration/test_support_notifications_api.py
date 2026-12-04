@@ -23,6 +23,7 @@ from app.system.models.support_ticket import SupportTicket
 from app.system.models.support_ticket_attachment import SupportTicketAttachment
 from app.system.models.user_notification import UserNotification
 from tests.conftest import SeededUser
+from tests.helpers.auth import mfa_verified_headers
 from tests.helpers.support_encryption import (
     create_encrypted_attachment_metadata,
     create_encrypted_payload,
@@ -158,7 +159,7 @@ def test_support_ticket_thread_and_durable_notifications(
         ("admin", "support_manager"),
     )
     get_settings().bootstrap_super_admin_emails = [seeded.email]
-    headers = _headers(seeded, {"admin", "support_manager"})
+    headers = mfa_verified_headers(client, seeded, roles={"admin", "support_manager"})
     admin_key_id = register_support_key(client, headers, scope="platform_admin")
     user_key_id = register_support_key(client, headers, scope="user")
 
@@ -281,13 +282,6 @@ def test_support_ticket_thread_and_durable_notifications(
     assert muted_feed.status_code == 200
     assert all(item["event_domain"] != "support" for item in muted_feed.json())
 
-    rejected_attachment = client.post(
-        f"/api/v1/support/tickets/{ticket_id}/attachments",
-        headers=headers,
-        files={"file": ("fake.pdf", b"not a PDF", "application/pdf")},
-    )
-    assert rejected_attachment.status_code == 422
-
     from app.system.api import support as support_api
     from app.system.services.storage_service import StoredObject
 
@@ -306,6 +300,15 @@ def test_support_ticket_thread_and_durable_notifications(
     monkeypatch.setattr(
         support_api.StorageService, "get_tenant_bytes", lambda *args, **kwargs: attachment_bytes
     )
+    plain_upload = client.post(
+        f"/api/v1/support/tickets/{ticket_id}/attachments",
+        headers=headers,
+        files={"file": ("notes.txt", b"A plain support attachment.", "text/plain")},
+    )
+    assert plain_upload.status_code == 201, plain_upload.text
+    assert plain_upload.json()["filename"] == "notes.txt"
+    assert plain_upload.json()["is_encrypted"] is False
+
     uploaded = client.post(
         f"/api/v1/support/tickets/{ticket_id}/attachments",
         headers=headers,
@@ -318,16 +321,19 @@ def test_support_ticket_thread_and_durable_notifications(
     assert uploaded.json()["filename"] == "Encrypted attachment.bin"
     assert uploaded.json()["is_encrypted"] is True
     user_detail_with_file = client.get(f"/api/v1/support/tickets/{ticket_id}", headers=headers)
-    attachment = user_detail_with_file.json()["attachments"][0]
+    attachment = next(
+        item for item in user_detail_with_file.json()["attachments"] if item["is_encrypted"]
+    )
     downloaded = client.get(attachment["download_url"], headers=headers)
     assert downloaded.status_code == 200
     assert downloaded.content == attachment_bytes
     admin_detail_with_file = client.get(
         f"/api/v1/support/admin/tickets/{ticket_id}", headers=headers
     )
-    admin_download = client.get(
-        admin_detail_with_file.json()["attachments"][0]["download_url"], headers=headers
+    encrypted_admin_attachment = next(
+        item for item in admin_detail_with_file.json()["attachments"] if item["is_encrypted"]
     )
+    admin_download = client.get(encrypted_admin_attachment["download_url"], headers=headers)
     assert admin_download.status_code == 200
 
     set_db_tenant_context(db_session, seeded.tenant_id)
@@ -343,8 +349,77 @@ def test_support_ticket_thread_and_durable_notifications(
     other = seed_user(
         "Different Support Tenant", "other-support-user@example.org", "StrongPass!1234", ("user",)
     )
-    hidden = client.get(f"/api/v1/support/tickets/{ticket_id}", headers=_headers(other))
+    hidden = client.get(
+        f"/api/v1/support/tickets/{ticket_id}",
+        headers=mfa_verified_headers(client, other),
+    )
     assert hidden.status_code == 404
+
+
+@pytest.mark.db_commit
+def test_support_plaintext_submission_and_replies_need_no_encryption_keys(
+    client: TestClient, db_session, seed_user
+) -> None:
+    user = seed_user(
+        "Plain Support User", "plain-support@example.org", "StrongPass!1234", ("user",)
+    )
+    admin = seed_user(
+        "Plain Support Admin", "plain-support-admin@example.org", "StrongPass!1234", ("admin",)
+    )
+    get_settings().bootstrap_super_admin_emails = [admin.email]
+    user_headers = mfa_verified_headers(client, user)
+    admin_headers = mfa_verified_headers(client, admin, roles={"admin"})
+
+    created = client.post(
+        "/api/v1/support/tickets",
+        headers=user_headers,
+        json={
+            "subject": "Cannot upload a document",
+            "description": "The upload stops at 80 percent.",
+            "category": "technical_issue",
+        },
+    )
+    assert created.status_code == 200, created.text
+    assert created.json()["subject"] == "Cannot upload a document"
+    ticket_id = created.json()["id"]
+
+    user_reply = client.post(
+        f"/api/v1/support/tickets/{ticket_id}/messages",
+        headers=user_headers,
+        json={"body": "It also happens in another browser."},
+    )
+    assert user_reply.status_code == 200, user_reply.text
+    admin_reply = client.post(
+        f"/api/v1/support/admin/tickets/{ticket_id}/messages",
+        headers=admin_headers,
+        json={"body": "We are checking the upload service.", "visibility": "public"},
+    )
+    assert admin_reply.status_code == 200, admin_reply.text
+    admin_note = client.post(
+        f"/api/v1/support/admin/tickets/{ticket_id}/messages",
+        headers=admin_headers,
+        json={"body": "Check the storage worker logs.", "visibility": "internal"},
+    )
+    assert admin_note.status_code == 200, admin_note.text
+    assert "Check the storage worker logs." in [
+        message["body"] for message in admin_note.json()["messages"]
+    ]
+
+    user_detail = client.get(f"/api/v1/support/tickets/{ticket_id}", headers=user_headers)
+    assert user_detail.status_code == 200
+    assert [message["body"] for message in user_detail.json()["messages"]] == [
+        "We received your request. Our support team will follow up in this conversation.",
+        "It also happens in another browser.",
+        "We are checking the upload service.",
+    ]
+    assert "Check the storage worker logs." not in [
+        message["body"] for message in user_detail.json()["messages"]
+    ]
+    assert all(message["encrypted_payload"] is None for message in user_detail.json()["messages"])
+
+    set_db_tenant_context(db_session, user.tenant_id)
+    stored = db_session.query(SupportTicket).filter_by(id=ticket_id).one()
+    assert stored.description == "The upload stops at 80 percent."
 
 
 @pytest.mark.db_commit
@@ -526,7 +601,7 @@ def test_opted_in_notification_uses_retryable_email_outbox(
     monkeypatch.setattr(settings, "notification_smtp_username", None)
     monkeypatch.setattr(settings, "notification_smtp_password", None)
     monkeypatch.setattr(settings, "bootstrap_super_admin_emails", [seeded.email])
-    headers = _headers(seeded)
+    headers = mfa_verified_headers(client, seeded, roles={"admin"})
     admin_key_id = register_support_key(client, headers, scope="platform_admin")
     user_key_id = register_support_key(client, headers, scope="user")
     opted_in = client.put(
@@ -572,7 +647,7 @@ def test_opt_out_suppresses_queued_notification_email(
     monkeypatch.setattr(settings, "notification_smtp_host", "smtp.example.test")
     monkeypatch.setattr(settings, "notification_smtp_from", "notices@example.test")
     monkeypatch.setattr(settings, "bootstrap_super_admin_emails", [seeded.email])
-    headers = _headers(seeded)
+    headers = mfa_verified_headers(client, seeded, roles={"admin"})
     admin_key_id = register_support_key(client, headers, scope="platform_admin")
     user_key_id = register_support_key(client, headers, scope="user")
     enabled = client.put(

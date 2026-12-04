@@ -16,18 +16,11 @@ import {
   Star,
   Loader2,
 } from "lucide-react";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
-import ProfileAvatar from "@/app/components/profile/ProfileAvatar";
-import RoundedSelect from "@/app/components/ui/RoundedSelect";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
+import AverQelLoading from "@/components/ui/AverQelLoading";
+import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import RoundedSelect from "@/components/ui/RoundedSelect";
 import { fetchWithAuth } from "@/lib/api";
-import { useSupportEncryption } from "@/app/dashboard/support/SupportEncryptionGate";
-import SupportEncryptionMigration from "@/app/dashboard/admin/SupportEncryptionMigration";
-import {
-  decryptSupportPayload,
-  encryptSupportPayload,
-  SupportPublicKey,
-} from "@/lib/supportEncryption";
 
 interface Submission {
   id: string;
@@ -38,7 +31,7 @@ interface Submission {
   status: string;
   updated_at?: string;
   encrypted_payload?: string | null;
-  recipient_public_key?: SupportPublicKey | null;
+  recipient_public_key?: { key_id: string; public_key: string } | null;
   messages?: Array<{
     id: string;
     author_ref?: string | null;
@@ -56,35 +49,6 @@ interface ConversationParticipant {
   ref: string;
   display_name?: string | null;
   avatar?: string | null;
-}
-
-async function decryptSubmission(
-  item: Submission,
-  privateKey: CryptoKey,
-  keyId: string,
-): Promise<Submission> {
-  const content = item.encrypted_payload
-    ? await decryptSupportPayload<{ subject: string; content: string }>(
-        item.encrypted_payload,
-        privateKey,
-        keyId,
-      )
-    : null;
-  const messages = await Promise.all(
-    (item.messages ?? []).map(async (message) =>
-      message.encrypted_payload
-        ? {
-            ...message,
-            ...(await decryptSupportPayload<{ body: string }>(
-              message.encrypted_payload,
-              privateKey,
-              keyId,
-            )),
-          }
-        : message,
-    ),
-  );
-  return { ...item, ...(content ?? {}), messages };
 }
 
 interface Campaign {
@@ -110,8 +74,6 @@ function FeedbackFilterSelect({
 }
 
 export default function AdminFeedbackPage() {
-  const encryption = useSupportEncryption("admin");
-  const cryptoContext = encryption.context;
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
@@ -147,13 +109,9 @@ export default function AdminFeedbackPage() {
               : `Could not load feedback submissions (${subRes.status}).`;
           throw new Error(reason);
         }
-        if (!cryptoContext) throw new Error("Support encryption is locked.");
         const rows = (await subRes.json()) as Submission[];
-        const queueRows = await Promise.all(
-          rows.map((row) => decryptSubmission(row, cryptoContext.privateKey, cryptoContext.keyId)),
-        );
         setSubmissions((current) =>
-          queueRows.map((row) => {
+          rows.map((row) => {
             const loadedDetail = current.find((item) => item.id === row.id);
             return loadedDetail?.messages ? { ...row, messages: loadedDetail.messages } : row;
           }),
@@ -168,17 +126,16 @@ export default function AdminFeedbackPage() {
         setRefreshing(false);
       }
     },
-    [cryptoContext],
+    [],
   );
 
   useEffect(() => {
-    if (!encryption.ready || !cryptoContext) return;
     queueMicrotask(() => void fetchData());
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void fetchData({ silent: true });
     }, 30_000);
     return () => window.clearInterval(timer);
-  }, [fetchData, encryption.ready, cryptoContext]);
+  }, [fetchData]);
 
   const loadDetail = useCallback(
     async (id: string) => {
@@ -191,13 +148,7 @@ export default function AdminFeedbackPage() {
         if (!res.ok) throw new Error(`Could not load feedback (${res.status})`);
         const detail = (await res.json()) as Submission;
         if (requestId === detailRequest.current) {
-          if (!cryptoContext) throw new Error("Support encryption is locked.");
-          const decrypted = await decryptSubmission(
-            detail,
-            cryptoContext.privateKey,
-            cryptoContext.keyId,
-          );
-          setSubmissions((current) => [decrypted, ...current.filter((item) => item.id !== id)]);
+          setSubmissions((current) => [detail, ...current.filter((item) => item.id !== id)]);
         }
       } catch (err) {
         console.error(err);
@@ -209,14 +160,13 @@ export default function AdminFeedbackPage() {
         if (requestId === detailRequest.current) setLoadingThread(false);
       }
     },
-    [cryptoContext],
+    [],
   );
 
   useEffect(() => {
-    if (!encryption.ready || !cryptoContext) return;
     const id = new URLSearchParams(window.location.search).get("submission");
     if (id) queueMicrotask(() => void loadDetail(id));
-  }, [encryption.ready, cryptoContext, loadDetail]);
+  }, [loadDetail]);
 
   async function updateStatus(item: Submission, status: string) {
     setSaving(true);
@@ -239,31 +189,17 @@ export default function AdminFeedbackPage() {
 
   async function sendReply() {
     if (!selectedId || !reply.trim()) return;
-    if (!cryptoContext) return;
     setSaving(true);
     try {
-      const selected = submissions.find((item) => item.id === selectedId);
-      if (!selected) throw new Error("Feedback details are not loaded.");
-      const recipients =
-        visibility === "internal"
-          ? [cryptoContext.ownPublicKey]
-          : selected.recipient_public_key
-            ? [cryptoContext.ownPublicKey, selected.recipient_public_key]
-            : null;
-      if (!recipients) throw new Error("The user has not initialized support encryption.");
       const res = await fetchWithAuth(`/app-feedback/admin/submissions/${selectedId}/messages`, {
         method: "POST",
         body: JSON.stringify({
-          encrypted_payload: await encryptSupportPayload({ body: reply.trim() }, recipients),
+          body: reply.trim(),
           visibility,
         }),
       });
       if (!res.ok) throw new Error(`Reply failed (${res.status})`);
-      const detail = await decryptSubmission(
-        (await res.json()) as Submission,
-        cryptoContext.privateKey,
-        cryptoContext.keyId,
-      );
+      const detail = (await res.json()) as Submission;
       setSubmissions((current) => current.map((item) => (item.id === detail.id ? detail : item)));
       setReply("");
       toast.success(visibility === "public" ? "Reply sent to the user." : "Internal note saved.");
@@ -329,8 +265,6 @@ export default function AdminFeedbackPage() {
     }
   };
 
-  if (!encryption.ready || !cryptoContext) return encryption.panel;
-
   if (loading) {
     return (
       <div className="dashboard-theme-scope space-y-8">
@@ -369,12 +303,9 @@ export default function AdminFeedbackPage() {
         }
       />
 
-      <SupportEncryptionMigration mode="feedback" context={cryptoContext} />
-
       <aside className="border-border bg-surface-1 text-muted-foreground rounded-2xl border px-4 py-3 text-sm">
-        New and migrated feedback is decrypted in this browser for the submitter and the allowlisted
-        platform administrator. Other users and legacy manager roles cannot read it. Replies stay in
-        the encrypted in-app thread.
+        Feedback is visible to the submitter and allowlisted platform administrators. Other users
+        and legacy manager roles cannot read it.
       </aside>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-4">

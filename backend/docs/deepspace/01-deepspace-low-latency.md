@@ -123,10 +123,12 @@ ledger and returns to ordinary assistant text; it has no separate `observe` or
 telemetry now reports only `dynamic` or `direct`; it is operational metadata,
 not authorization state.
 
-Simple direct-response prompts also use a compact safety policy. The full
-DeepSpace policy remains enabled for Library, data, edit, MCP, research, and
-ambiguous work. This reduces unnecessary baseline context without removing
-capabilities from requests that need them.
+The system policy follows the provider's actual tool interface. When native
+tools are supported, DeepSpace uses its capability and execution policy with
+just-in-time native discovery and any request-authorized MCP broker tools.
+When the provider turn has no tools, a compact policy tells the model not to
+claim it searched, read private workspace data, or performed an action. This
+keeps tool guidance aligned with the tools the provider can actually call.
 
 ## 7. Request-stage telemetry
 

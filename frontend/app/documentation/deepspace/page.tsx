@@ -36,6 +36,38 @@ export default function DeepSpaceDocsPage() {
           stays available.
         </p>
       </DocsSection>
+      <DocsSection title="Live response formatting">
+        <p>
+          DeepSpace renders response Markdown as it arrives. Headings and tables appear once their
+          structure is recognizable; a table does not need to wait for its first complete data row.
+          Rows then fill in during the same response, without reloading the conversation.
+        </p>
+      </DocsSection>
+      <DocsSection title="Preview and edit HTML responses">
+        <p>
+          A completed <code>html</code> code fence opens in its own DeepSpace preview card. Use
+          <strong> Split</strong> to edit the HTML beside its live preview; changes appear as you
+          type. The preview has its own scrolling area, and the height slider changes the visible
+          viewport without losing access to longer pages. <strong>Open view</strong> opens a larger
+          in-app dialog that can also show code and preview together.
+        </p>
+        <p>
+          Download the standalone HTML, export the rendered page as PNG or paginated PDF, or save
+          the HTML file to this conversation&apos;s DeepSpace Library. The preview runs in a
+          script-only iframe with network access blocked. PNG and PDF exports capture a
+          script-disabled snapshot of the rendered page.
+        </p>
+      </DocsSection>
+      <DocsSection title="Reuse recent prompts">
+        <p>
+          Focus the DeepSpace composer and press <strong>Arrow Up</strong> to restore your most
+          recently submitted prompt. Press <strong>Arrow Up</strong> again to move backward through
+          this page session&apos;s submitted prompts, or <strong>Arrow Down</strong> to move
+          forward. When you move past the newest prompt, DeepSpace restores the draft you had before
+          browsing history. The shortcuts activate only at the start or end of the composer, so
+          normal cursor movement remains available inside multiline drafts.
+        </p>
+      </DocsSection>
       <DocsSection title="Choose the right area">
         <ul className="list-disc space-y-2 pl-6">
           <li>
@@ -55,24 +87,44 @@ export default function DeepSpaceDocsPage() {
           </li>
         </ul>
       </DocsSection>
-      <DocsSection title="Context and token diagnostics">
+      <DocsSection title="Context, session usage, and token diagnostics">
         <p>
-          The composer keeps two scopes visible: the latest serialized context sent to the provider
-          and the cumulative serialized input/output estimate for the whole DeepSpace turn. Tool
-          calls and recovery rounds can make the turn total larger than the latest request. These
-          local estimates use a provider-neutral serialization because each model family has its own
-          tokenizer.
+          The composer context bar displays your latest request tokens against the active
+          model&apos;s context limit, plus live output speed while streaming. Clicking it opens the
+          session usage modal with 16 live metrics: <strong>Session</strong>,{" "}
+          <strong>Messages</strong>, <strong>Provider</strong>, <strong>Model</strong>,{" "}
+          <strong>Context Limit</strong>, <strong>Total Tokens</strong>, <strong>Usage (%)</strong>,{" "}
+          <strong>Input Tokens</strong>, <strong>Output Tokens</strong>,{" "}
+          <strong>Reasoning Tokens</strong>, <strong>Cache Tokens (read/write)</strong>,{" "}
+          <strong>User Messages</strong>, <strong>Assistant Messages</strong>,{" "}
+          <strong>Total Cost</strong>, <strong>Session Created</strong>, and{" "}
+          <strong>Last Activity</strong>.
         </p>
         <p>
-          When an adapter returns usage, the panel shows the provider&apos;s exact input, output,
-          cache-read, and cache-write fields and labels them as the latest reported model round.
-          When every round reports a field, DeepSpace also shows the exact provider turn total;
-          otherwise it marks that field incomplete. Codex, hosted OpenAI-compatible providers,
-          Anthropic, Gemini, LM Studio, and Ollama are normalized into the same view. Local
-          providers that do not return usage remain marked as unreported; DeepSpace does not invent
-          a token count for them. Cache eligibility is also kept separate from a confirmed provider
-          cache read.
+          When an adapter reports token usage, DeepSpace extracts input, output, reasoning, and
+          cache read/write counts and calculates session cost from the model&apos;s pricing
+          metadata. Adapters that do not report usage or pricing show <code>0</code> or{" "}
+          <code>—</code> rather than inventing billing numbers.
         </p>
+      </DocsSection>
+      <DocsSection title="Session forking, turn revert, and workspace rules">
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <strong>Fork session:</strong> Use the <strong>Fork</strong> action on any assistant
+            message to branch a new conversation up to that checkpoint without altering the original
+            thread.
+          </li>
+          <li>
+            <strong>Revert to checkpoint:</strong> Use <strong>Revert</strong> on an earlier
+            assistant message to roll back the conversation to that point.
+          </li>
+          <li>
+            <strong>Granular permission rules &amp; workspace instructions:</strong> DeepSpace
+            supports per-session <code>allow</code> / <code>ask</code> / <code>deny</code> tool
+            pattern rules and automatically discovers <code>AGENTS.md</code>, <code>CLAUDE.md</code>
+            , <code>GEMINI.md</code>, and <code>.cursorrules</code> files in your workspace.
+          </li>
+        </ul>
       </DocsSection>
       <DocsSection title="Choose a model in DeepSpace">
         <p>
@@ -118,9 +170,9 @@ export default function DeepSpaceDocsPage() {
       <DocsSection title="Provider health and conversation details">
         <p>
           The compact provider-health summary is based on your recent DeepSpace usage, not a live
-          connection check. Expand it to see recent usage by provider and model, including sample
-          count, failure rate, and p50/p95 latency. P50 is the median; p95 shows the slower end of
-          recent requests. If there are no samples yet, DeepSpace says{" "}
+          connection check. Expand it to see recent usage by provider and model in an overlay,
+          including sample count, failure rate, and p50/p95 latency. P50 is the median; p95 shows
+          the slower end of recent requests. If there are no samples yet, DeepSpace says{" "}
           <strong>No recent usage yet</strong>.
         </p>
         <p>
@@ -185,17 +237,45 @@ export default function DeepSpaceDocsPage() {
       <DocsSection title="Rich answers, charts, and diagrams">
         <p>
           DeepSpace keeps normal Markdown as the source format and promotes supported fenced blocks
-          into interactive surfaces. A <code>chart</code> fence accepts JSON with a title, a chart
-          type (<code>line</code>, <code>bar</code>, <code>area</code>, <code>scatter</code>, or
+          into interactive surfaces. Ordinary fenced code, including static HTML, stays in a compact
+          panel with internal scrolling and syntax coloring for keywords, strings, variables,
+          properties, operators, and nested brackets, so long snippets do not expand the whole
+          conversation. Complete HTML examples with interactive form controls and script behavior
+          open in the sandboxed widget preview. Callouts, collapsible details, status pills,
+          keyboard keycaps, diff/patch previews, and compact ASCII diagrams are supported here as
+          well as in Grounded Query and Aevora. Widget, UI, generative-UI, SVG, and SVG-rooted XML
+          fences use a script-only iframe and provide Preview/Code, download, workspace save,
+          fullscreen, and copy actions. A failed workspace save is reported inline so it can be
+          retried. Other raw HTML remains inert, while a plain <code>&lt;details&gt;</code> /{" "}
+          <code>&lt;summary&gt;</code> wrapper is converted to the supported collapsible Markdown
+          section. A completed visual keeps its rendered output while later response text streams
+          in, and only rerenders when that visual&apos;s own source changes. A <code>chart</code>{" "}
+          fence accepts JSON with a title, a chart type (<code>line</code>, <code>bar</code>,{" "}
+          <code>area</code>, <code>scatter</code>, or
           <code>pie</code>), and a series of labeled values. Bar charts center each category in its
           own slot and draw positive and negative values from zero. Completed charts support hover
           details, value editing, named multi-series data, left/right axes, annotations, interactive
           legends, a payload view, JSON download, and revisioned save back to the conversation. Add
           an <code>equation</code> field when a chart needs its formula shown beside the visual.
           Recalculating refreshes the chart JSON source from the same values and returns to the
-          visual view. If the revision cannot be saved, the editor stays open so you can retry.
-          Optional
+          visual view. A successful edit shows <code>Saved</code>; if persistence is unavailable or
+          the revision cannot be saved, the editor stays open so you can retry. Saves are applied
+          against the latest chat revision by the server. Point labels retain focus while typing;
+          numeric values accept decimals and are validated when you save. Optional
           <code>x_label</code> and <code>y_label</code> fields appear as axis titles.
+          <strong>Add point</strong> also updates the visible first named series when a chart uses
+          grouped data; edits are only closed after the save callback succeeds.
+        </p>
+        <p>
+          When you reload DeepSpace, it reopens the selected conversation and restores the last
+          visible message position after the history and visual layout have settled. The scroll
+          checkpoint is kept locally in the browser; message text, chart data, and diagram data
+          remain server-owned and are not changed by this convenience state.
+        </p>
+        <p>
+          If you delete the selected conversation, DeepSpace clears that selection and returns to a
+          new conversation. A background request for the deleted conversation is treated as an
+          expected result, so it does not show a distracting error toast.
         </p>
         <p>
           Use Mermaid for flowcharts, sequence diagrams, UML, architecture, business models, and
@@ -207,19 +287,33 @@ export default function DeepSpaceDocsPage() {
           SVG/PNG/PDF exports. SVG stays vector-based; PNG and PDF use the SVG viewBox and render at
           up to 2× resolution within browser canvas limits. Labels use native SVG text so raster
           exports remain self-contained. UML class diagrams and Gantt schedules also expose
-          structured controls that regenerate the Mermaid source. Use a <code>card</code> fence for
-          a finding, recommendation, source, or media summary; cards can contain safe Markdown,
-          metrics, an approved image URL, a source link, copy/download controls, and explicit
-          actions. Use <code>layout: &quot;feature&quot;</code> for a larger image or logo card, or{" "}
-          <code>layout: &quot;place&quot;</code> for source-linked place details with an optional
-          photo. Place details and images must come from authorized search or read results.
-          DeepSpace verifies page-declared photos through image reading; unavailable hours, contact
-          details, or photos are omitted rather than guessed. Cards also support a bounded set of
-          named icons; common detail labels such as address, hours, and email receive a matching
-          icon automatically when one is omitted. Card tones are info, success, warning, error, or
-          neutral; common model labels such as positive and caution are normalized automatically.
-          Raw HTML and scripts are not rendered. In chat, card edits stay open until the revision is
-          saved; validation, conflict, and Library-save failures are shown beside the card controls.
+          structured controls that regenerate the Mermaid source. Diagram and graph editors keep
+          unsaved changes open and show an error when their persistence callback is unavailable. Use
+          a <code>card</code> fence for a finding, recommendation, source, or media summary; cards
+          can contain safe Markdown, metrics, an approved image URL, a source link, copy/download
+          controls, and explicit actions. Use <code>layout: &quot;feature&quot;</code> for a larger
+          image or logo card, or <code>layout: &quot;place&quot;</code> for source-linked place
+          details with an optional photo. Place details and images must come from authorized search
+          or read results. DeepSpace verifies page-declared photos through image reading;
+          unavailable hours, contact details, or photos are omitted rather than guessed. Cards also
+          support a bounded set of named icons; common detail labels such as address, hours, and
+          email receive a matching icon automatically when one is omitted. Card tones are info,
+          success, warning, error, or neutral; common model labels such as positive and caution are
+          normalized automatically. Raw HTML and scripts are not rendered. In chat, card edits stay
+          open until the revision is saved; validation, conflict, and Library-save failures are
+          shown beside the card controls.
+        </p>
+        <p>
+          Web research sources are collected from the existing <code>web_search</code> and{" "}
+          <code>url_read</code> tool results. Completed research appears as a compact Sources tile
+          in the answer action row. Select it to open a right-side drawer whose header keeps the
+          native research summary beside the Sources title, with the source count below. Source
+          cards use the real favicon/logo returned by the search provider when available; sites
+          without a usable provider icon get a deterministic colorful profile badge instead of a
+          direct request to an origin&apos;s protected <code>/favicon.ico</code>. The drawer then
+          shows the source title, link, snippet, fetched page text, retrieval details, and related
+          links. It is scrollable, closes with the close button, backdrop, or Escape, and does not
+          change the underlying answer or tool data.
         </p>
         <p>
           Cards also support two data-focused layouts. <code>layout: &quot;evaluation&quot;</code>{" "}
@@ -265,9 +359,9 @@ export default function DeepSpaceDocsPage() {
           note. If a visual is saved as a Library artifact, later chat, note, or artifact edits
           advance its version and synchronize the revision to the linked views. Delayed note
           refreshes preserve the latest saved visual revision. If a chat visual changes in another
-          session while you edit it, DeepSpace keeps your draft open and refreshes its revision;
-          save again to apply your edit to the latest version. Library files keep their own version
-          guard. Providers may use a generic
+          session while you edit it, DeepSpace refreshes its revision and retries the save once. If
+          another edit wins that retry, your draft stays open for another save attempt. Library
+          files keep their own version guard. Providers may use a generic
           <code>json</code> fence for these same payloads; DeepSpace recognizes unambiguous card,
           chart, graph, infographic, and gallery JSON automatically. Invalid visual JSON is kept as
           plain code instead of being executed. DeepSpace repairs a mismatched outer fence around
@@ -289,6 +383,13 @@ export default function DeepSpaceDocsPage() {
           private, versioned visual artifact. If clipboard access is blocked, DeepSpace tries a
           browser fallback and shows an error if copying still cannot complete. Export and
           Library-save failures are reported beside the controls.
+        </p>
+        <p>
+          DeepSpace renders standard Markdown tables and repairs a compact table when its rows are
+          joined together or its separator row is abbreviated, provided the columns can be
+          identified safely. For readable results, write one header row, a matching separator row,
+          and one data row per line. If the content does not fit a compact table, use headings and
+          bullets instead.
         </p>
         <pre className="overflow-x-auto rounded-xl border border-white/10 bg-black/20 p-4 text-xs leading-6">
           <code>{`\`\`\`chart
@@ -321,6 +422,13 @@ export default function DeepSpaceDocsPage() {
           source prompt cannot be edited.
         </p>
         <p>
+          DeepSpace keeps each visible turn attached to its own durable request. If you navigate
+          away, refresh, or receive a delayed realtime event, the app reconnects or ignores that
+          event by request identity instead of moving text into another turn. Saved history also
+          uses one stable timestamp-and-message order across browser storage and the server, so the
+          conversation does not reshuffle during reconciliation.
+        </p>
+        <p>
           Use <strong>Edit</strong> on the latest completed prompt to revise it and regenerate its
           reply. DeepSpace saves each prompt revision and queues each generation with the
           conversation, preserving the earlier prompt and reply versions. You can edit and submit
@@ -335,20 +443,27 @@ export default function DeepSpaceDocsPage() {
           For a saved conversation, DeepSpace stores each turn in its durable queue before a
           background worker starts it. While your current turn is waiting in that queue, its
           activity panel says <strong>Queued</strong>. After a worker claims it, the panel changes
-          to <strong>Thinking &amp; activity</strong>. The composer queue is for other pending
-          turns, so the current prompt is not listed there a second time.
+          to <strong>Thinking &amp; activity</strong>. When another response is running, every new
+          prompt is added to the queue bar above the composer so it stays visible and can be managed
+          without interrupting the active response. The composer remains reserved for the current
+          draft or for editing one selected queued prompt. The send button is labeled
+          <strong> Queue message</strong> during an active response; it remains usable while that
+          response is streaming, and the accepted prompt appears in the queue bar immediately above
+          the composer.
         </p>
         <p>
           If a prompt remains queued, the worker has not claimed it yet. Workspace administrators
           should check DeepSpace worker availability; users can keep other pending prompts in the
-          composer queue while they wait. A queued prompt is shown as active only after a worker
-          claims it, and the chat reconnects after that state change. If a worker claims a prompt
-          just before you choose <strong>Steer</strong>, the queue refresh explains that it has
-          already started; a running prompt cannot be reordered.
+          queue bar while they wait. A queued prompt is shown as active only after a worker claims
+          it, and the chat reconnects after that state change. Choose <strong>Steer</strong>
+          on a pending prompt to send it next; this is the direct-send action and also stops the
+          current response after the server accepts the steer. If a worker claims a prompt just
+          before you choose <strong>Steer</strong>, the queue refresh explains that it has already
+          started; a running prompt cannot be reordered.
         </p>
         <p>
-          A queue submission that meets a temporary service interruption is retried once; if it
-          still cannot be saved, the draft stays in the composer and the error explains what
+          A queue submission that meets a temporary service interruption is retried up to two times;
+          if it still cannot be saved, the draft stays in the composer and the error explains what
           happened. An initial stream HTTP error also gets one retry, then automatic reconnect stops
           so the activity panel does not stay live through a retry loop. This reports a connection
           failure; it does not confirm that an already-started server worker stopped. Reopen the
@@ -358,21 +473,22 @@ export default function DeepSpaceDocsPage() {
           worker cannot remain displayed as running.
         </p>
         <p>
-          Use <strong>Edit</strong> beside a queued prompt to bring it back into the composer.
-          Saving updates that same queue entry and keeps its place in line; canceling restores the
-          text you had in the composer before editing. Existing Library attachments remain on the
-          queued prompt. A prompt cannot be edited after a worker starts it, or after it fails; in
-          those cases the edited text stays in the composer and a failed prompt can be retried as a
-          separate attempt.
+          Use <strong>Edit</strong> beside a queued prompt to edit it in the composer while it
+          keeps its place in the queue. Choose <strong>Save queued prompt</strong> to update that
+          queue entry, or <strong>Cancel edit</strong> to restore your previous composer draft.
+          Other queued prompts keep their order. If a worker starts the selected prompt before you
+          save it, DeepSpace reports the conflict and keeps your edited text in the composer.
         </p>
         <p>
           If a turn fails, DeepSpace keeps its error and advances to the next queued prompt. Use
-          <strong> Retry</strong> on the red error card or <strong>Retry prompt</strong> in the
-          queue to create a new attempt from the exact saved prompt and its original Library
-          attachments. It resumes from a saved checkpoint when one is available; if that checkpoint
-          has expired, DeepSpace restarts the saved prompt and completed external actions could run
-          again. <strong>Continue queued prompts</strong> resumes a manually paused queue without
-          retrying the failed turn.
+          <strong> Retry</strong> on the red error card in the conversation to create a new attempt
+          from the exact saved prompt and its original Library attachments. Failed turns and their
+          error details stay in the conversation. If the failed turn is only known from the queue
+          after a refresh, the queue bar keeps that row visible with <strong>Retry</strong> so it
+          cannot disappear between the queue and history views. The retry resumes from a saved
+          checkpoint when one is available; if that checkpoint has expired, DeepSpace restarts the
+          saved prompt and completed external actions could run again. The queue bar has no
+          pause/resume control.
         </p>
         <p>
           If a background worker stops unexpectedly, DeepSpace closes the old live stream, keeps any
@@ -384,6 +500,15 @@ export default function DeepSpaceDocsPage() {
           saved task even if it is older than the normal chat context window. Some providers also
           require private continuation data after a tool call; DeepSpace stores that data encrypted
           for resuming and does not return it in chat history.
+        </p>
+        <p>
+          Clarification and approval cards use the same Markdown rendering as the answer surface:
+          bold text, lists, links, and other supported formatting remain readable instead of showing
+          raw Markdown markers. Clarification choices are structured selectable options with a
+          separate custom-answer field. When a tool needs more than one answer, DeepSpace keeps a
+          draft for each question and submits one keyed answer object only after the complete form
+          is finished. Approval cards keep explicit approve and deny actions and show the protected
+          tool details before submission.
         </p>
         <p>
           When a response creates a saved task plan, a collapsible task drawer appears immediately

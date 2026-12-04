@@ -13,6 +13,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import ExpiredSignatureError, ImmatureSignatureError, InvalidTokenError
 from sqlalchemy.orm import Session
 
+from app.auth.models.user import User
 from app.auth.permissions import resolve_permissions
 from app.auth.roles import canonicalize_role_name
 from app.core.config import Settings, get_settings
@@ -666,3 +667,31 @@ async def get_auth_context(
 
 
 AUTH_CONTEXT_DEPENDENCY = Depends(get_auth_context)
+
+
+def require_user_mfa_for_support_feedback(
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> AuthContext:
+    """Require enrolled TOTP and a current session verified with its code."""
+    set_db_tenant_context(db, auth.tenant_id)
+    user = db.query(User).filter(User.id == auth.user_id, User.tenant_id == auth.tenant_id).first()
+    if user is None or not user.totp_enabled:
+        raise ApiError(
+            code="USER_MFA_SETUP_REQUIRED",
+            message=(
+                "Set up an authenticator app in account security before "
+                "using Support or Feedback."
+            ),
+            status_code=403,
+        )
+    if auth.auth_type != "jwt" or auth.session_id is None or auth.mfa_verified_at is None:
+        raise ApiError(
+            code="USER_MFA_REQUIRED",
+            message=(
+                "Sign in again and complete the authenticator challenge before "
+                "using Support or Feedback."
+            ),
+            status_code=403,
+        )
+    return auth

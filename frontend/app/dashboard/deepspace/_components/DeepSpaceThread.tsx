@@ -26,6 +26,8 @@ import {
   MessageCircleQuestion,
   Activity,
   Timer,
+  GitFork,
+  RotateCcw,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { memo, useCallback, useId, useMemo, useState, useEffect, useRef } from "react";
@@ -33,12 +35,13 @@ import { createPortal } from "react-dom";
 
 import { fetchWithAuth } from "@/lib/api";
 import { exportToDocx, exportToMarkdown, exportToPDF } from "@/lib/exportUtils";
-import DeepSpaceWormhole from "@/app/components/ui/DeepSpaceWormhole";
+import DeepSpaceWormhole from "@/components/ui/DeepSpaceWormhole";
 
 import DeepSpaceThinkingPanel from "./DeepSpaceThinkingPanel";
 import DeepSpaceMarkdownRenderer from "./DeepSpaceMarkdownRenderer";
 import DeepSpaceMediaArtifacts from "./DeepSpaceMediaArtifacts";
 import DeepSpaceRichContent from "./DeepSpaceRichContent";
+import DeepSpaceSourcesDrawer from "./DeepSpaceSourcesDrawer";
 import type { GalleryAssetRef, GalleryAssetRetention } from "../../query/_components/GalleryBlock";
 
 import type { DeepSpaceMessage, StructuredBlock } from "../_lib/deepspace-stream";
@@ -149,6 +152,8 @@ interface DeepSpaceThreadProps {
   onInsertLatestAnswer: () => void;
   onDeleteAssistant?: (messageId: string) => void;
   onRegenerate?: (messageId: string) => void;
+  onForkFromMessage?: (messageId: string) => void;
+  onRevertToMessage?: (messageId: string) => void;
   onStartEdit?: (messageId: string) => void;
   onCancelEdit?: (messageId: string) => void;
   onUpdateDraft?: (messageId: string, content: string) => void;
@@ -162,6 +167,7 @@ interface DeepSpaceThreadProps {
     block: StructuredBlock,
   ) => void | boolean | StructuredBlock | Promise<void | boolean | StructuredBlock>;
   onSaveVisualArtifact?: (block: StructuredBlock) => void | Promise<void>;
+  onSaveHtmlArtifact?: (filename: string, html: string) => Promise<void>;
   onImportGalleryAsset?: (
     messageId: string,
     url: string,
@@ -174,6 +180,9 @@ interface DeepSpaceThreadProps {
   retryingRequestId?: string | null;
   retryActionDisabled?: boolean;
   queuedAssistantId?: string | null;
+  historyLoading?: boolean;
+  historyRestoring?: boolean;
+  suppressEntranceAnimation?: boolean;
   scrollMetrics?: {
     scrollTop: number;
     viewportHeight: number;
@@ -194,20 +203,186 @@ type MessageLayout = {
   totalHeight: number;
 };
 
+type DeepSpaceQuestionOption = {
+  value: string;
+  label: string;
+  description?: string;
+};
+
+type DeepSpaceQuestionSpec = {
+  id: string;
+  header?: string;
+  question: string;
+  options: DeepSpaceQuestionOption[];
+  multiple: boolean;
+};
+
+type DeepSpaceQuestionDraft = {
+  selected: string[];
+  custom: string;
+  customSelected: boolean;
+};
+
+type DeepSpaceQuestionCache = {
+  activeIndex: number;
+  drafts: DeepSpaceQuestionDraft[];
+};
+
+function readQuestionCache(questionId: string | undefined, questionCount: number): DeepSpaceQuestionCache | null {
+  if (!questionId || typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(`deepspace:question:${questionId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DeepSpaceQuestionCache>;
+    if (!Array.isArray(parsed.drafts) || parsed.drafts.length !== questionCount) return null;
+    const drafts = parsed.drafts.map((draft) => ({
+      selected: Array.isArray(draft?.selected)
+        ? draft.selected.filter((value): value is string => typeof value === "string").slice(0, 12)
+        : [],
+      custom: typeof draft?.custom === "string" ? draft.custom.slice(0, 4000) : "",
+      customSelected: draft?.customSelected === true,
+    }));
+    return {
+      activeIndex:
+        typeof parsed.activeIndex === "number"
+          ? Math.max(0, Math.min(questionCount - 1, parsed.activeIndex))
+          : 0,
+      drafts,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function questionOptionsFromValue(value: unknown): DeepSpaceQuestionOption[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((option) => {
+      if (typeof option === "string") {
+        const label = option.trim();
+        return label ? { value: label, label } : null;
+      }
+      if (!option || typeof option !== "object") return null;
+      const raw = option as Record<string, unknown>;
+      const label = String(raw.label ?? raw.title ?? raw.value ?? "").trim();
+      if (!label) return null;
+      return {
+        value: String(raw.value ?? label).trim() || label,
+        label,
+        ...(String(raw.description ?? "").trim()
+          ? { description: String(raw.description).trim() }
+          : {}),
+      };
+    })
+    .filter((option): option is DeepSpaceQuestionOption => option !== null)
+    .slice(0, 12);
+}
+
+function questionSpecsFromData(data: Record<string, unknown>): DeepSpaceQuestionSpec[] {
+  const rawQuestions = Array.isArray(data.questions) ? data.questions : [];
+  const questions = rawQuestions
+    .map((value, index) => {
+      if (!value || typeof value !== "object") return null;
+      const raw = value as Record<string, unknown>;
+      const question = String(raw.question ?? raw.message ?? raw.details ?? "").trim();
+      if (!question) return null;
+      return {
+        id: String(raw.id ?? raw.key ?? `question_${index + 1}`).trim() || `question_${index + 1}`,
+        ...(String(raw.header ?? raw.title ?? "").trim()
+          ? { header: String(raw.header ?? raw.title).trim() }
+          : {}),
+        question,
+        options: questionOptionsFromValue(raw.options),
+        multiple: raw.multiple === true,
+      } satisfies DeepSpaceQuestionSpec;
+    })
+    .filter((question): question is DeepSpaceQuestionSpec => question !== null)
+    .slice(0, 8);
+  if (questions.length > 0) return questions;
+
+  const question = String(data.message ?? data.question ?? data.details ?? "").trim();
+  if (!question) return [];
+  return [
+    {
+      id: "question_1",
+      question,
+      options: questionOptionsFromValue(data.options),
+      multiple: data.multiple === true,
+    },
+  ];
+}
+
 function QuestionCard({
-  question,
-  options,
+  questions,
+  questionId,
   onSubmit,
 }: {
-  question: string;
-  options: string[];
+  questions: DeepSpaceQuestionSpec[];
+  questionId?: string;
   onSubmit: (answer: string) => Promise<void>;
 }) {
-  const [customAnswer, setCustomAnswer] = useState("");
-  const [otherOpen, setOtherOpen] = useState(options.length === 0);
+  const [activeIndex, setActiveIndex] = useState(
+    () => readQuestionCache(questionId, questions.length)?.activeIndex ?? 0,
+  );
+  const [drafts, setDrafts] = useState<DeepSpaceQuestionDraft[]>(() =>
+    readQuestionCache(questionId, questions.length)?.drafts ??
+    questions.map(() => ({ selected: [], custom: "", customSelected: false })),
+  );
+  const [otherOpen, setOtherOpen] = useState((questions[0]?.options.length ?? 0) === 0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const customAnswerId = useId();
+  const question = questions[activeIndex] ?? questions[0];
+  const draft: DeepSpaceQuestionDraft = drafts[activeIndex] ?? {
+    selected: [],
+    custom: "",
+    customSelected: false,
+  };
+  const isMultiStep = questions.length > 1 || question?.multiple === true;
+  const isLastQuestion = activeIndex >= questions.length - 1;
+
+  const updateDraft = (update: Partial<DeepSpaceQuestionDraft>) => {
+    setDrafts((current) =>
+      current.map((item, index) => (index === activeIndex ? { ...item, ...update } : item)),
+    );
+  };
+
+  const answerForDraft = (item: DeepSpaceQuestionDraft, spec: DeepSpaceQuestionSpec) => {
+    if (item.customSelected && item.custom.trim()) {
+      return spec.multiple
+        ? [...new Set([...item.selected, item.custom.trim()])]
+        : item.custom.trim();
+    }
+    return spec.multiple ? item.selected : item.selected[0] ?? "";
+  };
+
+  const serializedAnswer = () => {
+    if (questions.length === 1 && !questions[0]?.multiple) {
+      return String(answerForDraft(drafts[0] ?? draft, questions[0] ?? question)).trim();
+    }
+    const entries: Array<[string, string | string[]]> = [];
+    questions.forEach((spec, index) => {
+      const answer = answerForDraft(drafts[index] ?? draft, spec);
+      if (Array.isArray(answer) ? answer.length > 0 : answer) {
+        entries.push([spec.id, answer]);
+      }
+    });
+    const answers = Object.fromEntries(entries);
+    return JSON.stringify({ answers });
+  };
+
+  const currentAnswer = answerForDraft(draft, question);
+  const hasCurrentAnswer = Array.isArray(currentAnswer)
+    ? currentAnswer.length > 0
+    : Boolean(currentAnswer.trim());
+  const hasEveryAnswer = questions.every((spec, index) => {
+    const answer = answerForDraft(drafts[index] ?? {
+      selected: [],
+      custom: "",
+      customSelected: false,
+    }, spec);
+    return Array.isArray(answer) ? answer.length > 0 : Boolean(answer.trim());
+  });
 
   const submit = async (answer: string) => {
     const normalized = answer.trim();
@@ -216,11 +391,49 @@ function QuestionCard({
     setSubmitError(null);
     try {
       await onSubmit(normalized);
+      if (questionId) window.sessionStorage.removeItem(`deepspace:question:${questionId}`);
     } catch {
       setSubmitError("The answer could not be sent. Please try again.");
       setSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (!questionId || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(
+        `deepspace:question:${questionId}`,
+        JSON.stringify({ activeIndex, drafts } satisfies DeepSpaceQuestionCache),
+      );
+    } catch {
+      // Session storage can be unavailable in private browsing; the durable server checkpoint remains authoritative.
+    }
+  }, [activeIndex, drafts, questionId]);
+
+  const selectOption = (option: DeepSpaceQuestionOption) => {
+    if (!question || submitting) return;
+    if (question.multiple) {
+      const selected = draft.selected.includes(option.value)
+        ? draft.selected.filter((value) => value !== option.value)
+        : [...draft.selected, option.value];
+      updateDraft({ selected, customSelected: false });
+      return;
+    }
+    updateDraft({ selected: [option.value], custom: "", customSelected: false });
+    if (!isMultiStep) void submit(option.value);
+  };
+
+  const advance = () => {
+    if (submitting) return;
+    if (!isLastQuestion) {
+      setActiveIndex((index) => index + 1);
+      setOtherOpen((questions[activeIndex + 1]?.options.length ?? 0) === 0);
+      return;
+    }
+    void submit(serializedAnswer());
+  };
+
+  if (!question) return null;
 
   return (
     <motion.section
@@ -243,41 +456,61 @@ function QuestionCard({
               Waiting for you
             </span>
           </div>
-          <p className="deepspace-question-prompt mt-2.5 text-[15px] leading-6 font-medium text-white/95">
-            {question}
-          </p>
+          <div className="deepspace-question-prompt mt-2.5 text-[15px] font-medium text-white/95 [&_p]:my-1.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-2 [&_ol]:my-2 [&_li]:leading-6">
+            {question.header ? (
+              <div className="mb-1 text-xs font-semibold tracking-wide text-cyan-100/65">
+                {question.header}
+              </div>
+            ) : null}
+            {questions.length > 1 ? (
+              <div className="mb-2 text-[10px] font-semibold tracking-[0.14em] text-cyan-100/55 uppercase">
+                Question {activeIndex + 1} of {questions.length}
+              </div>
+            ) : null}
+            <DeepSpaceMarkdownRenderer content={question.question} compact />
+          </div>
           <p className="deepspace-question-hint mt-1.5 text-xs leading-5 text-white/55">
             Choose an answer to send it and continue the task.
           </p>
         </div>
       </div>
 
-      {options.length > 0 ? (
+      {question.options.length > 0 ? (
         <div className="deepspace-question-options relative mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.025]">
-          {options.map((option, index) => (
+          {question.options.map((option, index) => (
             <motion.button
-              key={option + "-" + index}
+              key={option.value + "-" + index}
               type="button"
               disabled={submitting}
-              onClick={() => void submit(option)}
+              onClick={() => selectOption(option)}
               whileTap={{ scale: 0.995 }}
-              aria-label={index === 0 ? "Recommended: " + option : "Choose: " + option}
+              aria-pressed={draft.selected.includes(option.value)}
+              aria-label={index === 0 ? "Recommended: " + option.label : "Choose: " + option.label}
               className="deepspace-question-option group flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-white/10 bg-transparent px-4 py-3 text-left text-sm text-white/80 transition-colors hover:bg-white/[0.055] hover:text-white focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-cyan-200/60 focus-visible:outline-none focus-visible:ring-inset disabled:cursor-wait disabled:opacity-50"
             >
-              <span className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1">
                 {index === 0 ? (
                   <span className="deepspace-question-recommended mb-1 inline-flex rounded-md bg-cyan-200/[0.08] px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-cyan-100/75 uppercase">
                     Recommended
                   </span>
                 ) : null}
-                <span className="deepspace-question-option-text block leading-5 break-words">
-                  {option}
-                </span>
-              </span>
-              <ChevronRight
-                size={16}
-                className="deepspace-question-option-arrow shrink-0 text-cyan-100/45 transition-transform group-hover:translate-x-0.5"
-              />
+                <div className="deepspace-question-option-text block leading-5 break-words">
+                  <DeepSpaceMarkdownRenderer content={option.label} compact />
+                  {option.description ? (
+                    <div className="mt-1 text-[11px] leading-4 text-white/45">
+                      <DeepSpaceMarkdownRenderer content={option.description} compact />
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              {question.multiple && draft.selected.includes(option.value) ? (
+                <Check size={16} className="shrink-0 text-cyan-200" />
+              ) : (
+                <ChevronRight
+                  size={16}
+                  className="deepspace-question-option-arrow shrink-0 text-cyan-100/45 transition-transform group-hover:translate-x-0.5"
+                />
+              )}
             </motion.button>
           ))}
           <button
@@ -306,8 +539,8 @@ function QuestionCard({
         </div>
       ) : null}
 
-      <div className={options.length > 0 ? "relative" : "relative mt-3"}>
-        {options.length === 0 ? (
+      <div className={question.options.length > 0 ? "relative" : "relative mt-3"}>
+        {question.options.length === 0 ? (
           <p className="deepspace-question-custom-label mb-2 text-xs font-medium text-white/70">
             Your answer
           </p>
@@ -322,20 +555,22 @@ function QuestionCard({
               id={customAnswerId}
               onSubmit={(event) => {
                 event.preventDefault();
-                void submit(customAnswer);
+                if (isMultiStep) advance();
+                else void submit(draft.custom);
               }}
               className="mt-2.5 flex items-end gap-2 overflow-hidden"
             >
               <textarea
-                value={customAnswer}
-                onChange={(event) => setCustomAnswer(event.target.value.slice(0, 4000))}
+                value={draft.custom}
+                onChange={(event) => updateDraft({ custom: event.target.value.slice(0, 4000), customSelected: true })}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-                    void submit(customAnswer);
+                    if (isMultiStep) advance();
+                    else void submit(draft.custom);
                   }
                 }}
-                autoFocus={options.length === 0 || otherOpen}
+                autoFocus={question.options.length === 0 || otherOpen}
                 aria-label="Write your answer"
                 rows={3}
                 disabled={submitting}
@@ -344,7 +579,7 @@ function QuestionCard({
               />
               <button
                 type="submit"
-                disabled={!customAnswer.trim() || submitting}
+                disabled={!draft.custom.trim() || submitting}
                 aria-label="Send answer"
                 title="Send answer and continue the task"
                 className="deepspace-question-submit flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-200/20 bg-cyan-300/10 text-cyan-100/85 transition-colors hover:bg-cyan-300/20 focus-visible:ring-2 focus-visible:ring-cyan-200/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
@@ -356,9 +591,48 @@ function QuestionCard({
                 )}
               </button>
             </motion.form>
-          ) : null}
+            ) : null}
         </AnimatePresence>
       </div>
+      {isMultiStep ? (
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+          <button
+            type="button"
+            disabled={submitting || activeIndex === 0}
+            onClick={() => {
+              setActiveIndex((index) => Math.max(0, index - 1));
+              setOtherOpen(false);
+            }}
+            className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/60 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Back
+          </button>
+          <div className="flex items-center gap-1.5" aria-label="Question progress">
+            {questions.map((spec, index) => (
+              <button
+                key={spec.id}
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setActiveIndex(index);
+                  setOtherOpen(spec.options.length === 0);
+                }}
+                aria-label={`Go to question ${index + 1}`}
+                aria-current={index === activeIndex ? "step" : undefined}
+                className={`h-1.5 rounded-full transition-all ${index === activeIndex ? "w-6 bg-cyan-300" : "w-2 bg-white/20 hover:bg-white/40"}`}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={submitting || !hasCurrentAnswer || (isLastQuestion && !hasEveryAnswer)}
+            onClick={advance}
+            className="rounded-lg bg-cyan-300/15 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-300/25 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            {isLastQuestion ? "Submit answers" : "Next"}
+          </button>
+        </div>
+      ) : null}
       {submitting ? (
         <div
           role="status"
@@ -394,6 +668,8 @@ const MessageBubble = memo(
     message,
     active,
     onRegenerate,
+    onForkFromMessage,
+    onRevertToMessage,
     onStartEdit,
     onCancelEdit,
     onUpdateDraft,
@@ -404,6 +680,7 @@ const MessageBubble = memo(
     onRetryFailedTurn,
     onVisualBlockChange,
     onSaveVisualArtifact,
+    onSaveHtmlArtifact,
     onImportGalleryAsset,
     onRetainGalleryAsset,
     canRetryFailedPrompt,
@@ -411,6 +688,7 @@ const MessageBubble = memo(
     isRetryActionDisabled,
     isQueued,
     isLast,
+    suppressEntranceAnimation,
     canEditPrompt,
     promptEditDisabled,
     promptEditSubmitting,
@@ -418,6 +696,8 @@ const MessageBubble = memo(
     message: DeepSpaceMessage;
     active: boolean;
     onRegenerate: (messageId: string) => void;
+    onForkFromMessage?: (messageId: string) => void;
+    onRevertToMessage?: (messageId: string) => void;
     onStartEdit: (messageId: string) => void;
     onCancelEdit: (messageId: string) => void;
     onUpdateDraft: (messageId: string, content: string) => void;
@@ -433,6 +713,7 @@ const MessageBubble = memo(
       block: StructuredBlock,
     ) => void | boolean | StructuredBlock | Promise<void | boolean | StructuredBlock>;
     onSaveVisualArtifact?: (block: StructuredBlock) => void | Promise<void>;
+    onSaveHtmlArtifact?: (filename: string, html: string) => Promise<void>;
     onImportGalleryAsset?: (
       messageId: string,
       url: string,
@@ -445,6 +726,7 @@ const MessageBubble = memo(
     canEditPrompt: boolean;
     promptEditDisabled: boolean;
     promptEditSubmitting: boolean;
+    suppressEntranceAnimation: boolean;
   }) {
     const [copied, setCopied] = useState(false);
     const prefersReducedMotion = useReducedMotion();
@@ -492,18 +774,7 @@ const MessageBubble = memo(
           !step.data.answer_submitted,
       );
     const pendingQuestionData = pendingQuestion?.data ?? {};
-    const pendingQuestionText = String(
-      pendingQuestionData.message ??
-        pendingQuestionData.question ??
-        pendingQuestionData.details ??
-        "DeepSpace needs your input before continuing.",
-    ).trim();
-    const pendingQuestionOptions = Array.isArray(pendingQuestionData.options)
-      ? pendingQuestionData.options
-          .map((option) => String(option ?? "").trim())
-          .filter(Boolean)
-          .slice(0, 8)
-      : [];
+    const pendingQuestionSpecs = questionSpecsFromData(pendingQuestionData);
     const responseMetrics = message.metrics;
     const showResponsePerformance = Boolean(
       responseMetrics &&
@@ -871,12 +1142,15 @@ const MessageBubble = memo(
                       <div className="deepspace-mcp-approval-title text-sm font-semibold text-amber-100">
                         Approval required
                       </div>
-                      <p className="deepspace-mcp-approval-message mt-1 text-xs leading-5 text-amber-100/70">
-                        {String(
-                          pendingApprovalData.message ??
-                            "A connected MCP action needs your approval.",
-                        )}
-                      </p>
+                      <div className="deepspace-mcp-approval-message mt-1 text-xs text-amber-100/70 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-2 [&_ol]:my-2 [&_li]:leading-5">
+                        <DeepSpaceMarkdownRenderer
+                          compact
+                          content={String(
+                            pendingApprovalData.message ??
+                              "A connected MCP action needs your approval.",
+                          )}
+                        />
+                      </div>
                       <div className="deepspace-mcp-approval-metadata mt-2 flex flex-wrap gap-2 text-[10px] font-semibold tracking-[0.14em] text-amber-100/60 uppercase">
                         <span>{String(pendingApprovalData.mcp_server ?? "Connected MCP")}</span>
                         <span>•</span>
@@ -932,8 +1206,8 @@ const MessageBubble = memo(
 
               {pendingQuestion && onSubmitUserQuestion ? (
                 <QuestionCard
-                  question={pendingQuestionText}
-                  options={pendingQuestionOptions}
+                  questions={pendingQuestionSpecs}
+                  questionId={String(pendingQuestionData.question_id ?? "") || undefined}
                   onSubmit={onSubmitUserQuestion}
                 />
               ) : null}
@@ -965,8 +1239,16 @@ const MessageBubble = memo(
 
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={message.activeVersionId ?? message.id}
-                  initial={{ opacity: 0, y: 2 }}
+                  key={
+                    message.status === "streaming"
+                      ? message.id
+                      : (message.activeVersionId ?? message.id)
+                  }
+                  initial={
+                    suppressEntranceAnimation || message.status === "streaming"
+                      ? false
+                      : { opacity: 0, y: 2 }
+                  }
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -2 }}
                   transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: "easeOut" }}
@@ -982,6 +1264,7 @@ const MessageBubble = memo(
                       messageId={message.id}
                       onVisualBlockChange={onVisualBlockChange}
                       onSaveVisualArtifact={onSaveVisualArtifact}
+                      onSaveHtmlArtifact={onSaveHtmlArtifact}
                       onImportGalleryAsset={onImportGalleryAsset}
                       onRetainGalleryAsset={onRetainGalleryAsset}
                     />
@@ -991,6 +1274,7 @@ const MessageBubble = memo(
                       messageId={message.id}
                       onVisualBlockChange={onVisualBlockChange}
                       onSaveVisualArtifact={onSaveVisualArtifact}
+                      onSaveHtmlArtifact={onSaveHtmlArtifact}
                       onImportGalleryAsset={onImportGalleryAsset}
                       onRetainGalleryAsset={onRetainGalleryAsset}
                     />
@@ -1111,6 +1395,14 @@ const MessageBubble = memo(
                   className="flex items-center gap-1.5 rounded-lg border border-white/5 bg-white/5 px-2 py-1 backdrop-blur-sm"
                   ref={exportMenuRef}
                 >
+                  {message.role === "assistant" ? (
+                    <DeepSpaceSourcesDrawer
+                      timeline={message.timeline}
+                      agentSteps={message.agentSteps}
+                      content={message.content}
+                      placement="footer"
+                    />
+                  ) : null}
                   {message.versionCount && message.versionCount > 1 && (
                     <div className="mr-3 flex items-center gap-3 border-r border-white/10 pr-3">
                       <button
@@ -1195,6 +1487,42 @@ const MessageBubble = memo(
                       </div>
                     </div>
                   </div>
+
+                  {onForkFromMessage ? (
+                    <div className="group relative">
+                      <button
+                        type="button"
+                        aria-label="Fork session from here"
+                        onClick={() => onForkFromMessage(message.id)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-all duration-200 hover:bg-white/5 hover:text-white/80"
+                      >
+                        <GitFork size={12} />
+                      </button>
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:mb-3 group-hover:opacity-100">
+                        <div className="rounded-md border border-white/10 bg-black/85 px-2 py-1 text-[9px] font-bold tracking-wider whitespace-nowrap text-white uppercase shadow-xl backdrop-blur-sm">
+                          Fork
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {onRevertToMessage && !isLast ? (
+                    <div className="group relative">
+                      <button
+                        type="button"
+                        aria-label="Revert session to here"
+                        onClick={() => onRevertToMessage(message.id)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-all duration-200 hover:bg-white/5 hover:text-white/80"
+                      >
+                        <RotateCcw size={12} />
+                      </button>
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:mb-3 group-hover:opacity-100">
+                        <div className="rounded-md border border-white/10 bg-black/85 px-2 py-1 text-[9px] font-bold tracking-wider whitespace-nowrap text-white uppercase shadow-xl backdrop-blur-sm">
+                          Revert
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
 
                   {/* 3. Export */}
                   <div className="group relative">
@@ -1548,6 +1876,8 @@ export default function DeepSpaceThread({
   userName,
   onPromptSelect,
   onRegenerate = () => {},
+  onForkFromMessage,
+  onRevertToMessage,
   onStartEdit = () => {},
   onCancelEdit = () => {},
   onUpdateDraft = () => {},
@@ -1558,6 +1888,7 @@ export default function DeepSpaceThread({
   onRetryFailedTurn,
   onVisualBlockChange,
   onSaveVisualArtifact,
+  onSaveHtmlArtifact,
   onImportGalleryAsset,
   onRetainGalleryAsset,
   promptEditDisabled = false,
@@ -1566,6 +1897,9 @@ export default function DeepSpaceThread({
   retryingRequestId = null,
   retryActionDisabled = false,
   queuedAssistantId = null,
+  historyLoading = false,
+  historyRestoring = false,
+  suppressEntranceAnimation = false,
   scrollMetrics = null,
 }: DeepSpaceThreadProps) {
   const [revealedHistory, setRevealedHistory] = useState(() => ({
@@ -1597,11 +1931,11 @@ export default function DeepSpaceThread({
   }, [messages]);
 
   const compactedHistoryMessages = useMemo(() => {
-    if (messages.length <= LARGE_THREAD_THRESHOLD) {
+    if (historyRestoring || messages.length <= LARGE_THREAD_THRESHOLD) {
       return messages;
     }
     return messages.slice(-Math.max(revealedHistoryCount, RECENT_MESSAGE_WINDOW));
-  }, [messages, revealedHistoryCount]);
+  }, [historyRestoring, messages, revealedHistoryCount]);
 
   const hasStreamingMessage = messages.some((message) => message.status === "streaming");
   const hasDynamicAgentContent = messages.some(
@@ -1616,7 +1950,9 @@ export default function DeepSpaceThread({
   // out window because static row estimates drift while those blocks change.
   // Older content remains reachable through the history control below.
   const shouldBoundHistory =
-    (hasStreamingMessage || hasDynamicAgentContent) && messages.length > LARGE_THREAD_THRESHOLD;
+    !historyRestoring &&
+    (hasStreamingMessage || hasDynamicAgentContent) &&
+    messages.length > LARGE_THREAD_THRESHOLD;
   const renderSourceMessages =
     shouldBoundHistory || !scrollMetrics ? compactedHistoryMessages : messages;
   const isCompactedHistory =
@@ -1658,6 +1994,17 @@ export default function DeepSpaceThread({
   }, [messages.length, prefersReducedMotion]);
 
   if (messages.length === 0) {
+    if (historyLoading) {
+      return (
+        <div className="flex min-h-[18rem] items-center justify-center px-4 py-12">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-sm text-white/65">
+            <LoaderCircle size={17} className="animate-spin text-cyan-200/80" />
+            <span>Restoring your conversation…</span>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="relative isolate flex h-full min-h-0 flex-col px-2 py-4">
         <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col">
@@ -1804,6 +2151,8 @@ export default function DeepSpaceThread({
             active={active}
             isLast={renderIndex === renderSourceMessages.length - 1}
             onRegenerate={onRegenerate}
+            onForkFromMessage={onForkFromMessage}
+            onRevertToMessage={onRevertToMessage}
             onStartEdit={onStartEdit}
             onCancelEdit={onCancelEdit}
             onUpdateDraft={onUpdateDraft}
@@ -1814,6 +2163,7 @@ export default function DeepSpaceThread({
             onRetryFailedTurn={onRetryFailedTurn}
             onVisualBlockChange={onVisualBlockChange}
             onSaveVisualArtifact={onSaveVisualArtifact}
+            onSaveHtmlArtifact={onSaveHtmlArtifact}
             onImportGalleryAsset={onImportGalleryAsset}
             onRetainGalleryAsset={onRetainGalleryAsset}
             canRetryFailedPrompt={
@@ -1823,6 +2173,7 @@ export default function DeepSpaceThread({
             isRetryingFailedPrompt={message.clientRequestId === retryingRequestId}
             isRetryActionDisabled={retryActionDisabled}
             isQueued={message.id === queuedAssistantId}
+            suppressEntranceAnimation={suppressEntranceAnimation}
             canEditPrompt={message.role === "user" && message.id === latestEditablePromptId}
             promptEditDisabled={promptEditDisabled}
             promptEditSubmitting={message.id === promptEditSubmittingMessageId}

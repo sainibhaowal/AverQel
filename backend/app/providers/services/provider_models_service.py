@@ -21,9 +21,6 @@ from app.providers.repositories.provider_health_checks import (
 )
 from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
 from app.providers.services.base import (
-    ChatProvider,
-    EmbeddingProvider,
-    ModelDiscoveryProvider,
     ProviderCapabilityError,
     ProviderRequestError,
 )
@@ -188,32 +185,57 @@ class ProviderModelsService:
         )
         acquire_model_discovery_slot("refresh")
         try:
-            discovery = self.registry.get_model_discovery_provider_from_config(
-                provider, api_key=api_key
+            from app.providers.services.voice_api_provider import (
+                VOICE_PROVIDER_TYPES,
+                VoiceApiProvider,
             )
-            if not provider_model_listing_enabled(
-                provider.provider_type,
-                provider.supports_model_listing,
-            ) or not getattr(discovery, "supports_model_listing", True):
-                return list(
-                    self.cache.list_models(
-                        tenant_id=tenant_id,
-                        provider_config_id=provider_config_id,
-                    )
-                )
-            chat_models = list(discovery.list_models()) if provider.supports_chat else []
+
+            chat_models = []
             embedding_models = []
             reranker_models = []
-            if provider.supports_embeddings:
-                try:
-                    embedding_models = list(discovery.list_embedding_models())
-                except ProviderCapabilityError:
-                    embedding_models = []
-            if provider.supports_reranking:
-                try:
-                    reranker_models = list(discovery.list_reranker_models())
-                except ProviderCapabilityError:
-                    reranker_models = []
+            voice_models = []
+            if provider.provider_type in VOICE_PROVIDER_TYPES:
+                voice_models = VoiceApiProvider(
+                    provider_type=provider.provider_type,
+                    base_url=provider.api_base_url,
+                    api_key=api_key,
+                    timeout_seconds=provider.timeout_seconds,
+                ).list_voice_models()
+            else:
+                discovery = self.registry.get_model_discovery_provider_from_config(
+                    provider, api_key=api_key
+                )
+                if not provider_model_listing_enabled(
+                    provider.provider_type,
+                    provider.supports_model_listing,
+                ) or not getattr(discovery, "supports_model_listing", True):
+                    return list(
+                        self.cache.list_models(
+                            tenant_id=tenant_id,
+                            provider_config_id=provider_config_id,
+                        )
+                    )
+                chat_models = list(discovery.list_models()) if provider.supports_chat else []
+                if provider.supports_embeddings:
+                    try:
+                        embedding_models = list(discovery.list_embedding_models())
+                    except ProviderCapabilityError:
+                        embedding_models = []
+                if provider.supports_reranking:
+                    try:
+                        reranker_models = list(discovery.list_reranker_models())
+                    except ProviderCapabilityError:
+                        reranker_models = []
+                if provider.provider_type == "groq" and api_key:
+                    try:
+                        voice_models = VoiceApiProvider(
+                            provider_type=provider.provider_type,
+                            base_url=provider.api_base_url,
+                            api_key=api_key,
+                            timeout_seconds=provider.timeout_seconds,
+                        ).list_voice_models()
+                    except ProviderCapabilityError:
+                        voice_models = []
         except ProviderCapabilityError as exc:
             raise ApiError(
                 code="PROVIDER_TEST_FAILED",
@@ -246,7 +268,7 @@ class ProviderModelsService:
             api_key=api_key,
             chat_models=chat_models,
         )
-        for model in chat_models + embedding_models + reranker_models:
+        for model in chat_models + embedding_models + reranker_models + voice_models:
             kind = model.kind
             model_key = (model.name, kind)
             # Provider discovery APIs are not required to return unique
@@ -393,8 +415,23 @@ class ProviderModelsService:
             else self._resolve_api_key(tenant_id=tenant_id, provider=provider)
         )
         try:
-            runtime: ModelDiscoveryProvider | ChatProvider | EmbeddingProvider
-            if provider.provider_type in {"tavily", "searxng"}:
+            runtime: Any
+            if provider.provider_type in {
+                "gemini_live",
+                "openai_live",
+                "cartesia",
+                "elevenlabs",
+                "deepgram",
+            }:
+                from app.providers.services.voice_api_provider import VoiceApiProvider
+
+                runtime = VoiceApiProvider(
+                    provider_type=provider.provider_type,
+                    base_url=provider.api_base_url,
+                    api_key=api_key,
+                    timeout_seconds=provider.timeout_seconds,
+                )
+            elif provider.provider_type in {"tavily", "searxng"}:
                 runtime = self.registry.get_web_search_provider_from_config(
                     provider, api_key=api_key
                 )

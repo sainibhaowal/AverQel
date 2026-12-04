@@ -217,6 +217,36 @@ _REASONING_METADATA_KEYS: Final[frozenset[str]] = frozenset(
         "reasoning_effort_values",
     }
 )
+_REASONING_EFFORT_KEYS: Final[tuple[str, ...]] = (
+    "supported_reasoning_efforts",
+    "supported_efforts",
+    "effort",
+    "efforts",
+)
+_REASONING_VALUE_KEYS: Final[tuple[str, ...]] = (
+    "reasoning_effort_values",
+    "effort_values",
+    "values",
+)
+_REASONING_VARIANT_KEYS: Final[tuple[str, ...]] = (
+    "variants",
+    "reasoning_variants",
+)
+_KNOWN_REASONING_VARIANT_NAMES: Final[frozenset[str]] = frozenset(
+    {
+        "off",
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "very_high",
+        "xhigh",
+        "max",
+        "extreme_high",
+        "ultra",
+    }
+)
 _REASONING_REQUEST_CONTROLS: Final[frozenset[str]] = frozenset(
     {
         "reasoning",
@@ -267,6 +297,101 @@ def normalize_reasoning_effort_value(value: object) -> str | None:
         return None
     canonical = _REASONING_EFFORT_ALIASES.get(native, native.replace("-", "_"))
     return canonical if _REASONING_EFFORT_PATTERN.fullmatch(canonical) else None
+
+
+def _reasoning_variant_metadata(source: Mapping[str, Any]) -> tuple[list[str], dict[str, str]]:
+    """Read native model variants without treating unrelated variants as effort levels."""
+
+    efforts: list[str] = []
+    values: dict[str, str] = {}
+    for key in _REASONING_VARIANT_KEYS:
+        variants = source.get(key)
+        entries: list[tuple[Any, Any]] = []
+        if isinstance(variants, Mapping):
+            entries = list(variants.items())
+        elif isinstance(variants, list | tuple):
+            entries = [
+                (
+                    item.get("id") or item.get("name") or item.get("variant"),
+                    item,
+                )
+                for item in variants
+                if isinstance(item, Mapping)
+            ]
+        else:
+            continue
+
+        for raw_name, raw_config in entries:
+            if not isinstance(raw_name, str):
+                continue
+            name = raw_name.strip()
+            canonical_name = normalize_reasoning_effort_value(name)
+            if canonical_name is None:
+                continue
+            config = raw_config if isinstance(raw_config, Mapping) else {}
+            nested_settings = [
+                item
+                for item in (
+                    config,
+                    config.get("settings"),
+                    config.get("body"),
+                    config.get("options"),
+                )
+                if isinstance(item, Mapping)
+            ]
+            native_value: str | None = None
+            has_reasoning_setting = False
+            for settings in nested_settings:
+                for value_key in (
+                    "reasoningEffort",
+                    "reasoning_effort",
+                    "effort",
+                    "thinkingLevel",
+                    "thinking_level",
+                ):
+                    candidate = settings.get(value_key)
+                    if isinstance(candidate, str) and candidate.strip():
+                        native_value = candidate.strip()
+                        has_reasoning_setting = True
+                        break
+                if native_value is not None:
+                    break
+            if not has_reasoning_setting and name.casefold() not in _KNOWN_REASONING_VARIANT_NAMES:
+                continue
+            if canonical_name not in efforts and len(efforts) < 32:
+                efforts.append(canonical_name)
+            values[canonical_name] = native_value or name
+    return efforts, values
+
+
+def _reasoning_options_metadata(source: Mapping[str, Any]) -> tuple[list[str], bool]:
+    """Read the legacy models.dev/Vercel reasoning_options representation."""
+
+    options = source.get("reasoning_options") or source.get("reasoningOptions")
+    if not isinstance(options, list | tuple):
+        return [], False
+    efforts: list[str] = []
+    toggle = False
+    for option in options:
+        values: list[Any]
+        if isinstance(option, str):
+            candidate_type = "effort"
+            values = [option]
+        elif isinstance(option, Mapping):
+            candidate_type = str(option.get("type") or "").casefold()
+            raw_values = option.get("values") or option.get("effort") or option.get("efforts")
+            values = list(raw_values) if isinstance(raw_values, list | tuple) else []
+        else:
+            continue
+        if candidate_type in {"toggle", "on_off", "boolean"}:
+            toggle = True
+        if candidate_type not in {"effort", "reasoning_effort", "level", ""}:
+            continue
+        for value in values:
+            canonical = normalize_reasoning_effort_value(value)
+            if canonical and canonical not in efforts and len(efforts) < 32:
+                efforts.append(canonical)
+    return efforts, toggle
 
 
 _OPENAI_COMPATIBLE_PROVIDER_TYPES: Final[set[str]] = {
@@ -786,11 +911,29 @@ def reasoning_capabilities(
     *,
     base_url: str | None = None,
 ) -> dict[str, object]:
-    return resolve_reasoning_profile(
+    profile = resolve_reasoning_profile(
         provider_type,
         model_name,
         base_url=base_url,
     ).to_dict()
+    if model_name:
+        from app.providers.services.models_catalog import lookup_model_catalog_entry
+
+        entry = lookup_model_catalog_entry(model_name, provider_type=provider_type)
+        if entry is not None and entry.reasoning_supported:
+            existing_efforts = profile.get("supported_reasoning_efforts")
+            if not profile.get("reasoning_capabilities_known") or not existing_efforts:
+                profile["supports_reasoning"] = True
+                profile["reasoning_capabilities_known"] = True
+                profile["supports_thinking_toggle"] = entry.reasoning_toggle
+                if entry.reasoning_efforts:
+                    profile["supported_reasoning_efforts"] = list(entry.reasoning_efforts)
+                    profile["reasoning_effort_values"] = {
+                        effort: effort for effort in entry.reasoning_efforts
+                    }
+                if entry.default_reasoning_effort and not profile.get("default_reasoning_effort"):
+                    profile["default_reasoning_effort"] = entry.default_reasoning_effort
+    return profile
 
 
 def merge_reasoning_capabilities(
@@ -815,21 +958,46 @@ def merge_reasoning_capabilities(
     if not isinstance(advertised, Mapping):
         return result
 
-    sources: list[Mapping[str, Any]] = [advertised]
-    for source in tuple(sources):
-        for key in ("capabilities", "reasoning_capabilities", "reasoning"):
+    sources: list[Mapping[str, Any]] = []
+    pending_sources: list[Mapping[str, Any]] = [advertised]
+    seen_source_ids: set[int] = set()
+    while pending_sources:
+        source = pending_sources.pop(0)
+        if id(source) in seen_source_ids:
+            continue
+        seen_source_ids.add(id(source))
+        sources.append(source)
+        for key in (
+            "metadata",
+            "capabilities",
+            "reasoning_capabilities",
+            "reasoning",
+            "model_capabilities",
+        ):
             nested = source.get(key)
             if isinstance(nested, Mapping):
-                sources.append(nested)
+                pending_sources.append(nested)
                 for nested_key in ("reasoning_capabilities", "reasoning"):
                     nested_reasoning = nested.get(nested_key)
                     if isinstance(nested_reasoning, Mapping):
-                        sources.append(nested_reasoning)
+                        pending_sources.append(nested_reasoning)
 
     selected: dict[str, Any] = {}
     efforts_raw: object | None = None
     default_effort: str | None = None
     effort_values: dict[str, str] = {}
+    variant_effort_candidates: list[str] = []
+
+    def extend_efforts(value: object) -> None:
+        nonlocal efforts_raw
+        if not isinstance(value, list | tuple) or not value:
+            return
+        existing = list(efforts_raw) if isinstance(efforts_raw, list | tuple) else []
+        for item in value:
+            if item not in existing and len(existing) < 32:
+                existing.append(item)
+        efforts_raw = existing
+
     for source in sources:
         for key in _REASONING_METADATA_KEYS:
             value = source.get(key)
@@ -843,7 +1011,7 @@ def merge_reasoning_capabilities(
                 continue
             if key == "supported_reasoning_efforts":
                 if isinstance(value, list | tuple):
-                    efforts_raw = value[:32]
+                    extend_efforts(value)
                 continue
             if key == "default_reasoning_effort":
                 default_effort = normalize_reasoning_effort_value(value)
@@ -871,13 +1039,59 @@ def merge_reasoning_capabilities(
             if key == "reasoning_visibility" and value in {"hidden", "provider_exposed"}:
                 selected[key] = value
 
-        # Model catalogs commonly use ``supported_efforts`` for nested
-        # reasoning metadata. Accept the alias without accepting arbitrary
-        # effort names or request fields.
-        if efforts_raw is None:
-            alias = source.get("supported_efforts")
+        # Modern model catalogs use capabilities.reasoning.effort, while older
+        # catalogs use supported_efforts or reasoning_options. Normalize all of
+        # them into the same persisted contract used by the UI and adapters.
+        for effort_key in _REASONING_EFFORT_KEYS:
+            alias = source.get(effort_key)
             if isinstance(alias, list | tuple):
-                efforts_raw = alias
+                extend_efforts(alias)
+                break
+
+        option_efforts, option_toggle = _reasoning_options_metadata(source)
+        extend_efforts(option_efforts)
+        if option_toggle:
+            selected["supports_thinking_toggle"] = True
+
+        raw_variant_efforts, variant_values = _reasoning_variant_metadata(source)
+        for effort in raw_variant_efforts:
+            if effort not in variant_effort_candidates and len(variant_effort_candidates) < 32:
+                variant_effort_candidates.append(effort)
+        for canonical, native in variant_values.items():
+            effort_values.setdefault(canonical, native)
+
+        # models.dev v2 names these fields ``supported`` and ``toggle`` under
+        # capabilities.reasoning. They are explicit metadata, even when the
+        # provider intentionally exposes no selectable effort levels.
+        if isinstance(source.get("supported"), bool):
+            selected["reasoning_capabilities_known"] = True
+            selected["supports_reasoning"] = source["supported"]
+        if isinstance(source.get("toggle"), bool):
+            selected["reasoning_capabilities_known"] = True
+            selected["supports_thinking_toggle"] = source["toggle"]
+        if default_effort is None:
+            for default_key in ("default", "default_effort", "defaultReasoningEffort"):
+                if default_key in source:
+                    default_effort = normalize_reasoning_effort_value(source.get(default_key))
+                    if default_effort:
+                        break
+
+        for value_key in _REASONING_VALUE_KEYS:
+            raw_values = source.get(value_key)
+            if not isinstance(raw_values, Mapping):
+                continue
+            for name, native_value in raw_values.items():
+                canonical = normalize_reasoning_effort_value(name)
+                if (
+                    canonical
+                    and len(effort_values) < 33
+                    and isinstance(native_value, str)
+                    and _REASONING_EFFORT_PATTERN.fullmatch(native_value.strip().casefold())
+                ):
+                    effort_values[canonical] = native_value.strip()
+
+    if efforts_raw is None:
+        extend_efforts(variant_effort_candidates)
 
     normalized_efforts: list[str] = []
     native_values: dict[str, str] = {}
@@ -949,3 +1163,81 @@ def request_supports_reasoning(
         ):
             return capabilities.get("supports_reasoning") is True
     return inferred_support
+
+
+def resolve_thinking_payload_overlay(
+    provider_type: str | None,
+    model_name: str | None,
+    reasoning_effort: str | None,
+    *,
+    max_output_tokens: int | None = None,
+) -> dict[str, Any]:
+    """Return OpenCode-aligned protocol payload overlays for a selected thinking effort."""
+    if not reasoning_effort or not model_name:
+        return {}
+    effort = reasoning_effort.strip().lower()
+    if not effort:
+        return {}
+
+    from app.providers.services.models_catalog import lookup_model_catalog_entry
+
+    entry = lookup_model_catalog_entry(model_name, provider_type=provider_type)
+    rec_api = (entry.recommended_api or "").lower() if entry else ""
+    norm_provider = (provider_type or "").strip().lower().replace("_", "-")
+    norm_model = model_name.strip().lower()
+
+    if (
+        norm_provider in {"nvidia-nim", "nvidia"}
+        or "nemotron" in norm_model
+        and norm_provider == "nvidia-nim"
+    ):
+        if "deepseek-v4" in norm_model:
+            return (
+                {"chat_template_kwargs": {"thinking": False}}
+                if effort == "none"
+                else {"chat_template_kwargs": {"thinking": True}, "reasoning_effort": effort}
+            )
+        if "glm" in norm_model:
+            return (
+                {"chat_template_kwargs": {"enable_thinking": False}}
+                if effort in {"none", "off"}
+                else {"chat_template_kwargs": {"enable_thinking": True, "clear_thinking": False}}
+            )
+        if effort in {"none", "off"}:
+            return {"chat_template_kwargs": {"enable_thinking": False}}
+        if effort in {"thinking", "on"}:
+            return {"chat_template_kwargs": {"enable_thinking": True}}
+        return {"reasoning_effort": effort}
+
+    if rec_api == "responses" or norm_provider in {"openai-codex"}:
+        return {
+            "reasoning": {"effort": effort, "summary": "auto"},
+            "include": ["reasoning.encrypted_content"],
+        }
+
+    if rec_api == "messages" or norm_provider == "anthropic" or "claude-" in norm_model:
+        if effort in {"none", "off"}:
+            return {"thinking": {"type": "disabled"}}
+        budget_map = {"low": 4096, "medium": 10_000, "high": 16_000, "xhigh": 24_000, "max": 32_000}
+        budget = budget_map.get(effort, 10_000)
+        if isinstance(max_output_tokens, int) and max_output_tokens > 1024:
+            budget = min(budget, max_output_tokens - 1)
+        return {
+            "thinking": {"type": "enabled", "budget_tokens": budget},
+            "output_config": {"effort": effort},
+        }
+
+    if rec_api == "interactions" or norm_provider == "google" or "gemini-" in norm_model:
+        return {
+            "thinking_config": {
+                "thinking_level": "minimal" if effort in {"none", "off"} else effort,
+                "include_thoughts": effort not in {"none", "off"},
+            }
+        }
+
+    if norm_provider == "deepseek" or "deepseek" in norm_model:
+        if effort in {"none", "off"}:
+            return {"thinking": {"type": "disabled"}}
+        return {"reasoning_effort": effort, "thinking": {"type": "enabled"}}
+
+    return {"reasoning_effort": effort}

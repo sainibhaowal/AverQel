@@ -49,6 +49,8 @@ type CodeTokenType =
   | "keyword"
   | "function"
   | "property"
+  | "variable"
+  | "tag"
   | "operator"
   | "punctuation"
   | "bracket";
@@ -86,6 +88,8 @@ const DEFAULT_TOKEN_STYLES: Record<CodeTokenType, string> = {
   keyword: "hsl(243, 90%, 75%)",
   function: "hsl(45, 90%, 70%)",
   property: "hsl(270, 90%, 75%)",
+  variable: "hsl(35, 88%, 72%)",
+  tag: "hsl(190, 90%, 70%)",
   operator: "hsl(0, 90%, 75%)",
   punctuation: "#94a3b8",
   bracket: "#e2e8f0",
@@ -261,6 +265,132 @@ const CSS_KEYWORDS = new Set([
 
 const JSON_KEYWORDS = new Set(["true", "false", "null"]);
 
+const C_LIKE_KEYWORDS = new Set([
+  "abstract",
+  "auto",
+  "bool",
+  "boolean",
+  "break",
+  "byte",
+  "case",
+  "catch",
+  "char",
+  "class",
+  "const",
+  "continue",
+  "default",
+  "delete",
+  "do",
+  "double",
+  "else",
+  "enum",
+  "extends",
+  "final",
+  "finally",
+  "float",
+  "for",
+  "foreach",
+  "friend",
+  "if",
+  "implements",
+  "import",
+  "inline",
+  "instanceof",
+  "int",
+  "interface",
+  "namespace",
+  "new",
+  "null",
+  "override",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "short",
+  "signed",
+  "static",
+  "struct",
+  "switch",
+  "template",
+  "this",
+  "throw",
+  "try",
+  "typedef",
+  "typename",
+  "using",
+  "virtual",
+  "void",
+  "volatile",
+  "while",
+]);
+
+const GO_KEYWORDS = new Set([
+  "break",
+  "case",
+  "chan",
+  "const",
+  "continue",
+  "default",
+  "defer",
+  "else",
+  "fallthrough",
+  "for",
+  "func",
+  "go",
+  "goto",
+  "if",
+  "import",
+  "interface",
+  "map",
+  "package",
+  "range",
+  "return",
+  "select",
+  "struct",
+  "switch",
+  "type",
+  "var",
+]);
+
+const RUST_KEYWORDS = new Set([
+  "as",
+  "async",
+  "await",
+  "break",
+  "const",
+  "continue",
+  "crate",
+  "dyn",
+  "else",
+  "enum",
+  "extern",
+  "fn",
+  "for",
+  "if",
+  "impl",
+  "in",
+  "let",
+  "loop",
+  "match",
+  "mod",
+  "move",
+  "mut",
+  "pub",
+  "ref",
+  "return",
+  "self",
+  "Self",
+  "static",
+  "struct",
+  "trait",
+  "type",
+  "unsafe",
+  "use",
+  "where",
+  "while",
+]);
+
 function getKeywordSet(language: string): Set<string> {
   switch (language) {
     case "javascript":
@@ -282,9 +412,28 @@ function getKeywordSet(language: string): Set<string> {
       return CSS_KEYWORDS;
     case "json":
       return JSON_KEYWORDS;
+    case "c":
+    case "cpp":
+    case "c++":
+    case "csharp":
+    case "cs":
+    case "java":
+    case "kotlin":
+    case "kt":
+    case "swift":
+      return C_LIKE_KEYWORDS;
+    case "go":
+      return GO_KEYWORDS;
+    case "rust":
+    case "rs":
+      return RUST_KEYWORDS;
     default:
       return new Set();
   }
+}
+
+function isMarkupLanguage(language: string): boolean {
+  return ["html", "htm", "xml", "xhtml", "svg", "vue", "svelte", "jsx", "tsx"].includes(language);
 }
 
 function isIdentifierStart(char: string): boolean {
@@ -336,8 +485,11 @@ function isFunctionNameToken(
 function tokenizeCode(value: string, language: string): CodeToken[] {
   const tokens: CodeToken[] = [];
   const keywords = getKeywordSet(language);
+  const markupLanguage = isMarkupLanguage(language);
   let index = 0;
   let bracketDepth = 0;
+  let inMarkupTag = false;
+  let markupTagNamePending = false;
   let previousSignificantToken: CodeToken | null = null;
 
   const pushToken = (token: CodeToken) => {
@@ -377,6 +529,30 @@ function tokenizeCode(value: string, language: string): CodeToken[] {
       }
       pushToken({ value: value.slice(index, end), type: "comment" });
       index = end;
+      continue;
+    }
+
+    if (markupLanguage && value.slice(index, index + 4) === "<!--") {
+      const end = value.indexOf("-->", index + 4);
+      const commentEnd = end === -1 ? value.length : end + 3;
+      pushToken({ value: value.slice(index, commentEnd), type: "comment" });
+      index = commentEnd;
+      continue;
+    }
+
+    if (markupLanguage && char === "<") {
+      inMarkupTag = true;
+      markupTagNamePending = true;
+      pushToken({ value: char, type: "punctuation" });
+      index += 1;
+      continue;
+    }
+
+    if (markupLanguage && inMarkupTag && char === ">") {
+      inMarkupTag = false;
+      markupTagNamePending = false;
+      pushToken({ value: char, type: "punctuation" });
+      index += 1;
       continue;
     }
 
@@ -462,6 +638,11 @@ function tokenizeCode(value: string, language: string): CodeToken[] {
 
       if (keywords.has(normalizedIdentifier)) {
         type = "keyword";
+      } else if (markupLanguage && inMarkupTag && markupTagNamePending) {
+        type = "tag";
+        markupTagNamePending = false;
+      } else if (markupLanguage && inMarkupTag && after === "=") {
+        type = "property";
       } else if (before === ".") {
         type = "property";
       } else if (after === ":") {
@@ -469,6 +650,8 @@ function tokenizeCode(value: string, language: string): CodeToken[] {
           language === "json" || language === "yaml" || language === "yml" ? "property" : "plain";
       } else if (isFunctionNameToken(value, index, end, language, previousSignificantToken)) {
         type = "function";
+      } else if (!markupLanguage || language === "jsx" || language === "tsx") {
+        type = "variable";
       }
 
       pushToken({ value: identifier, type });
@@ -506,7 +689,7 @@ function getTokenColor(token: CodeToken): string {
   return DEFAULT_TOKEN_STYLES[token.type] ?? DEFAULT_TOKEN_STYLES.plain;
 }
 
-function renderHighlightedCode(value: string, language: string) {
+export function renderHighlightedCode(value: string, language: string) {
   const tokens = tokenizeCode(value, language);
   const lines: CodeToken[][] = [[]];
 

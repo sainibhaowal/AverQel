@@ -19,6 +19,11 @@ from app.providers.schemas.models import (
     ProviderModelPullRequest,
     ProviderModelPullResponse,
     ProviderModelResponse,
+    ProviderVoiceOption,
+    ProviderVoiceOptionsResponse,
+    ReasoningDiscoveryItem,
+    ReasoningDiscoveryRequest,
+    ReasoningDiscoveryResponse,
 )
 from app.providers.schemas.oauth import (
     ProviderOAuthCallbackResponse,
@@ -51,6 +56,11 @@ __all__ = [
     "ProviderModelPullRequest",
     "ProviderModelPullResponse",
     "ProviderModelResponse",
+    "ProviderVoiceOption",
+    "ProviderVoiceOptionsResponse",
+    "ReasoningDiscoveryRequest",
+    "ReasoningDiscoveryItem",
+    "ReasoningDiscoveryResponse",
     "ProviderOAuthCallbackResponse",
     "ProviderOAuthStartRequest",
     "ProviderOAuthStartResponse",

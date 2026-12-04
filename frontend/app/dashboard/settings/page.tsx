@@ -14,11 +14,11 @@ import {
   MessageSquare,
   Sparkles,
   BellRing,
-  Mic,
+  AudioLines,
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import DashboardSectionHeader from "@/app/components/ui/DashboardSectionHeader";
+import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import { hasProviderAccess } from "@/lib/roles";
 
 const containerVariants = {
@@ -116,15 +116,6 @@ export default function SettingsPage() {
       accentBg: "bg-amber-500/10 border-amber-500/20",
       glowColor: "group-hover:shadow-[0_0_24px_-4px_rgba(245,158,11,0.35)]",
     },
-    {
-      title: "Voice Studio",
-      href: "/dashboard/settings/voice",
-      icon: <Mic size={20} />,
-      desc: "Configure TTS voice, cloning, speed, pitch, and playback settings.",
-      accent: "text-violet-600 dark:text-violet-300",
-      accentBg: "bg-violet-500/10 border-violet-500/20",
-      glowColor: "group-hover:shadow-[0_0_24px_-4px_rgba(139,92,246,0.35)]",
-    },
   ];
 
   if (canManageProviders) {
@@ -132,12 +123,22 @@ export default function SettingsPage() {
       title: "Providers",
       href: "/dashboard/settings/providers",
       icon: <Cable size={20} />,
-      desc: "Configure LLM, embedding, and local runtime providers.",
+      desc: "Configure LLM, embedding, voice API, and local runtime providers.",
       accent: "text-info",
       accentBg: "bg-info/10 border-info/20",
       glowColor: "group-hover:shadow-[0_0_24px_-4px_rgba(var(--info),0.35)]",
     });
   }
+
+  sections.push({
+    title: "Voice Assistant",
+    href: "/dashboard/settings/voice",
+    icon: <AudioLines size={20} />,
+    desc: "Tune Voice Orb intensity, particles, theme, adaptive quality, and audio runtime.",
+    accent: "text-emerald-600 dark:text-emerald-300",
+    accentBg: "bg-emerald-500/10 border-emerald-500/20",
+    glowColor: "group-hover:shadow-[0_0_24px_-4px_rgba(16,185,129,0.35)]",
+  });
 
   return (
     <div className="w-full space-y-8">

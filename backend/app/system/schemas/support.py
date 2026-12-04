@@ -34,7 +34,9 @@ class SupportTicketBase(BaseModel):
 
 
 class SupportTicketCreate(BaseModel):
-    encrypted_payload: str = Field(..., min_length=100, max_length=150_000)
+    subject: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, min_length=1, max_length=20_000)
+    encrypted_payload: str | None = Field(default=None, min_length=100, max_length=150_000)
     category: SupportCategory = "query"
 
     model_config = ConfigDict(extra="forbid")
@@ -79,7 +81,8 @@ class AdminSupportListResponse(BaseModel):
 
 
 class SupportTicketMessageCreate(BaseModel):
-    encrypted_payload: str = Field(..., min_length=100, max_length=150_000)
+    body: str | None = Field(default=None, min_length=1, max_length=20_000)
+    encrypted_payload: str | None = Field(default=None, min_length=100, max_length=150_000)
 
     model_config = ConfigDict(extra="forbid")
 

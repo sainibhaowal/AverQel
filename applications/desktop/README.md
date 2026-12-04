@@ -37,6 +37,10 @@ NEXT_PUBLIC_API_URL=https://averqel.localhost/api/v1 \
 pnpm electron dev
 ```
 
+The local HTTPS gateway accepts both `https://averqel.localhost` and
+`https://localhost`, so the browser origin and API requests remain on the same
+gateway when either local hostname is used.
+
 ## Packaging
 
 ```bash

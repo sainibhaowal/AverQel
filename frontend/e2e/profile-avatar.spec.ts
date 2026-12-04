@@ -12,24 +12,6 @@ test("selected support user photo has no green tile, border, or shadow", async (
     window.localStorage.setItem("averqel-theme", "light");
   });
 
-  await page.route("**/api/v1/support/encryption/admin-private-key", async (route) => {
-    if (route.request().method() === "GET") {
-      await route.fulfill({
-        status: 404,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "No admin key is registered." }),
-      });
-      return;
-    }
-
-    const backup = route.request().postDataJSON() as { key_id: string; public_key: string };
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ key_id: backup.key_id, public_key: backup.public_key }),
-    });
-  });
-
   await page.route("**/api/v1/support/admin/queue**", async (route) => {
     const ticket = {
       id: "ticket-avatar-e2e",
@@ -68,9 +50,6 @@ test("selected support user photo has no green tile, border, or shadow", async (
   });
 
   await page.goto("/dashboard/admin/support", { waitUntil: "domcontentloaded" });
-  await page.getByLabel("New passphrase (14+ characters)").fill("E2E-support-passphrase-2026");
-  await page.getByLabel("Confirm passphrase").fill("E2E-support-passphrase-2026");
-  await page.getByRole("button", { name: "Create encrypted key" }).click();
 
   const avatar = page.locator(`img[src="${avatarImage}"]`).first();
   await expect(avatar).toBeVisible();

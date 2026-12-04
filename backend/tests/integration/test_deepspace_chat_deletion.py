@@ -862,6 +862,7 @@ async def test_library_miss_does_not_stop_requested_web_research(monkeypatch):
                             url="https://example.test/report",
                             content="The official report overview.",
                             published_date=None,
+                            favicon=None,
                             source="test",
                         )
                     ],

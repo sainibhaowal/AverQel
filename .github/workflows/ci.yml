@@ -2,6 +2,7 @@ name: CI - Mandatory Quality Gates
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
   workflow_dispatch:
 
@@ -165,7 +166,7 @@ jobs:
     if: always()
     needs: validate-pr
     name: Frontend Playwright E2E (isolated)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend

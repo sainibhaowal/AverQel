@@ -20,8 +20,8 @@ import toast from "react-hot-toast";
 import { useAuth } from "@/app/context/AuthContext";
 import { hasAdminRole } from "@/lib/roles";
 
-import ChatSidebar from "@/app/components/dashboard/ChatSidebar";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
+import ChatSidebar from "@/components/dashboard/ChatSidebar";
+import AverQelLoading from "@/components/ui/AverQelLoading";
 import { fetchWithAuth } from "@/lib/api";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { saveMCPActiveContext } from "@/lib/mcp-context";
@@ -29,6 +29,7 @@ import {
   listProviders,
   listProviderModels,
   refreshProviderModels,
+  discoverReasoningCapabilities,
   listAssignments,
   createAssignment,
   updateAssignment,
@@ -47,11 +48,6 @@ import {
   shouldRefreshModelMetadata,
 } from "../_lib/reasoning-options";
 import { taskProgressFromTimeline } from "../_lib/task-progress";
-import {
-  appendVoiceSpeechText,
-  createVoiceSpeechAccumulator,
-  voiceToolProgressText,
-} from "../_lib/voice-speech";
 import { apiResponseError, fetchWithSingle503Retry } from "../_lib/queue-api";
 import type { ReasoningEffort } from "../_lib/reasoning-options";
 import type {
@@ -63,8 +59,14 @@ import type {
 } from "../_lib/deepspace-stream";
 import type { GalleryAssetRef, GalleryAssetRetention } from "../../query/_components/GalleryBlock";
 import { estimateLiveOutputTokens, mergeOutputTokenEstimate } from "../_lib/live-token-metrics";
+import {
+  readDeepSpaceScrollCheckpoint,
+  writeDeepSpaceScrollCheckpoint,
+  type DeepSpaceScrollCheckpoint,
+} from "../_lib/scroll-checkpoint";
 
 import DeepSpaceComposer, { type DeepSpaceRuntimePhase } from "./DeepSpaceComposer";
+import DeepSpaceQueueBar from "./DeepSpaceQueueBar";
 import type { DeepSpaceAgentNotePreview } from "./DeepSpaceEditor";
 import DeepSpaceThread from "./DeepSpaceThread";
 import DeepSpaceScrollTracker from "./DeepSpaceScrollTracker";
@@ -72,7 +74,12 @@ import DeepSpaceOperationalSummary, {
   type OperationalSummary,
 } from "./DeepSpaceOperationalSummary";
 import type { DeepSpaceVoiceState } from "./DeepSpaceVoicePresence";
-import { buildDictationPartialDraft, commitDictationTranscript } from "../_lib/voice-dictation";
+import {
+  appendDictationTranscript,
+  buildDictationPartialDraft,
+  commitDictationTranscript,
+} from "../_lib/voice-dictation";
+import { useStreamingStt } from "../_hooks/useStreamingStt";
 
 function isDeepSpaceVoiceState(value: unknown): value is DeepSpaceVoiceState {
   return value === "idle" || value === "listening" || value === "thinking" || value === "speaking";
@@ -232,6 +239,7 @@ interface DeepSpaceChatClientProps {
   onAgentNoteCommitted?: (update: { conversationId: string; contentHtml: string }) => void;
   onVisualBlockChange?: (messageId: string, block: StructuredBlock) => void | Promise<void>;
   onSaveVisualArtifact?: (block: StructuredBlock) => void | Promise<void>;
+  onSaveHtmlArtifact?: (filename: string, html: string) => Promise<void>;
   onSelectNote?: (noteId: string) => void;
   onNewNote?: () => Promise<unknown> | void;
   onConversationRenamed?: (note: {
@@ -242,6 +250,9 @@ interface DeepSpaceChatClientProps {
   }) => void;
   onConversationUnavailable?: (conversationId: string) => void;
   activeConversationId: string | null;
+  activeConversationTitle?: string | null;
+  activeConversationCreatedAt?: string | null;
+  activeConversationUpdatedAt?: string | null;
   currentContent?: string;
   isPanelActive?: boolean;
   isMobileStacked?: boolean;
@@ -330,17 +341,25 @@ const EMPTY_PROMPTS = [
   "Turn these rough thoughts into a cleaner note.",
   "Explain this topic simply, then improve the wording.",
 ];
+
+function visualSaveToastId(messageId: string, blockId: string): string {
+  return `visual-save:${messageId}:${blockId}`;
+}
 export default function DeepSpaceChatClient({
   onInsertLatestAnswer,
   onAgentNotePreview,
   onAgentNoteCommitted,
   onVisualBlockChange,
   onSaveVisualArtifact,
+  onSaveHtmlArtifact,
   onSelectNote,
   onNewNote,
   onConversationRenamed,
   onConversationUnavailable,
   activeConversationId,
+  activeConversationTitle = null,
+  activeConversationCreatedAt = null,
+  activeConversationUpdatedAt = null,
   currentContent,
   isPanelActive = true,
   isMobileStacked,
@@ -368,6 +387,8 @@ export default function DeepSpaceChatClient({
   const [operationalSummary, setOperationalSummary] = useState<OperationalSummary | null>(null);
   const [creatingNewChat, setCreatingNewChat] = useState(false);
   const [historyLoadErrorId, setHistoryLoadErrorId] = useState<string | null>(null);
+  const [suppressHistoryEntrance, setSuppressHistoryEntrance] = useState(false);
+  const [isRestoringHistory, setIsRestoringHistory] = useState(false);
   const [hasOlderHistory, setHasOlderHistory] = useState(false);
   const [loadingOlderHistory, setLoadingOlderHistory] = useState(false);
   const [completionPulse, setCompletionPulse] = useState(false);
@@ -429,6 +450,12 @@ export default function DeepSpaceChatClient({
       displayName: string;
       quantization?: string | null;
       contextWindow?: number | null;
+      pricing?: {
+        input_per_1m: number;
+        output_per_1m: number;
+        cache_read_per_1m?: number;
+        cache_write_per_1m?: number;
+      } | null;
       contextWindowSource?: string | null;
       lastSeenAt?: string | null;
       supportedReasoningEfforts?: string[];
@@ -441,6 +468,8 @@ export default function DeepSpaceChatClient({
   >([]);
   const [selectedProviderOverride, setSelectedProviderOverride] = useState<string | null>(null);
   const [selectedModelOverride, setSelectedModelOverride] = useState<string | null>(null);
+  const reasoningDiscoveryProvidersRef = useRef(new Set<string>());
+  const reasoningDiscoveryInFlightRef = useRef(new Set<string>());
   const effectiveModelName = selectedModelOverride ?? state.lastModelName ?? null;
   const selectedModel =
     availableModels.find(
@@ -483,6 +512,22 @@ export default function DeepSpaceChatClient({
               ),
             )
           : undefined;
+      const rawPricing = capabilities.pricing;
+      const pricing =
+        rawPricing && typeof rawPricing === "object" && !Array.isArray(rawPricing)
+          ? {
+              input_per_1m: Number((rawPricing as Record<string, unknown>).input_per_1m ?? 0),
+              output_per_1m: Number((rawPricing as Record<string, unknown>).output_per_1m ?? 0),
+              cache_read_per_1m:
+                typeof (rawPricing as Record<string, unknown>).cache_read_per_1m === "number"
+                  ? Number((rawPricing as Record<string, unknown>).cache_read_per_1m)
+                  : undefined,
+              cache_write_per_1m:
+                typeof (rawPricing as Record<string, unknown>).cache_write_per_1m === "number"
+                  ? Number((rawPricing as Record<string, unknown>).cache_write_per_1m)
+                  : undefined,
+            }
+          : null;
       return {
         providerId,
         providerName,
@@ -493,6 +538,7 @@ export default function DeepSpaceChatClient({
         quantization:
           typeof capabilities.quantization === "string" ? capabilities.quantization : null,
         contextWindow: model.context_window,
+        pricing,
         lastSeenAt: model.last_seen_at ?? null,
         contextWindowSource:
           typeof capabilities.context_window_source === "string"
@@ -516,6 +562,74 @@ export default function DeepSpaceChatClient({
           : undefined,
         reasoningEffortValues: effortValues,
       };
+    },
+    [],
+  );
+
+  const discoverReasoningForProvider = useCallback(
+    async (providerId: string, modelNames?: string[]) => {
+      if (
+        reasoningDiscoveryProvidersRef.current.has(providerId) ||
+        reasoningDiscoveryInFlightRef.current.has(providerId)
+      ) {
+        return;
+      }
+      reasoningDiscoveryInFlightRef.current.add(providerId);
+      try {
+        const result = await discoverReasoningCapabilities(providerId, modelNames);
+        setAvailableModels((current) => {
+          const merged = new Map(
+            current.map((model) => [`${model.providerId}:${model.modelName}`, model]),
+          );
+          for (const item of result.discovered) {
+            const existing = merged.get(`${providerId}:${item.model_name}`);
+            if (!existing) continue;
+
+            const supportedReasoningEfforts =
+              item.supported_reasoning_efforts.filter(isValidReasoningEffort);
+            const reasoningEffortValues = Object.fromEntries(
+              Object.entries(item.reasoning_effort_values).filter(
+                ([effort, nativeValue]) =>
+                  isValidReasoningEffort(effort) && isValidReasoningEffort(nativeValue),
+              ),
+            );
+            const nextEfforts =
+              supportedReasoningEfforts.length > 0
+                ? supportedReasoningEfforts
+                : (existing.supportedReasoningEfforts ?? []);
+            merged.set(`${providerId}:${item.model_name}`, {
+              ...existing,
+              supportedReasoningEfforts: nextEfforts,
+              reasoningCapabilitiesKnown:
+                item.reasoning_capabilities_known || existing.reasoningCapabilitiesKnown,
+              reasoningToggleOnly:
+                (item.supports_thinking_toggle || existing.reasoningToggleOnly) &&
+                nextEfforts.length === 0,
+              reasoningAlwaysOn:
+                (item.supports_reasoning || existing.reasoningAlwaysOn) &&
+                !item.supports_thinking_toggle &&
+                item.request_controls_off.length === 0 &&
+                nextEfforts.length === 0,
+              defaultReasoningEffort: isValidReasoningEffort(item.default_reasoning_effort)
+                ? item.default_reasoning_effort
+                : existing.defaultReasoningEffort,
+              reasoningEffortValues:
+                Object.keys(reasoningEffortValues).length > 0
+                  ? reasoningEffortValues
+                  : existing.reasoningEffortValues,
+            });
+          }
+          return [...merged.values()];
+        });
+        reasoningDiscoveryProvidersRef.current.add(providerId);
+      } catch {
+        // Discovery is best-effort; the backend still supplies verified
+        // fallbacks for known model families.
+        // Leave the provider undiscovered so a later model selection can retry
+        // after a transient provider or browser-network failure.
+      } finally {
+        reasoningDiscoveryInFlightRef.current.delete(providerId);
+      }
     },
     [],
   );
@@ -557,7 +671,6 @@ export default function DeepSpaceChatClient({
       }
     >(),
   );
-  const voiceSpeechAccumulatorRef = useRef(createVoiceSpeechAccumulator());
   const lastVoiceSpeechAtRef = useRef(0);
   const queryRef = useRef(query);
   const baseQueryRef = useRef("");
@@ -583,6 +696,11 @@ export default function DeepSpaceChatClient({
   const queueRequestVersionRef = useRef(0);
   const pendingHistorySyncRef = useRef(false);
   const promptEditSubmissionInFlightRef = useRef(false);
+  // A live stream intentionally keeps the normal submission lock until the
+  // stream finishes. Queue submissions are independent requests, though, so
+  // they need their own short-lived guard; otherwise the first active stream
+  // makes every later "Queue message" click return before enqueueTurn runs.
+  const queueSubmissionInFlightRef = useRef(false);
 
   const setVoicePresentationState = useCallback((nextState: DeepSpaceVoiceState) => {
     voiceStateRef.current = nextState;
@@ -650,9 +768,9 @@ export default function DeepSpaceChatClient({
       if (unavailableConversationIdsRef.current.has(conversationId)) return;
       const requestVersion = ++queueRequestVersionRef.current;
       try {
-        const response = (await fetchWithAuth(
-          `/deepspace/chats/${conversationId}/queue`,
-        )) as Response;
+        const response = (await fetchWithAuth(`/deepspace/chats/${conversationId}/queue`, {
+          suppressErrorToast: true,
+        })) as Response;
         if (!response.ok) {
           if (response.status === 404) handleConversationUnavailable(conversationId);
           return;
@@ -728,9 +846,9 @@ export default function DeepSpaceChatClient({
     async (conversationId: string) => {
       if (unavailableConversationIdsRef.current.has(conversationId)) return null;
       try {
-        const response = (await fetchWithAuth(
-          `/deepspace/chats/${conversationId}/queue/state`,
-        )) as Response;
+        const response = (await fetchWithAuth(`/deepspace/chats/${conversationId}/queue/state`, {
+          suppressErrorToast: true,
+        })) as Response;
         if (!response.ok) {
           if (response.status === 404) handleConversationUnavailable(conversationId);
           return null;
@@ -800,76 +918,92 @@ export default function DeepSpaceChatClient({
       const conversationId = activeConversationId ?? state.currentConversationId;
       if (!conversationId) return false;
       const queueKey = JSON.stringify([conversationId, messageId, block.id]);
+      const toastId = visualSaveToastId(messageId, block.id);
       const previous = visualSaveQueuesRef.current.get(queueKey) ?? Promise.resolve(block);
       const operation = previous.then(async (previousSaved): Promise<StructuredBlock | false> => {
         if (previousSaved === false) return false;
-        const sourceRevision =
-          typeof (block as StructuredBlock & { revision?: number }).revision === "number"
-            ? Math.max(0, Number((block as StructuredBlock & { revision?: number }).revision) - 1)
-            : undefined;
-        const expectedRevision = visualRevisionRef.current.get(queueKey) ?? sourceRevision;
-        const submittedBlock =
-          expectedRevision === undefined
-            ? block
-            : ({ ...block, revision: expectedRevision + 1 } as StructuredBlock);
-        let response: Response;
-        try {
-          response = (await fetchWithAuth(
+        const submittedBlock = block;
+        const saveVisualBlock = async (nextBlock: StructuredBlock): Promise<Response> =>
+          (await fetchWithAuth(
             `/deepspace/chats/${conversationId}/messages/${messageId}/visual-block`,
             {
               method: "PATCH",
               body: JSON.stringify({
                 block_id: block.id,
-                block: submittedBlock,
-                ...(expectedRevision === undefined ? {} : { expected_revision: expectedRevision }),
+                expected_revision: visualRevisionRef.current.get(queueKey) ?? 0,
+                block: nextBlock,
               }),
             },
           )) as Response;
+
+        let response: Response;
+        try {
+          response = await saveVisualBlock(submittedBlock);
         } catch {
-          toast.error("Visual edit could not be saved. Check your connection and retry.");
+          toast.error("Visual edit could not be saved. Check your connection and retry.", {
+            id: toastId,
+          });
           return false;
         }
         if (!response.ok) {
           const payload = (await response.json().catch(() => null)) as {
             detail?: unknown;
-            error?: { message?: unknown };
+            error?: { message?: unknown; details?: unknown };
           } | null;
           const detail = payload?.detail;
           const detailRecord =
             detail && typeof detail === "object" && !Array.isArray(detail)
               ? (detail as Record<string, unknown>)
               : null;
-          const conflictDetails = detailRecord?.details;
-          const conflictRevision =
-            conflictDetails && typeof conflictDetails === "object"
-              ? (conflictDetails as Record<string, unknown>).revision
+          const errorRecord =
+            payload?.error && typeof payload.error === "object"
+              ? (payload.error as Record<string, unknown>)
               : null;
-          if (
-            response.status === 409 &&
-            typeof conflictRevision === "number" &&
-            Number.isInteger(conflictRevision) &&
-            conflictRevision >= 0
-          ) {
-            visualRevisionRef.current.set(queueKey, conflictRevision);
+          const revisionDetails =
+            errorRecord?.details && typeof errorRecord.details === "object"
+              ? (errorRecord.details as Record<string, unknown>)
+              : null;
+          if (response.status === 409 && typeof revisionDetails?.revision === "number") {
+            visualRevisionRef.current.set(queueKey, revisionDetails.revision);
+            try {
+              response = await saveVisualBlock(submittedBlock);
+            } catch {
+              toast.error("Visual edit could not be saved. Check your connection and retry.", {
+                id: toastId,
+              });
+              return false;
+            }
+            if (response.ok) {
+              // The one conflict retry succeeded; process its saved payload below.
+            } else {
+              toast.error(
+                "This visual changed again while saving. Keep your draft open and try again.",
+                { id: toastId },
+              );
+              return false;
+            }
+          } else {
+            const validationMessages = Array.isArray(detail)
+              ? detail
+                  .map((item) =>
+                    item && typeof item === "object"
+                      ? (item as Record<string, unknown>).msg
+                      : null,
+                  )
+                  .filter((message): message is string => typeof message === "string")
+                  .join("; ")
+              : null;
+            const message =
+              (detailRecord?.message as string | undefined) ??
+              (typeof detail === "string" ? detail : null) ??
+              validationMessages ??
+              (typeof errorRecord?.message === "string" ? errorRecord.message : null) ??
+              (response.status === 409
+                ? "This visual changed while saving. Keep your draft open and try again."
+                : `Visual edit could not be saved (HTTP ${response.status}).`);
+            toast.error(message, { id: toastId });
+            return false;
           }
-          const validationMessages = Array.isArray(detail)
-            ? detail
-                .map((item) =>
-                  item && typeof item === "object" ? (item as Record<string, unknown>).msg : null,
-                )
-                .filter((message): message is string => typeof message === "string")
-                .join("; ")
-            : null;
-          const message =
-            (detailRecord?.message as string | undefined) ??
-            (typeof detail === "string" ? detail : null) ??
-            validationMessages ??
-            (typeof payload?.error?.message === "string" ? payload.error.message : null) ??
-            (response.status === 409
-              ? "This visual changed in another session. The current revision was refreshed; retry your edit."
-              : `Visual edit could not be saved (HTTP ${response.status}).`);
-          toast.error(message);
-          return false;
         }
         const savedMessage = (await response.json()) as {
           content?: string;
@@ -885,12 +1019,11 @@ export default function DeepSpaceChatClient({
             : typeof (persistedBlock as StructuredBlock & { revision?: number }).revision ===
                 "number"
               ? Number((persistedBlock as StructuredBlock & { revision?: number }).revision)
-              : expectedRevision === undefined
-                ? undefined
-                : expectedRevision + 1;
+              : undefined;
         if (persistedRevision !== undefined) {
           visualRevisionRef.current.set(queueKey, persistedRevision);
         }
+        toast.dismiss(toastId);
         const current = messagesRef.current.find((message) => message.id === messageId);
         const nextBlocks = (current?.blocks ?? []).map((item) =>
           item.id === block.id ? persistedBlock : item,
@@ -912,6 +1045,7 @@ export default function DeepSpaceChatClient({
             error instanceof Error
               ? error.message
               : "The visual edit could not be saved to the note.",
+            { id: toastId },
           );
         }
         return persistedBlock;
@@ -1204,6 +1338,22 @@ export default function DeepSpaceChatClient({
           }
           setAvailableModels([...merged.values()]);
 
+          // Discover unknown reasoning metadata for every enabled chat
+          // provider in the background. The composer renders cached models
+          // immediately and updates each model in place as its provider
+          // response arrives, so one slow or unavailable provider never
+          // blocks the initial chat screen.
+          for (const provider of chatProviders) {
+            const modelNames = [...merged.values()]
+              .filter(
+                (model) => model.providerId === provider.id && !model.reasoningCapabilitiesKnown,
+              )
+              .map((model) => model.modelName);
+            if (modelNames.length > 0) {
+              void discoverReasoningForProvider(provider.id, modelNames);
+            }
+          }
+
           // A provider-level default is a real chat selection even when the
           // operator has not created a separate feature assignment. Previously
           // it appeared in the picker but was never selected, leaving a new
@@ -1283,7 +1433,7 @@ export default function DeepSpaceChatClient({
     return () => {
       active = false;
     };
-  }, [modelFromProvider]);
+  }, [discoverReasoningForProvider, modelFromProvider]);
 
   const handleModelSelect = useCallback(
     (providerId: string, modelName: string) => {
@@ -1367,6 +1517,22 @@ export default function DeepSpaceChatClient({
               }
             }
 
+            // Auto-discover reasoning capabilities when the selected model has
+            // no known reasoning metadata. This probes the provider so the
+            // Think menu can show native effort levels instead of only the
+            // provider default. Discovery is best-effort and never blocks the
+            // model switch.
+            const latestMetadata = availableModels.find(
+              (model) => model.providerId === providerId && model.modelName === modelName,
+            );
+            if (
+              latestMetadata &&
+              !latestMetadata.reasoningCapabilitiesKnown &&
+              !reasoningDiscoveryProvidersRef.current.has(providerId)
+            ) {
+              void discoverReasoningForProvider(providerId, [modelName]);
+            }
+
             toast.success(`Switched model to ${modelName}`, { id: toastId });
           } catch (err) {
             console.error("Failed to switch model", err);
@@ -1384,7 +1550,13 @@ export default function DeepSpaceChatClient({
       });
       return operation;
     },
-    [availableModels, modelFromProvider, selectedModelOverride, selectedProviderOverride],
+    [
+      availableModels,
+      modelFromProvider,
+      selectedModelOverride,
+      selectedProviderOverride,
+      discoverReasoningForProvider,
+    ],
   );
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -1396,6 +1568,16 @@ export default function DeepSpaceChatClient({
   );
   const lastScrollMetricsRef = useRef<{ scrollTop: number; viewportHeight: number } | null>(null);
   const autoScrollRafRef = useRef<number | null>(null);
+  const scrollRestoreFrameRef = useRef<number | null>(null);
+  const scrollRestoreRef = useRef<{
+    conversationId: string;
+    checkpoint: DeepSpaceScrollCheckpoint;
+    startedAt: number;
+    lastScrollHeight: number;
+    stableFrames: number;
+  } | null>(null);
+  const suppressCheckpointWriteRef = useRef(false);
+  const scheduleScrollCheckpointRestoreRef = useRef<() => void>(() => {});
 
   const clearStopReconciliationTimer = useCallback(() => {
     if (stopReconciliationTimerRef.current === null) return;
@@ -1436,6 +1618,119 @@ export default function DeepSpaceChatClient({
     syncThreadScrollMetrics(container);
   }, [syncThreadScrollMetrics]);
 
+  const captureScrollCheckpoint = useCallback((container: HTMLDivElement) => {
+    const conversationId = activeConversationIdRef.current ?? currentConversationIdRef.current;
+    if (!conversationId || suppressCheckpointWriteRef.current) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const readingLine = containerRect.top + container.clientHeight * 0.3;
+    let anchor: HTMLElement | null = null;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    for (const candidate of container.querySelectorAll<HTMLElement>("[data-message-id]")) {
+      const rect = candidate.getBoundingClientRect();
+      const distance = Math.abs(rect.top + rect.height / 2 - readingLine);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        anchor = candidate;
+      }
+    }
+
+    const atBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 50;
+    const checkpoint: DeepSpaceScrollCheckpoint = {
+      messageId: anchor?.dataset.messageId ?? null,
+      messageOffset: anchor ? anchor.getBoundingClientRect().top - containerRect.top : 0,
+      atBottom,
+    };
+    writeDeepSpaceScrollCheckpoint(window.localStorage, conversationId, checkpoint);
+  }, []);
+
+  const restoreScrollCheckpoint = useCallback((): boolean => {
+    const pending = scrollRestoreRef.current;
+    const container = scrollContainerRef.current;
+    if (!pending || !container) return true;
+
+    const target = pending.checkpoint.messageId
+      ? Array.from(container.querySelectorAll<HTMLElement>("[data-message-id]")).find(
+          (element) => element.dataset.messageId === pending.checkpoint.messageId,
+        )
+      : null;
+    const canRestoreAnchor = !pending.checkpoint.messageId || Boolean(target);
+    if (canRestoreAnchor) {
+      suppressCheckpointWriteRef.current = true;
+      if (target) {
+        const containerRect = container.getBoundingClientRect();
+        const currentOffset = target.getBoundingClientRect().top - containerRect.top;
+        container.scrollTop += currentOffset - pending.checkpoint.messageOffset;
+      } else if (pending.checkpoint.atBottom) {
+        container.scrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
+      }
+      syncThreadScrollMetrics(container);
+      suppressCheckpointWriteRef.current = false;
+    }
+
+    const nextScrollHeight = container.scrollHeight;
+    pending.stableFrames =
+      nextScrollHeight === pending.lastScrollHeight ? pending.stableFrames + 1 : 0;
+    pending.lastScrollHeight = nextScrollHeight;
+    const timedOut = performance.now() - pending.startedAt >= 5000;
+    const settled = canRestoreAnchor && pending.stableFrames >= 4;
+    if (settled || timedOut) {
+      scrollRestoreRef.current = null;
+      autoFollowRef.current = pending.checkpoint.atBottom;
+      setIsRestoringHistory(false);
+      return true;
+    }
+    return false;
+  }, [syncThreadScrollMetrics]);
+
+  const scheduleScrollCheckpointRestore = useCallback(() => {
+    if (scrollRestoreFrameRef.current !== null) return;
+    scrollRestoreFrameRef.current = window.requestAnimationFrame(() => {
+      scrollRestoreFrameRef.current = null;
+      if (!restoreScrollCheckpoint()) scheduleScrollCheckpointRestoreRef.current();
+    });
+  }, [restoreScrollCheckpoint]);
+
+  useLayoutEffect(() => {
+    scheduleScrollCheckpointRestoreRef.current = scheduleScrollCheckpointRestore;
+  }, [scheduleScrollCheckpointRestore]);
+
+  useLayoutEffect(() => {
+    if (!activeConversationId) {
+      scrollRestoreRef.current = null;
+      autoFollowRef.current = true;
+      const frame = window.requestAnimationFrame(() => setIsRestoringHistory(false));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const checkpoint = readDeepSpaceScrollCheckpoint(window.localStorage, activeConversationId);
+    scrollRestoreRef.current = checkpoint
+      ? {
+          conversationId: activeConversationId,
+          checkpoint,
+          startedAt: performance.now(),
+          lastScrollHeight: -1,
+          stableFrames: 0,
+        }
+      : null;
+    autoFollowRef.current = checkpoint?.atBottom ?? true;
+    lastScrollMetricsRef.current = null;
+    const frame = window.requestAnimationFrame(() => setIsRestoringHistory(Boolean(checkpoint)));
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeConversationId]);
+
+  useLayoutEffect(() => {
+    if (!activeConversationId || state.currentConversationId !== activeConversationId) {
+      return;
+    }
+
+    if (scrollRestoreRef.current?.conversationId === activeConversationId) {
+      scheduleScrollCheckpointRestore();
+    }
+    const frame = window.requestAnimationFrame(() => setSuppressHistoryEntrance(false));
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeConversationId, scheduleScrollCheckpointRestore, state.currentConversationId]);
+
   const scheduleScrollToBottom = useCallback(() => {
     if (autoScrollRafRef.current !== null) return;
     autoScrollRafRef.current = window.requestAnimationFrame(() => {
@@ -1462,61 +1757,7 @@ export default function DeepSpaceChatClient({
     }
   }, [publishNotePreview]);
 
-  const publishVoiceSpeech = useCallback((text: string) => {
-    const room = roomRef.current;
-    if (!text || !room || !voiceConversationActiveRef.current) return;
-    lastVoiceSpeechAtRef.current = Date.now();
-    void room.localParticipant
-      .publishData(new TextEncoder().encode(JSON.stringify({ type: "speak-text", text })), {
-        reliable: true,
-        topic: "voice-control",
-      })
-      .catch((error: unknown) => {
-        console.warn("DeepSpace voice output could not be queued", error);
-      });
-  }, []);
-
-  const processVoiceStreamEvent = useCallback(
-    (event: DeepSpaceStreamEvent) => {
-      if (event.event === "start") {
-        voiceTurnActiveRef.current = voiceConversationActiveRef.current;
-        voiceSpeechAccumulatorRef.current = createVoiceSpeechAccumulator();
-        lastVoiceSpeechAtRef.current = 0;
-        if (voiceTurnActiveRef.current) setVoicePresentationState("thinking");
-        return;
-      }
-      if (!voiceTurnActiveRef.current) return;
-
-      if (event.event === "delta" && typeof event.data.text === "string") {
-        const result = appendVoiceSpeechText(voiceSpeechAccumulatorRef.current, event.data.text);
-        voiceSpeechAccumulatorRef.current = result.accumulator;
-        result.chunks.forEach(publishVoiceSpeech);
-        return;
-      }
-
-      if (event.event === "tool_start") {
-        setVoicePresentationState("thinking");
-        const result = appendVoiceSpeechText(voiceSpeechAccumulatorRef.current, "", true);
-        voiceSpeechAccumulatorRef.current = result.accumulator;
-        result.chunks.forEach(publishVoiceSpeech);
-        if (Date.now() - lastVoiceSpeechAtRef.current >= 4_000) {
-          publishVoiceSpeech(voiceToolProgressText(event.data.tool_name));
-        }
-        return;
-      }
-
-      if (event.event === "done") {
-        const result = appendVoiceSpeechText(voiceSpeechAccumulatorRef.current, "", true);
-        voiceSpeechAccumulatorRef.current = result.accumulator;
-        result.chunks.forEach(publishVoiceSpeech);
-        voiceTurnActiveRef.current = false;
-      } else if (event.event === "error") {
-        voiceSpeechAccumulatorRef.current = createVoiceSpeechAccumulator();
-        voiceTurnActiveRef.current = false;
-      }
-    },
-    [publishVoiceSpeech, setVoicePresentationState],
-  );
+  const processVoiceStreamEvent = useCallback((_event: DeepSpaceStreamEvent) => {}, []);
 
   const consumeNoteEvents = useCallback(
     (events: Array<{ event: string; data: Record<string, unknown> }>) => {
@@ -1642,7 +1883,11 @@ export default function DeepSpaceChatClient({
             clearStopReconciliationTimer();
           }
           consumeNoteEvents([event]);
-          dispatch({ type: "stream_event", event });
+          dispatch({
+            type: "stream_event",
+            event,
+            clientRequestId: activeRequestIdRef.current,
+          });
           if (event.event === "start" && typeof event.data.conversation_id === "string") {
             refreshQueueForStartedConversation(event.data.conversation_id);
           }
@@ -1654,7 +1899,11 @@ export default function DeepSpaceChatClient({
             clearStopReconciliationTimer();
           }
           consumeNoteEvents(events);
-          dispatch({ type: "stream_events", events });
+          dispatch({
+            type: "stream_events",
+            events,
+            clientRequestId: activeRequestIdRef.current,
+          });
           for (const event of events) {
             if (event.event === "start" && typeof event.data.conversation_id === "string") {
               refreshQueueForStartedConversation(event.data.conversation_id);
@@ -1888,24 +2137,6 @@ export default function DeepSpaceChatClient({
     ],
   );
 
-  const pauseQueue = useCallback(async () => {
-    const conversationId = getReadyConversationId();
-    if (!conversationId) return;
-    try {
-      const response = (await fetchWithAuth(`/deepspace/chats/${conversationId}/queue/pause`, {
-        method: "POST",
-      })) as Response;
-      if (!response.ok) throw new Error("Unable to pause queue");
-      if (getReadyConversationId() !== conversationId) return;
-      await loadQueueState(conversationId);
-      await loadQueuedTurns(conversationId);
-      queueReconnectRef.current = null;
-      cancelStream();
-    } catch {
-      toast.error("Unable to pause the DeepSpace queue.");
-    }
-  }, [cancelStream, getReadyConversationId, loadQueueState, loadQueuedTurns]);
-
   const reconnectToQueuedRun = useCallback(
     (conversationId: string, clientRequestId: string | null | undefined) => {
       if (!clientRequestId || activeConversationIdRef.current !== conversationId) return;
@@ -1967,13 +2198,7 @@ export default function DeepSpaceChatClient({
   useEffect(() => {
     const conversationId = getReadyConversationId();
     const hasWaitingTurn = queuedTurns.some((turn) => turn.status === "queued");
-    if (
-      !conversationId ||
-      !hasWaitingTurn ||
-      queueState.paused ||
-      queueState.activeRequestId ||
-      state.isStreaming
-    ) {
+    if (!conversationId || !hasWaitingTurn || queueState.activeRequestId || state.isStreaming) {
       return;
     }
 
@@ -1994,55 +2219,24 @@ export default function DeepSpaceChatClient({
     getReadyConversationId,
     loadQueueState,
     queueState.activeRequestId,
-    queueState.paused,
     queuedTurns,
     state.currentConversationId,
     state.isStreaming,
   ]);
 
-  const resumeQueue = useCallback(async () => {
-    const conversationId = getReadyConversationId();
-    if (!conversationId || queueAction) return;
-    setQueueAction("resume");
-    try {
-      const response = (await fetchWithAuth(`/deepspace/chats/${conversationId}/queue/resume`, {
-        method: "POST",
-      })) as Response;
-      if (!response.ok) throw new Error("Unable to resume queue");
-      if (getReadyConversationId() !== conversationId) return;
-      const nextState = await loadQueueState(conversationId);
-      await loadQueuedTurns(conversationId);
-      const requestId = nextState?.activeRequestId;
-      if (requestId && !state.isStreaming) reconnectToQueuedRun(conversationId, requestId);
-    } catch {
-      toast.error("Unable to resume the DeepSpace queue.");
-    } finally {
-      setQueueAction(null);
-    }
-  }, [
-    loadQueueState,
-    loadQueuedTurns,
-    getReadyConversationId,
-    queueAction,
-    reconnectToQueuedRun,
-    state.isStreaming,
-  ]);
-
   const startQueuedTurnEdit = useCallback(
     (clientRequestId: string) => {
-      if (editingQueuedTurn || queueAction) return;
+      const conversationId = getReadyConversationId();
+      if (!conversationId || editingQueuedTurn || queueAction) return;
       const turn = queuedTurns.find((item) => item.clientRequestId === clientRequestId);
       if (!turn || turn.status !== "queued") return;
-      queueEditDraftRef.current = query;
-      setQuery(turn.prompt);
-      const edit = {
-        clientRequestId: turn.clientRequestId,
-        originalPrompt: turn.prompt,
-      };
+      queueEditDraftRef.current = queryRef.current;
+      const edit = { clientRequestId, originalPrompt: turn.prompt };
       editingQueuedTurnRef.current = edit;
       setEditingQueuedTurn(edit);
+      setQuery(turn.prompt);
     },
-    [editingQueuedTurn, query, queueAction, queuedTurns],
+    [editingQueuedTurn, getReadyConversationId, queueAction, queuedTurns],
   );
 
   const cancelQueuedTurnEdit = useCallback(() => {
@@ -2173,29 +2367,6 @@ export default function DeepSpaceChatClient({
     [editingQueuedTurn],
   );
 
-  const clearQueue = useCallback(async () => {
-    const conversationId = getReadyConversationId();
-    if (!conversationId) return;
-    try {
-      const response = (await fetchWithAuth(`/deepspace/chats/${conversationId}/queue/clear`, {
-        method: "POST",
-      })) as Response;
-      if (!response.ok) throw new Error("Unable to clear queue");
-      if (getReadyConversationId() !== conversationId) return;
-      setQueuedTurns([]);
-      if (editingQueuedTurn) {
-        editingQueuedTurnRef.current = null;
-        setEditingQueuedTurn(null);
-        queueEditDraftRef.current = null;
-      }
-      await loadQueueState(conversationId);
-      await loadQueuedTurns(conversationId);
-      toast.success("Pending queue cleared. Chat history was kept.");
-    } catch {
-      toast.error("Unable to clear the DeepSpace queue.");
-    }
-  }, [editingQueuedTurn, getReadyConversationId, loadQueueState, loadQueuedTurns]);
-
   const retryFailedTurn = useCallback(
     async (clientRequestId: string) => {
       const conversationId = getReadyConversationId();
@@ -2234,14 +2405,27 @@ export default function DeepSpaceChatClient({
         const nextState = await loadQueueState(conversationId);
         await loadQueuedTurns(conversationId);
         const requestId = retry.client_request_id;
-        if (
-          requestId &&
-          !nextState?.paused &&
-          nextState?.activeRequestId === requestId &&
-          !state.isStreaming
-        ) {
-          reconnectToQueuedRun(conversationId, requestId);
-        } else if (requestId) {
+        if (requestId && !state.isStreaming) {
+          // A retry is dispatched by the queue worker, not by this browser
+          // request. Poll the authoritative queue state briefly so a worker
+          // that claims the item just after the retry response is still
+          // attached to immediately. The background queue effect remains the
+          // long-lived fallback for normal queued messages.
+          let reconnected =
+            !nextState?.paused && nextState?.activeRequestId === requestId;
+          for (let attempt = 0; requestId && !reconnected && attempt < 20; attempt += 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 500));
+            if (getReadyConversationId() !== conversationId || state.isStreaming) return;
+            const currentState = await loadQueueState(conversationId);
+            reconnected =
+              !currentState?.paused && currentState?.activeRequestId === requestId;
+          }
+          if (reconnected) {
+            reconnectToQueuedRun(conversationId, requestId);
+            return;
+          }
+        }
+        if (requestId) {
           toast.success(
             nextState?.paused
               ? "Retry added. Resume the queue when you are ready."
@@ -2384,15 +2568,16 @@ export default function DeepSpaceChatClient({
       for (let attempt = 0; attempt < 3; attempt += 1) {
         if (!isCurrentRequest()) return;
         try {
-          const response = (await fetchWithAuth(
-            `/deepspace/chats/${conversationId}/messages`,
-          )) as Response;
+          const response = (await fetchWithAuth(`/deepspace/chats/${conversationId}/messages`, {
+            suppressErrorToast: true,
+          })) as Response;
           if (response.ok) {
             const payload = (await response.json()) as {
               messages: DeepSpaceHistoryMessage[];
               has_more?: boolean;
             };
             if (!isCurrentRequest()) return;
+            setSuppressHistoryEntrance(true);
             dispatch({ type: "load_history", conversationId, messages: payload.messages });
             setHasOlderHistory(Boolean(payload.has_more));
             setHistoryLoadErrorId(null);
@@ -2415,6 +2600,12 @@ export default function DeepSpaceChatClient({
               const requestId = String(
                 activeAssistant.message.metadata_json?.client_request_id ?? "",
               );
+              // A newer local submission owns this conversation now. An old
+              // history response must not reconnect its prompt or replace the
+              // current turn with the previous run.
+              const newerLocalRequest =
+                activeRequestIdRef.current && activeRequestIdRef.current !== requestId;
+              if (newerLocalRequest) return;
               const source = [...messages.slice(0, activeAssistant.index)]
                 .reverse()
                 .find((message) => message.role === "user");
@@ -2493,8 +2684,12 @@ export default function DeepSpaceChatClient({
       const params = new URLSearchParams({ limit: "40", before_message_id: beforeMessageId });
       const response = (await fetchWithAuth(
         `/deepspace/chats/${conversationId}/messages?${params.toString()}`,
+        { suppressErrorToast: true },
       )) as Response;
-      if (!response.ok) throw new Error("History page request failed");
+      if (!response.ok) {
+        if (response.status === 404) handleConversationUnavailable(conversationId);
+        throw new Error("History page request failed");
+      }
       const payload = (await response.json()) as {
         messages: DeepSpaceHistoryMessage[];
         has_more?: boolean;
@@ -2504,13 +2699,31 @@ export default function DeepSpaceChatClient({
       setHasOlderHistory(Boolean(payload.has_more));
       return payload.messages.length;
     } catch {
-      toast.error("Could not load older messages. Try again.");
+      if (!unavailableConversationIdsRef.current.has(conversationId)) {
+        toast.error("Could not load older messages. Try again.");
+      }
       return 0;
     } finally {
       olderHistoryLoadingRef.current = false;
       setLoadingOlderHistory(false);
     }
-  }, [getReadyConversationId, hasOlderHistory, state.messages]);
+  }, [getReadyConversationId, handleConversationUnavailable, hasOlderHistory, state.messages]);
+
+  useEffect(() => {
+    const pending = scrollRestoreRef.current;
+    if (
+      !pending ||
+      pending.conversationId !== activeConversationId ||
+      !hasOlderHistory ||
+      olderHistoryLoadingRef.current ||
+      !pending.checkpoint.messageId ||
+      state.messages.some((message) => message.id === pending.checkpoint.messageId)
+    ) {
+      return;
+    }
+
+    void loadOlderHistory();
+  }, [activeConversationId, hasOlderHistory, loadOlderHistory, state.messages]);
 
   useEffect(() => {
     loadConversationRef.current = loadConversation;
@@ -2597,6 +2810,9 @@ export default function DeepSpaceChatClient({
       if (autoScrollRafRef.current !== null) {
         window.cancelAnimationFrame(autoScrollRafRef.current);
       }
+      if (scrollRestoreFrameRef.current !== null) {
+        window.cancelAnimationFrame(scrollRestoreFrameRef.current);
+      }
     },
     [],
   );
@@ -2630,37 +2846,43 @@ export default function DeepSpaceChatClient({
       const conversationId = selectedConversationIdRef.current;
       if (conversationId && currentConversationIdRef.current !== conversationId) return;
       const effectiveQuery = (nextQuery ?? query).trim();
-      if (
-        (!effectiveQuery && !attachmentFileIds.length) ||
-        creatingNewChat ||
-        submissionInFlightRef.current
-      )
-        return;
+      if ((!effectiveQuery && !attachmentFileIds.length) || creatingNewChat) return;
 
       // A composer message is always a new turn.  In particular, it must
       // never be guessed to be the answer to an older ask_user card: that
       // would turn a fresh request such as "hello" into stale task input.
       // Only an explicit action from that card supplies a question id.
       const answeringUserQuestion = Boolean(resumeUserQuestion);
-      // Pausing controls dispatch, not composition. New messages remain
-      // available in the composer and are stored as pending queue work until
-      // the user resumes the queue.
-      if ((queueState.paused || state.isStreaming) && !answeringUserQuestion) {
-        submissionInFlightRef.current = true;
+      // While a response is running, every new composer message becomes a
+      // durable queue item. The worker dispatches it when the active response
+      // finishes, while the visible queue supports edit, steer, and remove.
+      if ((state.isStreaming || queueState.activeRequestId) && !answeringUserQuestion) {
+        if (queueSubmissionInFlightRef.current) return;
+        queueSubmissionInFlightRef.current = true;
         try {
           await enqueueTurn(effectiveQuery, false, attachmentFileIds);
         } finally {
-          submissionInFlightRef.current = false;
+          queueSubmissionInFlightRef.current = false;
         }
         return;
       }
 
+      if (submissionInFlightRef.current) return;
+
       submissionInFlightRef.current = true;
+      // Invalidate any history request that was started before this submit.
+      // Its response is allowed to finish, but it is no longer allowed to
+      // replace the optimistic message or reconnect an older run.
+      historyRequestVersionRef.current += 1;
       try {
         await modelSwitchRef.current;
         if (getReadyConversationId() !== conversationId) return;
 
-        const requestId = crypto.randomUUID();
+        const resumedRequestId = resumeUserQuestion
+          ? state.messages.find((message) => message.id === resumeUserQuestion.messageId)
+              ?.clientRequestId
+          : null;
+        const requestId = resumedRequestId || crypto.randomUUID();
         if (completionPulseTimeoutRef.current !== null) {
           window.clearTimeout(completionPulseTimeoutRef.current);
           completionPulseTimeoutRef.current = null;
@@ -2711,13 +2933,14 @@ export default function DeepSpaceChatClient({
     [
       query,
       state.isStreaming,
+      state.messages,
       creatingNewChat,
       enqueueTurn,
       startScopedStream,
       getReadyConversationId,
       thinkingEnabled,
       activeReasoningEffort,
-      queueState.paused,
+      queueState.activeRequestId,
     ],
   );
 
@@ -2789,451 +3012,6 @@ export default function DeepSpaceChatClient({
     })();
   }, [cancelStream, clearStopReconciliationTimer, isStopping, requestServerCancellation]);
 
-  const syncVoiceSession = useCallback(
-    async (nextStt: boolean, nextTts: boolean) => {
-      const requestVersion = ++voiceSessionRequestVersionRef.current;
-      const isCurrentRequest = () => voiceSessionRequestVersionRef.current === requestVersion;
-      setSttActive(false);
-      setTtsActive(nextTts);
-      voiceConversationActiveRef.current = nextStt && nextTts;
-      if (!voiceConversationActiveRef.current) {
-        voiceTurnActiveRef.current = false;
-        voiceSpeechAccumulatorRef.current = createVoiceSpeechAccumulator();
-      }
-
-      if (!nextStt && !nextTts) {
-        voiceRoomVersionRef.current += 1;
-        voiceRoomConnectPromiseRef.current = null;
-        voiceTokenRequestControllerRef.current?.abort();
-        voiceTokenRequestControllerRef.current = null;
-        const room = roomRef.current;
-        roomRef.current = null;
-        room?.disconnect();
-        if (typingIntervalRef.current) {
-          clearInterval(typingIntervalRef.current);
-          typingIntervalRef.current = null;
-        }
-        if (typingQueueRef.current.length > 0) {
-          const remaining = typingQueueRef.current.join("");
-          setQuery((prev) => prev + remaining);
-          typingQueueRef.current = [];
-        }
-        setVoicePresentationState("idle");
-        setVoiceLabel("");
-        return;
-      }
-
-      setVoicePresentationState("listening");
-      setVoiceLabel("Connecting voice room...");
-      let room: any = null;
-      let microphoneSetupFailed = false;
-      let voiceModeSetupFailed = false;
-      let unsupportedClonedVoice = false;
-      const identity = user?.id ? `user-${user.id}` : "";
-
-      try {
-        const { Room, RoomEvent } = await import("livekit-client");
-        if (!isCurrentRequest()) return;
-
-        room = roomRef.current;
-        if (!room) {
-          room = new Room();
-          roomRef.current = room;
-          const roomVersion = ++voiceRoomVersionRef.current;
-          const isCurrentRoom = () =>
-            voiceRoomVersionRef.current === roomVersion && roomRef.current === room;
-
-          if (nextTts) {
-            void room.startAudio().catch((error: unknown) => {
-              console.warn("LiveKit audio playback could not be unlocked yet", error);
-            });
-          }
-
-          const connectionPromise = (async () => {
-            const uniqueRoom = `deepspace-room-${crypto.randomUUID()}`;
-            const tokenController = new AbortController();
-            voiceTokenRequestControllerRef.current = tokenController;
-            try {
-              const tokenRes = await fetchWithAuth(
-                `/voice/token?room=${encodeURIComponent(uniqueRoom)}&identity=${encodeURIComponent(identity)}`,
-                { signal: tokenController.signal },
-              );
-              if (!isCurrentRoom()) {
-                room.disconnect();
-                return false;
-              }
-              if (!tokenRes.ok) {
-                throw new Error(`Voice token request failed (${tokenRes.status})`);
-              }
-              const { token } = await tokenRes.json();
-              if (!isCurrentRoom()) {
-                room.disconnect();
-                return false;
-              }
-
-              room.on(RoomEvent.DataReceived, (payload: Uint8Array) => {
-                if (roomRef.current !== room) return;
-                try {
-                  const data = JSON.parse(new TextDecoder().decode(payload));
-                  if (
-                    data.type === "dictation-control-result" &&
-                    typeof data.request_id === "string"
-                  ) {
-                    const waiter = dictationControlWaitersRef.current.get(data.request_id);
-                    if (waiter) {
-                      window.clearTimeout(waiter.timeout);
-                      dictationControlWaitersRef.current.delete(data.request_id);
-                      waiter.resolve(true);
-                    }
-                  }
-                  if (data.type === "voice-mode-result" && typeof data.request_id === "string") {
-                    const waiter = voiceModeWaitersRef.current.get(data.request_id);
-                    if (waiter) {
-                      window.clearTimeout(waiter.timeout);
-                      voiceModeWaitersRef.current.delete(data.request_id);
-                      waiter.resolve(
-                        data.ready !== false && data.stt === waiter.stt && data.tts === waiter.tts,
-                      );
-                    }
-                  }
-                  if (isDeepSpaceVoiceState(data.state)) {
-                    setVoicePresentationState(data.state);
-                    if (data.state === "listening") {
-                      const isVoiceConversation = voiceConversationActiveRef.current;
-                      setVoiceLabel(
-                        isVoiceConversation && data.text ? `Hearing: ${data.text}` : "Listening…",
-                      );
-                      const incomingSegmentId =
-                        data.segment_id === undefined ? null : String(data.segment_id);
-                      if (data.text === "..." && isVoiceConversation) {
-                        if (typingIntervalRef.current) {
-                          clearInterval(typingIntervalRef.current);
-                          typingIntervalRef.current = null;
-                        }
-                        typingQueueRef.current = [];
-                        baseQueryRef.current = "";
-                      } else if (data.text === "..." && dictationSessionOpenRef.current) {
-                        dictationSegmentRef.current = incomingSegmentId;
-                        queryRef.current = dictationBaseTextRef.current;
-                        setQuery(dictationBaseTextRef.current);
-                      } else if (data.text && isVoiceConversation) {
-                        const base = baseQueryRef.current;
-                        queueText(base ? `${base} ${data.text}` : data.text);
-                      } else if (
-                        data.text &&
-                        dictationSessionOpenRef.current &&
-                        incomingSegmentId !== null &&
-                        incomingSegmentId === dictationSegmentRef.current
-                      ) {
-                        const draft = buildDictationPartialDraft(
-                          dictationBaseTextRef.current,
-                          dictationSegmentRef.current,
-                          incomingSegmentId,
-                          data.text,
-                        );
-                        if (draft !== null) {
-                          queryRef.current = draft;
-                          setQuery(draft);
-                        }
-                      }
-                    } else if (data.state === "thinking") {
-                      setVoiceLabel(
-                        voiceConversationActiveRef.current
-                          ? "Processing your request…"
-                          : "Finishing speech…",
-                      );
-                    } else if (data.state === "speaking") {
-                      setVoiceLabel("Speaking…");
-                    }
-                  }
-                  if (data.type === "dictation-result" && data.text) {
-                    if (voiceConversationActiveRef.current) {
-                      baseQueryRef.current = "";
-                      setVoicePresentationState("thinking");
-                      setVoiceLabel("Sending your request to DeepSpace...");
-                      void submitQuery(data.text, undefined, [], { preserveComposerDraft: true });
-                    } else if (
-                      dictationSessionOpenRef.current &&
-                      String(data.segment_id ?? "") === dictationSegmentRef.current
-                    ) {
-                      const committed = commitDictationTranscript(
-                        dictationBaseTextRef.current,
-                        dictationSegmentRef.current,
-                        String(data.segment_id),
-                        data.text,
-                      );
-                      if (committed !== null) {
-                        dictationBaseTextRef.current = committed;
-                        dictationSegmentRef.current = null;
-                        queryRef.current = committed;
-                        setQuery(committed);
-                      }
-                    }
-                  } else if (data.type === "user-command" && data.text) {
-                    void submitQuery(data.text);
-                  }
-                } catch (err) {
-                  console.error("Failed to parse LiveKit data message", err);
-                }
-              });
-
-              room.on(
-                RoomEvent.ActiveSpeakersChanged,
-                (speakers: Array<{ identity?: unknown; audioLevel?: unknown }>) => {
-                  if (roomRef.current !== room) return;
-                  const currentState = voiceStateRef.current;
-                  if (currentState === "idle" || currentState === "thinking") {
-                    setVoiceActivityLevel(0);
-                    return;
-                  }
-
-                  const expectedParticipant =
-                    currentState === "speaking"
-                      ? (participant: { identity?: unknown }) =>
-                          String(participant.identity ?? "").startsWith("agent-")
-                      : (participant: { identity?: unknown }) => participant.identity === identity;
-                  const level = speakers
-                    .filter(expectedParticipant)
-                    .reduce((highest, participant) => {
-                      const candidate = Number(participant.audioLevel);
-                      return Number.isFinite(candidate) ? Math.max(highest, candidate) : highest;
-                    }, 0);
-                  setVoiceActivityLevel(Math.min(1, Math.max(0, level)));
-                },
-              );
-
-              room.on(RoomEvent.TrackSubscribed, (track: any) => {
-                if (roomRef.current !== room) return;
-                if (track.kind === "audio") {
-                  const element = track.attach();
-                  // LiveKit's track.attach() already starts playback and handles
-                  // autoplay failures. Calling play() again interrupts that request.
-                  document.body.appendChild(element);
-                }
-              });
-
-              room.on(RoomEvent.TrackUnsubscribed, (track: any) => {
-                track.detach().forEach((el: any) => el.remove());
-              });
-
-              const livekitUrl =
-                process.env.NEXT_PUBLIC_LIVEKIT_URL ||
-                (window.location.protocol === "https:"
-                  ? `wss://${window.location.host}/livekit`
-                  : `ws://${window.location.hostname}:7880`);
-              await room.connect(livekitUrl, token);
-              const connected = isCurrentRoom();
-              if (!connected) room.disconnect();
-              return connected;
-            } finally {
-              if (voiceTokenRequestControllerRef.current === tokenController) {
-                voiceTokenRequestControllerRef.current = null;
-              }
-            }
-          })();
-          voiceRoomConnectPromiseRef.current = connectionPromise;
-          let connected = false;
-          try {
-            connected = await connectionPromise;
-          } finally {
-            if (voiceRoomConnectPromiseRef.current === connectionPromise) {
-              voiceRoomConnectPromiseRef.current = null;
-            }
-          }
-          if (!connected || !isCurrentRequest() || !isCurrentRoom()) return;
-        } else if (voiceRoomConnectPromiseRef.current) {
-          const connected = await voiceRoomConnectPromiseRef.current;
-          if (!connected || !isCurrentRequest() || roomRef.current !== room) return;
-        }
-
-        if (!isCurrentRequest() || roomRef.current !== room) return;
-
-        try {
-          await room.localParticipant.setMicrophoneEnabled(nextStt, {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          });
-        } catch (error) {
-          microphoneSetupFailed = true;
-          throw error;
-        }
-        if (!isCurrentRequest() || roomRef.current !== room) return;
-
-        const requestId = crypto.randomUUID();
-        const initialPrompt = buildInitialPrompt(messagesRef.current, currentContentRef.current);
-        // Read the user's saved voice preference
-        let selectedVoice = "alba";
-        try {
-          const voiceRes = await fetchWithAuth("/deepspace/voice/settings");
-          if (voiceRes.ok) {
-            const voiceData = await voiceRes.json();
-            if (typeof voiceData.voice === "string") selectedVoice = voiceData.voice;
-          }
-        } catch {
-          // Keep the default voice when preferences are not available.
-        }
-        if (nextTts && selectedVoice.startsWith("clone:")) {
-          unsupportedClonedVoice = true;
-          throw new Error("Cloned voices are unavailable in realtime voice sessions.");
-        }
-        const modePayload = JSON.stringify({
-          type: "set-mode",
-          stt: nextStt,
-          tts: nextTts,
-          voice: selectedVoice,
-          initial_prompt: initialPrompt,
-          request_id: requestId,
-        });
-        const encodedModePayload = new TextEncoder().encode(modePayload);
-        setVoiceLabel("Starting speech services…");
-        let modeAcknowledgedResolved = false;
-        const modeAcknowledgement = new Promise<boolean>((resolve) => {
-          const timeout = window.setTimeout(() => {
-            voiceModeWaitersRef.current.delete(requestId);
-            resolve(false);
-          }, 120_000);
-          voiceModeWaitersRef.current.set(requestId, {
-            resolve: (success) => {
-              modeAcknowledgedResolved = true;
-              resolve(success);
-            },
-            timeout,
-            stt: nextStt,
-            tts: nextTts,
-          });
-        });
-        const publishVoiceMode = () => {
-          if (!isCurrentRequest() || roomRef.current !== room) return;
-          void room.localParticipant
-            .publishData(encodedModePayload, {
-              reliable: true,
-              topic: "voice-control",
-            })
-            .catch((error: unknown) => {
-              // A retry is scheduled until the agent confirms readiness.
-              console.warn("Voice mode synchronization failed", error);
-            });
-        };
-
-        // LiveKit may resolve room.connect before the agent or its data channel is ready.
-        // Back off retries while the requested speech models initialize.
-        publishVoiceMode();
-        let retryDelay = 500;
-        let modeRetryTimer: number | undefined;
-        const scheduleModeRetry = () => {
-          modeRetryTimer = window.setTimeout(() => {
-            if (modeAcknowledgedResolved || !isCurrentRequest() || roomRef.current !== room) {
-              return;
-            }
-            publishVoiceMode();
-            retryDelay = Math.min(retryDelay * 2, 5_000);
-            scheduleModeRetry();
-          }, retryDelay);
-        };
-        scheduleModeRetry();
-        const onAgentConnected = (participant: any) => {
-          if (!isCurrentRequest() || roomRef.current !== room) return;
-          if (String(participant.identity).startsWith("agent-")) publishVoiceMode();
-        };
-        room.on(RoomEvent.ParticipantConnected, onAgentConnected);
-
-        let modeAcknowledged = false;
-        try {
-          modeAcknowledged = await modeAcknowledgement;
-        } finally {
-          if (modeRetryTimer !== undefined) window.clearTimeout(modeRetryTimer);
-          room.off(RoomEvent.ParticipantConnected, onAgentConnected);
-        }
-        if (!modeAcknowledged) {
-          voiceModeSetupFailed = true;
-          throw new Error("Voice agent did not confirm the requested mode.");
-        }
-        if (!isCurrentRequest() || roomRef.current !== room) return;
-        setSttActive(nextStt);
-        setTtsActive(nextTts);
-        if (nextStt && nextTts) {
-          setVoiceLabel("Voice conversation active");
-        } else if (nextStt) {
-          setVoiceLabel("Dictation active — review before sending");
-        } else {
-          setVoiceLabel("Voice output active");
-        }
-      } catch (err) {
-        if (!isCurrentRequest()) return;
-        console.error("Voice connection failed", err);
-        voiceConversationActiveRef.current = false;
-        voiceTurnActiveRef.current = false;
-        voiceSpeechAccumulatorRef.current = createVoiceSpeechAccumulator();
-        if (roomRef.current === room) {
-          voiceRoomVersionRef.current += 1;
-          voiceRoomConnectPromiseRef.current = null;
-          voiceTokenRequestControllerRef.current?.abort();
-          voiceTokenRequestControllerRef.current = null;
-          roomRef.current = null;
-          room?.disconnect();
-        }
-        setSttActive(false);
-        setTtsActive(false);
-        if (dictationSessionOpenRef.current && dictationElapsedBaseRef.current === 0) {
-          dictationSessionOpenRef.current = false;
-          setDictationSessionOpen(false);
-        }
-        setVoicePresentationState("idle");
-        setVoiceLabel(
-          microphoneSetupFailed
-            ? "Microphone unavailable. Check browser permission and input device."
-            : unsupportedClonedVoice
-              ? "Choose a built-in voice in Voice Studio for voice conversation."
-              : voiceModeSetupFailed
-                ? "Voice services could not start. Check the voice agent and model setup."
-                : "Voice server unreachable.",
-        );
-      }
-    },
-    [submitQuery, queueText, setVoicePresentationState, user],
-  );
-
-  const requestDictationControl = useCallback(async (action: "pause" | "finish") => {
-    const room = roomRef.current;
-    if (!room) return false;
-
-    const requestId = crypto.randomUUID();
-    const acknowledgement = new Promise<boolean>((resolve) => {
-      const timeout = window.setTimeout(() => {
-        dictationControlWaitersRef.current.delete(requestId);
-        resolve(false);
-      }, 30_000);
-      dictationControlWaitersRef.current.set(requestId, {
-        timeout,
-        resolve,
-      });
-    });
-
-    try {
-      await room.localParticipant.publishData(
-        new TextEncoder().encode(
-          JSON.stringify({ type: "dictation-control", action, request_id: requestId }),
-        ),
-        { reliable: true, topic: "voice-control" },
-      );
-      await room.localParticipant.setMicrophoneEnabled(false, {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      });
-      return await acknowledgement;
-    } catch (error) {
-      const waiter = dictationControlWaitersRef.current.get(requestId);
-      if (waiter) {
-        window.clearTimeout(waiter.timeout);
-        dictationControlWaitersRef.current.delete(requestId);
-      }
-      console.error("Dictation control failed", error);
-      return false;
-    }
-  }, []);
-
   const markDictationPaused = useCallback(() => {
     const startedAt = dictationStartedAtRef.current;
     if (startedAt !== null) {
@@ -3244,106 +3022,108 @@ export default function DeepSpaceChatClient({
     setSttActive(false);
   }, []);
 
-  const handleDictationPause = useCallback(async () => {
-    if (
-      !dictationSessionOpenRef.current ||
-      !sttActive ||
-      ttsActive ||
-      dictationControlPendingRef.current
-    )
-      return;
-    dictationControlPendingRef.current = true;
-    setDictationControlPending(true);
+  const resetDictationSessionState = useCallback(() => {
     markDictationPaused();
-    setVoicePresentationState("thinking");
-    setVoiceLabel("Finishing this phrase…");
-    const acknowledged = await requestDictationControl("pause");
-    dictationControlPendingRef.current = false;
-    setDictationControlPending(false);
+    dictationSessionOpenRef.current = false;
+    dictationSegmentRef.current = null;
+    setDictationSessionOpen(false);
     setVoicePresentationState("idle");
-    setVoiceLabel(
-      acknowledged
-        ? "Dictation paused · ready to resume"
-        : "Paused · current transcript is kept in the composer",
-    );
-  }, [
-    markDictationPaused,
-    requestDictationControl,
-    setVoicePresentationState,
-    sttActive,
-    ttsActive,
-  ]);
+    setVoiceActivityLevel(0);
+    setVoiceLabel("");
+    dictationBaseTextRef.current = queryRef.current;
+  }, [markDictationPaused, setVoicePresentationState]);
+
+  const streamingStt = useStreamingStt({
+    onReady: () => {
+      setVoicePresentationState("listening");
+      setVoiceLabel("Listening…");
+    },
+    onInterim: (text) => {
+      const next = buildDictationPartialDraft(
+        dictationBaseTextRef.current,
+        dictationSegmentRef.current,
+        "stt-live",
+        text,
+      );
+      if (next !== null) setQuery(next);
+    },
+    onFinal: (text) => {
+      const next = commitDictationTranscript(
+        dictationBaseTextRef.current,
+        dictationSegmentRef.current,
+        "stt-live",
+        text,
+      );
+      if (next !== null) {
+        dictationBaseTextRef.current = next;
+        setQuery(next);
+      }
+    },
+    onLevel: (level) => {
+      setVoiceActivityLevel(level);
+    },
+    onError: (message) => {
+      toast.error(message);
+      resetDictationSessionState();
+    },
+    onClose: () => {
+      if (dictationSessionOpenRef.current) {
+        resetDictationSessionState();
+      }
+    },
+  });
+
+  const handleDictationPause = useCallback(() => {
+    if (!dictationSessionOpenRef.current || !sttActive) return;
+    streamingStt.setPaused(true);
+    markDictationPaused();
+    setVoicePresentationState("idle");
+    setVoiceActivityLevel(0);
+    setVoiceLabel("Dictation paused");
+  }, [markDictationPaused, setVoicePresentationState, streamingStt, sttActive]);
 
   const handleDictationFinish = useCallback(async () => {
-    if (
-      !dictationSessionOpenRef.current ||
-      finishDictationInFlightRef.current ||
-      dictationControlPendingRef.current
-    )
-      return false;
+    if (!dictationSessionOpenRef.current || finishDictationInFlightRef.current) return false;
     finishDictationInFlightRef.current = true;
-    dictationControlPendingRef.current = true;
-    setDictationControlPending(true);
-    markDictationPaused();
-    setVoicePresentationState("thinking");
-    setVoiceLabel("Finishing dictation…");
-    const acknowledged = await requestDictationControl("finish");
-    dictationControlPendingRef.current = false;
-    setDictationControlPending(false);
-
-    if (acknowledged || !roomRef.current) {
-      dictationSessionOpenRef.current = false;
-      dictationSegmentRef.current = null;
-      setDictationSessionOpen(false);
-      setVoiceLabel("");
-      await syncVoiceSession(false, false);
-      dictationBaseTextRef.current = queryRef.current;
-      finishDictationInFlightRef.current = false;
-      return true;
-    }
-
-    setVoicePresentationState("idle");
-    setVoiceLabel("Final check timed out · draft kept in the composer; retry Finish");
+    await streamingStt.stop();
+    resetDictationSessionState();
     finishDictationInFlightRef.current = false;
-    return false;
-  }, [markDictationPaused, requestDictationControl, setVoicePresentationState, syncVoiceSession]);
+    return true;
+  }, [resetDictationSessionState, streamingStt]);
 
-  const handleSttToggle = useCallback(() => {
+  const handleSttToggle = useCallback(async () => {
     if (dictationSessionOpenRef.current) {
-      if (sttActive && !ttsActive) {
-        void handleDictationFinish();
-      } else if (!ttsActive) {
+      if (!sttActive) {
+        dictationBaseTextRef.current = queryRef.current;
+        dictationSegmentRef.current = "stt-live";
         dictationStartedAtRef.current = Date.now();
-        setVoiceLabel("Reconnecting microphone…");
-        void syncVoiceSession(true, false);
+        setSttActive(true);
+        setVoicePresentationState("listening");
+        setVoiceLabel("Listening…");
+        streamingStt.setPaused(false);
+        return;
       }
+      await handleDictationFinish();
       return;
     }
 
     dictationBaseTextRef.current = queryRef.current;
-    dictationSegmentRef.current = null;
-    dictationSessionOpenRef.current = true;
+    dictationSegmentRef.current = "stt-live";
     dictationElapsedBaseRef.current = 0;
     dictationStartedAtRef.current = Date.now();
-    setDictationElapsedSeconds(0);
+    dictationSessionOpenRef.current = true;
     setDictationSessionOpen(true);
-    void syncVoiceSession(true, false);
-  }, [handleDictationFinish, sttActive, syncVoiceSession, ttsActive]);
+    setSttActive(true);
+    setVoicePresentationState("listening");
+    setVoiceLabel("Connecting mic…");
 
-  const handleTtsToggle = useCallback(() => {
-    if (ttsActive) {
-      void syncVoiceSession(false, false);
-      return;
+    const started = await streamingStt.start();
+    if (!started) {
+      resetDictationSessionState();
     }
-    if (dictationSessionOpenRef.current) {
-      void (async () => {
-        const finalized = await handleDictationFinish();
-        if (finalized) await syncVoiceSession(true, true);
-      })();
-      return;
-    }
-    void syncVoiceSession(true, true);
-  }, [handleDictationFinish, syncVoiceSession, ttsActive]);
+  }, [handleDictationFinish, resetDictationSessionState, setVoicePresentationState, streamingStt, sttActive]);
+
+  const handleTtsToggle = useCallback(() => {}, []);
 
   useEffect(() => {
     if (!dictationSessionOpen || !sttActive || ttsActive) return;
@@ -3580,6 +3360,7 @@ export default function DeepSpaceChatClient({
   const visibleQueuedTurns = activeRequestIsQueued
     ? queuedTurns.filter((turn) => turn.clientRequestId !== activeRequestIdForDisplay)
     : queuedTurns;
+  const composerQueuedTurns = visibleQueuedTurns;
   const latestAssistant = [...state.messages]
     .reverse()
     .find(
@@ -3607,18 +3388,6 @@ export default function DeepSpaceChatClient({
     activeAssistantMessage.status === "streaming" &&
     (!state.currentConversationId || state.currentConversationId === activeConversationId),
   );
-  const changedFiles = useMemo(() => {
-    const files = new Map<string, { path: string; additions: number; deletions: number }>();
-    for (const step of latestAssistant?.agentSteps ?? []) {
-      const diff = step.diffStats;
-      if (!diff?.path) continue;
-      const current = files.get(diff.path) ?? { path: diff.path, additions: 0, deletions: 0 };
-      current.additions += diff.additions;
-      current.deletions += diff.deletions;
-      files.set(diff.path, current);
-    }
-    return [...files.values()];
-  }, [latestAssistant?.agentSteps]);
   const runtimeActivity = useMemo(() => {
     const hasError = Boolean(state.streamError || latestAssistant?.error);
     const activeSteps = (latestAssistant?.agentSteps ?? []).filter(
@@ -3796,6 +3565,50 @@ export default function DeepSpaceChatClient({
   const requestInputTokensSource = latestAssistant?.metrics?.requestInputTokensSource ?? null;
   const requestOutputTokensSource = latestAssistant?.metrics?.requestOutputTokensSource ?? null;
   const tokenCategorySource = latestAssistant?.metrics?.tokenCategorySource ?? null;
+  const userMessageCount = state.messages.filter((message) => message.role === "user").length;
+  const assistantMessageCount = state.messages.filter(
+    (message) => message.role === "assistant",
+  ).length;
+  let sessionReasoningTokens = 0;
+  let sessionCacheReadTokens = 0;
+  let sessionCacheWriteTokens = 0;
+  let sessionProviderInputTokens = 0;
+  let sessionProviderOutputTokens = 0;
+  let hasProviderTokenTotals = false;
+  let sessionTotalCostSum = 0;
+  let hasSessionCost = false;
+  for (const message of state.messages) {
+    if (message.role !== "assistant" || !message.metrics) continue;
+    const turnUsage = message.metrics.providerTurnUsage ?? message.metrics.providerUsage;
+    if (turnUsage && turnUsage.usage_source === "provider") {
+      hasProviderTokenTotals = true;
+      sessionProviderInputTokens += turnUsage.input_tokens ?? 0;
+      sessionProviderOutputTokens += turnUsage.output_tokens ?? 0;
+      sessionCacheReadTokens += turnUsage.cached_input_tokens ?? 0;
+      sessionCacheWriteTokens += turnUsage.cache_write_input_tokens ?? 0;
+      sessionReasoningTokens += turnUsage.reasoning_tokens ?? 0;
+    }
+    if (typeof message.metrics.costUsd === "number" && Number.isFinite(message.metrics.costUsd)) {
+      hasSessionCost = true;
+      sessionTotalCostSum += message.metrics.costUsd;
+    }
+  }
+  const fallbackModelCostUsd =
+    !hasSessionCost && hasProviderTokenTotals && selectedModel?.pricing
+      ? (Math.max(0, sessionProviderInputTokens - sessionCacheReadTokens) / 1_000_000) *
+          selectedModel.pricing.input_per_1m +
+        (sessionProviderOutputTokens / 1_000_000) * selectedModel.pricing.output_per_1m +
+        (sessionCacheReadTokens / 1_000_000) *
+          (selectedModel.pricing.cache_read_per_1m ?? selectedModel.pricing.input_per_1m) +
+        (sessionCacheWriteTokens / 1_000_000) *
+          (selectedModel.pricing.cache_write_per_1m ?? selectedModel.pricing.input_per_1m)
+      : null;
+  const effectiveSessionCostUsd = hasSessionCost ? sessionTotalCostSum : fallbackModelCostUsd;
+  const sessionCreatedAt = activeConversationCreatedAt ?? state.messages[0]?.createdAt ?? null;
+  const sessionLastActivityAt =
+    activeConversationUpdatedAt ??
+    state.messages[state.messages.length - 1]?.createdAt ??
+    null;
 
   const handlePromptSelect = useCallback(
     (prompt: string) => {
@@ -3806,8 +3619,12 @@ export default function DeepSpaceChatClient({
   );
 
   useEffect(() => {
+    if (scrollRestoreRef.current) {
+      scheduleScrollCheckpointRestore();
+      return;
+    }
     scheduleScrollToBottom();
-  }, [scheduleScrollToBottom, state.messages, state.isStreaming]);
+  }, [scheduleScrollCheckpointRestore, scheduleScrollToBottom, state.isStreaming, state.messages]);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
@@ -3817,6 +3634,10 @@ export default function DeepSpaceChatClient({
     if (!threadRoot) return;
 
     const observer = new ResizeObserver(() => {
+      if (scrollRestoreRef.current) {
+        scheduleScrollCheckpointRestore();
+        return;
+      }
       // A growing streamed answer should follow the bottom only while the
       // reader is already following it. Never pull the viewport back while
       // the user is inspecting an earlier thinking/tool step.
@@ -3825,7 +3646,7 @@ export default function DeepSpaceChatClient({
     observer.observe(threadRoot);
 
     return () => observer.disconnect();
-  }, [state.isStreaming, scheduleScrollToBottom]);
+  }, [scheduleScrollCheckpointRestore, state.isStreaming, scheduleScrollToBottom]);
 
   const handleUserScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
@@ -3842,8 +3663,67 @@ export default function DeepSpaceChatClient({
       }
 
       syncThreadScrollMetrics(container);
+      captureScrollCheckpoint(container);
     },
-    [syncThreadScrollMetrics],
+    [captureScrollCheckpoint, syncThreadScrollMetrics],
+  );
+
+  const handleForkFromMessage = useCallback(
+    async (messageId: string) => {
+      const conversationId = activeConversationId ?? state.currentConversationId;
+      if (!conversationId) return;
+      try {
+        const res = (await fetchWithAuth(`/deepspace/chats/${conversationId}/fork`, {
+          method: "POST",
+          body: JSON.stringify({ up_to_message_id: messageId }),
+        })) as Response;
+        if (!res.ok) {
+          toast.error("Could not fork this session.");
+          return;
+        }
+        const forked = (await res.json()) as { id?: string; title?: string };
+        toast.success(`Forked session${forked.title ? `: ${forked.title}` : ""}`);
+        if (forked.id) {
+          onSelectNote?.(forked.id);
+        }
+      } catch {
+        toast.error("Could not fork this session.");
+      }
+    },
+    [activeConversationId, onSelectNote, state.currentConversationId],
+  );
+
+  const handleRevertToMessage = useCallback(
+    async (messageId: string) => {
+      const conversationId = activeConversationId ?? state.currentConversationId;
+      if (!conversationId) return;
+      try {
+        const res = (await fetchWithAuth(`/deepspace/chats/${conversationId}/revert`, {
+          method: "POST",
+          body: JSON.stringify({ to_message_id: messageId }),
+        })) as Response;
+        if (!res.ok) {
+          toast.error("Could not revert to that checkpoint.");
+          return;
+        }
+        const remaining = (await res.json()) as Parameters<
+          typeof dispatch
+        >[0] extends infer A
+          ? A extends { type: "load_history"; messages: infer M }
+            ? M
+            : never
+          : never;
+        dispatch({
+          type: "load_history",
+          conversationId,
+          messages: remaining,
+        });
+        toast.success("Reverted session to checkpoint.");
+      } catch {
+        toast.error("Could not revert to that checkpoint.");
+      }
+    },
+    [activeConversationId, state.currentConversationId],
   );
 
   // The thinking details panel is an independent scroll surface. Capture its
@@ -3913,6 +3793,8 @@ export default function DeepSpaceChatClient({
                 messages={renderableMessages}
                 active={isPanelActive}
                 historyScopeKey={activeConversationId ?? state.currentConversationId}
+                historyLoading={isConversationSwitching && !selectedConversationLoadFailed}
+                historyRestoring={isRestoringHistory}
                 hasOlderMessages={hasOlderHistory}
                 loadingOlderMessages={loadingOlderHistory}
                 onLoadOlderMessages={loadOlderHistory}
@@ -3938,6 +3820,7 @@ export default function DeepSpaceChatClient({
                   Boolean(findPendingUserQuestion(state.messages))
                 }
                 promptEditSubmittingMessageId={promptEditSubmittingMessageId}
+                suppressEntranceAnimation={suppressHistoryEntrance}
                 scrollMetrics={threadScrollMetrics}
                 onPromptSelect={handlePromptSelect}
                 onInsertLatestAnswer={() => {
@@ -3946,6 +3829,8 @@ export default function DeepSpaceChatClient({
                   }
                 }}
                 onRegenerate={handleRegenerate}
+                onForkFromMessage={(id) => void handleForkFromMessage(id)}
+                onRevertToMessage={(id) => void handleRevertToMessage(id)}
                 onStartEdit={(id) => dispatch({ type: "start_edit", messageId: id })}
                 onCancelEdit={(id) => dispatch({ type: "cancel_edit", messageId: id })}
                 onUpdateDraft={(id, content) =>
@@ -3958,6 +3843,7 @@ export default function DeepSpaceChatClient({
                 onRetryFailedTurn={retryFailedTurn}
                 onVisualBlockChange={handleVisualBlockChange}
                 onSaveVisualArtifact={onSaveVisualArtifact}
+                onSaveHtmlArtifact={onSaveHtmlArtifact}
                 onImportGalleryAsset={handleImportGalleryAsset}
                 onRetainGalleryAsset={handleRetainGalleryAsset}
               />
@@ -3968,8 +3854,19 @@ export default function DeepSpaceChatClient({
             aria-busy={isConversationSwitching}
             aria-hidden={isConversationSwitching}
             inert={isConversationSwitching}
-            className={`flex w-full shrink-0 flex-col items-center transition-opacity duration-200 ${isConversationSwitching ? "pointer-events-none opacity-45" : "opacity-100"}`}
+            className={`relative z-50 flex w-full shrink-0 flex-col items-center transition-opacity duration-200 ${isConversationSwitching ? "pointer-events-none opacity-45" : "opacity-100"}`}
           >
+            <DeepSpaceQueueBar
+              queuedTurns={composerQueuedTurns}
+              editingQueuedTurnId={editingQueuedTurn?.clientRequestId ?? null}
+              queueAction={queueAction}
+              onEditQueuedTurn={startQueuedTurnEdit}
+              onCancelQueueEdit={cancelQueuedTurnEdit}
+              onCancelQueuedTurn={(requestId) => void cancelQueuedTurn(requestId)}
+              onSteerQueuedTurn={(requestId) => void steerQueuedTurn(requestId)}
+              onRetryFailedTurn={(requestId) => void retryFailedTurn(requestId)}
+            />
+
             <DeepSpaceComposer
               conversationId={activeConversationId ?? state.currentConversationId}
               query={query}
@@ -3982,33 +3879,26 @@ export default function DeepSpaceChatClient({
                 setQuery(value);
               }}
               editingQueuedTurnId={editingQueuedTurn?.clientRequestId ?? null}
-              onEditQueuedTurn={startQueuedTurnEdit}
-              onCancelQueueEdit={cancelQueuedTurnEdit}
               onSaveQueueEdit={saveQueuedTurnEdit}
-              onSubmit={(attachments = []) =>
+              onSubmit={(attachments = []) => {
+                // Edit mode owns the composer submit path. Keep this guard in
+                // the parent as well as the composer so a stale keyboard or
+                // child submit event can never create a second queue turn.
+                if (editingQueuedTurn) {
+                  void saveQueuedTurnEdit(editingQueuedTurn.clientRequestId, queryRef.current);
+                  return;
+                }
                 void submitQuery(
-                  undefined,
+                  queryRef.current,
                   undefined,
                   attachments.map((attachment) => attachment.id),
                   { attachments },
-                )
-              }
+                );
+              }}
               onStop={stopStreaming}
               stopping={isStopping}
               taskProgress={taskProgress}
-              onSteer={() => void enqueueTurn(query, true)}
-              queuedTurns={visibleQueuedTurns}
-              queuePaused={queueState.paused}
-              queuePauseReason={queueState.reason}
-              queueFailedRequestId={queueState.failedRequestId}
               queueAction={queueAction}
-              onPauseQueue={() => void pauseQueue()}
-              onResumeQueue={() => void resumeQueue()}
-              onClearQueue={() => void clearQueue()}
-              onCancelQueuedTurn={(requestId) => void cancelQueuedTurn(requestId)}
-              onRetryFailedTurn={(requestId) => void retryFailedTurn(requestId)}
-              onSteerQueuedTurn={(requestId) => void steerQueuedTurn(requestId)}
-              changedFiles={changedFiles}
               availableModels={availableModels}
               onModelSelect={handleModelSelect}
               reasoningEffort={activeReasoningEffort}
@@ -4054,6 +3944,20 @@ export default function DeepSpaceChatClient({
               providerUsageRoundCount={providerUsageRoundCount}
               providerTurnUsage={providerTurnUsage}
               tokenCategorySource={tokenCategorySource}
+              sessionTitle={activeConversationTitle}
+              totalMessageCount={state.messages.length}
+              userMessageCount={userMessageCount}
+              assistantMessageCount={assistantMessageCount}
+              sessionReasoningTokens={sessionReasoningTokens}
+              sessionCacheReadTokens={sessionCacheReadTokens}
+              sessionCacheWriteTokens={sessionCacheWriteTokens}
+              sessionProviderInputTokens={hasProviderTokenTotals ? sessionProviderInputTokens : null}
+              sessionProviderOutputTokens={
+                hasProviderTokenTotals ? sessionProviderOutputTokens : null
+              }
+              sessionTotalCostUsd={effectiveSessionCostUsd}
+              sessionCreatedAt={sessionCreatedAt}
+              sessionLastActivityAt={sessionLastActivityAt}
               sttActive={sttActive}
               dictationSessionOpen={dictationSessionOpen}
               dictationControlPending={dictationControlPending}
@@ -4100,7 +4004,7 @@ export default function DeepSpaceChatClient({
                     animate={{ x: 0, opacity: 1 }}
                     exit={{ x: 12, opacity: 0 }}
                     transition={{ duration: 0.14, ease: "easeOut" }}
-                    className="fixed top-[5.25rem] sm:top-[5.75rem] md:top-[6.25rem] right-3 sm:right-4 bottom-3 sm:bottom-4 z-[110] flex w-[280px] overflow-hidden rounded-[2rem] border border-white/10 bg-black/72 shadow-2xl sm:w-[320px]"
+                    className="fixed top-[5.25rem] right-3 bottom-3 z-[110] flex w-[280px] overflow-hidden rounded-[2rem] border border-white/10 bg-black/72 shadow-2xl sm:top-[5.75rem] sm:right-4 sm:bottom-4 sm:w-[320px] md:top-[6.25rem]"
                   >
                     <ChatSidebar
                       endpointBase="/deepspace/chats"

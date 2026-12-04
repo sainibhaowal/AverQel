@@ -13,6 +13,26 @@ from app.integrations.workers import tasks_connectors
 from app.system.workers import tasks_maintenance
 
 
+@pytest.mark.unit_no_db
+def test_deepspace_worker_lock_renewal_is_owner_checked() -> None:
+    class _Lock:
+        def __init__(self, result: int) -> None:
+            self.result = result
+            self.call: tuple[object, ...] | None = None
+
+        def eval(self, *args: object) -> int:
+            self.call = args
+            return self.result
+
+    owner_lock = _Lock(1)
+    replaced_lock = _Lock(0)
+
+    assert tasks_deepspace._renew_worker_lock(owner_lock, key="run-lock", token="owner-a")
+    assert not tasks_deepspace._renew_worker_lock(replaced_lock, key="run-lock", token="owner-a")
+    assert owner_lock.call is not None
+    assert owner_lock.call[1:4] == (1, "run-lock", "owner-a")
+
+
 class _DummyCounter:
     def labels(self, **kwargs):  # type: ignore[no-untyped-def]
         _ = kwargs

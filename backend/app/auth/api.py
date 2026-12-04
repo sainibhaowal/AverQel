@@ -609,6 +609,7 @@ def get_profile(
         created_at=user.created_at,
         last_login_at=user.last_login_at,
         totp_enabled=user.totp_enabled,
+        mfa_verified=auth.mfa_verified_at is not None,
         avatar=user.avatar,
         onboarding_completed=user.onboarding_completed_at is not None,
     )
@@ -654,6 +655,7 @@ def update_profile(
         created_at=user.created_at,
         last_login_at=user.last_login_at,
         totp_enabled=user.totp_enabled,
+        mfa_verified=auth.mfa_verified_at is not None,
         avatar=user.avatar,
         onboarding_completed=user.onboarding_completed_at is not None,
     )

@@ -19,11 +19,13 @@ export async function fetchWithSingle503Retry(
   init: RequestInit,
   request: DeepSpaceRequest = fetchWithAuth,
 ): Promise<Response> {
-  const response = await request(path, init);
-  if (response.status !== 503) return response;
-
-  await new Promise((resolve) => window.setTimeout(resolve, retryAfterDelayMs(response)));
-  return request(path, init);
+  const maxAttempts = 3;
+  let response = await request(path, init);
+  for (let attempt = 1; attempt < maxAttempts && response.status === 503; attempt += 1) {
+    await new Promise((resolve) => window.setTimeout(resolve, retryAfterDelayMs(response)));
+    response = await request(path, init);
+  }
+  return response;
 }
 
 export async function apiResponseError(response: Response, fallback: string): Promise<string> {

@@ -21,6 +21,10 @@ export default function ProvidersPage() {
             body: "Under Providers → MCP, choose + to browse provider families, then select Composio and add your own project key. Then browse the live app and tool catalog in MCP Marketplace.",
           },
           {
+            title: "Voice API Providers",
+            body: "Under Providers → Voice, connect Google Gemini Live, OpenAI Live, or Cartesia Voice with your API key to power Aevora, DeepSpace's persistent voice assistant.",
+          },
+          {
             title: "Your account connections",
             body: "Each AverQel account stores its own encrypted Composio key and connects its own external app accounts.",
           },
@@ -96,9 +100,11 @@ export default function ProvidersPage() {
           metadata is available.
         </p>
         <p>
-          The composer context meter uses the selected model&apos;s current context limit when the
-          provider exposes it, then verified provider metadata as a fallback. It is an estimate of
-          the serialized request and output budget, not a billing counter. Unknown model limits are
+          AverQel enriches provider model catalogs with <code>models.dev</code> metadata (context
+          limits, output limits, pricing, and supported reasoning efforts) and supports live
+          ETag-cached catalog syncing via{" "}
+          <code>POST /api/v1/providers/models/catalog/sync</code> as well as rate-limit header
+          inspection via <code>GET /api/v1/providers/usage-limits</code>. Unknown model limits are
           shown as unavailable rather than guessed.
         </p>
       </DocsSection>

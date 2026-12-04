@@ -81,27 +81,12 @@ Collections are experimental beta in this repository. Their current chat
 encryption is not zero-knowledge or server-blind end-to-end encryption. The
 collection moderation queue is tenant-scoped report triage for users assigned
 the `collection_moderator` role; its response schema does not include chat
-message bodies. New and migrated support and feedback content is encrypted in
-the browser for the submitter and the single platform-key owner. Other allowlisted
-administrators cannot unlock that key, so the current queue UI cannot open for
-them. A browser migration handles existing plaintext rows and support
-attachments; users must
-initialize their key first, and old backup snapshots retain plaintext until
-expiry. Metadata remains service-visible, encrypted attachments cannot be
-server-scanned, and a compromised live server can replace browser code or
-recipient keys. Legacy support and feedback manager roles do not grant access
-to either platform queue, and the platform staff-role assignment endpoint has
-been removed.
-
-The platform key is tied to its creator's account. The current product has no
-transfer or recovery flow; keep the key-owner account active and protect its
-passphrase. Erasing that account removes its stored key backup and can make
-existing platform-key copies unreadable in AverQel.
-
-Users create their support/feedback key once. Its private key is unlocked in
-browser memory across those two pages and locks after four hours of inactivity,
-on sign-out, login-session expiry, reload, or tab close. This is distinct from
-TOTP MFA. The four-hour period is an idle timeout, not a fixed 12-hour session.
+message bodies. New support and feedback text and attachments are stored as
+readable content for authorized service and queue administrators. Existing
+records created with the previous browser-encryption flow remain encrypted and
+are not readable in the current interface. Legacy support and feedback manager
+roles do not grant access to either platform queue, and the platform staff-role
+assignment endpoint has been removed.
 
 ### Identity, settings, and storage
 

@@ -283,8 +283,17 @@ async function request<T>(path: string, init?: MCPRequestOptions): Promise<T> {
     },
   });
   if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new Error(typeof payload?.detail === "string" ? payload.detail : "MCP request failed");
+    const payload = (await response.json().catch(() => null)) as {
+      detail?: unknown;
+      error?: { message?: unknown };
+    } | null;
+    const message =
+      typeof payload?.error?.message === "string"
+        ? payload.error.message
+        : typeof payload?.detail === "string"
+          ? payload.detail
+          : "MCP request failed";
+    throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

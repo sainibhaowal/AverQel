@@ -110,12 +110,25 @@ def resolve_verified_context_window(
 ) -> ContextWindowResolution:
     normalized_model = _normalize_context_key(model_name)
     normalized_provider = _normalize_context_key(provider_type or "")
+
+    # Explicit, provider-specific limits from verified documentation take
+    # precedence over model catalogs, which can lag or round context lengths.
+    if not normalized_provider or normalized_provider in _VERIFIED_CONTEXT_WINDOW_PROVIDER_TYPES:
+        for predicate, limit, source in _VERIFIED_CONTEXT_WINDOW_RULES:
+            if predicate(normalized_model):
+                return ContextWindowResolution(limit, source)
+
+    from app.providers.services.models_catalog import lookup_model_catalog_entry
+
+    catalog_entry = lookup_model_catalog_entry(model_name, provider_type=provider_type)
+    if catalog_entry is not None and catalog_entry.context_window is not None:
+        return ContextWindowResolution(
+            catalog_entry.context_window,
+            f"models_catalog:{catalog_entry.provider_id}",
+        )
+
     if normalized_provider and normalized_provider not in _VERIFIED_CONTEXT_WINDOW_PROVIDER_TYPES:
         return ContextWindowResolution(None, None)
-
-    for predicate, limit, source in _VERIFIED_CONTEXT_WINDOW_RULES:
-        if predicate(normalized_model):
-            return ContextWindowResolution(limit, source)
     return ContextWindowResolution(None, None)
 
 

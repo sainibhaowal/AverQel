@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import aevoraNavOrbStyles from "@/app/dashboard/aevora/AevoraNavOrb.module.css";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,8 +16,6 @@ import {
   LogOut,
   Menu,
   FileSearch,
-  Sun,
-  Moon,
   User,
   Activity,
   LifeBuoy,
@@ -29,21 +29,24 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import AuthGuard from "@/app/components/layout/AuthGuard";
-import NotificationCenter from "@/app/components/layout/NotificationCenter";
-import AverQelLogo from "@/app/components/ui/AverQelLogo";
-import AverQelLoading from "@/app/components/ui/AverQelLoading";
-import DeepSpaceMark from "@/app/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/app/components/ui/QelConnectMark";
-import AccountProfileMenu from "@/app/components/profile/AccountProfileMenu";
-import WelcomeFlow from "@/app/components/onboarding/WelcomeFlow";
+import AuthGuard from "@/components/layout/AuthGuard";
+import NotificationCenter from "@/components/layout/NotificationCenter";
+import AverQelLogo from "@/components/ui/AverQelLogo";
+import AverQelLoading from "@/components/ui/AverQelLoading";
+import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
+import QelConnectMark from "@/components/ui/QelConnectMark";
+import AccountProfileMenu from "@/components/profile/AccountProfileMenu";
+import WelcomeFlow from "@/components/onboarding/WelcomeFlow";
 import { APP_VERSION } from "@/lib/release";
-import Breadcrumbs from "@/app/components/ui/Breadcrumbs";
-import SystemStatus from "@/app/components/dashboard/SystemStatus";
-import BetaNoticeBanner from "@/app/components/dashboard/BetaNoticeBanner";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import SystemStatus from "@/components/dashboard/SystemStatus";
+import ThemeModeIcon from "@/components/layout/ThemeModeIcon";
+import BetaNoticeBanner from "@/components/dashboard/BetaNoticeBanner";
 import { hasAdminRole, hasNamedRole } from "@/lib/roles";
-import DisabledOverlay from "@/app/components/auth/DisabledOverlay";
-import CodexRuntimeBridge from "@/app/components/providers/CodexRuntimeBridge";
+import DisabledOverlay from "@/components/auth/DisabledOverlay";
+import CodexRuntimeBridge from "@/components/providers/CodexRuntimeBridge";
+import { VoiceAssistantProvider } from "@/app/context/VoiceAssistantContext";
+import { AevoraGlobalFloatingPill } from "@/app/dashboard/aevora/_components/Overlay";
 
 type NavLeaf = {
   name: string;
@@ -82,6 +85,19 @@ const BASE_NAV_ITEMS: NavItem[] = [
         size={18}
         visualScale={1.3}
         source="/DeepSpace Logo/DeepSpace_Logo_Only_NoBlack_Exact.svg"
+      />
+    ),
+  },
+  {
+    name: "Aevora",
+    href: "/dashboard/aevora",
+    icon: (
+      <Image
+        src="/Aevora/Aevora_Logo.png"
+        alt=""
+        width={18}
+        height={18}
+        className={`shrink-0 object-contain ${aevoraNavOrbStyles.orb}`}
       />
     ),
   },
@@ -139,6 +155,73 @@ const BASE_NAV_ITEMS: NavItem[] = [
   },
 ];
 
+function DashboardNavLink({
+  item,
+  pathname,
+  sidebarOpen,
+  isMobile,
+  onClick,
+}: {
+  item: NavLeaf;
+  pathname: string;
+  sidebarOpen: boolean;
+  isMobile: boolean;
+  onClick?: () => void;
+}) {
+  const isActive = item.exact
+    ? pathname === item.href
+    : pathname.startsWith(item.href) && (item.href !== "/dashboard" || pathname === "/dashboard");
+  const isExpanded = sidebarOpen || isMobile;
+  const className = [
+    "group sweeping-light-btn relative flex h-11 items-center overflow-hidden rounded-xl transition-all duration-200",
+    isActive
+      ? "text-primary shadow-sm"
+      : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground",
+    !sidebarOpen && !isMobile ? "justify-center px-0" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <Link href={item.href} data-active={isActive} onClick={onClick} className={className}>
+      <motion.div
+        className={`relative z-10 flex h-full w-full items-center ${!sidebarOpen && !isMobile ? "justify-center gap-0 px-0" : "gap-3 px-3"}`}
+        whileTap={{ scale: 0.96 }}
+        transition={{ type: "spring", stiffness: 450, damping: 26 }}
+      >
+        {isActive && (
+          <motion.div
+            layoutId="active-nav-indicator"
+            className={`bg-primary absolute left-0 rounded-r-full ${!sidebarOpen && !isMobile ? "h-6 w-[3px]" : "h-5 w-[3px]"}`}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          />
+        )}
+        <div
+          className={`shrink-0 transition-transform duration-200 ${isActive ? "scale-110" : "group-hover:scale-110"}`}
+        >
+          {item.icon}
+        </div>
+        <motion.span
+          initial={false}
+          animate={{ maxWidth: isExpanded ? 180 : 0, opacity: isExpanded ? 1 : 0 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className={`block truncate overflow-hidden text-sm font-bold tracking-tight whitespace-nowrap ${isActive ? "" : "font-medium"}`}
+          aria-hidden={!isExpanded}
+        >
+          {item.name}
+        </motion.span>
+      </motion.div>
+      {isActive && (
+        <motion.div
+          layoutId="active-nav-pill"
+          className="bg-primary/10 absolute inset-0 z-0 rounded-xl"
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        />
+      )}
+    </Link>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout, loading: authLoading, userDisabled } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -153,9 +236,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isQueryRoute = pathname === "/dashboard/query";
   const isDeepSpaceRoute =
     pathname === "/dashboard/deepspace" || pathname.startsWith("/dashboard/deepspace/");
+  const isAevoraRoute =
+    pathname === "/dashboard/aevora" || pathname.startsWith("/dashboard/aevora/");
   const isCollectionsRoute =
     pathname === "/dashboard/collections" || pathname.startsWith("/dashboard/collections/");
-  const isFullHeightRoute = isQueryRoute || isDeepSpaceRoute || isCollectionsRoute;
+  const isFullHeightRoute = isQueryRoute || isDeepSpaceRoute || isCollectionsRoute || isAevoraRoute;
   const isProvidersSettingsRoute = pathname === "/dashboard/settings/providers";
   const fillsAvailableHeight = isFullHeightRoute || isProvidersSettingsRoute;
   const hasAdminAccess = user ? hasAdminRole(user.roles) : false;
@@ -190,6 +275,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setSidebarOpen(false);
       } else {
         setSidebarOpen(true);
+        setMobileMenuOpen(false);
       }
     };
     handleResize();
@@ -209,81 +295,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (authLoading) return <AverQelLoading label="Preparing workspace" size="page" />;
 
-  const NavLink = ({ item, onClick }: { item: NavLeaf; onClick?: () => void }) => {
-    // Improved active check: exact match for home, startsWith for others but avoid overlaps
-    const isActive = item.exact
-      ? pathname === item.href
-      : pathname.startsWith(item.href) &&
-        (item.href !== "/dashboard" || pathname === "/dashboard");
-
-    const className = `group sweeping-light-btn relative flex h-11 items-center overflow-hidden rounded-xl transition-all duration-200 ${
-      isActive
-        ? "text-primary shadow-sm"
-        : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
-    } ${!sidebarOpen && !isMobile ? "justify-center px-0" : ""}`;
-    const contents = (
-      <motion.div
-        className={`relative z-10 flex h-full w-full items-center ${!sidebarOpen && !isMobile ? "justify-center gap-0 px-0" : "gap-3 px-3"}`}
-        whileTap={{ scale: 0.96 }}
-        transition={{ type: "spring", stiffness: 450, damping: 26 }}
-      >
-        {/* Left Indicator - Premium Sliding Bar */}
-        {isActive && (
-          <motion.div
-            layoutId="active-nav-indicator"
-            className={`bg-primary absolute left-0 rounded-r-full ${
-              !sidebarOpen && !isMobile ? "h-6 w-[3px]" : "h-5 w-[3px]"
-            }`}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          />
-        )}
-
-        <div
-          className={`shrink-0 transition-transform duration-200 ${isActive ? "scale-110" : "group-hover:scale-110"}`}
-        >
-          {item.icon}
-        </div>
-        <motion.span
-          initial={false}
-          animate={{
-            maxWidth: sidebarOpen || isMobile ? 180 : 0,
-            opacity: sidebarOpen || isMobile ? 1 : 0,
-          }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          className={`block truncate overflow-hidden text-sm font-bold tracking-tight whitespace-nowrap ${isActive ? "" : "font-medium"}`}
-          aria-hidden={!sidebarOpen && !isMobile}
-        >
-          {item.name}
-        </motion.span>
-      </motion.div>
-    );
-    const activePill = isActive ? (
-      <motion.div
-        layoutId="active-nav-pill"
-        className="bg-primary/10 absolute inset-0 z-0 rounded-xl"
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      />
-    ) : null;
-
-    return (
-      <Link
-        href={item.href}
-        prefetch={false}
-        data-active={isActive}
-        onClick={onClick}
-        className={className}
-      >
-        {contents}
-        {activePill}
-      </Link>
-    );
-  };
 
   const renderSidebarContent = () => (
     <>
-      <div
-        className="relative flex h-18 items-center justify-center px-4 pt-2"
-      >
+      <div className="relative flex h-18 items-center justify-center px-4 pt-2">
         <div
           className={
             sidebarOpen || isMobile
@@ -330,9 +345,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         (!sub.requiresRole || hasNamedRole(user?.roles, sub.requiresRole)),
                     )
                     .map((subItem) => (
-                      <NavLink
+                      <DashboardNavLink
                         key={subItem.href}
                         item={subItem}
+                        pathname={pathname}
+                        sidebarOpen={sidebarOpen}
+                        isMobile={isMobile}
                         onClick={() => isMobile && setMobileMenuOpen(false)}
                       />
                     ))}
@@ -342,9 +360,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           }
 
           return (
-            <NavLink
+            <DashboardNavLink
               key={item.href}
               item={item as NavLeaf}
+              pathname={pathname}
+              sidebarOpen={sidebarOpen}
+              isMobile={isMobile}
               onClick={() => isMobile && setMobileMenuOpen(false)}
             />
           );
@@ -422,37 +443,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <AuthGuard>
+      <VoiceAssistantProvider>
       <CodexRuntimeBridge />
       <div className="app-shell-grid text-foreground flex h-[100svh] overflow-hidden font-sans">
-        {!isMobile && (
-          <motion.aside
-            initial={false}
-            animate={{ width: sidebarOpen ? 256 : 84 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="dashboard-sidebar-shell card-elevated relative z-20 my-4 mr-3 ml-4 flex h-[calc(100svh-2rem)] flex-col overflow-hidden rounded-l-xl rounded-r-2xl border-r-0"
-          >
-            {renderSidebarContent()}
-          </motion.aside>
-        )}
+        {/* CSS owns the responsive boundary so the desktop rail never enters
+         * the mobile flex layout during hydration or a breakpoint transition. */}
+        <motion.aside
+          initial={false}
+          animate={{ width: sidebarOpen ? 256 : 84 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="dashboard-sidebar-shell card-elevated relative z-20 my-4 mr-3 ml-4 hidden h-[calc(100svh-2rem)] flex-col overflow-hidden rounded-l-xl rounded-r-2xl border-r-0 lg:flex"
+        >
+          {renderSidebarContent()}
+        </motion.aside>
 
         <AnimatePresence>
-          {isMobile && mobileMenuOpen && (
+          {mobileMenuOpen && (
             <>
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMobileMenuOpen(false)}
-                className="bg-background/80 fixed inset-0 z-40 backdrop-blur-sm"
-                style={{ position: "fixed" }}
+                className="dashboard-mobile-nav-backdrop bg-background/80 fixed inset-0 z-40"
               />
               <motion.aside
-                initial={{ x: "-100%" }}
+                initial={{ x: -320 }}
                 animate={{ x: 0 }}
-                exit={{ x: "-100%" }}
+                exit={{ x: -320 }}
                 transition={{ type: "tween", duration: 0.22, ease: "easeOut" }}
-                className="card-elevated fixed top-2 bottom-2 left-2 z-50 flex w-[min(18rem,calc(100vw-1rem))] flex-col overflow-visible rounded-l-xl rounded-r-2xl border-r-0"
-                style={{ position: "fixed", overflow: "visible" }}
+                className="dashboard-mobile-nav card-elevated fixed top-2 bottom-2 left-2 z-50 flex w-[min(18rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] min-w-0 flex-col overflow-hidden rounded-2xl border lg:hidden"
               >
                 {renderSidebarContent()}
               </motion.aside>
@@ -460,9 +480,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           )}
         </AnimatePresence>
 
-        <div
-          className={`relative my-2 flex h-[calc(100svh-1rem)] min-w-0 flex-1 flex-col overflow-hidden sm:my-4 sm:h-[calc(100svh-2rem)] ${isMobile ? "mx-2" : "mr-3"}`}
-        >
+        <div className="relative mx-2 my-2 flex h-[calc(100svh-1rem)] min-w-0 flex-1 flex-col overflow-hidden sm:my-4 sm:h-[calc(100svh-2rem)] lg:mr-3 lg:ml-0">
           <header className="border-glass-border bg-glass-bg/75 relative z-20 flex min-h-16 flex-nowrap items-center justify-between gap-3 overflow-visible rounded-2xl border px-3 py-3 backdrop-blur-md sm:backdrop-blur-xl md:min-h-18 md:px-6">
             <div className="relative z-10 flex min-w-0 flex-nowrap items-center gap-3">
               {isMobile && (
@@ -478,7 +496,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="hidden min-w-0 flex-col gap-0.5 sm:flex">
                 <Breadcrumbs />
               </div>
-
             </div>
 
             {/* Center portal target for DeepSpace layout controls */}
@@ -494,12 +511,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <NotificationCenter />
 
               <button
-                onClick={toggleTheme}
+                onClick={(event) => {
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  toggleTheme({
+                    x: bounds.left + bounds.width / 2,
+                    y: bounds.top + bounds.height / 2,
+                  });
+                }}
                 data-tooltip={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
                 className={`ui-tooltip bg-muted border-glass-border text-muted-foreground hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md ${isDeepSpaceRoute ? "hidden sm:inline-flex" : ""}`}
                 aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
               >
-                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                <ThemeModeIcon theme={theme} />
               </button>
 
               <div className="bg-glass-border hidden h-5 w-px sm:block" />
@@ -522,10 +545,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <main
             ref={mainContentRef}
-            className={`dashboard-main-surface flex-1 overflow-x-hidden ${
-              fillsAvailableHeight && !isMobile ? "overflow-y-hidden" : "overflow-y-auto"
+            className={`dashboard-main-surface min-h-0 flex-1 overflow-x-hidden ${
+              fillsAvailableHeight && !isMobile
+                ? "overflow-y-hidden"
+                : "overflow-y-auto"
             } ${isProvidersSettingsRoute ? "scrollbar-hide" : ""} ${
-              isQueryRoute || isDeepSpaceRoute
+              isQueryRoute || isDeepSpaceRoute || isAevoraRoute
                 ? "px-0 pt-3 pb-0 sm:pt-4"
                 : "px-3 pt-3 pb-4 sm:px-6 sm:pt-4"
             }`}
@@ -552,7 +577,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
         <DisabledOverlay isVisible={shouldShowDisabledOverlay} />
         <WelcomeFlow />
+        <AevoraGlobalFloatingPill isAevoraRoute={pathname.startsWith("/dashboard/aevora")} />
       </div>
+      </VoiceAssistantProvider>
     </AuthGuard>
   );
 }
