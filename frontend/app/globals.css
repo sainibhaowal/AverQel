@@ -49,16 +49,44 @@ html.theme-transitioning body *::after {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   display: block;
-  animation: none;
   mix-blend-mode: normal;
+  animation-duration: var(--theme-wave-duration, 780ms);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
 }
 
 ::view-transition-old(root) {
   z-index: var(--theme-wave-old-layer, 1);
+  animation-name: var(--theme-wave-old-animation, none);
 }
 
 ::view-transition-new(root) {
   z-index: var(--theme-wave-new-layer, 2);
+  animation-name: var(--theme-wave-new-animation, none);
+}
+
+@keyframes theme-wave-expand {
+  from {
+    clip-path: circle(0 at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh));
+  }
+
+  to {
+    clip-path: circle(
+      var(--theme-wave-radius, 150vmax) at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh)
+    );
+  }
+}
+
+@keyframes theme-wave-contract {
+  from {
+    clip-path: circle(
+      var(--theme-wave-radius, 150vmax) at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh)
+    );
+  }
+
+  to {
+    clip-path: circle(0 at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

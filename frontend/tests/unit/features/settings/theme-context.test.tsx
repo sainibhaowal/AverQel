@@ -22,19 +22,12 @@ const startViewTransitionDescriptor = Object.getOwnPropertyDescriptor(
   document,
   "startViewTransition",
 );
-const animateDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "animate");
 
 function restoreViewTransitionMocks() {
   if (startViewTransitionDescriptor) {
     Object.defineProperty(document, "startViewTransition", startViewTransitionDescriptor);
   } else {
     Reflect.deleteProperty(document, "startViewTransition");
-  }
-
-  if (animateDescriptor) {
-    Object.defineProperty(HTMLElement.prototype, "animate", animateDescriptor);
-  } else {
-    Reflect.deleteProperty(HTMLElement.prototype, "animate");
   }
 }
 
@@ -47,8 +40,14 @@ describe("ThemeProvider", () => {
       "theme-transitioning",
     );
     document.documentElement.style.colorScheme = "";
+    document.documentElement.style.removeProperty("--theme-wave-x");
+    document.documentElement.style.removeProperty("--theme-wave-y");
+    document.documentElement.style.removeProperty("--theme-wave-radius");
+    document.documentElement.style.removeProperty("--theme-wave-duration");
     document.documentElement.style.removeProperty("--theme-wave-old-layer");
     document.documentElement.style.removeProperty("--theme-wave-new-layer");
+    document.documentElement.style.removeProperty("--theme-wave-old-animation");
+    document.documentElement.style.removeProperty("--theme-wave-new-animation");
   });
 
   afterEach(() => {
@@ -62,8 +61,14 @@ describe("ThemeProvider", () => {
       "theme-transitioning",
     );
     document.documentElement.style.colorScheme = "";
+    document.documentElement.style.removeProperty("--theme-wave-x");
+    document.documentElement.style.removeProperty("--theme-wave-y");
+    document.documentElement.style.removeProperty("--theme-wave-radius");
+    document.documentElement.style.removeProperty("--theme-wave-duration");
     document.documentElement.style.removeProperty("--theme-wave-old-layer");
     document.documentElement.style.removeProperty("--theme-wave-new-layer");
+    document.documentElement.style.removeProperty("--theme-wave-old-animation");
+    document.documentElement.style.removeProperty("--theme-wave-new-animation");
   });
 
   it("applies the initial theme without animating the first render", () => {
@@ -90,14 +95,9 @@ describe("ThemeProvider", () => {
         finished: new Promise<void>((resolve) => finishedTransitions.push(resolve)),
       } as ViewTransition;
     });
-    const animate = vi.fn();
     Object.defineProperty(document, "startViewTransition", {
       configurable: true,
       value: startViewTransition,
-    });
-    Object.defineProperty(HTMLElement.prototype, "animate", {
-      configurable: true,
-      value: animate,
     });
 
     render(
@@ -118,15 +118,24 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.style.colorScheme).toBe("light");
     expect(localStorage.getItem("averqel-theme")).toBe("light");
     expect(startViewTransition).toHaveBeenCalledTimes(1);
-    expect(animate).toHaveBeenCalledTimes(1);
-    expect(animate.mock.calls[0][0].clipPath).toEqual([
-      "circle(0px at 48px 32px)",
-      expect.stringMatching(/^circle\([\d.]+px at 48px 32px\)$/),
-    ]);
-    expect(animate.mock.calls[0][1]).toMatchObject({
-      duration: THEME_WAVE_DURATION_MS,
-      pseudoElement: "::view-transition-new(root)",
-    });
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-new-layer")).toBe("2");
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-old-layer")).toBe("1");
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-new-animation")).toBe(
+      "theme-wave-expand",
+    );
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-old-animation")).toBe(
+      "none",
+    );
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-x")).toBe("48px");
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-y")).toBe("32px");
+    expect(
+      Number.parseFloat(document.documentElement.style.getPropertyValue("--theme-wave-radius")),
+    ).toBeCloseTo(
+      Math.hypot(Math.max(48, window.innerWidth - 48), Math.max(32, window.innerHeight - 32)) + 2,
+    );
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-duration")).toBe(
+      `${THEME_WAVE_DURATION_MS}ms`,
+    );
 
     await act(async () => {
       fireEvent.click(toggle, { clientX: 48, clientY: 32 });
@@ -137,15 +146,14 @@ describe("ThemeProvider", () => {
     expect(document.documentElement).toHaveClass("dark");
     expect(document.documentElement.style.getPropertyValue("--theme-wave-old-layer")).toBe("2");
     expect(document.documentElement.style.getPropertyValue("--theme-wave-new-layer")).toBe("1");
-    expect(animate).toHaveBeenCalledTimes(2);
-    expect(animate.mock.calls[1][0].clipPath).toEqual([
-      expect.stringMatching(/^circle\([\d.]+px at 48px 32px\)$/),
-      "circle(0px at 48px 32px)",
-    ]);
-    expect(animate.mock.calls[1][1]).toMatchObject({
-      duration: THEME_WAVE_DURATION_MS,
-      pseudoElement: "::view-transition-old(root)",
-    });
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-old-animation")).toBe(
+      "theme-wave-contract",
+    );
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-new-animation")).toBe(
+      "none",
+    );
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-x")).toBe("48px");
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-y")).toBe("32px");
 
     await act(async () => {
       finishedTransitions.forEach((finish) => finish());
@@ -153,6 +161,8 @@ describe("ThemeProvider", () => {
     });
     expect(document.documentElement.style.getPropertyValue("--theme-wave-old-layer")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--theme-wave-new-layer")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-new-animation")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--theme-wave-radius")).toBe("");
   });
 
   it("skips the transition when reduced motion is preferred", () => {
