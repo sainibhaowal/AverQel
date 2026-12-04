@@ -52,6 +52,55 @@ describe("query thread reducer", () => {
     expect(state.messageIndex.get("assistant-a")).toBe(2);
   });
 
+  it("reconciles streamed messages with saved history without collapsing repeated questions", () => {
+    let state: typeof initialQueryThreadState = {
+      ...initialQueryThreadState,
+      currentConversationId: "conversation-1",
+    };
+    for (const answer of ["First answer", "Second answer"]) {
+      state = queryThreadReducer(state, {
+        type: "submit_query",
+        query: "Repeat this question",
+      });
+      state = queryThreadReducer(state, {
+        type: "stream_event",
+        event: { event: "delta", data: { text: answer } },
+      });
+      state = queryThreadReducer(state, {
+        type: "stream_event",
+        event: { event: "done", data: { completed: true } },
+      });
+    }
+
+    const savedMessages = state.messages.map((message, index) => ({
+      id: `saved-${index}`,
+      role: message.role,
+      content: message.rawContent ?? message.content,
+      created_at: message.createdAt,
+    }));
+    state = queryThreadReducer(state, {
+      type: "load_history",
+      conversationId: "conversation-1",
+      messages: savedMessages,
+    });
+
+    expect(state.messages.map((message) => message.id)).toEqual([
+      "saved-0",
+      "saved-1",
+      "saved-2",
+      "saved-3",
+    ]);
+    expect(state.messages.map((message) => message.content)).toEqual([
+      "Repeat this question",
+      "First answer",
+      "Repeat this question",
+      "Second answer",
+    ]);
+    expect(state.messages[1]?.statusHistory.some((entry) => entry.label === "Completed")).toBe(
+      true,
+    );
+  });
+
   it("creates user and assistant messages on submit and finalizes on done", () => {
     const submitted = queryThreadReducer(initialQueryThreadState, {
       type: "submit_query",
