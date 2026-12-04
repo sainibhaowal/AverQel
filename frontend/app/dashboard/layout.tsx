@@ -16,8 +16,6 @@ import {
   LogOut,
   Menu,
   FileSearch,
-  Sun,
-  Moon,
   User,
   Activity,
   LifeBuoy,
@@ -42,6 +40,7 @@ import WelcomeFlow from "@/components/onboarding/WelcomeFlow";
 import { APP_VERSION } from "@/lib/release";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import SystemStatus from "@/components/dashboard/SystemStatus";
+import ThemeModeIcon from "@/components/layout/ThemeModeIcon";
 import BetaNoticeBanner from "@/components/dashboard/BetaNoticeBanner";
 import { hasAdminRole, hasNamedRole } from "@/lib/roles";
 import DisabledOverlay from "@/components/auth/DisabledOverlay";
@@ -94,7 +93,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
     href: "/dashboard/aevora",
     icon: (
       <Image
-        src="/Aevora/Aevora_Logo_Transparent.svg"
+        src="/Aevora/Aevora_Logo.png"
         alt=""
         width={18}
         height={18}
@@ -523,19 +522,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 className={`ui-tooltip bg-muted border-glass-border text-muted-foreground hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md ${isDeepSpaceRoute ? "hidden sm:inline-flex" : ""}`}
                 aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
               >
-                <AnimatePresence initial={false} mode="wait">
-                  <motion.span
-                    key={theme}
-                    aria-hidden="true"
-                    initial={{ opacity: 0, rotate: theme === "dark" ? -90 : 90, scale: 0.7 }}
-                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                    exit={{ opacity: 0, rotate: theme === "dark" ? 90 : -90, scale: 0.7 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="inline-flex"
-                  >
-                    {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                  </motion.span>
-                </AnimatePresence>
+                <ThemeModeIcon theme={theme} />
               </button>
 
               <div className="bg-glass-border hidden h-5 w-px sm:block" />

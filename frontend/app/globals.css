@@ -19,7 +19,6 @@
 html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
-  scrollbar-gutter: stable both-edges;
   color-scheme: light;
 }
 
