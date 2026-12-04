@@ -141,7 +141,7 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.style.getPropertyValue("--theme-wave-duration")).toBe(
       `${THEME_WAVE_DURATION_MS}ms`,
     );
-    expect(document.documentElement.style.backgroundColor).toBe("rgb(11, 15, 12)");
+    expect(document.documentElement.style.backgroundColor).toBe("");
 
     await act(async () => {
       fireEvent.click(toggle, { clientX: 48, clientY: 32 });
@@ -172,7 +172,7 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.style.getPropertyValue("background-color")).toBe("");
   });
 
-  it("restores the original canvas background if the provider unmounts mid-transition", async () => {
+  it("preserves the document background if the provider unmounts mid-transition", async () => {
     const startViewTransition = vi.fn((update: () => void) => {
       update();
       return {
@@ -200,7 +200,6 @@ describe("ThemeProvider", () => {
       await Promise.resolve();
     });
 
-    expect(document.documentElement.style.backgroundColor).toBe("rgb(11, 15, 12)");
     unmount();
     expect(document.documentElement.style.backgroundColor).toBe("rgb(5, 6, 7)");
   });

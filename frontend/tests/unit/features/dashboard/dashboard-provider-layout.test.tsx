@@ -71,6 +71,16 @@ vi.mock("@/components/auth/DisabledOverlay", () => ({ default: () => null }));
 vi.mock("@/components/providers/CodexRuntimeBridge", () => ({ default: () => null }));
 
 describe("dashboard provider route layout", () => {
+  it("uses the existing Aevora logo asset in the sidebar navigation", () => {
+    const { container } = render(
+      <DashboardLayout>
+        <div data-testid="provider-route-content" />
+      </DashboardLayout>,
+    );
+
+    expect(container.innerHTML).toContain("Aevora_Logo.png");
+  });
+
   it("keeps the MCP marketplace vertically scrollable on desktop", () => {
     const previousWidth = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
