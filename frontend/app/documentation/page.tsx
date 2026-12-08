@@ -29,6 +29,8 @@ const descriptions: Record<string, string> = {
   Memory: "Review and manage DeepSpace memory controls and saved facts available to your account.",
   Voice:
     "Optional speech input and spoken responses when the realtime voice services are configured.",
+  "Workspace productivity":
+    "Persistent todos, daily briefings, user memory manager, unified mail & calendar, personas & playbooks, pins, desktop spotlight, and hands-free Aevora wake word.",
   "Qel Connect":
     "Invite members, share selected documents, and collaborate within a Qel Connect boundary.",
   "AI providers":

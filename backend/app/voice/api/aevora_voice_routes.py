@@ -726,8 +726,14 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                         dict(provider.metadata_json or {}).get("default_voice_model") or ""
                     ).strip()
                 )
+        from app.workspace.services.workspace_service import format_active_persona_instruction
+
+        active_persona_prompt = format_active_persona_instruction(
+            db, auth.tenant_id, auth.user_id, mode="aevora"
+        )
         effective_system_instruction = (
-            f"{build_aevora_system_identity(requested_assistant_name)}{session_context_prompt}"
+            f"{build_aevora_system_identity(requested_assistant_name)}"
+            f"{active_persona_prompt}{session_context_prompt}"
         )
 
         if pipeline_bundle is not None:

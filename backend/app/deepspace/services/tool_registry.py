@@ -306,6 +306,66 @@ class ToolRegistry:
         return self.spec(name).validate(arguments)
 
 
+class WorkspaceTodosArguments(ToolArguments):
+    operation: Literal["list", "create", "update", "complete", "delete"]
+    todo_id: str | None = Field(default=None, max_length=120)
+    title: str | None = Field(default=None, max_length=300)
+    description: str | None = Field(default=None, max_length=4000)
+    status: Literal["pending", "in_progress", "completed", "archived", "all"] | None = None
+    priority: Literal["low", "medium", "high", "urgent", "all"] | None = None
+    due_at: str | None = Field(default=None, max_length=64)
+    project: str | None = Field(default=None, max_length=120)
+    tags: list[str] | None = Field(default=None, max_length=20)
+    search: str | None = Field(default=None, max_length=200)
+
+
+class WorkspaceBriefingArguments(ToolArguments):
+    pass
+
+
+class WorkspaceMemoryArguments(ToolArguments):
+    operation: Literal["list", "search", "remember", "update", "forget"]
+    memory_id: str | None = Field(default=None, max_length=120)
+    key: str | None = Field(default=None, max_length=200)
+    value: str | None = Field(default=None, max_length=4000)
+    query: str | None = Field(default=None, max_length=500)
+    scope: Literal["user", "session"] | None = None
+    tags: list[str] | None = Field(default=None, max_length=20)
+    importance_score: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class WorkspaceInboxCalendarArguments(ToolArguments):
+    operation: Literal["list_emails", "draft_email", "list_events", "email_to_todo"]
+    limit: int | None = Field(default=None, ge=1, le=50)
+    to: str | None = Field(default=None, max_length=320)
+    subject: str | None = Field(default=None, max_length=300)
+    body: str | None = Field(default=None, max_length=15000)
+    sender: str | None = Field(default=None, max_length=320)
+    snippet: str | None = Field(default=None, max_length=4000)
+    message_id: str | None = Field(default=None, max_length=255)
+    priority: Literal["low", "medium", "high", "urgent"] | None = None
+
+
+class WorkspacePersonasArguments(ToolArguments):
+    operation: Literal["list", "create", "activate", "run_playbook"]
+    persona_id: str | None = Field(default=None, max_length=120)
+    kind: Literal["persona", "playbook"] | None = None
+    name: str | None = Field(default=None, max_length=120)
+    description: str | None = Field(default=None, max_length=500)
+    system_instructions: str | None = Field(default=None, max_length=8000)
+    steps: list[str] | None = Field(default=None, max_length=25)
+
+
+class WorkspacePinsArguments(ToolArguments):
+    operation: Literal["list", "pin", "unpin"]
+    pin_id: str | None = Field(default=None, max_length=120)
+    title: str | None = Field(default=None, max_length=240)
+    excerpt: str | None = Field(default=None, max_length=12000)
+    surface: Literal["deepspace", "query", "aevora", "all"] | None = None
+    tags: list[str] | None = Field(default=None, max_length=20)
+    search: str | None = Field(default=None, max_length=200)
+
+
 _ARGUMENT_MODELS: dict[str, type[ToolArguments]] = {
     "get_tool_result": GetToolResultArguments,
     "discover_tools": DiscoverToolsArguments,
@@ -322,6 +382,12 @@ _ARGUMENT_MODELS: dict[str, type[ToolArguments]] = {
     "write": WriteArguments,
     "edit": EditArguments,
     "delete": DeleteArguments,
+    "workspace_todos": WorkspaceTodosArguments,
+    "workspace_briefing": WorkspaceBriefingArguments,
+    "workspace_memory": WorkspaceMemoryArguments,
+    "workspace_inbox_calendar": WorkspaceInboxCalendarArguments,
+    "workspace_personas": WorkspacePersonasArguments,
+    "workspace_pins": WorkspacePinsArguments,
 }
 
 _TOOL_MODES: dict[str, ToolMode] = {
@@ -340,6 +406,12 @@ _TOOL_MODES: dict[str, ToolMode] = {
     "sandbox_execute": "write",
     "artifact_create": "write",
     "ask_user": "interactive",
+    "workspace_todos": "write",
+    "workspace_briefing": "read",
+    "workspace_memory": "write",
+    "workspace_inbox_calendar": "write",
+    "workspace_personas": "write",
+    "workspace_pins": "write",
 }
 
 

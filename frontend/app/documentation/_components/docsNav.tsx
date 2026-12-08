@@ -106,6 +106,11 @@ export const docsNavGroups: NavGroup[] = [
       },
       { title: "Memory", href: "/documentation/memory-workspace", icon: <Layers3 size={14} /> },
       { title: "Voice", href: "/documentation/voice", icon: <Waypoints size={14} /> },
+      {
+        title: "Workspace productivity",
+        href: "/documentation/workspace-productivity",
+        icon: <CalendarClock size={14} />,
+      },
     ],
   },
   {

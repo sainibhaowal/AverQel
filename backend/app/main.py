@@ -44,6 +44,7 @@ from app.system.services.otel import (
     telemetry_span,
 )
 from app.voice.api import aevora as voice_aevora
+from app.workspace.api.router import router as workspace_router
 
 
 def _build_cors_kwargs(settings: Settings) -> dict[str, object]:
@@ -152,6 +153,7 @@ def create_app() -> FastAPI:
     app.include_router(storage.router, prefix=settings.api_prefix)
     app.include_router(mcp.router, prefix=settings.api_prefix)
     app.include_router(realtime_router, prefix=settings.api_prefix)
+    app.include_router(workspace_router, prefix=settings.api_prefix)
 
     return app
 
