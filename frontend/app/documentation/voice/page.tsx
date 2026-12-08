@@ -36,6 +36,10 @@ export default function VoiceDocsPage() {
             title: "Composer Sync & Mutual Exclusion",
             body: "While Aevora voice mode is active, composer STT dictation is automatically disabled to avoid mic contention, and replies from DeepSpace chat are spoken aloud by Aevora.",
           },
+          {
+            title: "On-Device Wake Word & Workspace Control",
+            body: "Toggle Wake Word in Aevora to listen locally for \"Hey Aevora\", \"Hi Aevora\", or \"Aevora\" for hands-free activation. Aevora also natively controls your Workspace Todos, Daily Briefing, User Memory, Mail & Calendar triage, Custom Personas & Playbooks, and Pinned Bookmarks by voice.",
+          },
         ]}
       />
 

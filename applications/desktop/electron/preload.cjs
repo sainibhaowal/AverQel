@@ -253,6 +253,7 @@ contextBridge.exposeInMainWorld("electron", {
     hide: () => ipcRenderer.invoke("window:close"),
   },
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
+  toggleQuickPopup: () => ipcRenderer.invoke("workspace:toggle-quick-popup"),
   codex: {
     status: () => ipcRenderer.invoke("codex:status"),
     connect: (accountId, source) =>

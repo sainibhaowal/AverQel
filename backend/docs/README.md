@@ -33,6 +33,7 @@ and must be checked against their target and date before release decisions.
 - [Browser research](capabilities/03-browser-research.md)
 - [Artifact generation](capabilities/04-artifact-generation.md)
 - [Scheduled jobs](capabilities/05-scheduled-jobs.md)
+- [Workspace productivity, briefing, and desktop controls](capabilities/13-workspace-productivity-and-desktop.md)
 - [MCP connections](capabilities/06-mcp-connections.md)
 - [MCP current release status](capabilities/mcp/01-current-release-status.md)
 - [Composio hosted MCP apps](capabilities/mcp/03-composio-hosted-mcp.md)
@@ -41,6 +42,7 @@ and must be checked against their target and date before release decisions.
 - [Advanced capability index](capabilities/09-advanced-capabilities-index.md)
 - [Advanced workspace capabilities](capabilities/10-advanced-workspace-capabilities.md)
 - [Voice and realtime audio](capabilities/11-voice-and-realtime-audio.md)
+- [Rich Markdown, interactive cards, and QelConnect UI](capabilities/12-rich-markdown-and-interactive-ui.md)
 - [Aevora native voice architecture (pipeline, VAD, interruption, local ONNX, Orb)](aevora/README.md)
 
 ### 02. DeepSpace
@@ -71,7 +73,11 @@ and must be checked against their target and date before release decisions.
 - [Collection chat contract](library/11-collection-chat.md)
 - [Collection rooms: connect, chat, and share](library/12-collection-rooms.md)
 
-### 04. Platform foundations
+### 04. Providers
+
+- [Built-in ONNX embedding and reranking models](providers/01-local-onnx-models.md)
+
+### 05. Platform foundations
 
 - [API reliability](platform/01-api-reliability.md)
 - [OAuth login](platform/02-auth-oauth-login.md)
@@ -82,11 +88,21 @@ and must be checked against their target and date before release decisions.
 - [Feedback, support, and durable notifications](platform/05-feedback-support-notifications.md)
 - [Platform administration: access, audit, and operational modules](platform/06-platform-administration.md)
 
-### 05. Storage and recovery
+### 06. Storage and recovery
 
 - [Backup and disaster recovery](storage/01-storage-backup-and-disaster-recovery.md)
 - [Storage retention production guide](storage/02-storage-retention-production-guide.md)
 - [Storage retention planning records](storage/retention/README.md)
+
+### Query and Documents Hub backend engineering
+
+- [Query backend engineering guide](query/README.md) — request/API contract,
+  SSE streaming lifecycle, retrieval, citations, providers, conversations,
+  attachments, tables, multilingual-search rollout, tests, and public-corpus
+  benchmarking.
+- [Documents Hub backend engineering guide](documents_hub/README.md) — source
+  upload, scan, extraction, OCR, indexing, permissions, organization, events,
+  previews, deletion, route map, tests, and operations.
 
 ### Roadmap
 
@@ -97,7 +113,8 @@ and must be checked against their target and date before release decisions.
 - **Documents Hub** owns source-document upload, processing, OCR, organization,
   preview, and document access/sharing.
 - **Query** is the retrieval-first question-answering surface over authorized
-  document sources.
+  document sources. See [Query retrieval and evaluation](query/09-evaluation-and-retrieval-notes.md)
+  for its current path, multilingual keyword index, and evaluation limits.
 - **DeepSpace** is the broader conversational work area. Its workspace Library
   contains files associated with DeepSpace work and is distinct from Documents
   Hub.
