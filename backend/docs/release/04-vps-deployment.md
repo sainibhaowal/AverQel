@@ -2,15 +2,23 @@
 
 ## Source and image selection
 
-The manual deployment workflow accepts runs from `main` only. It records the
-exact commit SHA, checks that it is the current `main` head before building,
-and checks again after image publication before connecting to the VPS. If
-`main` moved during a long build, the workflow stops and requires a fresh run.
+The manual source release workflow calculates and publishes the canonical
+`v1.x.x` tag; the operator does not push a tag. The separate manual deployment
+workflow runs from protected `main` and requires the operator to select the latest
+published tag. It rejects
+invalid or unpublished tags and tags that are not the latest canonical tag on
+`main`. It records the tag's exact commit SHA, confirms tag CI passed, and
+rechecks the tag, its reachability from `main`, and its freshness after image
+publication before connecting to the VPS. A stale or moved tag stops the run.
+Tag syntax is validated inline as `v1.X.Y`; deployment does not depend on a
+removed helper script.
 
 GitHub builds, tests, scans, signs, and publishes the API, worker, and frontend
-images with the selected commit SHA. The VPS pulls those same SHA-tagged images
-and the Compose file from that commit. Local uncommitted changes and commits
-that have not reached `main` are not part of the deployment.
+images with the selected release version and commit SHA. The VPS pulls those
+same SHA-tagged images and the Compose file from that commit. Local
+uncommitted changes and commits that have not reached `main` are not part of
+the deployment. Desktop release publication does not automatically deploy the
+VPS; this workflow must be started separately.
 
 The workflow sends a temporary copy of the checked-out Compose file to the
 VPS for the deployment. `/opt/averqel/backend/docker-compose.prod.yml` on the

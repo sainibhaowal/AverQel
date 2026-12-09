@@ -103,22 +103,35 @@ assignment endpoint has been removed.
 
 ## Migration and environment status
 
-The checked source migration graph has a single head, `20261019_0004`. This
-was verified with `cd backend && .venv/bin/alembic heads` on 2026-10-20.
-That command reads the source migration graph; it does not inspect a database.
-The latest recorded Docker database observation in this repository is the
-historical head `20261012_0011` from 2026-10-03, which predates the current
-Composio migrations and is not evidence of any current development, staging,
-or production database state. No current target database migration state is
-recorded here.
+The checked source migration graph has two heads, `20261028_0001` and
+`20261206_0001`. This was verified with `alembic heads` in the current API
+container on 2026-12-06. That command reads the source migration graph; it does
+not inspect a database.
 
-Apply the source migrations to a disposable isolated database before release,
-then follow the documented staging migration and feature-smoke procedure for
-the actual target. Record the target, release commit, migration head, and
-results. Do not infer database or deployment state from the source migration
-graph.
+On 2026-12-06, the local Compose API reported `AKS_ENV=staging` and connected
+to PostgreSQL 15.4 database `knowledge`. The staging migration was applied via
+a one-off API container, followed by the bounded Query FTS backfill. The target
+reported Alembic revisions `20261028_0001` and `20261206_0001`, six document
+chunks, zero chunks missing `search_vector_simple`, and valid GIN indexes for
+both `search_vector` and `search_vector_simple`. Only the API service was
+recreated; its live and ready health routes returned HTTP 200. A read-only
+keyword-search smoke through `ChunksRepository` completed without SQL errors.
+This is evidence for that local Compose staging target, not for hosted staging
+or production.
+
+Apply source migrations to a disposable isolated database before release, then
+follow the documented staging migration and feature-smoke procedure for each
+other target. Record the target, release commit, migration heads, and results.
+Do not infer database or deployment state from the source migration graph.
 
 ## Verification evidence and limits
+
+- On 2026-12-06, multilingual keyword search unit tests passed (4/4) and the
+  isolated PostgreSQL Query API, retrieval, and security selection passed
+  (8/8). Ruff,
+  Black, and targeted mypy checks passed. The API image built successfully;
+  the local Compose staging API was recreated and healthy after migration and
+  backfill. These results validate the selected local staging target only.
 
 - On 2026-10-20, desktop lifecycle tests passed (2/2), title-bar/preload tests
   passed (3/3), and a Linux `.deb` was built and inspected locally. The package

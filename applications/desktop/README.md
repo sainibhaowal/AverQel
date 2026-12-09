@@ -49,17 +49,20 @@ pnpm --dir applications/desktop build:linux
 pnpm --dir applications/desktop build:linux:arm64
 pnpm --dir applications/desktop build:windows
 pnpm --dir applications/desktop build:windows:arm64
+pnpm --dir applications/desktop exec electron-builder --publish never --mac dmg --x64
+pnpm --dir applications/desktop exec electron-builder --publish never --mac dmg --arm64
+pnpm --dir applications/desktop build:mac
 ```
 
-The **Build Desktop from Published Release** workflow uses native x64 and
-ARM64 runners after Semantic Release Publish has created and published the
+The **Release - Desktop artifacts** workflow uses native x64 and ARM64 runners
+after the manual source release has created and published the
 source release. Linux builds produce
 AppImage, Debian `.deb`, and RPM `.rpm` packages for both architectures.
 Windows builds produce NSIS `.exe` installers for x64 and ARM64. The workflow
-checks Linux package architecture metadata and the ELF/PE machine type of the
-packaged application before uploading packages, checksums, and a manifest to
-the existing GitHub Release. It does not create or modify release tags or
-release notes. Linux packaging is intended for broad
+also produces macOS `.dmg` artifacts for x64, ARM64, and universal macOS. It
+checks the release, CI result, artifact count, checksums, and manifest before
+uploading packages and metadata to the existing GitHub Release. It does not
+create or modify release tags or release notes. Linux packaging is intended for broad
 Linux use through AppImage, Debian/Ubuntu-family systems through `.deb`, and
 Fedora/RHEL/openSUSE-family systems through `.rpm`; runtime dependencies and
 distribution policies can still differ. RPM packages declare the Fedora-family
@@ -71,6 +74,15 @@ Each architecture should be built on a matching native runner. The local
 architecture-specific commands therefore require a matching Linux or Windows
 host; the release workflow provides that build matrix. Windows installers are
 not code-signed and may show an unknown-publisher warning.
+
+The macOS artifacts are unsigned and not notarized. For local use, run the
+unsigned `.app` directly, use `xattr -cr /path/to/App.app`, or right-click and
+choose **Open** on first launch. Distributed unsigned DMGs can show “cannot be
+opened because the developer cannot be verified” on macOS 10.15 and later.
+Right-click **Open** or `xattr -d com.apple.quarantine /path/to/App.app` can
+work around that warning. Developer ID signing and notarization are required
+for smooth distribution without Gatekeeper warnings; this workflow does not
+claim either.
 
 ### AverQel product mark
 
