@@ -248,19 +248,13 @@ Before committing or pushing:
 - commits are separated by logical feature or fix;
 - the final diff and commit list are reviewed before `git push`.
 
-The manual semantic-release workflow can calculate the next version from
-Conventional Commit subjects since the latest published release. For GitHub
-squash merges, it also reads conventional commit titles from `*` or `-` bullet
-lines in the squash commit body. For example, a squash commit titled
-`merge: resolve conflicts` with a `* feat: ...` entry triggers a minor version
-bump, while `* fix: ...` triggers a patch bump. Conventional-looking text in
-ordinary prose does not trigger a release. A `BREAKING CHANGE` footer or
-breaking `type!:` title follows the workflow's existing v1 release-line rules.
-
-The workflow also accepts an explicit canonical `release_version` input for
-release cases that cannot be inferred from the commit history. In either case,
-the selected version must pass the workflow's `vMAJOR.MINOR.PATCH` validation;
-do not reuse a version from an older handoff snapshot.
+The manual source release workflow calculates the next canonical `v1.x.x`,
+collects merged product PR titles and descriptions since the previous tag, and
+publishes the versioned changelog, immutable tag, checksums, manifest, and
+source GitHub Release in one manual run. It requires the exact `main` commit to
+have successful CI. Desktop package publication and VPS deployment consume
+that published tag through separate manual workflows; desktop publication does
+not deploy the VPS.
 
 The local code and verification gate is cleared for this worktree. External
 deployment remains gated on applying the migration and repeating the restore,

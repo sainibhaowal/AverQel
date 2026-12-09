@@ -2,9 +2,15 @@ name: Deploy - Manual Docker Build and VPS
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Published canonical release tag to deploy, for example v1.6.0"
+        required: true
+        type: string
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: deploy-vps-production
@@ -15,53 +21,71 @@ env:
 
 jobs:
   resolve-source:
-    name: Resolve exact main commit
+    name: Resolve exact published release tag
     runs-on: ubuntu-latest
     outputs:
       release_version: ${{ steps.resolve.outputs.release_version }}
       sha: ${{ steps.resolve.outputs.sha }}
       build_timestamp: ${{ steps.resolve.outputs.build_timestamp }}
     steps:
-      - name: Require the protected main branch
+      - name: Require the protected workflow branch
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/main" || {
-            echo "::error::Run the Docker/VPS workflow from main, not $GITHUB_REF"
+            echo "::error::Run the Docker/VPS workflow from protected main, not $GITHUB_REF"
             exit 1
           }
 
-      - name: Checkout the selected main commit
+      - name: Checkout workflow code from the selected dispatch commit
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
 
-      - name: Resolve current main version and build metadata
+      - name: Resolve published release tag and build metadata
         id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           git fetch origin main --tags --force
-          SHA="$(git rev-parse HEAD)"
-          MAIN_SHA="$(git rev-parse FETCH_HEAD)"
-          if [[ "$SHA" != "$MAIN_SHA" ]]; then
-            echo "::error::This run targets $SHA, but origin/main is now $MAIN_SHA. Start a new deployment from the current main commit; re-running this older run would deploy stale frontend code."
+          [[ "$RELEASE_TAG" =~ ^v1\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Release tag must use the canonical v1.X.Y format: $RELEASE_TAG"
             exit 1
-          fi
-          RELEASE_VERSION="$(git tag --points-at "$SHA" | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
-          if [[ -z "$RELEASE_VERSION" ]]; then
-            # Deployment is deliberately independent from the manual desktop
-            # release. This identifier is immutable, safe as a Docker tag, and
-            # clearly marks a main-branch build rather than a published release.
-            RELEASE_VERSION="v0.0.0-main.${SHA:0:12}"
-            echo "::notice::No release tag is attached to this main commit; using $RELEASE_VERSION"
-          fi
+          }
+          RELEASE_VERSION="$RELEASE_TAG"
+          SHA="$(git rev-parse "$RELEASE_VERSION^{commit}")" || {
+            echo "::error::Release tag $RELEASE_VERSION does not exist in this repository."
+            exit 1
+          }
+          MAIN_SHA="$(git rev-parse FETCH_HEAD)"
+          git merge-base --is-ancestor "$SHA" "$MAIN_SHA" || {
+            echo "::error::Release tag $RELEASE_VERSION does not point to a commit on protected main."
+            exit 1
+          }
+          LATEST_TAG="$(git tag --merged "$MAIN_SHA" --list 'v1.*.*' --sort=-version:refname | head -n 1)"
+          [[ "$RELEASE_VERSION" == "$LATEST_TAG" ]] || {
+            echo "::error::Selected tag $RELEASE_VERSION is stale; latest canonical tag on main is $LATEST_TAG."
+            exit 1
+          }
+          gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null || {
+            echo "::error::Selected tag $RELEASE_VERSION has no published GitHub Release."
+            exit 1
+          }
+          CI_CONCLUSION="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "CI Passed")] | sort_by(.completed_at // .started_at) | last | .conclusion // ""')"
+          [[ "$CI_CONCLUSION" == success ]] || {
+            echo "::error::The selected release commit $SHA does not have a successful CI Passed check (result: ${CI_CONCLUSION:-missing})."
+            exit 1
+          }
           BUILD_TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           {
             echo "release_version=$RELEASE_VERSION"
             echo "sha=$SHA"
             echo "build_timestamp=$BUILD_TIMESTAMP"
           } >> "$GITHUB_OUTPUT"
-          echo "Deploying release $RELEASE_VERSION from main commit $SHA (build started $BUILD_TIMESTAMP)"
+          echo "Deploying published release $RELEASE_VERSION from tagged commit $SHA (build started $BUILD_TIMESTAMP)"
 
   build-and-test-images:
     name: Build and test Docker images
@@ -72,7 +96,7 @@ jobs:
       packages: write
       id-token: write
     steps:
-      - name: Checkout the exact main commit
+      - name: Checkout the exact release commit
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -86,7 +110,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ github.token }}
 
       - name: Build backend runtime base image
         uses: docker/build-push-action@v6
@@ -349,7 +373,7 @@ jobs:
       - name: Checkout deployment configuration
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
           ref: ${{ needs.resolve-source.outputs.sha }}
 
       - name: Encode SearXNG settings
@@ -396,18 +420,35 @@ jobs:
             exit 1
           }
 
-      - name: Recheck main immediately before deployment
+      - name: Recheck selected tag immediately before deployment
         env:
+          GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ needs.resolve-source.outputs.sha }}
+          RELEASE_VERSION: ${{ needs.resolve-source.outputs.release_version }}
         run: |
           set -euo pipefail
-          git fetch origin main --no-tags --force
-          CURRENT_MAIN_SHA="$(git rev-parse FETCH_HEAD)"
-          if [[ "$CURRENT_MAIN_SHA" != "$EXPECTED_SHA" ]]; then
-            echo "::error::main advanced during the image build. This run built $EXPECTED_SHA, while current main is $CURRENT_MAIN_SHA. Start a new deployment to avoid deploying an older frontend/backend."
+          git fetch origin main --tags --force
+          git fetch origin "refs/tags/$RELEASE_VERSION:refs/tags/$RELEASE_VERSION" --force
+          CURRENT_TAG_SHA="$(git rev-parse "$RELEASE_VERSION^{commit}")"
+          MAIN_SHA="$(git rev-parse origin/main)"
+          if [[ "$CURRENT_TAG_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Tag $RELEASE_VERSION moved during the image build from $EXPECTED_SHA to $CURRENT_TAG_SHA. Refusing deployment."
             exit 1
           fi
-          echo "Confirmed that the tested images still match current main: $EXPECTED_SHA"
+          git merge-base --is-ancestor "$EXPECTED_SHA" "$MAIN_SHA" || {
+            echo "::error::Selected tag commit is no longer reachable from protected main."
+            exit 1
+          }
+          LATEST_TAG="$(git tag --merged "$MAIN_SHA" --list 'v1.*.*' --sort=-version:refname | head -n 1)"
+          [[ "$LATEST_TAG" == "$RELEASE_VERSION" ]] || {
+            echo "::error::Selected tag $RELEASE_VERSION became stale during the image build; latest tag is $LATEST_TAG."
+            exit 1
+          }
+          gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null || {
+            echo "::error::GitHub Release $RELEASE_VERSION is no longer published."
+            exit 1
+          }
+          echo "Confirmed that the tested images match unchanged release tag $RELEASE_VERSION ($EXPECTED_SHA)"
 
       - name: SSH deploy without touching VPS-owned files
         uses: appleboy/ssh-action@v1
@@ -415,7 +456,7 @@ jobs:
           VERSION: ${{ needs.resolve-source.outputs.release_version }}
           SHA: ${{ needs.resolve-source.outputs.sha }}
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           GITHUB_ACTOR: ${{ github.actor }}
           SEARXNG_SETTINGS_B64: ${{ steps.searxng-settings.outputs.settings_b64 }}
           COMPOSE_B64: ${{ steps.production-compose.outputs.compose_b64 }}
@@ -433,7 +474,7 @@ jobs:
             IMAGE_PREFIX="ghcr.io/sainibhaowal/averqel"
             ENV_FILE="$VPS_BACKEND_DIR/.env.vps"
             MODELS_DIR="$VPS_BACKEND_DIR/models"
-            # Use the Compose file checked out for this exact main commit.
+            # Use the Compose file checked out for this exact release commit.
             # The VPS copy is operator-owned and may lag behind the release.
             DEPLOY_COMPOSE_FILE="$(mktemp)"
             COMPOSE_NETWORK_OVERRIDE="$(mktemp)"

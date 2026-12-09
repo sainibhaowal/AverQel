@@ -1,0 +1,81 @@
+name: Release - Manual source release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional vX.Y.Z version; leave blank to calculate the next version
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: manual-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish reviewed merged changes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require protected main and green CI Passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF_NAME}" = main
+          sha="$(git rev-parse main)"
+          conclusion="$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "CI Passed")] | sort_by(.completed_at // .started_at) | last | .conclusion // ""')"
+          test "${conclusion}" = success
+      - name: Collect merged pull requests since the previous tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "/repos/${GITHUB_REPOSITORY}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" \
+            --jq '.[] | select(.merged_at != null) | {number,title,body,merged_at,merge_commit_sha}' > merged-prs.jsonl
+          test -s merged-prs.jsonl
+      - name: Generate changelog and release notes from merged PRs
+        id: generate
+        run: |
+          set -euo pipefail
+          version_args=()
+          if [[ -n "${{ inputs.version }}" ]]; then version_args+=(--version "${{ inputs.version }}"); fi
+          version="$(python3 .github/scripts/manual-release.py "${version_args[@]}" --pr-data-file merged-prs.jsonl)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          test -s "CHANGELOGS/${version}.md"
+          test -s CHANGELOGS/CHANGELOG.md
+          python3 -m unittest discover -s .github/tests -p 'test_*.py'
+      - name: Create immutable tag and GitHub source release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.generate.outputs.version }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version="${VERSION}"
+          test "${SOURCE_SHA}" = "$(git rev-parse main)"
+          if git show-ref --tags --verify --quiet "refs/tags/${version}"; then
+            echo "Tag already exists: ${version}" >&2
+            exit 1
+          fi
+          if gh release view "${version}" >/dev/null 2>&1; then
+            echo "GitHub release already exists: ${version}" >&2
+            exit 1
+          fi
+          git tag -a "${version}" -m "AverQel ${version}" "${SOURCE_SHA}"
+          git push origin "${version}"
+          sha256sum "CHANGELOGS/${version}.md" CHANGELOGS/CHANGELOG.md > "SHA256SUMS-${version}.txt"
+          printf '{"version":"%s","source_sha":"%s","changelog":"CHANGELOGS/%s.md"}\n' "${version}" "${SOURCE_SHA}" "${version}" > release-manifest.json
+          gh release create "${version}" "CHANGELOGS/${version}.md" CHANGELOGS/CHANGELOG.md "SHA256SUMS-${version}.txt" release-manifest.json --title "AverQel ${version}" --notes-file "CHANGELOGS/${version}.md"

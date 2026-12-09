@@ -1,17 +1,20 @@
-@../AGENTS.md
+# Repository instructions
 
-Use `AGENTS.md` as the canonical project policy and read
-`AGENT_ENGINEERING_STANDARD.md` before implementation. Invoke `production-change`
-for every implementation and `documentation-impact` afterward. Present the
-plan before coding, then proceed without waiting for routine approval. Add
-behavior tests for changed logic and update relevant documentation in the same
-change. Never test against active services; use
-`./backend/scripts/test-isolated.sh` for database-backed backend tests. Before
-a requested push, install and use the repository's isolated pre-push gate with
-`bash .github/scripts/install-pre-push-hook.sh`. It runs the complete pre-commit
-configuration and Actionlint for every workflow against each pushed commit
-without allowing formatters to alter the active checkout. CI repeats workflow
-lint for pull requests. Run applicable quality gates and inspect the diff.
-Report exact results, including failures and skips. The manual desktop release
-packages Linux `.deb` and Windows `.exe`; VPS deployment is a separate manual
-workflow.
+Read `AGENTS.md` and `AGENT_ENGINEERING_STANDARD.md` before implementation; follow
+more specific instructions in the affected directory. Preserve existing tracked
+and untracked work, inspect the diff, and present the required plan before edits.
+Use the project production-change, safe-testing, documentation-impact, and
+quality-gates skills when applicable and available.
+
+AverQel's backend is in `backend/`, its shared web frontend is in `frontend/`,
+and its Electron shell is in `applications/desktop/`. NeoSIS is a separate
+repository. Preserve tenant isolation, authentication, authorization, encrypted
+credentials, and API compatibility. Never include secrets in code or logs.
+
+Run database-backed tests only through `./backend/scripts/test-isolated.sh`;
+never point tests at active services. Follow the isolated browser test guidance
+in `backend/docs/security/isolated-test-runs.md`. Add focused tests and update
+applicable documentation for behavior changes. Do not deploy, publish, push,
+release, reset data, or restart active services without explicit authorization.
+Report actual commands, results, skips, and limitations; do not claim that
+instructions or an unrun CI workflow enforce protection.
