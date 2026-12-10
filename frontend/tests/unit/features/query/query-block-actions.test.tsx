@@ -13,7 +13,7 @@ const excelMocks = vi.hoisted(() => ({
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
 const originalExecCommand = Object.getOwnPropertyDescriptor(document, "execCommand");
 
-vi.mock("exceljs", () => ({
+vi.mock("exceljs/dist/exceljs.min.js", () => ({
   default: {
     Workbook: class Workbook {
       xlsx = { writeBuffer: excelMocks.writeBuffer };
