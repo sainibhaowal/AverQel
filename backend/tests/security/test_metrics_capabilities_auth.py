@@ -15,6 +15,7 @@ from app.system.services.metrics_service import (
     increment_runtime_metric,
     read_runtime_metrics_summary_async,
 )
+from app.system.services.rate_limit_service import AdaptiveSystemMetrics, SystemHealthMonitor
 from tests.conftest import SeededUser
 
 
@@ -33,7 +34,20 @@ def _login(client: TestClient, tenant_id: str, email: str, password: str) -> str
 # ---------------------------------------------------------------------------
 
 
-def test_raw_metrics_endpoint_is_accessible_without_auth(client: TestClient) -> None:
+def test_raw_metrics_endpoint_is_accessible_without_auth(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        SystemHealthMonitor,
+        "get_metrics",
+        lambda: AdaptiveSystemMetrics(
+            cpu_load_ratio=2.0,
+            memory_usage_pct=95.0,
+            multiplier=0.2,
+            status="CRITICAL",
+        ),
+    )
     response = client.get("/api/v1/metrics")
     assert response.status_code == 200
     assert "aks_api_requests_total" in response.text

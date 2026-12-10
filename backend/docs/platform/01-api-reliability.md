@@ -68,8 +68,9 @@ of holding the browser request for the proxy's general 30-second timeout. If
 the proxy read fails and no server-side conversation mirror exists, the API
 returns retryable `STORAGE_UNAVAILABLE` (503), not 404; a transient storage
 failure must not be interpreted as a deleted conversation by the client. The
-DeepSpace conversation collection endpoints remain interactive during system
-resource pressure so users can still load and create conversations.
+DeepSpace conversation collection and collection chat endpoints remain
+interactive during system resource pressure so users can still load and create
+conversations and send messages.
 
 Query and DeepSpace history endpoints return the newest 40 messages by default
 and accept `limit` (1–100) plus `before_message_id` for keyset pagination. The
