@@ -1,0 +1,209 @@
+name: Release - Desktop artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing vX.Y.Z GitHub Release tag to receive desktop artifacts
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  checks: read
+
+concurrency:
+  group: release-artifacts-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify-release:
+    name: Verify source release
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+      - id: verify
+        name: Require existing release and green CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha="$(git rev-list -n1 "${TAG}")"
+          test -n "${sha}"
+          test "${sha}" = "$(git rev-parse main)"
+          gh release view "${TAG}" --json tagName,isDraft,isPrerelease >/tmp/release.json
+          python3 - <<'PY'
+          import json
+          release = json.load(open('/tmp/release.json'))
+          assert release['tagName'].startswith('v')
+          assert not release['isDraft']
+          assert not release['isPrerelease']
+          PY
+          conclusion="$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" --jq '.check_runs[] | select(.name == "CI Passed") | .conclusion' | head -n1)"
+          test "${conclusion}" = success
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: verify-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
+            command: build:linux
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+            command: build:linux:arm64
+          - target: windows-x64
+            runner: windows-2022
+            command: build:windows
+          - target: windows-arm64
+            runner: windows-11-arm
+            command: build:windows:arm64
+          - target: macos-x64
+            runner: macos-15-intel
+            command: mac-x64
+          - target: macos-arm64
+            runner: macos-14
+            command: mac-arm64
+          - target: macos-universal
+            runner: macos-14
+            command: mac-universal
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-release.outputs.sha }}
+          fetch-depth: 1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            frontend/pnpm-lock.yaml
+            applications/desktop/pnpm-lock.yaml
+      - name: Install and build shared frontend
+        run: |
+          pnpm --dir frontend install --frozen-lockfile
+          pnpm --dir frontend build
+      - name: Install desktop dependencies
+        run: pnpm --dir applications/desktop install --frozen-lockfile
+      - name: Build target
+        shell: bash
+        working-directory: applications/desktop
+        env:
+          VERSION: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${VERSION#v}"
+          case "${{ matrix.command }}" in
+            build:linux|build:linux:arm64|build:windows|build:windows:arm64)
+              pnpm run "${{ matrix.command }}" -- --config.extraMetadata.version="${version}" ;;
+            mac-x64)
+              pnpm run build:mac:x64 -- --config.extraMetadata.version="${version}" ;;
+            mac-arm64)
+              pnpm run build:mac:arm64 -- --config.extraMetadata.version="${version}" ;;
+            mac-universal)
+              pnpm run build:mac -- --config.extraMetadata.version="${version}" ;;
+          esac
+      - name: Test desktop sources
+        working-directory: applications/desktop
+        run: pnpm test
+      - name: Stage deterministic artifact names
+        shell: bash
+        working-directory: applications/desktop
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/release-artifacts"
+          shopt -s nullglob
+          files=(release/*.AppImage release/*.deb release/*.rpm release/*.exe release/*.dmg)
+          test "${#files[@]}" -gt 0
+          for file in "${files[@]}"; do
+            cp "${file}" "${RUNNER_TEMP}/release-artifacts/${{ matrix.target }}-$(basename "${file}")"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: ${{ runner.temp }}/release-artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Attach desktop artifacts
+    needs: [verify-release, build]
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-release.outputs.sha }}
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: artifacts
+          merge-multiple: true
+      - name: Validate artifact set and create metadata
+        env:
+          TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find artifacts -maxdepth 1 -type f -printf '%f\n' | sort)
+          test "${#files[@]}" -eq 11
+          for pattern in \
+            '^linux-x64-.*\.AppImage$' '^linux-arm64-.*\.AppImage$' \
+            '^linux-x64-.*\.deb$' '^linux-arm64-.*\.deb$' \
+            '^linux-x64-.*\.rpm$' '^linux-arm64-.*\.rpm$' \
+            '^windows-x64-.*\.exe$' '^windows-arm64-.*\.exe$' \
+            '^macos-x64-.*\.dmg$' '^macos-arm64-.*\.dmg$' '^macos-universal-.*\.dmg$'; do
+            printf '%s\n' "${files[@]}" | grep -Eq "${pattern}"
+          done
+          sha256sum artifacts/* > "SHA256SUMS-${TAG}.txt"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path('artifacts')
+          entries = []
+          for path in sorted(root.iterdir()):
+              entries.append({'name': path.name, 'bytes': path.stat().st_size,
+                              'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+          pathlib.Path('release-manifest.json').write_text(json.dumps({
+              'tag': os.environ['TAG'], 'source_sha': os.environ['SOURCE_SHA'],
+              'artifacts': entries,
+          }, indent=2) + '\n')
+          PY
+          cat > MACOS-DISTRIBUTION.md <<'EOF'
+          # macOS distribution notes
+
+          These DMG artifacts are unsigned and not notarized. For local builds,
+          run the unsigned `.app` bundle directly, or remove quarantine with
+          `xattr -cr /path/to/App.app`; users can also right-click and choose
+          Open on first launch.
+
+          For distribution to other users, macOS 10.15 and later may show
+          “cannot be opened because the developer cannot be verified.” Right-click
+          Open or `xattr -d com.apple.quarantine /path/to/App.app` is a workaround.
+          Apple Developer ID signing and notarization are required for smooth
+          distribution without Gatekeeper warnings. This workflow does not claim
+          signing or notarization.
+          EOF
+      - name: Attach assets without replacing existing release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "${TAG}" artifacts/* "SHA256SUMS-${TAG}.txt" release-manifest.json MACOS-DISTRIBUTION.md

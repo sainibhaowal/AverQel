@@ -109,11 +109,11 @@ covers explicitly instrumented repository operations rather than every SQL
 statement. Totals are cumulative and reset if the Redis metrics hash is lost or
 cleared. The authenticated summary and live stream use interactive request
 priority so operators can still inspect telemetry during system pressure; the
-raw Prometheus endpoint remains background priority and is unauthenticated
-inside the API process, so deployment routing must keep it internal: the
-production Caddy gateway returns 403 for the public metrics route and the API
-port is only exposed on the Docker network. Development binds the API port to
-loopback.
+raw Prometheus endpoint is excluded from the middleware's global rate limiter
+and is unauthenticated inside the API process. Deployment routing must keep it
+internal: the production Caddy gateway returns 403 for the public metrics
+route and the API port is only exposed on the Docker network. Development binds
+the API port to loopback.
 Metrics may contain low-cardinality operational labels, but must not contain
 prompts, answers, extracted text, filenames, secrets, or raw provider
 reasoning.

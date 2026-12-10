@@ -1,34 +1,22 @@
+# Used by GitHub's automatically generated release notes when requested.
 changelog:
   exclude:
     labels:
       - skip-changelog
-      - dependencies
-    authors:
-      - github-actions[bot]
   categories:
-    - title: Breaking Changes
-      labels:
-        - breaking-change
-    - title: Features
-      labels:
-        - feat
-        - feature
-        - enhancement
-    - title: Bug Fixes
-      labels:
-        - fix
-        - bug
-        - bugfix
     - title: Security
-      labels:
-        - security
+      labels: [security]
+    - title: Breaking changes
+      labels: [breaking-change]
+    - title: Features
+      labels: [feature, enhancement, feat]
+    - title: Fixes
+      labels: [bug, bugfix, fix]
     - title: Performance
-      labels:
-        - performance
+      labels: [performance]
     - title: Documentation
-      labels:
-        - documentation
-        - docs
-    - title: Other Changes
-      labels:
-        - "*"
+      labels: [documentation, docs]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ['*']

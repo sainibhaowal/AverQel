@@ -21,6 +21,11 @@ from app.platform.database.session import SessionLocal
 from app.providers.services.selection_service import ProviderSelectionService
 from app.providers.services.types import WebSearchRequest
 from app.voice.services.aevora_workspace import AevoraWorkspaceService
+from app.workspace.agent_tools import (
+    WORKSPACE_TOOL_DEFINITIONS,
+    WORKSPACE_TOOL_NAMES,
+    execute_workspace_tool,
+)
 
 _TOOL_SPECS: list[dict[str, Any]] = [
     {
@@ -286,6 +291,20 @@ _TOOL_SPECS: list[dict[str, Any]] = [
             "required": ["key", "value"],
         },
     },
+    *[
+        {
+            "name": item["function"]["name"],
+            "phase": (
+                "thinking"
+                if item["function"]["name"]
+                in {"workspace_briefing", "workspace_memory", "workspace_personas"}
+                else "coding"
+            ),
+            "description": item["function"]["description"],
+            "parameters": item["function"]["parameters"],
+        }
+        for item in WORKSPACE_TOOL_DEFINITIONS
+    ],
 ]
 
 
@@ -698,6 +717,15 @@ async def execute_aevora_tool(
                 conversation_id=str(session_id) if session_id is not None else None,
             )
             return {"remembered": True, "memory_id": memory_id, "key": key, "scope": scope}
+
+        if name in WORKSPACE_TOOL_NAMES:
+            return await execute_workspace_tool(
+                db=db,
+                auth=auth,
+                tool_name=name,
+                arguments=args,
+                source_surface="aevora",
+            )
 
         return {"error": f"Unknown tool: {name}"}
     except Exception as exc:  # noqa: BLE001

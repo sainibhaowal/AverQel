@@ -2,6 +2,7 @@ const {
   app,
   BrowserWindow,
   Menu,
+  globalShortcut,
   ipcMain,
   safeStorage,
   shell,
@@ -20,6 +21,7 @@ const { LocalRuntime } = require("./local-runtime.cjs");
 const { registerLocalRuntimeIpcHandlers } = require("./local-runtime-ipc.cjs");
 
 let mainWindow;
+let quickPopupWindow;
 let oauthWindow;
 let codexRuntime;
 let localRuntime;
@@ -176,6 +178,45 @@ function showWindow() {
   mainWindow.focus();
 }
 
+function toggleQuickPopup() {
+  if (quickPopupWindow && !quickPopupWindow.isDestroyed()) {
+    if (quickPopupWindow.isVisible()) {
+      quickPopupWindow.hide();
+    } else {
+      quickPopupWindow.show();
+      quickPopupWindow.focus();
+    }
+    return true;
+  }
+
+  const popupOrigin = new URL("/dashboard/quick-ask?popup=1", appStartUrl()).toString();
+  quickPopupWindow = new BrowserWindow({
+    width: 640,
+    height: 360,
+    frame: false,
+    alwaysOnTop: true,
+    resizable: false,
+    skipTaskbar: true,
+    backgroundColor: "#0b0f14",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  quickPopupWindow.on("blur", () => {
+    if (quickPopupWindow && !quickPopupWindow.isDestroyed()) {
+      quickPopupWindow.hide();
+    }
+  });
+  quickPopupWindow.on("closed", () => {
+    quickPopupWindow = null;
+  });
+  void quickPopupWindow.loadURL(popupOrigin).catch(() => undefined);
+  return true;
+}
+
 const hasSingleInstanceLock = registerAppLifecycle({ app, showWindow });
 
 ipcMain.handle("window:minimize", () => mainWindow?.minimize());
@@ -187,6 +228,7 @@ ipcMain.handle("window:toggle-maximize", () => {
   return mainWindow.isMaximized();
 });
 ipcMain.handle("window:is-maximized", () => Boolean(mainWindow?.isMaximized()));
+ipcMain.handle("workspace:toggle-quick-popup", () => toggleQuickPopup());
 ipcMain.handle("open-external", (_event, rawUrl) => {
   if (typeof rawUrl !== "string") return false;
   try {
@@ -231,7 +273,22 @@ app.whenReady().then(() => {
     },
   });
   createWindow();
+  try {
+    globalShortcut.register("CommandOrControl+Shift+Space", () => {
+      toggleQuickPopup();
+    });
+  } catch {
+    // Some Linux/Wayland compositors restrict global shortcuts; never block startup.
+  }
   app.on("activate", showWindow);
+});
+
+app.on("will-quit", () => {
+  try {
+    globalShortcut.unregisterAll();
+  } catch {
+    // Ignore cleanup errors
+  }
 });
 
 app.on("before-quit", () => {

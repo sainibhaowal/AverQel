@@ -91,7 +91,10 @@ def resolve_request_priority(path: str) -> str:
     # These collection endpoints are requested directly by the visible chat
     # workspace. They must remain available during resource pressure so users
     # can open and create conversations; background sync is handled separately.
-    if path.rstrip("/") in {"/api/v1/chats", "/api/v1/deepspace/chats"}:
+    normalized_path = path.rstrip("/")
+    if normalized_path in {"/api/v1/chats", "/api/v1/deepspace/chats"} or (
+        "/collections/" in normalized_path and normalized_path.endswith("/chats")
+    ):
         return "INTERACTIVE"
     if "/chats" in path and "/chats/" not in path:
         return "BACKGROUND"

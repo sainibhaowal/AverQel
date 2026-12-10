@@ -826,6 +826,20 @@ export default function AevoraPage() {
                   {/* Voice mode + model/pipeline picker */}
                   <div className="flex min-w-0 flex-1 items-center gap-1.5">
                     <AevoraModeToggle compact />
+                    {ctx?.wakeWordSupported && (
+                      <button
+                        type="button"
+                        onClick={() => ctx.setWakeWordEnabled(!ctx.wakeWordEnabled)}
+                        title='Toggle hands-free wake word ("Hey Aevora", "Hi Aevora", "Aevora")'
+                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          ctx.wakeWordEnabled
+                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                            : "border-border/70 bg-background/50 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {ctx.wakeWordEnabled ? "Hey Aevora: On" : "Wake Word"}
+                      </button>
+                    )}
                     {voiceMode === "pipeline" ? (
                       <AevoraPipelinePicker variant="popover" />
                     ) : voiceProviders.length > 0 && activeProvider ? (

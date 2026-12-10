@@ -25,6 +25,11 @@ export default function FeaturesPage() {
             body: "Conversational research and productivity work with its own Library, editor, and optional tools.",
           },
           {
+            title: "Workspace productivity",
+            href: "/documentation/workspace-productivity",
+            body: "Persistent todos, daily briefings, user memory manager, mail & calendar triage, personas & playbooks, pinned bookmarks, desktop spotlight, and hands-free Aevora wake word.",
+          },
+          {
             title: "Qel Connect",
             href: "/documentation/collections-sharing",
             body: "Explicit member invitations and shared content within Qel Connect access boundaries.",

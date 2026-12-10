@@ -34,6 +34,12 @@ import {
   type AevoraVoiceMode,
   type VoiceOrbSettings,
 } from "@/app/dashboard/aevora/_lib/settings";
+import {
+  AevoraWakeWordListener,
+  isWakeWordSupported,
+  loadWakeWordEnabled,
+  saveWakeWordEnabled,
+} from "@/lib/wake-word";
 import type { VoiceOrbBands, VoiceOrbState } from "@/app/dashboard/aevora/_components/OrbView";
 
 export const AEVORA_IDENTITY_NAME = "Aevora";
@@ -313,6 +319,9 @@ interface VoiceAssistantContextValue {
   voiceDiagnosticsLogs: AevoraDiagnosticEvent[];
   latestTurnMetrics: AevoraLatestTurnMetrics | null;
   clearDiagnosticsLogs: () => void;
+  wakeWordEnabled: boolean;
+  wakeWordSupported: boolean;
+  setWakeWordEnabled: (enabled: boolean) => void;
 }
 
 const VoiceAssistantContext = createContext<VoiceAssistantContextValue | null>(null);
@@ -322,6 +331,12 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   const [minimized, setMinimized] = useState(false);
   const [voiceModeActive, setVoiceModeActive] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
+  const [wakeWordEnabled, setWakeWordEnabledState] = useState<boolean>(() => loadWakeWordEnabled());
+  const wakeWordSupported = useMemo(() => isWakeWordSupported(), []);
+  const setWakeWordEnabled = useCallback((enabled: boolean) => {
+    setWakeWordEnabledState(enabled);
+    saveWakeWordEnabled(enabled);
+  }, []);
   const [orbState, setOrbState] = useState<VoiceOrbState>("idle");
   const [inputBands, setInputBands] = useState<VoiceOrbBands>([0, 0, 0]);
   const [outputBands, setOutputBands] = useState<VoiceOrbBands>([0, 0, 0]);
@@ -2122,6 +2137,19 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     setMinimized(true);
   }, []);
 
+  useEffect(() => {
+    if (!wakeWordEnabled || !wakeWordSupported || micEnabled || orbState !== "idle") {
+      return;
+    }
+    const listener = new AevoraWakeWordListener(() => {
+      void toggleMic();
+    });
+    listener.start();
+    return () => {
+      listener.stop();
+    };
+  }, [wakeWordEnabled, wakeWordSupported, micEnabled, orbState, toggleMic]);
+
   const value = useMemo<VoiceAssistantContextValue>(
     () => ({
       overlayOpen,
@@ -2181,6 +2209,9 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       voiceDiagnosticsLogs,
       latestTurnMetrics,
       clearDiagnosticsLogs,
+      wakeWordEnabled,
+      wakeWordSupported,
+      setWakeWordEnabled,
     }),
     [
       activeProvider,
@@ -2239,6 +2270,9 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       voiceDiagnosticsLogs,
       latestTurnMetrics,
       clearDiagnosticsLogs,
+      wakeWordEnabled,
+      wakeWordSupported,
+      setWakeWordEnabled,
     ],
   );
 

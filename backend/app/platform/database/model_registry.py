@@ -133,6 +133,7 @@ from app.system.models.tenant_storage_allocation import TenantStorageAllocation
 from app.system.models.usage_record import UsageRecord
 from app.system.models.user_notification import UserNotification
 from app.system.models.user_notification_preference import UserNotificationPreference  # noqa: F401
+from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 
 __all__ = [
     "Tenant",
@@ -245,6 +246,9 @@ __all__ = [
     "DeepSpaceRunEvent",
     "DeepSpaceLibraryUpload",
     "AgentTodo",
+    "WorkspaceTodo",
+    "WorkspacePersona",
+    "WorkspacePin",
     "AgentActivity",
     "DeepSpaceMissionSnapshot",
     "MCPServer",

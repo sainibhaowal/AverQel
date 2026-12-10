@@ -90,7 +90,10 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         response: Response | None = None
         try:
-            if request.url.path not in EXCLUDED_RATE_LIMIT_PATHS:
+            excluded_paths = EXCLUDED_RATE_LIMIT_PATHS | {
+                f"{self.settings.api_prefix.rstrip('/')}/metrics"
+            }
+            if request.url.path.rstrip("/") not in excluded_paths:
                 try:
                     self.limiter.enforce_global_ip_limit(request=request)
                 except ApiError as exc:
