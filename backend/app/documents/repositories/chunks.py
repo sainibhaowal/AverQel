@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy import and_, delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
 
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.document import Document
@@ -314,8 +314,12 @@ class ChunksRepository(BaseRepository):
     ) -> list[RetrievedChunkRow]:
         self.apply_tenant_scope(tenant_id)
 
-        ts_query = sa.func.websearch_to_tsquery("english", query)
-        rank = sa.func.ts_rank_cd(DocumentChunk.search_vector, ts_query)
+        ts_query = sa.func.websearch_to_tsquery("simple", query)
+        legacy_ts_query = sa.func.websearch_to_tsquery("english", query)
+        rank = func.greatest(
+            func.coalesce(func.ts_rank_cd(DocumentChunk.search_vector_simple, ts_query), 0.0),
+            func.coalesce(func.ts_rank_cd(DocumentChunk.search_vector, legacy_ts_query), 0.0),
+        )
 
         statement = (
             select(
@@ -340,7 +344,10 @@ class ChunksRepository(BaseRepository):
             )
             .where(
                 DocumentChunk.tenant_id == tenant_id,
-                DocumentChunk.search_vector.op("@@")(ts_query),
+                or_(
+                    DocumentChunk.search_vector_simple.op("@@")(ts_query),
+                    DocumentChunk.search_vector.op("@@")(legacy_ts_query),
+                ),
             )
             .order_by(rank.desc(), DocumentChunk.chunk_index.asc())
             .limit(top_k)
@@ -402,8 +409,12 @@ class ChunksRepository(BaseRepository):
         max_extraction_coverage: float | None,
     ) -> list[RetrievedChunkRow]:
         self._apply_bypass_scope()
-        ts_query = sa.func.websearch_to_tsquery("english", query)
-        rank = sa.func.ts_rank_cd(DocumentChunk.search_vector, ts_query)
+        ts_query = sa.func.websearch_to_tsquery("simple", query)
+        legacy_ts_query = sa.func.websearch_to_tsquery("english", query)
+        rank = func.greatest(
+            func.coalesce(func.ts_rank_cd(DocumentChunk.search_vector_simple, ts_query), 0.0),
+            func.coalesce(func.ts_rank_cd(DocumentChunk.search_vector, legacy_ts_query), 0.0),
+        )
         statement = (
             select(
                 DocumentChunk.document_id,
@@ -424,7 +435,12 @@ class ChunksRepository(BaseRepository):
                     Document.quarantined.is_(False),
                 ),
             )
-            .where(DocumentChunk.search_vector.op("@@")(ts_query))
+            .where(
+                or_(
+                    DocumentChunk.search_vector_simple.op("@@")(ts_query),
+                    DocumentChunk.search_vector.op("@@")(legacy_ts_query),
+                )
+            )
             .order_by(rank.desc(), DocumentChunk.chunk_index.asc())
             .limit(top_k)
         )

@@ -1,18 +1,36 @@
 "use client";
 
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  useMemo,
-  type ReactElement,
-  type ReactNode,
-} from "react";
-import { AlertTriangle, ChevronDown, Info, Lightbulb, ShieldAlert, Sparkles } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import {
+  extractCalloutPrefix,
+  KbdKeycap,
+  renderCalloutOrBlockquote,
+  renderInlineStatusPill,
+} from "@/components/markdown/calloutUtils";
+import {
+  isInfographicJsonPayload,
+  normalizeInfographicPayload,
+} from "@/components/markdown/infographicUtils";
+import SharedCalendarBlock from "@/components/markdown/SharedCalendarBlock";
+import SharedComponentPreviewBlock from "@/components/markdown/SharedComponentPreviewBlock";
+import SharedEmailComposeBlock from "@/components/markdown/SharedEmailComposeBlock";
+import SharedFilePreviewBlock from "@/components/markdown/SharedFilePreviewBlock";
+import SharedNestedMenuBlock from "@/components/markdown/SharedNestedMenuBlock";
+import SharedNotificationBlock from "@/components/markdown/SharedNotificationBlock";
+import SharedActionButtonsBlock from "@/components/markdown/SharedActionButtonsBlock";
+import SharedRadarChartBlock from "@/components/markdown/SharedRadarChartBlock";
+import SharedStatRowBlock from "@/components/markdown/SharedStatRowBlock";
+import SharedTwitterCardBlock from "@/components/markdown/SharedTwitterCardBlock";
+import SharedWeatherBlock from "@/components/markdown/SharedWeatherBlock";
+import SharedGaugeChartBlock from "@/components/markdown/SharedGaugeChartBlock";
+import SharedGoalCardBlock from "@/components/markdown/SharedGoalCardBlock";
+import SharedTodoBlock from "@/components/markdown/SharedTodoBlock";
+import SharedWorkflowCardBlock from "@/components/markdown/SharedWorkflowCardBlock";
+import { isValidHttpUrl, LinkPreview } from "@/components/ui/link-preview";
 import QueryWidgetBlock from "./QueryWidgetBlock";
 
 import InlineCitation from "@/components/query/InlineCitation";
@@ -65,178 +83,7 @@ function QueryTableCell({ children }: { children?: ReactNode }) {
 }
 QueryTableCell.displayName = "td";
 
-type CalloutKind = "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION";
 
-const CALLOUT_META: Record<
-  CalloutKind,
-  { label: string; border: string; bg: string; title: string; Icon: typeof Info }
-> = {
-  NOTE: {
-    label: "Note",
-    border: "border-sky-400/50",
-    bg: "bg-sky-400/10",
-    title: "text-sky-300",
-    Icon: Info,
-  },
-  TIP: {
-    label: "Tip",
-    border: "border-emerald-400/50",
-    bg: "bg-emerald-400/10",
-    title: "text-emerald-300",
-    Icon: Lightbulb,
-  },
-  IMPORTANT: {
-    label: "Important",
-    border: "border-violet-400/50",
-    bg: "bg-violet-400/10",
-    title: "text-violet-300",
-    Icon: Sparkles,
-  },
-  WARNING: {
-    label: "Warning",
-    border: "border-amber-400/50",
-    bg: "bg-amber-400/10",
-    title: "text-amber-300",
-    Icon: AlertTriangle,
-  },
-  CAUTION: {
-    label: "Caution",
-    border: "border-rose-400/50",
-    bg: "bg-rose-400/10",
-    title: "text-rose-300",
-    Icon: ShieldAlert,
-  },
-};
-
-const PILL_TONES: Record<string, string> = {
-  done: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
-  ok: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
-  success: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
-  warn: "border-amber-400/40 bg-amber-400/15 text-amber-200",
-  warning: "border-amber-400/40 bg-amber-400/15 text-amber-200",
-  error: "border-rose-400/40 bg-rose-400/15 text-rose-200",
-  danger: "border-rose-400/40 bg-rose-400/15 text-rose-200",
-  info: "border-sky-400/40 bg-sky-400/15 text-sky-200",
-};
-
-function extractCalloutPrefix(
-  node: ReactNode,
-): { kind: CalloutKind | "DETAILS"; summary?: string; rest: ReactNode } | null {
-  if (Array.isArray(node)) {
-    const arr = Children.toArray(node);
-    if (arr.length === 0) return null;
-    const first = extractCalloutPrefix(arr[0]);
-    if (!first) return null;
-    const restItems = [first.rest, ...arr.slice(1)].filter(
-      (item) => item !== "" && item !== null && item !== undefined,
-    );
-    return {
-      kind: first.kind,
-      summary: first.summary,
-      rest: restItems.length > 0 ? <>{restItems}</> : null,
-    };
-  }
-  if (typeof node === "string") {
-    const detailsMatch = node.match(/^\s*\[!(DETAILS|COLLAPSE)\]\s*([^\n]*)\n?/i);
-    if (detailsMatch) {
-      return {
-        kind: "DETAILS",
-        summary: detailsMatch[2]?.trim() || "Details",
-        rest: node.slice(detailsMatch[0].length),
-      };
-    }
-    const match = node.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i);
-    if (!match) return null;
-    return {
-      kind: match[1].toUpperCase() as CalloutKind,
-      rest: node.slice(match[0].length),
-    };
-  }
-  if (isValidElement(node)) {
-    const el = node as ReactElement<{ children?: ReactNode }>;
-    const inner = Children.toArray(el.props.children);
-    if (inner.length === 0) return null;
-    const first = extractCalloutPrefix(inner[0]);
-    if (!first) return null;
-    const updatedChildren = [first.rest, ...inner.slice(1)].filter(
-      (item) => item !== "" && item !== null && item !== undefined,
-    );
-    return {
-      kind: first.kind,
-      summary: first.summary,
-      rest: updatedChildren.length > 0 ? cloneElement(el, undefined, ...updatedChildren) : null,
-    };
-  }
-  return null;
-}
-
-function renderQueryCalloutOrBlockquote(children: ReactNode) {
-  const nodes = Children.toArray(children);
-  const firstIdx = nodes.findIndex((item) => typeof item !== "string" || item.trim().length > 0);
-  if (firstIdx >= 0) {
-    const parsed = extractCalloutPrefix(nodes[firstIdx]);
-    if (parsed) {
-      const bodyNodes = [
-        ...nodes.slice(0, firstIdx),
-        ...(parsed.rest ? [parsed.rest] : []),
-        ...nodes.slice(firstIdx + 1),
-      ];
-      if (parsed.kind === "DETAILS") {
-        return (
-          <details
-            data-callout-kind="DETAILS"
-            className="my-4 rounded-xl border border-white/12 bg-white/[0.03] px-4 py-2.5"
-          >
-            <summary className="text-foreground/90 cursor-pointer list-none text-xs font-semibold select-none">
-              <span className="inline-flex items-center gap-1.5">
-                <ChevronDown size={13} className="text-cyan-300" />
-                {parsed.summary || "Details"}
-              </span>
-            </summary>
-            <div className="mt-2.5 border-t border-white/8 pt-2.5 text-sm leading-relaxed [&>p:last-child]:mb-0">
-              {bodyNodes}
-            </div>
-          </details>
-        );
-      }
-      const meta = CALLOUT_META[parsed.kind];
-      const CalloutIcon = meta.Icon;
-      return (
-        <div
-          data-callout-kind={parsed.kind}
-          className={`my-4 rounded-xl border border-l-4 border-white/10 ${meta.border} ${meta.bg} px-4 py-3`}
-        >
-          <div className={`mb-1.5 flex items-center gap-2 text-xs font-bold tracking-wide uppercase ${meta.title}`}>
-            <CalloutIcon size={14} />
-            <span>{meta.label}</span>
-          </div>
-          <div className="text-sm leading-relaxed [&>p:last-child]:mb-0">{bodyNodes}</div>
-        </div>
-      );
-    }
-  }
-  return (
-    <blockquote className="border-primary/45 bg-primary/5 rounded-r-2xl border-l-2 px-4 py-3">
-      {children}
-    </blockquote>
-  );
-}
-
-function renderInlineStatusPill(raw: string): ReactNode | null {
-  const match = raw.match(/^(?:pill|badge):([a-z0-9_-]+)(?::(.+))?$/i);
-  if (!match) return null;
-  const toneKey = match[1].toLowerCase();
-  const label = (match[2] ?? match[1]).trim();
-  const toneClass = PILL_TONES[toneKey] ?? "border-white/20 bg-white/10 text-foreground/90";
-  return (
-    <span
-      data-status-pill={toneKey}
-      className={`mx-0.5 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-[11px] font-semibold ${toneClass}`}
-    >
-      {label}
-    </span>
-  );
-}
 
 interface MarkdownRendererProps {
   content: string;
@@ -282,11 +129,7 @@ export default function MarkdownRenderer({
           const pill = renderInlineStatusPill(value);
           if (pill) return pill;
           if (/^kbd:.+/i.test(value)) {
-            return (
-              <kbd className="text-foreground mx-0.5 inline-flex items-center rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold shadow-[inset_0_-1px_0_rgba(255,255,255,0.18)]">
-                {value.slice(4).trim()}
-              </kbd>
-            );
+            return <KbdKeycap label={value.slice(4).trim()} />;
           }
           return (
             <code className={className} {...props}>
@@ -325,7 +168,11 @@ export default function MarkdownRenderer({
           const card = createCardBlock(visualValue, `${messageId}-card`);
           if (card) return <CardBlock block={card} />;
         }
-        if (visualReady && visualLanguage === "infographic") {
+        if (
+          visualReady &&
+          (visualLanguage === "infographic" ||
+            (visualLanguage === "json" && isInfographicJsonPayload(visualValue)))
+        ) {
           const infographic = createInfographicBlock(visualValue, `${messageId}-infographic`);
           if (infographic) return <InfographicBlock block={infographic} />;
         }
@@ -336,6 +183,146 @@ export default function MarkdownRenderer({
         if (visualReady && visualLanguage === "gallery") {
           const gallery = parseGalleryPayload(visualValue);
           if (gallery) return <GalleryBlock payload={gallery} />;
+        }
+        if (fenceLanguage === "calendar") {
+          return (
+            <SharedCalendarBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "component-preview" || fenceLanguage === "preview-tooltip") {
+          return (
+            <SharedComponentPreviewBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "email" || fenceLanguage === "email-compose" || fenceLanguage === "mail") {
+          return (
+            <SharedEmailComposeBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "files" || fenceLanguage === "file-preview" || fenceLanguage === "attachments") {
+          return (
+            <SharedFilePreviewBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "menu" || fenceLanguage === "nested-menu") {
+          return (
+            <SharedNestedMenuBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "notification" || fenceLanguage === "notifications") {
+          return (
+            <SharedNotificationBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "radar" || fenceLanguage === "radar-chart") {
+          return (
+            <SharedRadarChartBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "cta" || fenceLanguage === "actions" || fenceLanguage === "buttons") {
+          return (
+            <SharedActionButtonsBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "kpi" || fenceLanguage === "stat-row" || fenceLanguage === "stats") {
+          return (
+            <SharedStatRowBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (
+          fenceLanguage === "tweet" ||
+          fenceLanguage === "twitter" ||
+          fenceLanguage === "x-post" ||
+          fenceLanguage === "social"
+        ) {
+          return (
+            <SharedTwitterCardBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "weather" || fenceLanguage === "forecast") {
+          return (
+            <SharedWeatherBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "workflow" || fenceLanguage === "automation") {
+          return (
+            <SharedWorkflowCardBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "goal" || fenceLanguage === "okr") {
+          return (
+            <SharedGoalCardBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "todo" || fenceLanguage === "checklist" || fenceLanguage === "tasks") {
+          return (
+            <SharedTodoBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
+        }
+        if (fenceLanguage === "gauge" || fenceLanguage === "meter") {
+          return (
+            <SharedGaugeChartBlock
+              source={value}
+              streaming={!visualReady}
+              defaultPreview
+            />
+          );
         }
         if (
           fenceLanguage === "widget" ||
@@ -383,11 +370,11 @@ export default function MarkdownRenderer({
       h6: ({ children }) => <h6 className="text-foreground text-sm font-semibold">{children}</h6>,
       p: ({ children }) => {
         if (extractCalloutPrefix(children)) {
-          return renderQueryCalloutOrBlockquote(children);
+          return renderCalloutOrBlockquote(children);
         }
         return <p className="text-foreground/90 leading-8">{children}</p>;
       },
-      blockquote: ({ children }) => renderQueryCalloutOrBlockquote(children),
+      blockquote: ({ children }) => renderCalloutOrBlockquote(children),
       ul: ({ children }) => <ul className="my-2 list-disc space-y-2 pl-5">{children}</ul>,
       ol: ({ children }) => <ol className="my-2 list-decimal space-y-2 pl-5">{children}</ol>,
       li: ({ children, className }) => (
@@ -415,6 +402,16 @@ export default function MarkdownRenderer({
         if (href?.startsWith("#citation-")) {
           const index = Number.parseInt(href.replace("#citation-", ""), 10);
           if (!Number.isNaN(index)) return <InlineCitation index={index} />;
+        }
+        if (typeof href === "string" && isValidHttpUrl(href)) {
+          return (
+            <LinkPreview
+              href={href}
+              className="text-primary decoration-primary/30 underline underline-offset-4"
+            >
+              {children}
+            </LinkPreview>
+          );
         }
         const external = typeof href === "string" && !href.startsWith("#");
         return (
@@ -673,55 +670,23 @@ function createCardBlock(value: string, id: string): StreamCardBlock | null {
 }
 
 function createInfographicBlock(value: string, id: string): StreamInfographicBlock | null {
+  const normalized = normalizeInfographicPayload(
+    value,
+    readInfographicItemDescription,
+    isVisualIconName,
+  );
+  if (!normalized) return null;
   try {
     const payload = JSON.parse(value) as Record<string, unknown>;
-    const layout = payload ? normalizeInfographicLayout(payload.layout) : null;
-    if (
-      !payload ||
-      Array.isArray(payload) ||
-      typeof payload.title !== "string" ||
-      layout === null ||
-      !Array.isArray(payload.items) ||
-      payload.items.length < 2 ||
-      payload.items.length > 8
-    ) {
-      return null;
-    }
-    const items = payload.items.flatMap((entry) => {
-      if (!entry || typeof entry !== "object") return [];
-      const item = entry as Record<string, unknown>;
-      if (typeof item.title !== "string" || !item.title.trim()) return [];
-      return [
-        {
-          title: item.title,
-          description: readInfographicItemDescription(item),
-          value:
-            typeof item.value === "string" || typeof item.value === "number" ? item.value : null,
-          date: typeof item.date === "string" ? item.date : null,
-          icon: isVisualIconName(item.icon) ? item.icon : null,
-          image_url: typeof item.image_url === "string" ? item.image_url : null,
-        },
-      ];
-    });
-    if (
-      items.length < 2 ||
-      (layout === "timeline" && items.some((item) => !item.date?.trim())) ||
-      (layout === "stats" && items.some((item) => item.value == null))
-    ) {
-      return null;
-    }
     return {
       id,
       type: "infographic",
-      title: payload.title,
-      subtitle: typeof payload.subtitle === "string" ? payload.subtitle : null,
-      layout,
-      direction:
-        payload.direction === "RL" || payload.direction === "TD" || payload.direction === "DT"
-          ? payload.direction
-          : "LR",
-      items,
-      note: typeof payload.note === "string" ? payload.note : null,
+      title: normalized.title,
+      subtitle: normalized.subtitle,
+      layout: normalized.layout,
+      direction: normalized.direction,
+      items: normalized.items,
+      note: normalized.note,
       sources: Array.isArray(payload.sources)
         ? payload.sources.flatMap((entry) => {
             const source = parseCardSource(entry);

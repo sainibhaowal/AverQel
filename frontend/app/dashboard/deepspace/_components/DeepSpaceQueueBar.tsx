@@ -48,23 +48,23 @@ export default function DeepSpaceQueueBar({
   onEditQueuedTurn,
   onCancelQueuedTurn,
   onSteerQueuedTurn,
-  onRetryFailedTurn,
   onCancelQueueEdit,
 }: DeepSpaceQueueBarProps) {
   const reduceMotion = useReducedMotion();
-  const visibleQueuedTurns = queuedTurns.filter((turn) => turn.status !== "cancelling");
-  const pendingCount = visibleQueuedTurns.filter((turn) => turn.status !== "failed").length;
-  const failedCount = visibleQueuedTurns.length - pendingCount;
+  const visibleQueuedTurns = queuedTurns.filter(
+    (turn) => turn.status !== "cancelling" && turn.status !== "failed",
+  );
+  const pendingCount = visibleQueuedTurns.length;
 
   if (!visibleQueuedTurns.length) return null;
 
   return (
     <section aria-label="Queue bar" className="w-full shrink-0 px-3 pb-2 sm:px-5">
-      <div className="mx-auto w-full max-w-[min(100%,74rem)] overflow-hidden rounded-[1.2rem] border border-cyan-300/20 bg-slate-950/55 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-cyan-300/15 px-3 py-2 text-[11px]">
-          <span className="font-semibold text-cyan-100/80">Queue active</span>
-          <span className="text-cyan-100/50">
-            {pendingCount > 0 ? `${pendingCount} pending` : `${failedCount} failed`}
+      <div className="border-glass-border bg-surface-1/90 text-foreground dark:border-cyan-300/20 dark:bg-slate-950/70 mx-auto w-full max-w-[min(100%,74rem)] overflow-hidden rounded-[1.2rem] border shadow-sm">
+        <div className="border-glass-border dark:border-cyan-300/15 flex items-center gap-2 border-b px-3 py-2 text-[11px]">
+          <span className="font-semibold text-emerald-700 dark:text-cyan-100/80">Queue active</span>
+          <span className="text-muted-foreground dark:text-cyan-100/50">
+            {pendingCount} pending
           </span>
         </div>
 
@@ -90,14 +90,14 @@ export default function DeepSpaceQueueBar({
                         default: { duration: 0.18, ease: "easeOut" },
                       }
                 }
-                className="flex max-w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] text-cyan-100/80 hover:bg-cyan-300/[0.06]"
+                className="text-foreground/85 hover:bg-surface-2/70 dark:text-cyan-100/80 dark:hover:bg-cyan-300/[0.06] flex max-w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px]"
               >
-                <span className="text-cyan-200/60">↳</span>
+                <span className="text-muted-foreground dark:text-cyan-200/60">↳</span>
                 <span className="min-w-0 flex-1 truncate">
                   {turn.regenerateMessageId ? "Regenerate reply: " : ""}
                   {turn.prompt}
                 </span>
-                <span className="shrink-0 text-[9px] font-semibold tracking-wide text-cyan-200/55 uppercase">
+                <span className="text-muted-foreground dark:text-cyan-200/55 shrink-0 text-[9px] font-semibold tracking-wide uppercase">
                   {queueStatusLabel(turn.status)}
                 </span>
                 {turn.clientRequestId === editingQueuedTurnId ? (
@@ -105,7 +105,7 @@ export default function DeepSpaceQueueBar({
                     type="button"
                     onClick={onCancelQueueEdit}
                     disabled={queueAction !== null}
-                    className="shrink-0 text-cyan-100/75 transition hover:text-white disabled:cursor-wait disabled:opacity-50"
+                    className="text-foreground/80 hover:text-foreground dark:text-cyan-100/75 dark:hover:text-white shrink-0 transition disabled:cursor-wait disabled:opacity-50"
                   >
                     Cancel edit
                   </button>
@@ -117,7 +117,7 @@ export default function DeepSpaceQueueBar({
                     disabled={queueAction !== null}
                     aria-label={`Edit queued message ${index + 1}`}
                     title="Remove this pending prompt from the queue and move it to the composer"
-                    className="flex shrink-0 items-center gap-1 text-cyan-100/75 transition hover:text-white disabled:cursor-wait disabled:opacity-50"
+                    className="text-foreground/80 hover:text-foreground dark:text-cyan-100/75 dark:hover:text-white flex shrink-0 items-center gap-1 transition disabled:cursor-wait disabled:opacity-50"
                   >
                     <Pencil size={11} aria-hidden="true" /> Edit
                   </button>
@@ -129,35 +129,21 @@ export default function DeepSpaceQueueBar({
                     disabled={queueAction !== null}
                     aria-label={`Steer queued message ${index + 1}`}
                     title="Send this queued prompt next"
-                    className="shrink-0 text-cyan-100/65 transition hover:text-cyan-100 disabled:opacity-50"
+                    className="text-emerald-700 hover:text-emerald-600 dark:text-cyan-100/65 dark:hover:text-cyan-100 shrink-0 transition disabled:opacity-50"
                   >
                     ↳ Steer
                   </button>
                 ) : null}
-                {turn.status === "failed" ? (
-                  <button
-                    type="button"
-                    onClick={() => onRetryFailedTurn?.(turn.clientRequestId)}
-                    disabled={queueAction !== null}
-                    aria-label="Retry prompt"
-                    title="Retry this failed prompt"
-                    className="shrink-0 font-semibold text-amber-100/80 transition hover:text-amber-50 disabled:cursor-wait disabled:opacity-50"
-                  >
-                    Retry
-                  </button>
-                ) : null}
-                {turn.status !== "failed" ? (
-                  <button
-                    type="button"
-                    onClick={() => onCancelQueuedTurn?.(turn.clientRequestId)}
-                    disabled={queueAction !== null}
-                    className="shrink-0 text-cyan-100/45 hover:text-red-200 disabled:opacity-50"
-                    aria-label={`Remove queued message ${index + 1}`}
-                    title="Remove from queue"
-                  >
-                    <Trash2 size={12} aria-hidden="true" />
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={() => onCancelQueuedTurn?.(turn.clientRequestId)}
+                  disabled={queueAction !== null}
+                  className="text-muted-foreground hover:text-rose-600 dark:text-cyan-100/45 dark:hover:text-red-200 shrink-0 disabled:opacity-50"
+                  aria-label={`Remove queued message ${index + 1}`}
+                  title="Remove from queue"
+                >
+                  <Trash2 size={12} aria-hidden="true" />
+                </button>
               </motion.div>
             ))}
           </AnimatePresence>

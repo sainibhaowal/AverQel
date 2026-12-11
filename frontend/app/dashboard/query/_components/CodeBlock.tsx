@@ -72,27 +72,27 @@ const MERMAID_EXPORT_ITEM_CLASS =
   "text-foreground rounded-md px-3 py-2 text-left text-xs transition-colors duration-150 enabled:hover:bg-primary/10 enabled:hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40";
 
 const BRACKET_PALETTE = [
-  "hsl(243, 75%, 70%)",
-  "hsl(270, 95%, 70%)",
-  "hsl(210, 100%, 70%)",
-  "hsl(180, 100%, 70%)",
-  "hsl(330, 100%, 70%)",
-  "hsl(20, 100%, 70%)",
+  "var(--code-bracket-0, #4338ca)",
+  "var(--code-bracket-1, #7e22ce)",
+  "var(--code-bracket-2, #0369a1)",
+  "var(--code-bracket-3, #0f766e)",
+  "var(--code-bracket-4, #be185d)",
+  "var(--code-bracket-5, #c2410c)",
 ] as const;
 
 const DEFAULT_TOKEN_STYLES: Record<CodeTokenType, string> = {
-  plain: "#e2e8f0",
-  comment: "#64748b",
-  string: "hsl(142, 70%, 70%)",
-  number: "hsl(330, 90%, 70%)",
-  keyword: "hsl(243, 90%, 75%)",
-  function: "hsl(45, 90%, 70%)",
-  property: "hsl(270, 90%, 75%)",
-  variable: "hsl(35, 88%, 72%)",
-  tag: "hsl(190, 90%, 70%)",
-  operator: "hsl(0, 90%, 75%)",
-  punctuation: "#94a3b8",
-  bracket: "#e2e8f0",
+  plain: "var(--code-plain, #1e293b)",
+  comment: "var(--code-comment, #475569)",
+  string: "var(--code-string, #047857)",
+  number: "var(--code-number, #be185d)",
+  keyword: "var(--code-keyword, #4338ca)",
+  function: "var(--code-function, #b45309)",
+  property: "var(--code-property, #6d28d9)",
+  variable: "var(--code-variable, #c2410c)",
+  tag: "var(--code-tag, #0e7490)",
+  operator: "var(--code-operator, #b91c1c)",
+  punctuation: "var(--code-punctuation, #475569)",
+  bracket: "var(--code-bracket, #1e293b)",
 };
 
 const JS_TS_KEYWORDS = new Set([

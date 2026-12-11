@@ -109,15 +109,28 @@ export default function VoiceDocsPage() {
             <code>audio/mpeg</code>) for playback through a Web Audio <code>AnalyserNode</code>.
           </li>
           <li>
-            <strong>Minimize &amp; Floating Dock:</strong> Minimizing the overlay on DeepSpace docks
-            Aevora onto the composer bar; navigating to any other dashboard page renders a compact
-            bottom-right floating pill with live state, mute/unmute, expand, and stop controls.
+            <strong>Minimize, Background Continuity &amp; Floating Dock:</strong> Minimizing
+            Aevora docks her onto the DeepSpace composer or displays a compact bottom-right
+            floating pill across all dashboard routes with live state, live transcript, input-only
+            mute/unmute, expand, and stop controls. Sessions stay alive and auto-save cleanly in
+            the background.
           </li>
           <li>
-            <strong>Composer Sync:</strong> When Aevora voice mode is active, sending a message in
-            the DeepSpace composer transitions Aevora to <code>thinking</code> while streaming and{" "}
-            <code>speaking</code> when the assistant message completes, while automatically
-            disabling composer STT dictation.
+            <strong>Real-Time Mode Hot-Switch, Mute &amp; Collapsible Composer:</strong> Toggle
+            between <code>Native Live</code> and <code>Pipeline</code> mid-session—Aevora
+            reconnects seamlessly while preserving your mute state. Use <strong>Mute</strong> to
+            drop outgoing microphone frames without interrupting Aevora&apos;s speech, and use{" "}
+            <code>^ Show composer</code> (or <code>ArrowUp</code> / <code>Esc</code>) to slide
+            the text composer in or out.
+          </li>
+          <li>
+            <strong>Composer Sync &amp; Wake Word:</strong> When Aevora voice mode is active,
+            sending a message in the DeepSpace composer transitions Aevora to <code>thinking</code>{" "}
+            while streaming and <code>speaking</code> when the assistant message completes, while
+            automatically disabling composer STT dictation. With Wake Word enabled, both browser
+            speech recognition and backend wake-word gating recognize <code>Hey Aevora</code>,{" "}
+            <code>Hi Aevora</code>, <code>Aevora</code>, phonetic variants, and custom assistant
+            names.
           </li>
         </ul>
       </DocsSection>
@@ -158,15 +171,17 @@ export default function VoiceDocsPage() {
           reports to your Aevora Workspace.
         </p>
         <h3 className="mt-4 font-semibold">
-          Native Frame Isolation &amp; WebRTC Audio Transport
+          Native Frame Isolation, Acoustic-Semantic Turn Scoring &amp; WebRTC Transport
         </h3>
         <p>
           Internally, Aevora isolates audio and text stages into{" "}
           <code>VadProcessor → SttProcessor → LlmToolProcessor → TtsProcessor</code> with strict{" "}
           <code>SystemFrame</code> cancellation (<code>StartInterruptionFrame</code>,{" "}
-          <code>CancelFrame</code>), multi-frame echo-safe barge-in, Whisper hallucination
-          filtering, and native WebRTC signaling (<code>/api/v1/voice/aevora/webrtc/offer</code>)
-          with automatic WebSocket PCM fallback.
+          <code>CancelFrame</code>), server-side 85 Hz high-pass noise suppression and adaptive
+          noise-floor soft-gating, acoustic-plus-semantic turn completion scoring, 2.0s tool-wait
+          spoken fillers, word-level heard-offset truncation on barge-in, Whisper hallucination
+          filtering, and native WebRTC signaling (<code>/api/v1/voice/aevora/webrtc/offer</code>{" "}
+          with unordered <code>RTCDataChannel</code>) and automatic WebSocket PCM fallback.
         </p>
         <h3 className="mt-4 font-semibold">Diagnosing a Pipeline turn</h3>
         <p>

@@ -195,12 +195,17 @@ over and deletes existing chunks/vectors.
 OCR is performed during ingestion for supported image sources and as a fallback for low-text or
 image-backed PDF pages when `AKS_OCR_ENABLED=true`. Sparse image-heavy DOCX/PPTX/XLSX files are
 also rendered through LibreOffice and sent through the same PDF OCR path. The worker image includes
-PaddleOCR's OpenCV runtime libraries
-(`libgl1` and `libglib2.0-0`). OCR output follows the same sanitized extraction, chunking,
-embedding, and tenant-scoped retrieval path as native text. Reader Mode reconstructs stored chunks
+RapidOCR with CPU ONNX Runtime and PP-OCRv5. OCR output follows the same sanitized extraction,
+chunking, embedding, and tenant-scoped retrieval path as native text. Reader Mode reconstructs stored chunks
 with visible boundaries so OCR text cannot be joined into invented words; Technical Fragments shows
 the persisted extraction mode and page metadata when available. While a document is processing,
 the detail page uses live events plus bounded reconciliation to refresh both preview modes.
+
+Built-in document embeddings and Query retrieval use the selected local ONNX model through the
+CPU-only inference service. The default is Granite Embedding 97M; Qwen3 Embedding 0.6B is also
+available, and Qwen3 Reranker 0.6B reranks retrieved chunks. Model assets and the re-indexing
+requirement when changing embedding models are documented in
+[`../providers/01-local-onnx-models.md`](../providers/01-local-onnx-models.md).
 
 Document text actions use `POST /deepspace/chats/{conversation_id}/append-content` to append safely
 to the authenticated user's active DeepSpace note. If the browser has no valid active note, the

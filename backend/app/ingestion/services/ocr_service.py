@@ -34,8 +34,8 @@ class OcrPageResult:
 class OcrService:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self._paddle_ocr: Any | None = None
-        self._paddle_lock = threading.Lock()
+        self._rapid_ocr: Any | None = None
+        self._rapid_lock = threading.Lock()
 
     def extract_image_text(self, payload: bytes, filename: str) -> OcrResult:
         with observe_extraction_stage("ocr"):
@@ -46,8 +46,8 @@ class OcrService:
                     status_code=503,
                 )
 
-            if self.settings.ocr_engine == "paddleocr":
-                return self._extract_with_paddleocr(payload=payload, filename=filename)
+            if self.settings.ocr_engine == "rapidocr-onnxruntime":
+                return self._extract_with_rapidocr(payload=payload, filename=filename)
 
             raise ApiError(
                 code="OCR_UNAVAILABLE",
@@ -84,17 +84,17 @@ class OcrService:
             )
         return results
 
-    def _extract_with_paddleocr(self, *, payload: bytes, filename: str) -> OcrResult:
+    def _extract_with_rapidocr(self, *, payload: bytes, filename: str) -> OcrResult:
         image = self._load_image(payload=payload)
         self._guard_dimensions(image.width, image.height)
 
         try:
             import numpy as np
-            from paddleocr import PaddleOCR  # type: ignore[import-not-found]
+            from rapidocr import RapidOCR  # type: ignore[import-not-found]
         except Exception as exc:  # noqa: BLE001
             raise ApiError(
                 code="OCR_UNAVAILABLE",
-                message="PaddleOCR and its runtime are required for OCR extraction.",
+                message="RapidOCR and ONNX Runtime are required for OCR extraction.",
                 status_code=503,
             ) from exc
 
@@ -103,20 +103,13 @@ class OcrService:
 
         for attempt in range(1, attempts + 1):
             try:
-                ocr = self._get_paddleocr(PaddleOCR)
-                # Model initialization/download is a one-time worker startup
-                # cost and must not make the first valid upload fail the
-                # per-image OCR timeout.
+                ocr = self._get_rapidocr(RapidOCR)
+                # Model initialization is a one-time worker startup cost and
+                # must not make the first valid upload fail the per-image OCR
+                # timeout.
                 started = time.perf_counter()
-                image_array = np.asarray(image.convert("RGB"))
-                if callable(getattr(ocr, "predict", None)):
-                    # PaddleOCR 3.x pipeline API.
-                    result = list(ocr.predict(image_array))
-                else:
-                    # PaddleOCR 2.x API. Keep this fallback while the
-                    # dependency set remains compatible with PaddlePaddle.
-                    legacy_result = ocr.ocr(image_array, cls=False)
-                    result = legacy_result if isinstance(legacy_result, list) else []
+                image_array = np.asarray(image.convert("RGB"))[:, :, ::-1].copy()
+                result = ocr(image_array)
                 elapsed = time.perf_counter() - started
                 if elapsed > self.settings.ocr_timeout_seconds:
                     raise ApiError(
@@ -129,7 +122,7 @@ class OcrService:
                         },
                     )
 
-                texts, confidence_values = self._extract_paddle_result(result)
+                texts, confidence_values = self._extract_rapid_result(result)
                 text = sanitize_document_text(" ".join(texts)).strip()
                 confidence = statistics.fmean(confidence_values) if confidence_values else 0.0
                 warnings: list[str] = []
@@ -141,7 +134,7 @@ class OcrService:
                     text=text,
                     confidence=round(min(max(confidence, 0.0), 1.0), 4),
                     warnings=warnings,
-                    engine="paddleocr",
+                    engine="rapidocr-onnxruntime-ppocrv5",
                 )
             except ApiError:
                 raise
@@ -153,63 +146,66 @@ class OcrService:
 
         raise ApiError(
             code="OCR_FAILED",
-            message="PaddleOCR extraction failed.",
+            message="RapidOCR extraction failed.",
             status_code=422,
             details={"filename": filename},
         ) from last_error
 
-    def _get_paddleocr(self, paddle_ocr_class: Any) -> Any:
-        if self._paddle_ocr is not None:
-            return self._paddle_ocr
+    def _get_rapidocr(self, rapid_ocr_class: Any) -> Any:
+        if self._rapid_ocr is not None:
+            return self._rapid_ocr
 
-        with self._paddle_lock:
-            if self._paddle_ocr is not None:
-                return self._paddle_ocr
+        with self._rapid_lock:
+            if self._rapid_ocr is not None:
+                return self._rapid_ocr
 
-            language = self._paddle_language(self.settings.ocr_languages)
-            options: dict[str, Any] = {
-                "device": self.settings.ocr_device,
-                # PaddlePaddle's oneDNN path is disabled by default because it
-                # is not compatible with some CPU/runtime combinations.
-                "enable_mkldnn": self.settings.ocr_enable_mkldnn,
-                "use_doc_orientation_classify": False,
-                "use_doc_unwarping": False,
-                "use_textline_orientation": False,
+            from rapidocr import EngineType, LangDet, LangRec, ModelType, OCRVersion
+
+            detector_language, recognition_language = self._rapid_languages(
+                self.settings.ocr_languages
+            )
+            options = {
+                "Global.model_root_dir": self.settings.ocr_model_root,
+                "Det.engine_type": EngineType.ONNXRUNTIME,
+                "Det.ocr_version": OCRVersion.PPOCRV5,
+                "Det.model_type": ModelType.MOBILE,
+                "Det.lang_type": LangDet(detector_language),
+                "Det.model_path": f"{self.settings.ocr_model_root}/det/ch_PP-OCRv5_det_mobile.onnx",
+                "Cls.engine_type": EngineType.ONNXRUNTIME,
+                "Cls.ocr_version": OCRVersion.PPOCRV5,
+                "Cls.model_type": ModelType.MOBILE,
+                "Rec.engine_type": EngineType.ONNXRUNTIME,
+                "Rec.ocr_version": OCRVersion.PPOCRV5,
+                "Rec.model_type": ModelType.MOBILE,
+                "Rec.lang_type": LangRec(recognition_language),
+                "Rec.model_path": (
+                    f"{self.settings.ocr_model_root}/rec/"
+                    f"{recognition_language}_PP-OCRv5_rec_mobile.onnx"
+                ),
+                "Global.use_cls": False,
+                "Global.use_det": True,
+                "Global.use_rec": True,
             }
-            if language:
-                options["lang"] = language
-            try:
-                # PaddleOCR 3.x pipeline selects PP-OCRv6 by default.
-                self._paddle_ocr = paddle_ocr_class(**options)
-            except (TypeError, ValueError):
-                # PaddleOCR 2.x uses the legacy OCR API and does not accept
-                # the 3.x pipeline options above.
-                legacy_options: dict[str, Any] = {
-                    "use_angle_cls": False,
-                    "show_log": False,
-                }
-                if language:
-                    legacy_options["lang"] = language
-                self._paddle_ocr = paddle_ocr_class(**legacy_options)
-            return self._paddle_ocr
+            self._rapid_ocr = rapid_ocr_class(params=options)
+            return self._rapid_ocr
 
     @staticmethod
-    def _paddle_language(languages: list[str]) -> str | None:
+    def _rapid_languages(languages: list[str]) -> tuple[str, str]:
         if not languages:
-            return None
+            return "multi", "en"
         aliases = {
             "eng": "en",
             "en": "en",
-            "deu": "german",
-            "de": "german",
-            "fra": "french",
-            "fr": "french",
-            "spa": "es",
-            "es": "es",
-            "ita": "it",
-            "it": "it",
-            "por": "pt",
-            "pt": "pt",
+            "deu": "latin",
+            "de": "latin",
+            "fra": "latin",
+            "fr": "latin",
+            "spa": "latin",
+            "es": "latin",
+            "ita": "latin",
+            "it": "latin",
+            "por": "latin",
+            "pt": "latin",
             "rus": "cyrillic",
             "ru": "cyrillic",
             "hin": "devanagari",
@@ -223,15 +219,22 @@ class OcrService:
             "chi_sim": "ch",
             "zh": "ch",
         }
-        return aliases.get(languages[0].lower(), languages[0].lower())
+        recognition_language = aliases.get(languages[0].lower(), languages[0].lower())
+        detector_language = "ch" if recognition_language == "ch" else "multi"
+        return detector_language, recognition_language
 
     @classmethod
-    def _extract_paddle_result(cls, results: list[Any]) -> tuple[list[str], list[float]]:
+    def _extract_rapid_result(cls, result: Any) -> tuple[list[str], list[float]]:
+        if result is None:
+            return [], []
+        if hasattr(result, "txts") and hasattr(result, "scores"):
+            texts = [sanitize_document_text(str(value)).strip() for value in result.txts or ()]
+            scores = cls._parse_confidences(result.scores or ())
+            return [value for value in texts if value], scores
+        results = result if isinstance(result, list) else [result]
         texts: list[str] = []
         confidence_values: list[float] = []
         for result in results:
-            if cls._extract_legacy_result(result, texts, confidence_values):
-                continue
             payload = cls._result_mapping(result)
             if not payload:
                 continue
@@ -248,31 +251,6 @@ class OcrService:
             texts.extend(value for value in result_texts if value)
             confidence_values.extend(cls._parse_confidences(raw_scores))
         return texts, confidence_values
-
-    @staticmethod
-    def _extract_legacy_result(
-        result: Any,
-        texts: list[str],
-        confidence_values: list[float],
-    ) -> bool:
-        """Read PaddleOCR 2.x ``ocr()`` line results without trusting input data."""
-        if not isinstance(result, list):
-            return False
-
-        found_line = False
-        for line in result:
-            if not isinstance(line, list | tuple) or len(line) < 2:
-                continue
-            recognized = line[1]
-            if not isinstance(recognized, list | tuple) or len(recognized) < 2:
-                continue
-            text = sanitize_document_text(str(recognized[0])).strip()
-            if not text:
-                continue
-            texts.append(text)
-            confidence_values.extend(OcrService._parse_confidences([recognized[1]]))
-            found_line = True
-        return found_line
 
     @staticmethod
     def _result_mapping(result: Any) -> Mapping[str, Any] | None:

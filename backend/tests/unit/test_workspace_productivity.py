@@ -23,6 +23,12 @@ from app.workspace.schemas import (
     WorkspaceTodoCreate,
     WorkspaceTodoUpdate,
 )
+from app.workspace.services.inbox_calendar_service import (
+    _build_limit_args,
+    _extract_record_list,
+    _normalize_calendar_record,
+    _normalize_email_record,
+)
 from app.workspace.services.workspace_service import WorkspaceService
 
 pytestmark = pytest.mark.unit_no_db
@@ -141,11 +147,25 @@ async def test_deepspace_and_aevora_workspace_tools_and_prompts():
     for name in WORKSPACE_TOOL_NAMES:
         assert NATIVE_TOOL_REGISTRY.contains(name), f"Missing {name} in NATIVE_TOOL_REGISTRY"
 
-    gemini_names = {item["name"] for item in gemini_tool_declarations()[0]["functionDeclarations"]}
+    gemini_declarations = gemini_tool_declarations()[0]["functionDeclarations"]
+    gemini_names = {item["name"] for item in gemini_declarations}
     openai_names = {item["name"] for item in openai_tool_declarations()}
     for name in WORKSPACE_TOOL_NAMES:
         assert name in gemini_names
         assert name in openai_names
+
+    def _assert_no_forbidden_gemini_keys(node):
+        if isinstance(node, dict):
+            for forbidden in ("additionalProperties", "minLength", "minimum", "maximum"):
+                assert forbidden not in node, f"Unexpected {forbidden} in Gemini schema: {node}"
+            for val in node.values():
+                _assert_no_forbidden_gemini_keys(val)
+        elif isinstance(node, list):
+            for val in node:
+                _assert_no_forbidden_gemini_keys(val)
+
+    for decl in gemini_declarations:
+        _assert_no_forbidden_gemini_keys(decl["parameters"])
 
     assert "workspace_todos" in DEEPSPACE_AGENT_POLICY
     assert "workspace_briefing" in DEEPSPACE_AGENT_POLICY
@@ -184,3 +204,160 @@ async def test_deepspace_and_aevora_workspace_tools_and_prompts():
         source_surface="deepspace",
     )
     assert briefing["stats"]["open_todos"] == 1
+
+    playbook = await execute_workspace_tool(
+        db=db,
+        auth=auth,
+        tool_name="workspace_personas",
+        arguments={
+            "operation": "create",
+            "kind": "playbook",
+            "name": "Morning Triage",
+            "system_instructions": "Be concise and prioritized.",
+            "steps": ["Check inbox", "List overdue todos"],
+        },
+        source_surface="deepspace",
+    )
+    ran_playbook = await execute_workspace_tool(
+        db=db,
+        auth=auth,
+        tool_name="workspace_personas",
+        arguments={"operation": "run_playbook", "persona_id": playbook["id"]},
+        source_surface="deepspace",
+    )
+    assert ran_playbook["is_active"] is True
+    assert ran_playbook["playbook_execution"]["status"] == "ready_to_execute"
+    assert ran_playbook["playbook_execution"]["steps"] == ["Check inbox", "List overdue todos"]
+    assert "execution_directive" in ran_playbook["playbook_execution"]
+
+    from app.core.config import Settings
+    from app.voice.services import aevora_tools
+
+    class _SessionCtx:
+        def __enter__(self):
+            return db
+
+        def __exit__(self, *_args):
+            return False
+
+    orig_session_local = aevora_tools.SessionLocal
+    aevora_tools.SessionLocal = lambda: _SessionCtx()  # type: ignore[assignment]
+    try:
+        pins_result = await aevora_tools.execute_aevora_tool(
+            "workspace_pins",
+            {"operation": "list"},
+            auth=auth,
+            settings=Settings(),
+            session_id=uuid.uuid4(),
+        )
+        assert pins_result == {"items": []}
+    finally:
+        aevora_tools.SessionLocal = orig_session_local
+
+
+def test_inbox_calendar_mcp_record_normalization():
+    gmail_payload = {
+        "data": {
+            "messages": [
+                {
+                    "id": "msg-42",
+                    "payload": {
+                        "headers": [
+                            {"name": "Subject", "value": "Q4 Launch Review"},
+                            {"name": "From", "value": "alex@averqel.com"},
+                        ]
+                    },
+                    "snippet": "Please review the latest metrics.",
+                }
+            ]
+        }
+    }
+    emails = _extract_record_list(gmail_payload, preferred_keys=("messages", "emails", "data"))
+    assert len(emails) == 1
+    norm_email = _normalize_email_record(emails[0], 0)
+    assert norm_email["id"] == "msg-42"
+    assert norm_email["subject"] == "Q4 Launch Review"
+    assert norm_email["from"] == "alex@averqel.com"
+
+    cal_payload = {
+        "text": '[{"id":"ev-1","summary":"Design Sync","start":{"dateTime":"2026-12-08T10:00:00Z"},"end":{"dateTime":"2026-12-08T10:30:00Z"}}]'
+    }
+    events = _extract_record_list(cal_payload, preferred_keys=("events", "items"))
+    assert len(events) == 1
+    norm_ev = _normalize_calendar_record(events[0], 0)
+    assert norm_ev["summary"] == "Design Sync"
+    assert norm_ev["start"] == "2026-12-08T10:00:00Z"
+
+    assert _build_limit_args({"inputSchema": {"properties": {"maxResults": {}}}}, 10) == {
+        "maxResults": 10
+    }
+
+
+def test_voice_options_fallback_prevents_503(monkeypatch):
+    from app.providers.api.providers import _load_cached_voice_options
+    from app.providers.services.base import ProviderRequestError
+    from app.providers.services.voice_api_provider import VoiceApiProvider
+
+    gemini_voices = VoiceApiProvider(provider_type="gemini", api_key="k").list_voice_personas(
+        model="gemini-4-live"
+    )
+    assert len(gemini_voices) > 0
+
+    def _boom(*_args, **_kwargs):
+        raise ProviderRequestError(provider_name="cartesia", status_code=503, message="timeout")
+
+    monkeypatch.setattr(VoiceApiProvider, "list_voice_personas", _boom)
+    fallback = _load_cached_voice_options(
+        provider_id=uuid.uuid4(),
+        provider_type="cartesia",
+        base_url=None,
+        api_key="test-key",
+        timeout_seconds=5,
+        model_name="sonic-preview",
+    )
+    assert len(fallback) >= 1
+    assert fallback[0]["id"]
+
+
+def test_mcp_broker_synonym_search_and_inline_schema():
+    from dataclasses import dataclass
+
+    from app.deepspace.services.mcp_tool_broker import MCPToolBroker
+
+    @dataclass
+    class _FakeBinding:
+        exposed_name: str
+        server_name: str
+        raw_name: str
+        catalog: dict
+
+    bindings = {
+        "mcp_cal_create": _FakeBinding(
+            exposed_name="mcp_cal_create",
+            server_name="Google Calendar",
+            raw_name="GOOGLECALENDAR_CREATE_EVENT",
+            catalog={
+                "description": "Schedule a calendar event",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"summary": {"type": "string"}, "start": {"type": "string"}},
+                    "required": ["summary", "start"],
+                },
+            },
+        ),
+        "mcp_gh_list": _FakeBinding(
+            exposed_name="mcp_gh_list",
+            server_name="GitHub",
+            raw_name="GITHUB_LIST_REPOS",
+            catalog={
+                "description": "List repositories",
+                "inputSchema": {"type": "object", "properties": {"org": {"type": "string"}}},
+            },
+        ),
+    }
+    broker = MCPToolBroker()
+    result = broker.search(bindings, "book a meeting")
+    assert result["status"] == "ok"
+    assert result["matches"][0]["tool"] == "GOOGLECALENDAR_CREATE_EVENT"
+    assert "input_schema" in result["matches"][0]
+    assert "summary" in result["matches"][0]["input_schema"]["properties"]

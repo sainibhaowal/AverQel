@@ -525,9 +525,8 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------------
 
     ocr_enabled: bool = True
-    ocr_engine: Literal["paddleocr"] = "paddleocr"
-    ocr_device: Literal["cpu", "gpu"] = "cpu"
-    ocr_enable_mkldnn: bool = False
+    ocr_engine: Literal["rapidocr-onnxruntime"] = "rapidocr-onnxruntime"
+    ocr_model_root: str = "/app/models/ocr/rapidocr-ppocrv5"
     ocr_timeout_seconds: int = 20
     ocr_max_pages: int = 200
     ocr_min_confidence: float = 0.45
@@ -587,7 +586,7 @@ class Settings(BaseSettings):
         "lmstudio",
         "custom",
     ] = "local-deterministic"
-    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_model: str = "ibm-granite/granite-embedding-97m-multilingual-r2"
     embedding_batch_size: int = 32
     embedding_normalize: bool = True
     embedding_timeout_seconds: int = 8
@@ -603,7 +602,7 @@ class Settings(BaseSettings):
     reranking_provider: Literal["disabled", "sentence-transformers", "cohere"] = (
         "sentence-transformers"
     )
-    reranking_model: str = "BAAI/bge-reranker-v2-m3"
+    reranking_model: str = "Qwen/Qwen3-Reranker-0.6B"
     reranking_timeout_seconds: int = 8
     reranking_top_k_retrieve: int = 12
     reranking_top_k_rerank: int = 8

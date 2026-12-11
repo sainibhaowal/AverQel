@@ -45,6 +45,21 @@ test("keeps the stable Debian package ID and configures the human-facing install
   );
 });
 
+test("declares Linux packages and native architecture build scripts", () => {
+  assert.deepEqual(packageConfig.build.linux.target, ["AppImage", "deb", "rpm"]);
+  assert.ok(packageConfig.build.rpm.depends.includes("libsecret"));
+  assert.ok(packageConfig.build.rpm.depends.includes("gtk3"));
+  assert.ok(packageConfig.build.rpm.depends.includes("nss"));
+  assert.ok(packageConfig.build.rpm.depends.every((dependency) => !dependency.startsWith("libgtk-3-0")));
+  assert.match(packageConfig.scripts["build:linux"], /--x64$/);
+  assert.match(packageConfig.scripts["build:linux:arm64"], /--arm64$/);
+  assert.match(packageConfig.scripts["build:windows"], /--x64$/);
+  assert.match(packageConfig.scripts["build:windows:arm64"], /--arm64$/);
+  assert.match(packageConfig.scripts["build:mac:x64"], /--x64$/);
+  assert.match(packageConfig.scripts["build:mac:arm64"], /--arm64$/);
+  assert.match(packageConfig.scripts["build:mac"], /--universal$/);
+});
+
 test("uses readable ASCII installer text and matching AppStream identity", () => {
   const { synopsis, description } = packageConfig.build.linux;
   assert.equal(

@@ -96,3 +96,13 @@ flowchart LR
 
 - Sessions are persisted in PostgreSQL (`aevora_sessions` table via `/api/v1/voice/aevora/sessions`).
 - Reloading `/dashboard/aevora` preserves active `session_id` (URL `?session=...` + `localStorage`) and restores transcript history, tool timelines, sources, and per-message latency metrics.
+- **Background Session Auto-Save & Cross-Route Continuity (`VoiceAssistantContext.tsx`, `AevoraGlobalFloatingPill`):** Voice sessions stay connected in the background across workspace routes, auto-saving turns cleanly with isolated per-turn IDs (`currentAssistantEntryIdRef`, `currentUserEntryIdRef`) and exposing live transcript + input-only `Mute` controls inside `AevoraGlobalFloatingPill`.
+
+---
+
+## 4. Composer Dock, Mode Hot-Switching, Windowing, & Rich Rendering
+
+- **Sliding Mode Pill & Real-Time Hot-Switch (`AevoraModeToggle`, `VoiceAssistantContext.tsx`):** Animated spring `layoutId` pill switches between `Native Live` and `Pipeline`; toggling while connected triggers `pendingHotReconnectRef` to reconnect cleanly while preserving `micMuted`.
+- **Collapsible Composer Dock & Input-Only Mute (`aevora/page.tsx`, `AevoraPipelinePicker.tsx`):** Smooth `height: 0 ↔ auto` slide-up/down composer (`^ Show composer` / `ArrowUp` to open, `Hide composer` `ChevronDown` / `Esc` to close), right-aligned model picker (`z-30`), and an input-only **Mute (`micMuted`)** toggle that drops outgoing PCM frames without interrupting Aevora's spoken output.
+- **Recent-14 Windowing & Instant Scroll (`aevora/page.tsx`):** Renders the latest `AEVORA_RECENT_WINDOW = 14` messages by default with a `"Show older messages"` toggle and instant initial scroll-to-bottom on page visit.
+- **Shared Markdown & Card Alignment (`markdown.ts`, `infographicUtils.ts`, `CardBlock.tsx`):** `normalizeMarkdown()` splits single-line pipe tables and aligns separator column counts; `isInfographicJsonPayload()` supports `layout` + `items` payloads; card headers use `!m-0` on `<h3>` with `items-center` alignment when no subtitle is present.

@@ -1,0 +1,95 @@
+/* iOS-style message bubbles for QelConnect */
+.imessage-bubble {
+  word-wrap: break-word;
+  line-height: 1.45;
+  position: relative;
+  padding: 9px 16px;
+  max-width: 100%;
+  border-radius: 20px;
+}
+
+.imessage-bubble::before,
+.imessage-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 18px;
+  pointer-events: none;
+}
+
+.imessage-grouped-first {
+  border-radius: 20px 20px 20px 20px !important;
+}
+
+.imessage-grouped-middle {
+  border-radius: 20px 20px 20px 20px !important;
+}
+
+.imessage-grouped-last {
+  border-radius: 20px 20px 20px 20px !important;
+}
+
+/* Received messages (from-them) */
+.imessage-from-them {
+  background: #e4e4e7;
+  color: #09090b;
+  align-self: flex-start;
+}
+
+.dark .imessage-from-them,
+[data-theme="dark"] .imessage-from-them {
+  background: #27272a;
+  color: #f4f4f5;
+}
+
+.imessage-from-them::before {
+  left: -7px;
+  width: 20px;
+  background-color: #e4e4e7;
+  border-bottom-right-radius: 16px;
+  z-index: 0;
+}
+
+.dark .imessage-from-them::before,
+[data-theme="dark"] .imessage-from-them::before {
+  background-color: #27272a;
+}
+
+.imessage-from-them::after {
+  left: -26px;
+  width: 26px;
+  background-color: var(--background, #ffffff);
+  border-bottom-right-radius: 10px;
+  z-index: 0;
+}
+
+/* Sent messages (from-me) */
+.imessage-from-me {
+  color: #09090b;
+  background: #00bbff;
+  align-self: flex-end;
+}
+
+.imessage-from-me::before {
+  right: -7px;
+  width: 20px;
+  background-color: #00bbff;
+  border-bottom-left-radius: 16px 14px;
+  z-index: 0;
+}
+
+.imessage-from-me::after {
+  right: -26px;
+  width: 26px;
+  background-color: var(--background, #ffffff);
+  border-bottom-left-radius: 10px;
+  z-index: 0;
+}
+
+/* Hide tails for grouped messages except the last one */
+.imessage-grouped-first::before,
+.imessage-grouped-first::after,
+.imessage-grouped-middle::before,
+.imessage-grouped-middle::after {
+  display: none;
+}

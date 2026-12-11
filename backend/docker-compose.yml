@@ -151,8 +151,6 @@ services:
     environment:
       AKS_LOCAL_MODELS_ROOT: /app/models
       AKS_LOCAL_INFERENCE_BASE_URL: http://inference:1011
-      HF_HUB_OFFLINE: "1"
-      TRANSFORMERS_OFFLINE: "1"
     volumes:
       - ./app:/app/app
       - ./models:/app/models:ro

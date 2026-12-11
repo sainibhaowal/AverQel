@@ -47,6 +47,7 @@ async def embed(payload: EmbedRequest) -> EmbedResponse:
             texts=payload.texts,
             batch_size=payload.batch_size,
             normalize=payload.normalize,
+            input_type=payload.input_type,
         )
     return EmbedResponse(vectors=vectors)
 

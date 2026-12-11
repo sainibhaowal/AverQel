@@ -748,7 +748,7 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
             supports_model_listing=True,
             supports_model_install=False,
             default_chat_model=None,
-            default_embedding_model="BAAI/bge-small-en-v1.5",
+            default_embedding_model="ibm-granite/granite-embedding-97m-multilingual-r2",
             timeout_seconds=30,
             priority=10,
             metadata_json={},
@@ -771,12 +771,12 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
             workspace_id=None,
             feature_scope="embeddings",
             provider_config_id=provider.id,
-            model_name="BAAI/bge-small-en-v1.5",
+            model_name="ibm-granite/granite-embedding-97m-multilingual-r2",
             enabled=True,
             priority=100,
         )
 
-        assert assignment.model_name == "BAAI/bge-small-en-v1.5"
+        assert assignment.model_name == "ibm-granite/granite-embedding-97m-multilingual-r2"
     finally:
         session.rollback()
         session.close()

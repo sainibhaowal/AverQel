@@ -28,9 +28,73 @@ MCP_BROKER_TOOL_NAMES = frozenset(
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
+_SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
+    frozenset(
+        {
+            "mail",
+            "email",
+            "emails",
+            "inbox",
+            "message",
+            "messages",
+            "gmail",
+            "outlook",
+            "reply",
+            "draft",
+            "thread",
+        }
+    ),
+    frozenset(
+        {
+            "calendar",
+            "gcal",
+            "meeting",
+            "meetings",
+            "event",
+            "events",
+            "schedule",
+            "agenda",
+            "invite",
+            "appointment",
+            "book",
+        }
+    ),
+    frozenset(
+        {"todo", "todos", "task", "tasks", "issue", "issues", "ticket", "tickets", "linear", "jira"}
+    ),
+    frozenset({"github", "git", "repo", "repository", "pr", "pull", "commit", "branch"}),
+    frozenset(
+        {
+            "doc",
+            "docs",
+            "document",
+            "documents",
+            "note",
+            "notes",
+            "notion",
+            "drive",
+            "file",
+            "files",
+        }
+    ),
+    frozenset({"chat", "slack", "discord", "channel", "dm", "team"}),
+)
+_SYNONYM_INDEX: dict[str, frozenset[str]] = {
+    word: group for group in _SYNONYM_GROUPS for word in group
+}
+
 
 def _tokens(value: object) -> set[str]:
     return set(_TOKEN_RE.findall(str(value or "").casefold()))
+
+
+def _expand_tokens(terms: set[str]) -> set[str]:
+    expanded = set(terms)
+    for term in terms:
+        group = _SYNONYM_INDEX.get(term)
+        if group:
+            expanded.update(group)
+    return expanded
 
 
 def _short_text(value: object, limit: int) -> str:
@@ -275,34 +339,47 @@ class MCPToolBroker:
                     "message": "The MCP search cursor is invalid or belongs to another query.",
                 }
         terms = _tokens(query_text)
+        expanded_terms = _expand_tokens(terms)
         scored: list[tuple[int, str, Any]] = []
         for exposed_name, binding in bindings.items():
             searchable = self._binding_text(binding)
             name_terms = _tokens(f"{binding.server_name} {binding.raw_name}")
-            score = sum(1 for term in terms if term in searchable)
-            score += 3 * sum(1 for term in terms if term in name_terms)
+            score = 2 * sum(1 for term in terms if term in searchable)
+            score += 4 * sum(1 for term in terms if term in name_terms)
+            # Add semantic synonym matches with lighter weight so exact matches win ties.
+            synonym_only = expanded_terms - terms
+            score += sum(1 for term in synonym_only if term in searchable)
+            score += 2 * sum(1 for term in synonym_only if term in name_terms)
             if query_text.casefold() and query_text.casefold() in searchable:
                 score += 8
             scored.append((score, str(exposed_name), binding))
         scored.sort(key=lambda item: (-item[0], item[1]))
         page = scored[offset : offset + self.max_search_results]
         matches = []
-        for _score, exposed_name, binding in page:
+        inline_schema_budget = max(1_000, self.max_schema_chars // 2)
+        for idx, (_score, exposed_name, binding) in enumerate(page):
             catalog = binding.catalog if isinstance(binding.catalog, dict) else {}
             schema = (
                 catalog.get("inputSchema") if isinstance(catalog.get("inputSchema"), dict) else {}
             )
             properties_raw = schema.get("properties") if isinstance(schema, dict) else {}
             properties = properties_raw if isinstance(properties_raw, dict) else {}
-            matches.append(
-                {
-                    "tool_ref": exposed_name,
-                    "server": _short_text(binding.server_name, 100),
-                    "tool": _short_text(binding.raw_name, 140),
-                    "description": _short_text(catalog.get("description") or "MCP tool", 240),
-                    "parameters": [str(name) for name in list(properties)[:30]],
-                }
-            )
+            entry: dict[str, Any] = {
+                "tool_ref": exposed_name,
+                "server": _short_text(binding.server_name, 100),
+                "tool": _short_text(binding.raw_name, 140),
+                "description": _short_text(catalog.get("description") or "MCP tool", 240),
+                "parameters": [str(name) for name in list(properties)[:30]],
+            }
+            if idx < 2 and schema:
+                compact_schema = _schema_node(schema, budget=[90])
+                encoded_schema = json.dumps(
+                    compact_schema, ensure_ascii=False, separators=(",", ":"), default=str
+                )
+                if len(encoded_schema) <= inline_schema_budget:
+                    entry["input_schema"] = compact_schema
+                    inline_schema_budget -= len(encoded_schema)
+            matches.append(entry)
         return {
             "status": "ok",
             "query": query_text,

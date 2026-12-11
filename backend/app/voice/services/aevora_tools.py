@@ -18,6 +18,7 @@ from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.documents import DocumentsRepository
 from app.platform.database.session import SessionLocal
+from app.providers.services.google_provider import GoogleProvider
 from app.providers.services.selection_service import ProviderSelectionService
 from app.providers.services.types import WebSearchRequest
 from app.voice.services.aevora_workspace import AevoraWorkspaceService
@@ -316,26 +317,13 @@ def tool_phase_for_name(name: str) -> str:
 
 
 def gemini_tool_declarations(*, non_blocking: bool = False) -> list[dict[str, Any]]:
-    def gemini_schema(schema: Any) -> Any:
-        if isinstance(schema, list):
-            return [gemini_schema(item) for item in schema]
-        if not isinstance(schema, dict):
-            return schema
-        normalized: dict[str, Any] = {}
-        for key, value in schema.items():
-            if key == "type" and isinstance(value, str):
-                normalized[key] = value.upper()
-            else:
-                normalized[key] = gemini_schema(value)
-        return normalized
-
     return [
         {
             "functionDeclarations": [
                 {
                     "name": spec["name"],
                     "description": spec["description"],
-                    "parameters": gemini_schema(spec["parameters"]),
+                    "parameters": GoogleProvider._gemini_schema(spec["parameters"]),
                     **({"behavior": "NON_BLOCKING"} if non_blocking else {}),
                 }
                 for spec in _TOOL_SPECS
@@ -607,8 +595,8 @@ async def execute_aevora_tool(
             elif isinstance(args.get("arguments"), dict):
                 parsed_args = dict(args["arguments"])
 
-            with SessionLocal() as db:
-                bridge = DeepSpaceMCPBridge(db, settings)
+            with SessionLocal() as mcp_db:
+                bridge = DeepSpaceMCPBridge(mcp_db, settings)
                 bindings = bridge.tools_for_conversation(auth=auth, conversation_id=session_id)
                 binding = bindings.get(tool_name) or next(
                     (b for b in bindings.values() if b.raw_name == tool_name),
@@ -706,26 +694,28 @@ async def execute_aevora_tool(
                 scope = "user"
             if not key or not value:
                 return {"error": "Both 'key' and 'value' are required."}
-            mem_svc = MemoryService(db, settings)
-            memory_id = await mem_svc.store_fact(
-                tenant_id=str(auth.tenant_id),
-                user_id=str(auth.user_id),
-                key=key,
-                value=value,
-                scope=scope,
-                source="aevora_voice",
-                conversation_id=str(session_id) if session_id is not None else None,
-            )
+            with SessionLocal() as workspace_db:
+                mem_svc = MemoryService(workspace_db, settings)
+                memory_id = await mem_svc.store_fact(
+                    tenant_id=str(auth.tenant_id),
+                    user_id=str(auth.user_id),
+                    key=key,
+                    value=value,
+                    scope=scope,
+                    source="aevora_voice",
+                    conversation_id=str(session_id) if session_id is not None else None,
+                )
             return {"remembered": True, "memory_id": memory_id, "key": key, "scope": scope}
 
         if name in WORKSPACE_TOOL_NAMES:
-            return await execute_workspace_tool(
-                db=db,
-                auth=auth,
-                tool_name=name,
-                arguments=args,
-                source_surface="aevora",
-            )
+            with SessionLocal() as workspace_db:
+                return await execute_workspace_tool(
+                    db=workspace_db,
+                    auth=auth,
+                    tool_name=name,
+                    arguments=args,
+                    source_surface="aevora",
+                )
 
         return {"error": f"Unknown tool: {name}"}
     except Exception as exc:  # noqa: BLE001

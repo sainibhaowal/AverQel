@@ -220,6 +220,15 @@ export default function QueryPageClient() {
   const modelSelectionVersionRef = useRef(0);
   const searchParams = useSearchParams();
   const docId = searchParams.get("docId");
+  const initialQueryParam = searchParams.get("q");
+
+  useEffect(() => {
+    if (initialQueryParam && initialQueryParam.trim()) {
+      queueMicrotask(() => {
+        setQuery(initialQueryParam.trim());
+      });
+    }
+  }, [initialQueryParam]);
   const selectedCollectionName = useMemo(
     () => collectionOptions.find((item) => item.id === selectedCollectionId)?.name ?? null,
     [collectionOptions, selectedCollectionId],

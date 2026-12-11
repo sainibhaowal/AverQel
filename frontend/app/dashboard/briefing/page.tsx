@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw, CheckSquare, Bell, Clock, Bookmark, Sparkles, Mail } from "lucide-react";
+import { RefreshCw, CheckSquare, Bell, Clock, Bookmark, Sparkles, Mail, Calendar } from "lucide-react";
 import { workspaceApi, type DailyBriefingResponse } from "@/lib/workspace-api";
 
 export default function DailyBriefingPage() {
@@ -128,7 +128,14 @@ export default function DailyBriefingPage() {
                 <ul className="space-y-2">
                   {briefing.unread_notifications.map((n) => (
                     <li key={n.id} className="rounded-lg border border-border/70 bg-background/60 p-2.5 text-xs">
-                      <div className="font-medium text-foreground">{n.title}</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-foreground">{n.title}</span>
+                        {n.count && n.count > 1 && (
+                          <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                            ×{n.count}
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-0.5 text-[11px] text-muted-foreground">{n.message}</div>
                     </li>
                   ))}
@@ -177,6 +184,90 @@ export default function DailyBriefingPage() {
                       <div className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
                         {p.excerpt}
                       </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-border bg-card/60 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Mail size={15} /> Live Inbox Highlights
+                </h2>
+                <Link href="/dashboard/inbox" className="text-xs text-primary hover:underline">
+                  Open Inbox
+                </Link>
+              </div>
+              {!briefing.recent_emails || briefing.recent_emails.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {briefing.connected_sources.length > 0
+                    ? "No recent emails returned from connected mail server."
+                    : "Connect Gmail or Outlook in MCP Servers to see live inbox highlights."}
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {briefing.recent_emails.map((email) => (
+                    <li
+                      key={email.id}
+                      className="flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-background/60 p-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-medium text-foreground">{email.subject}</div>
+                        {email.from && (
+                          <div className="truncate text-[11px] text-muted-foreground">{email.from}</div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void workspaceApi
+                            .emailToTodo({
+                              subject: email.subject,
+                              sender: email.from,
+                              snippet: email.snippet,
+                              message_id: email.id,
+                            })
+                            .then(() => loadBriefing())
+                        }
+                        className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] hover:bg-muted"
+                      >
+                        + Todo
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-border bg-card/60 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Calendar size={15} /> Upcoming Calendar Events
+                </h2>
+                <Link href="/dashboard/inbox" className="text-xs text-primary hover:underline">
+                  Open Calendar
+                </Link>
+              </div>
+              {!briefing.upcoming_events || briefing.upcoming_events.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No upcoming events returned. Connect Google Calendar or Outlook Calendar in MCP Servers for agenda triage.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {briefing.upcoming_events.map((ev) => (
+                    <li
+                      key={ev.id}
+                      className="rounded-lg border border-border/70 bg-background/60 p-2.5 text-xs"
+                    >
+                      <div className="font-medium text-foreground">{ev.summary}</div>
+                      {ev.start && (
+                        <div className="mt-0.5 text-[11px] text-muted-foreground">
+                          {ev.start} {ev.end ? `→ ${ev.end}` : ""}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -147,9 +147,9 @@ class VoiceApiProvider:
 
     def list_voice_personas(self, *, model: str | None = None) -> list[dict[str, str]]:
         """Return voices supported by the selected provider/model."""
-        if self.provider_type == "gemini_live":
+        if self.provider_type in {"gemini_live", "gemini"}:
             return [{"id": voice_id, "label": label} for voice_id, label in GEMINI_LIVE_VOICES]
-        if self.provider_type == "openai_live":
+        if self.provider_type in {"openai_live", "openai"}:
             catalog = (
                 OPENAI_REALTIME_VOICES if "realtime" in (model or "").lower() else OPENAI_TTS_VOICES
             )

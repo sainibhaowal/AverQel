@@ -282,4 +282,62 @@ describe("deepspace scroll tracker", () => {
     expect(onInsertActiveAnswer.mock.calls[0]?.[0]).toContain("flowchart TD");
     expect(onInsertActiveAnswer.mock.calls[0]?.[0]).toContain("| Quarter | Value |");
   });
+
+  it("collapses older inactive message dots when only recent messages are mounted", () => {
+    const container = document.createElement("div");
+    container.scrollTo = vi.fn();
+    const messages = [
+      {
+        id: "old-1",
+        role: "user" as const,
+        content: "Old question 1",
+        rawContent: "Old question 1",
+        createdAt: new Date().toISOString(),
+        status: "ready" as const,
+      },
+      {
+        id: "old-2",
+        role: "assistant" as const,
+        content: "Old answer 2",
+        rawContent: "Old answer 2",
+        createdAt: new Date().toISOString(),
+        status: "ready" as const,
+      },
+      {
+        id: "recent-3",
+        role: "user" as const,
+        content: "Recent question 3",
+        rawContent: "Recent question 3",
+        createdAt: new Date().toISOString(),
+        status: "ready" as const,
+      },
+      {
+        id: "recent-4",
+        role: "assistant" as const,
+        content: "Recent answer 4",
+        rawContent: "Recent answer 4",
+        createdAt: new Date().toISOString(),
+        status: "ready" as const,
+      },
+    ];
+
+    for (const id of ["recent-3", "recent-4"]) {
+      const node = document.createElement("div");
+      node.setAttribute("data-message-id", id);
+      container.appendChild(node);
+    }
+
+    render(
+      <DeepSpaceThreadScrollTracker
+        messages={messages}
+        scrollContainerRef={{ current: container }}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /2 older messages collapsed/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /prompt 1/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /answer 2/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /prompt 3: recent question 3/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /answer 4: recent answer 4/i })).toBeInTheDocument();
+  });
 });

@@ -2,7 +2,7 @@
 
 **Status:** Implemented end-to-end (Native Live Duplex + Cross-Platform `STT → LLM → TTS` Pipeline + Built-in Local CPU ONNX Models)
 
-Aevora is AverQel's real-time voice companion and workspace agent. It runs **100% natively** inside AverQel's FastAPI backend and Next.js / Electron frontend using direct **WebSocket PCM16 streaming**, **`sherpa-onnx` C++ CPU inference**, **`ProviderRegistry` LLM streaming**, and a custom **WebGL2 particle Orb** — requiring **no external LiveKit SFU server, TURN infrastructure, or SIP gateway**.
+Aevora is AverQel's real-time voice companion and workspace agent. It runs **100% natively** inside AverQel's FastAPI backend and Next.js / Electron frontend using direct **WebSocket PCM16 streaming** (with optional **WebRTC `RTCDataChannel`** transport and automatic WebSocket fallback), **`sherpa-onnx` C++ CPU inference**, **`ProviderRegistry` LLM streaming**, and a custom **WebGL2 particle Orb** — requiring **no external LiveKit SFU server, TURN infrastructure, or SIP gateway**.
 
 ---
 
@@ -88,10 +88,10 @@ See [05-testing-and-quality.md](05-testing-and-quality.md) for what these checks
 | :--- | :--- | :--- |
 | **Providers** | `gemini_live`, `openai_live`, `groq` | **Any** STT + **Any** Chat LLM (incl. LM Studio/Ollama) + **Any** TTS (incl. Built-in CPU ONNX) |
 | **Voice Bar Selection** | Single Voice Model Picker | 3-Tile Picker (`1. Ears (STT)` → `2. Brain (LLM)` → `3. Voice (TTS)`) + optional Backup Failover |
-| **Turn Detection** | Upstream server VAD | Tunable `Silero VAD` (`turnPauseMs` `250–1800ms`) + Zipformer Endpointing + `turn_grace_delay` |
-| **Streaming Latency** | Direct upstream audio stream | Pre-warmed ONNX + Preemptive LLM + Sentence Chunking + `clean_text_for_tts()` + TTS callback |
-| **Resilience & Failover** | Upstream session reconnect | Per-stage safe retry + automatic **Backup STT / LLM / TTS** failover |
-| **Tool Execution** | Gemini/OpenAI Realtime function declarations | Chat-format function definitions + `execute_aevora_tool()` (up to 4 tool rounds; model must support tools) |
-| **Talk-Over Barge-In** | Echo-safe half-duplex by default; opt-in only when browser reports AEC active | `NeuralVadSession` barge-in (`low`/`balanced`/`high`) + `1.0s` auto-resume + Orb click stop |
+| **Turn Detection** | Upstream server VAD | Tunable `Silero VAD` (`turnPauseMs` `250–1800ms`) + `PcmNoiseSuppressor` (85 Hz HPF + adaptive noise-floor gate) + `TurnCompletionClassifier` + `turn_grace_delay` |
+| **Streaming Latency** | Direct upstream audio stream | Pre-warmed ONNX + Preemptive LLM + Sentence Chunking + `DualOutputStreamChunker` + 2.0s Tool-Wait Fillers + `durationMs`/`spokenText` |
+| **Resilience & Failover** | Upstream session reconnect | Per-stage safe retry + automatic **Backup STT / LLM / TTS** failover + WebRTC `RTCDataChannel` with WS PCM fallback |
+| **Tool Execution** | Gemini/OpenAI Realtime function declarations (sanitized via `_gemini_schema()`) | Chat-format function definitions + `execute_aevora_tool()` (up to 4 tool rounds; `SessionLocal()` workspace/memory tools) |
+| **Talk-Over Barge-In** | Echo-safe half-duplex by default; opt-in only when browser reports AEC active | Sustained 6-frame frontend gate + `NeuralVadSession` barge-in (`low`/`balanced`/`high`) + word-level heard-offset truncation (`/barge-in`) + `1.0s` auto-resume |
 | **Diagnostics & QA** | Transcript metrics | **`Logs` tab** (`trajectory` events, stage latencies, retries/failovers) + `test_aevora_pipeline_simulation.py` |
-| **Global Settings** | Unified `Voice Persona` + `Interrupt on voice` + `turnPauseMs` + `bargeInSensitivity` | Same unified controls |
+| **Global Controls & UI** | Unified `Voice Persona`, input-only `Mute`, real-time `Native ↔ Pipeline` hot-switch, dual Wake Word, `^ Show composer`, recent-14 window | Same unified controls across `/dashboard/aevora` and `AevoraGlobalFloatingPill` |

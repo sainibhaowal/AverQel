@@ -1,54 +1,38 @@
 # 06. AverQel OCR
 
-AverQel uses PaddleOCR's current OCR pipeline for image OCR and scanned PDF
-pages. The current PaddleOCR pipeline selects the latest PP-OCR model family
-(PP-OCRv6) by default.
+AverQel uses RapidOCR with ONNX Runtime's CPU execution provider and PP-OCRv5
+mobile models for image OCR and scanned PDF pages.
 
 ## Scope
 
-The OCR replacement is intentionally limited to the OCR adapter:
-
 ```text
-image or scanned PDF page -> PaddleOCR/PP-OCRv6 -> extracted text
+image or scanned PDF page -> RapidOCR / ONNX Runtime CPU / PP-OCRv5 -> extracted text
 ```
 
-The following remain unchanged:
-
-- native PDF text extraction with `pypdf`;
-- Markdown, text, and code extraction;
-- DOCX, PPTX, and XLSX parsers;
-- legacy Office conversion;
-- malware scanning, storage, tenant isolation, and ingestion jobs;
-- chunking, embeddings, and RAG indexing.
-
+Native PDF text extraction, Office parsers, malware scanning, storage, tenant
+isolation, ingestion jobs, chunking, embeddings, and RAG indexing are unchanged.
 Normal text PDFs are not sent through OCR because direct extraction preserves
 text and symbols more accurately. OCR is used when a PDF page has insufficient
 native text and is rendered as an image.
 
 ## Runtime requirements
 
-The default device is CPU (`ocr_device=cpu`). MKL-DNN is disabled by default
-(`ocr_enable_mkldnn=false`) for compatibility across CPU runtimes. The
-PaddleOCR model is loaded lazily by the ingestion worker on the first OCR
-request and reused by later requests in that worker process. Model
-initialization is not included in the per-image OCR timeout. OCR errors preserve the existing
-`OCR_UNAVAILABLE`, `OCR_TIMEOUT`, and `OCR_FAILED` error contract.
+The worker installs `rapidocr` and the CPU `onnxruntime` package. It does not
+install PaddlePaddle, PyTorch, CUDA, or a GPU execution provider for OCR. The
+PP-OCRv5 mobile detector and language-specific recognizer are configured for
+ONNX Runtime. OCR model initialization is lazy and reused within a worker.
+The assets are stored under `backend/models/ocr/rapidocr-ppocrv5` and mounted at
+`/app/models/ocr/rapidocr-ppocrv5`; `AKS_OCR_MODEL_ROOT` points there. Download
+and checksum model files with `python backend/scripts/download_local_onnx_models.py`.
+The worker loads these local files and does not fetch models during startup.
 
-PaddleOCR downloads its model the first time it is used. Production images
-should be allowed to reach the configured model source during deployment, or
-the official PP-OCR model files should be preloaded into the runtime model
-cache before workers process uploads.
+The existing `OcrResult` text, confidence, warning, and error contracts remain
+unchanged. Model initialization is excluded from the per-image OCR timeout.
+OCR errors continue to use `OCR_UNAVAILABLE`, `OCR_TIMEOUT`, and `OCR_FAILED`.
 
-## Validation
+## Validation before deployment
 
-Before deployment, test representative:
-
-- clean and noisy image scans;
-- scanned and born-digital PDFs;
-- multilingual pages;
-- large and dimension-limited images;
-- failed, timed-out, and empty OCR results.
-
-The OCR adapter must continue returning text, confidence, and warnings through
-the existing `OcrResult` contract so downstream chunking, embeddings, and RAG
-behavior do not change.
+Check clean and noisy scans, scanned and born-digital PDFs, supported languages,
+large and dimension-limited images, and failed, timed-out, and empty results.
+The OCR adapter returns the same result contract, so downstream extraction,
+chunking, embeddings, and RAG behavior do not change.

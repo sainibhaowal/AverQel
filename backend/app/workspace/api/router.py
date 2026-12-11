@@ -24,7 +24,10 @@ from app.workspace.schemas import (
     WorkspaceTodoCreate,
     WorkspaceTodoUpdate,
 )
-from app.workspace.services.inbox_calendar_service import InboxCalendarService
+from app.workspace.services.inbox_calendar_service import (
+    InboxCalendarService,
+    build_live_daily_briefing,
+)
 from app.workspace.services.workspace_service import WorkspaceService
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
@@ -80,11 +83,11 @@ def delete_workspace_todo(
 # 2. Proactive Daily Briefing
 # ----------------------------------------------------------------------
 @router.get("/briefing")
-def get_daily_briefing(
+async def get_daily_briefing(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).build_daily_briefing()
+    return await build_live_daily_briefing(db, auth)
 
 
 # ----------------------------------------------------------------------

@@ -57,11 +57,11 @@ export default function HeroSection() {
   );
 
   const recommendedDownload = {
-    linux: { href: DESKTOP_LINUX_DOWNLOAD_URL, label: "Download for Linux (.deb)" },
-    windows: { href: DESKTOP_WINDOWS_DOWNLOAD_URL, label: "Download for Windows (.exe)" },
+    linux: { href: DESKTOP_LINUX_DOWNLOAD_URL, label: "Download for Linux x64 (.deb)" },
+    windows: { href: DESKTOP_WINDOWS_DOWNLOAD_URL, label: "Download for Windows x64 (.exe)" },
     other: {
       href: "https://github.com/sainibhaowal/AverQel/releases/latest",
-      label: "View Linux and Windows builds",
+      label: "View all Linux and Windows builds",
     },
   }[desktopPlatform];
 
@@ -153,7 +153,7 @@ export default function HeroSection() {
                 href="https://github.com/sainibhaowal/AverQel/releases/latest"
                 className={styles.heroTextLink}
               >
-                All desktop builds <ArrowRight size={13} />
+                All formats and architectures <ArrowRight size={13} />
               </a>
               <Link href="/documentation/privacy-security" className={styles.heroTextLink}>
                 <Shield size={14} /> Security overview

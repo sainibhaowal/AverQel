@@ -26,7 +26,7 @@ export default function WorkspaceProductivityDocsPage() {
           },
           {
             title: "Custom Personas & Playbooks",
-            body: "Switch assistant tone and instructions (such as Executive Assistant, Deep Researcher, or Senior Code Reviewer) or save multi-step playbooks at /dashboard/personas. Active personas automatically shape DeepSpace and Aevora.",
+            body: "Switch assistant tone and instructions (such as Executive Assistant, Deep Researcher, or Senior Code Reviewer) or save and run multi-step playbooks at /dashboard/personas (or via workspace_personas run_playbook). Active personas automatically shape DeepSpace and Aevora.",
           },
           {
             title: "Pinned Messages & Bookmarks",
@@ -37,8 +37,8 @@ export default function WorkspaceProductivityDocsPage() {
             body: "In AverQel Desktop, press Ctrl+Shift+Space (Linux/Windows) or Cmd+Shift+Space (macOS)—or visit /dashboard/quick-ask—to open a compact always-on-top spotlight window for instant DeepSpace prompts, Grounded Query searches, or quick todo capture.",
           },
           {
-            title: "On-Device Aevora Wake Word",
-            body: "Enable Wake Word in Aevora (/dashboard/aevora) to activate live voice hands-free by saying \"Hey Aevora\", \"Hi Aevora\", or \"Aevora\" without clicking the microphone button.",
+            title: "Dual Browser + Server Aevora Wake Word",
+            body: "Enable Wake Word in Aevora (/dashboard/aevora) to activate live voice hands-free by saying \"Hey Aevora\", \"Hi Aevora\", \"Aevora\", or your custom assistant name—with trailing commands extracted automatically and backend wake-word gating as a fallback.",
           },
         ]}
       />

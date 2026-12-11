@@ -26,6 +26,11 @@ export default function QuickAskPopupPage() {
       } else if (mode === "query") {
         router.push(`/dashboard/query?q=${encodeURIComponent(trimmed)}`);
       } else {
+        try {
+          window.localStorage.setItem("averqel_deepspace_draft", trimmed);
+        } catch {
+          // Ignore storage errors
+        }
         router.push(`/dashboard/deepspace?prompt=${encodeURIComponent(trimmed)}`);
       }
     } catch (err) {

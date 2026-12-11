@@ -40,6 +40,7 @@ from app.voice.services.pipeline_runtime import (
     clean_text_for_tts,
     has_sufficient_speech_energy,
     is_self_echo_transcript,
+    matches_aevora_wake_word,
     normalize_transcript_key,
     predict_end_of_turn,
     sanitize_stt_transcript,
@@ -63,6 +64,8 @@ async def _run_pipeline_websocket(
     auth: AuthContext,
     settings: Any,
     session_id: uuid.UUID,
+    wake_word_enabled: bool = False,
+    wake_word_name: str = "",
     get_online_recognizer_fn: Any = None,
     get_offline_nemo_recognizer_fn: Any = None,
     get_local_tts_engine_fn: Any = None,
@@ -174,6 +177,9 @@ async def _run_pipeline_websocket(
     turn_counter = 0
     pipeline_audio_frame_count = 0
     hosted_stt_fallback_logged = False
+    wake_word_active = wake_word_enabled
+    wake_window_until = 0.0
+    wake_custom_names = [wake_word_name] if wake_word_name else []
     last_assistant_spoken_text = ""
     last_assistant_spoken_at = 0.0
 
@@ -284,7 +290,7 @@ async def _run_pipeline_websocket(
         resume_sentences: list[str] | None = None,
     ) -> None:
         nonlocal pending_resume_sentences, pending_resume_deadline, turn_counter
-        nonlocal last_assistant_spoken_text, last_assistant_spoken_at
+        nonlocal last_assistant_spoken_text, last_assistant_spoken_at, wake_window_until
         turn_counter += 1
         turn_id = turn_counter
         turn_t0 = time.monotonic()
@@ -323,13 +329,19 @@ async def _run_pipeline_websocket(
                 )
             chunk_size = 16384
             for offset in range(0, len(pcm_bytes), chunk_size):
+                chunk_slice = pcm_bytes[offset : offset + chunk_size]
+                duration_ms = max(1, round(len(chunk_slice) / 2 / max(1, sr) * 1000))
                 await websocket.send_json(
                     {
                         "type": "audio",
-                        "data": base64.b64encode(pcm_bytes[offset : offset + chunk_size]).decode(
-                            "ascii"
-                        ),
+                        "data": base64.b64encode(chunk_slice).decode("ascii"),
                         "sampleRate": sr,
+                        "durationMs": duration_ms,
+                        **(
+                            {"spokenText": current_tts_spoken_text}
+                            if current_tts_spoken_text
+                            else {}
+                        ),
                     }
                 )
 
@@ -384,9 +396,11 @@ async def _run_pipeline_websocket(
                     on_pcm_chunk=_send_pcm_chunks,
                 )
 
+        current_tts_spoken_text = ""
+
         async def _tts_consumer() -> None:
             nonlocal spoken_index, retries, failovers, used_tts
-            nonlocal last_assistant_spoken_text, last_assistant_spoken_at
+            nonlocal last_assistant_spoken_text, last_assistant_spoken_at, current_tts_spoken_text
             while True:
                 sentence = await tts_queue.get()
                 if sentence is None:
@@ -395,6 +409,7 @@ async def _run_pipeline_websocket(
                 if not spoken_text:
                     spoken_index += 1
                     continue
+                current_tts_spoken_text = spoken_text
                 await _emit_trajectory(
                     turn_id,
                     "tts",
@@ -559,6 +574,29 @@ async def _run_pipeline_websocket(
                     )
                     await websocket.send_json({"type": "turn_complete"})
                     return
+                if wake_word_active:
+                    now_mono = time.monotonic()
+                    matched_wake, trailing_cmd = matches_aevora_wake_word(
+                        user_text, wake_custom_names
+                    )
+                    if matched_wake:
+                        wake_window_until = now_mono + 14.0
+                        await websocket.send_json({"type": "wake_triggered"})
+                        if trailing_cmd:
+                            user_text = trailing_cmd
+                    elif now_mono > wake_window_until:
+                        await _emit_trajectory(
+                            turn_id,
+                            "stt",
+                            "wake_word_ignored",
+                            provider_name=used_stt.split(":")[0],
+                            model_name=used_stt.split(":", 1)[1],
+                            detail="Ignored background speech without wake word.",
+                        )
+                        await websocket.send_json({"type": "turn_complete"})
+                        return
+                    else:
+                        wake_window_until = now_mono + 14.0
                 await websocket.send_json({"type": "input_transcript", "text": user_text})
 
             tts_worker = asyncio.create_task(_tts_consumer())
@@ -594,13 +632,31 @@ async def _run_pipeline_websocket(
                     await tts_queue.put(sentence)
             else:
                 had_tool_error = False
+                filler_task: asyncio.Task[None] | None = None
+                filler_emitted = False
+
+                async def _delayed_tool_filler() -> None:
+                    nonlocal filler_emitted
+                    try:
+                        await asyncio.sleep(2.0)
+                        if not filler_emitted and not planned_sentences:
+                            filler_emitted = True
+                            await tts_queue.put("Still checking that for you—one moment.")
+                    except asyncio.CancelledError:
+                        return
 
                 async def _emit_tool_evt(payload: dict[str, Any]) -> None:
-                    nonlocal had_tool_error
+                    nonlocal had_tool_error, filler_task
                     await websocket.send_json(payload)
                     evt_type = str(payload.get("type") or "")
-                    if evt_type == "tool_result" and payload.get("status") == "error":
-                        had_tool_error = True
+                    if evt_type == "tool_call" and filler_task is None and not filler_emitted:
+                        filler_task = asyncio.create_task(_delayed_tool_filler())
+                    elif evt_type == "tool_result":
+                        if filler_task is not None and not filler_task.done():
+                            filler_task.cancel()
+                        filler_task = None
+                        if payload.get("status") == "error":
+                            had_tool_error = True
                     if evt_type in {"tool_call", "tool_result"}:
                         await _emit_trajectory(
                             turn_id,
@@ -908,7 +964,10 @@ async def _run_pipeline_websocket(
                 _run_pipeline_turn(None, None, resume_sentences=to_resume)
             )
             return
-        pcm_utterance = neural_vad.flush_if_silent(now=now)
+        pcm_utterance = neural_vad.flush_if_silent(
+            now=now,
+            partial_text=str(getattr(hosted_stt_session, "latest_interim", "") or ""),
+        )
         if pcm_utterance and len(pcm_utterance) >= 6_400:
             pending_resume_sentences.clear()
             pending_resume_deadline = None
@@ -1118,6 +1177,13 @@ async def _run_pipeline_websocket(
                     pipe_vad.set_output_playing(parsed["active"])
                     if not parsed["active"]:
                         neural_vad.reset_barge_in_detection()
+                    continue
+                if parsed.get("type") == "wake_word_config" and isinstance(
+                    parsed.get("enabled"), bool
+                ):
+                    wake_word_active = parsed["enabled"]
+                    if not wake_word_active:
+                        wake_window_until = 0.0
                     continue
                 if parsed.get("type") == "text" and isinstance(parsed.get("text"), str):
                     pending_resume_sentences.clear()

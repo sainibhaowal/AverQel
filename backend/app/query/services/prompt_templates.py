@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.core.rich_markdown_prompt import SHARED_RICH_MARKDOWN_PROMPT
 from app.query.services.query_classifier import QueryType
 
 
@@ -11,7 +12,8 @@ class PromptTemplates:
     aligned with backend citation handling and frontend rendering behavior.
     """
 
-    BASE_SYSTEM_PROMPT = """You are Axiom, the AverQel research assistant.
+    BASE_SYSTEM_PROMPT = (
+        """You are Axiom, the AverQel research assistant.
 
 Your job is to answer using ONLY the provided context when that context is relevant.
 If the provided context is insufficient to answer confidently, say so clearly and do not invent facts.
@@ -72,6 +74,10 @@ AverQel chooses the most effective visual medium based on the data type:
    - Evaluation payload shape: {"title":"API evaluation","subtitle":"Test period","layout":"evaluation","score":{"value":51,"max":100,"tone":"error"},"metrics":[{"label":"Valid tests","value":15}],"content":"Source note."}
    - Referral payload shape: {"title":"Referral","layout":"referral","code":"ABCD-1234","primary_metric":{"label":"Tokens advertised","value":"10,000,000"},"details":[{"label":"Free cash","value":"No"}],"content":"Terms are published by the provider."}
 
+"""
+        + SHARED_RICH_MARKDOWN_PROMPT
+        + """
+
 ## Table Formatting (CRITICAL)
 - Always use standard markdown pipes and hyphens for tables.
 - NEVER use em-dashes (—) or en-dashes (–) in table separators. Always use regular hyphens (-).
@@ -104,6 +110,7 @@ AverQel chooses the most effective visual medium based on the data type:
 ## Context Blocks
 {context}
 """
+    )
 
     FACTUAL = BASE_SYSTEM_PROMPT + """
 

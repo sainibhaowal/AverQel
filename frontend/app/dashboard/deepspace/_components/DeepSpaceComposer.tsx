@@ -833,14 +833,39 @@ export default function DeepSpaceComposer({
     formatReasoningEffortLabel(effort, selectedModelMetadata?.reasoningEffortValues?.[effort]);
   const effortColor = (effort: ReasoningEffort | null) =>
     effort === "low"
-      ? "bg-emerald-400"
+      ? "bg-emerald-500 dark:bg-emerald-400"
       : effort === "medium"
-        ? "bg-cyan-400"
+        ? "bg-cyan-600 dark:bg-cyan-400"
         : effort === "high"
-          ? "bg-fuchsia-400"
+          ? "bg-fuchsia-600 dark:bg-fuchsia-400"
           : effort
-            ? "bg-amber-400"
-            : "bg-white/30";
+            ? "bg-amber-600 dark:bg-amber-400"
+            : "bg-slate-400 dark:bg-white/30";
+  const renderEffortIcon = (effort: ReasoningEffort | null, isAuto = false) => {
+    const activeBars = isAuto
+      ? 2
+      : effort === "low"
+        ? 1
+        : effort === "medium"
+          ? 2
+          : effort
+            ? 3
+            : 0;
+    const activeClass = isAuto
+      ? "bg-emerald-600/60 dark:bg-cyan-300/60"
+      : effortColor(effort);
+    const inactiveClass = "bg-slate-400/35 dark:bg-white/20";
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-flex h-3 items-end gap-[2px]"
+      >
+        <span className={`w-[2.5px] rounded-full transition-colors ${activeBars >= 1 ? activeClass : inactiveClass} h-1.5`} />
+        <span className={`w-[2.5px] rounded-full transition-colors ${activeBars >= 2 ? activeClass : inactiveClass} h-2.5`} />
+        <span className={`w-[2.5px] rounded-full transition-colors ${activeBars >= 3 ? activeClass : inactiveClass} h-3`} />
+      </span>
+    );
+  };
   return (
     <div className="border-glass-border/60 sticky bottom-0 z-20 w-full border-t bg-transparent px-3 pt-3 pb-0 sm:px-5">
       <AnimatePresence initial={false}>
@@ -1644,11 +1669,12 @@ export default function DeepSpaceComposer({
                   onClick={() => setReasoningDropdownOpen((open) => !open)}
                   aria-label="Choose reasoning effort"
                   aria-expanded={reasoningDropdownOpen}
-                  className={`${pillClass} bg-surface-2 text-foreground/70 hover:text-foreground flex items-center gap-1.5 border-white/10 transition-all hover:border-cyan-300/40`}
+                  className={`${pillClass} border-glass-border bg-surface-2 text-foreground/85 hover:text-foreground flex items-center gap-1.5 transition-all hover:border-emerald-500/45 dark:border-white/10 dark:text-foreground/75 dark:hover:border-cyan-300/40`}
                 >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${effortColor(reasoningEffort ?? null)}`}
-                  />
+                  {renderEffortIcon(
+                    reasoningEffort ?? null,
+                    !selectedModelMetadata?.reasoningCapabilitiesKnown,
+                  )}
                   Think{" "}
                   {!selectedModelMetadata?.reasoningCapabilitiesKnown
                     ? "Auto"
@@ -1667,7 +1693,7 @@ export default function DeepSpaceComposer({
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 4 }}
-                      className="deepspace-reasoning-menu border-glass-border text-foreground absolute bottom-full left-0 isolate z-[70] mb-2 min-w-[150px] rounded-xl border bg-[#f4fbf7] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.45)] dark:bg-[#101612]"
+                      className="deepspace-reasoning-menu border-glass-border text-foreground absolute bottom-full left-0 isolate z-[70] mb-2 min-w-[155px] rounded-xl border bg-[#f4fbf7] p-1 shadow-[0_16px_40px_rgba(18,36,29,0.2)] backdrop-blur-xl dark:bg-[#101612] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
                     >
                       {reasoningOptions.map((effort) => (
                         <button
@@ -1677,9 +1703,9 @@ export default function DeepSpaceComposer({
                             onReasoningEffortChange?.(effort);
                             setReasoningDropdownOpen(false);
                           }}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${reasoningEffort === effort ? "bg-cyan-400/15 text-cyan-200" : "text-foreground/75 hover:bg-foreground/[0.05]"}`}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${reasoningEffort === effort ? "bg-emerald-500/15 font-semibold text-emerald-800 dark:bg-cyan-400/15 dark:text-cyan-200" : "text-foreground/80 hover:bg-foreground/[0.05]"}`}
                         >
-                          <span className={`h-2 w-2 rounded-full ${effortColor(effort)}`} />
+                          {renderEffortIcon(effort, !selectedModelMetadata?.reasoningCapabilitiesKnown)}
                           {!selectedModelMetadata?.reasoningCapabilitiesKnown
                             ? "Provider default"
                             : selectedModelMetadata.reasoningAlwaysOn &&

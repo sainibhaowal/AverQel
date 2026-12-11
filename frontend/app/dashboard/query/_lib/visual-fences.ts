@@ -121,8 +121,60 @@ export function markCompletedVisualFences(
  * Mermaid recovery requires a recognized diagram header. This keeps following
  * prose outside the code block without reclassifying ordinary fenced code.
  */
+export function normalizeInlineCodeFences(content: string): string {
+  // Some models emit ```json { ... }``` inline right after prose (e.g. "in JSON:```json {").
+  // Split inline opening/closing fences onto their own lines when not already inside a fence.
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const out: string[] = [];
+  let inFence = false;
+
+  for (const line of lines) {
+    if (!inFence && /^\s*(```|~~~)/.test(line)) {
+      const sameLineOpen = line.match(/^(\s*)(```|~~~)([a-zA-Z0-9_-]+)\s+([{\[].*)$/);
+      if (sameLineOpen) {
+        out.push(`${sameLineOpen[1]}${sameLineOpen[2]}${sameLineOpen[3]}`);
+        out.push(sameLineOpen[4]!);
+        inFence = true;
+        continue;
+      }
+      inFence = true;
+      out.push(line);
+      continue;
+    }
+
+    if (!inFence) {
+      const inlineFence = line.match(/^(.*?[^\s])\s*(```)([a-zA-Z0-9_-]+)(?:\s+(.*))?$/);
+      if (inlineFence) {
+        out.push(inlineFence[1]!);
+        out.push("");
+        out.push(`\`\`\`${inlineFence[3]}`);
+        if (inlineFence[4]) {
+          out.push(inlineFence[4]);
+        }
+        inFence = true;
+        continue;
+      }
+    } else {
+      const inlineClose = line.match(/^(.+?)\s*(```)\s*$/);
+      if (inlineClose && !/^\s*```/.test(line)) {
+        out.push(inlineClose[1]!);
+        out.push("```");
+        inFence = false;
+        continue;
+      }
+      if (/^\s*(```|~~~)\s*$/.test(line)) {
+        inFence = false;
+      }
+    }
+
+    out.push(line);
+  }
+
+  return out.join("\n");
+}
+
 export function repairMismatchedVisualFences(content: string): string {
-  const source = content.replace(/\r\n?/g, "\n");
+  const source = normalizeInlineCodeFences(content);
   const lines = unwrapOuterMarkdownFence(source).split("\n");
   const output: string[] = [];
 

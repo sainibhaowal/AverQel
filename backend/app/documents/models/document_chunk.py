@@ -68,3 +68,6 @@ class DocumentChunk(Base):
         TSVECTOR,
         nullable=True,
     )
+    # Language-neutral lexemes preserve German and other non-English terms.
+    # Kept separate from the legacy English vector for safe migration/rollback.
+    search_vector_simple: Mapped[Any] = mapped_column(TSVECTOR, nullable=True)

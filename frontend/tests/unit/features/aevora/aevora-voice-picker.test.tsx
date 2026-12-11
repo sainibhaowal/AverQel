@@ -138,5 +138,15 @@ describe("Aevora voice model picker", () => {
     expect(
       screen.getByRole("button", { name: "Selected voice model is speech output only" }),
     ).toBeDisabled();
+
+    // Collapse composer to the ^ pill and expand it back with ArrowUp
+    fireEvent.click(screen.getByRole("button", { name: "Hide composer" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Show composer" })).toBeInTheDocument();
+    });
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Hide composer" })).toBeInTheDocument();
+    });
   });
 });

@@ -8,6 +8,7 @@ class EmbedRequest(BaseModel):
     texts: list[str]
     batch_size: int = 32
     normalize: bool = True
+    input_type: str = "passage"
 
 
 class EmbedResponse(BaseModel):

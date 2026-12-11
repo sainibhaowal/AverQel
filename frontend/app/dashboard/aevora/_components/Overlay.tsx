@@ -81,16 +81,42 @@ export function AevoraGlobalFloatingPill({ isAevoraRoute }: { isAevoraRoute: boo
         className={styles.pillExpandBtn}
       >
         <span>{AEVORA_IDENTITY_NAME}</span>
-        <span className={styles.pillState}>· {ctx.orbState}</span>
+        <span className={styles.pillState}>
+          ·{" "}
+          {ctx.micEnabled && ctx.micMuted
+            ? "mic muted"
+            : ctx.liveTranscript
+              ? ctx.liveTranscript.slice(0, 36)
+              : ctx.orbState}
+        </span>
         <Maximize2 size={12} className={styles.identityIcon} />
       </button>
       <button
         type="button"
-        onClick={() => void ctx.toggleMic()}
-        aria-label={ctx.micEnabled ? "Mute Aevora" : "Unmute Aevora"}
-        className={`${styles.pillActionBtn} ${ctx.micEnabled ? styles.circleBtnActive : ""}`}
+        onClick={() => {
+          if (ctx.micEnabled && ctx.toggleMicMute) {
+            ctx.toggleMicMute();
+          } else {
+            void ctx.toggleMic();
+          }
+        }}
+        aria-label={
+          ctx.micEnabled
+            ? ctx.micMuted
+              ? "Unmute Aevora microphone"
+              : "Mute Aevora microphone"
+            : "Start Aevora live voice"
+        }
+        title={
+          ctx.micEnabled
+            ? ctx.micMuted
+              ? "Unmute your microphone"
+              : "Mute your microphone (Aevora keeps speaking)"
+            : "Start live voice"
+        }
+        className={`${styles.pillActionBtn} ${ctx.micEnabled && !ctx.micMuted ? styles.circleBtnActive : ""}`}
       >
-        {ctx.micEnabled ? <Mic size={13} /> : <MicOff size={13} />}
+        {ctx.micEnabled && !ctx.micMuted ? <Mic size={13} /> : <MicOff size={13} />}
       </button>
       <button
         type="button"

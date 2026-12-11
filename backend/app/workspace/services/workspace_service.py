@@ -499,18 +499,28 @@ class WorkspaceService:
                         .limit(10)
                     ).scalars()
                 )
-                unread_notifications = [
-                    {
-                        "id": str(n.id),
-                        "title": n.title,
-                        "message": n.message,
-                        "event_domain": n.event_domain,
-                        "created_at": n.created_at.isoformat() if n.created_at else None,
-                    }
-                    for n in notif_rows
-                ]
+                unread_notifications = []
+                grouped_notifs: dict[tuple[str, str], dict[str, Any]] = {}
+                raw_unread_count = len(notif_rows)
+                for n in notif_rows:
+                    key = (n.title, n.message)
+                    if key not in grouped_notifs:
+                        grouped_notifs[key] = {
+                            "id": str(n.id),
+                            "title": n.title,
+                            "message": n.message,
+                            "event_domain": n.event_domain,
+                            "count": 1,
+                            "created_at": n.created_at.isoformat() if n.created_at else None,
+                        }
+                    else:
+                        grouped_notifs[key]["count"] += 1
+                unread_notifications = list(grouped_notifs.values())
             except Exception:  # noqa: BLE001
+                raw_unread_count = 0
                 logger.debug("Briefing notification lookup skipped", exc_info=True)
+        else:
+            raw_unread_count = 0
 
             try:
                 sched_rows = list(
@@ -555,9 +565,10 @@ class WorkspaceService:
         pins = self.list_pins(limit=5)["items"]
         active_persona = self.get_active_persona()
 
+        unread_count = locals().get("raw_unread_count", len(unread_notifications))
         summary_lines = [
             f"You have {len(open_todos)} open tasks ({len(overdue_todos)} overdue, {len(due_today_todos)} due in 24h).",
-            f"{len(unread_notifications)} unread notifications and {len(active_schedules)} active scheduled automations.",
+            f"{unread_count} unread notifications and {len(active_schedules)} active scheduled automations.",
         ]
         if connected_mail_calendar:
             summary_lines.append(
@@ -576,7 +587,7 @@ class WorkspaceService:
                 "open_todos": len(open_todos),
                 "overdue_todos": len(overdue_todos),
                 "due_today_todos": len(due_today_todos),
-                "unread_notifications": len(unread_notifications),
+                "unread_notifications": unread_count,
                 "active_schedules": len(active_schedules),
                 "pinned_items": len(pins),
             },

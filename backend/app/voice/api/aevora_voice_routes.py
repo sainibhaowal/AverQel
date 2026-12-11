@@ -567,18 +567,28 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
             raw_barge_in if raw_barge_in in {"high", "balanced", "low"} else "balanced"
         )
         raw_session_id = str(websocket.query_params.get("session_id") or "").strip()
+        wake_word_enabled = (
+            str(websocket.query_params.get("wake_word") or "").strip().lower() == "true"
+        )
+        wake_word_name = str(websocket.query_params.get("wake_name") or "").strip()[:64]
         try:
             session_id = uuid.UUID(raw_session_id) if raw_session_id else uuid.uuid4()
         except ValueError:
             session_id = uuid.uuid4()
 
         session_context_prompt = ""
+        active_persona_prompt = ""
         pipeline_bundle: dict[str, Any] | None = None
         with aevora_api.SessionLocal() as db:
             session_store = aevora_api.AevoraSessionStore(
                 db, settings, tenant_id=auth.tenant_id, user_id=auth.user_id
             )
             session_context_prompt = await session_store.build_voice_context_prompt(session_id)
+            from app.workspace.services.workspace_service import format_active_persona_instruction
+
+            active_persona_prompt = format_active_persona_instruction(
+                db, auth.tenant_id, auth.user_id, mode="aevora"
+            )
 
             if voice_mode == "pipeline":
                 repo = aevora_api.ProviderConfigsRepository(db)
@@ -726,11 +736,6 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                         dict(provider.metadata_json or {}).get("default_voice_model") or ""
                     ).strip()
                 )
-        from app.workspace.services.workspace_service import format_active_persona_instruction
-
-        active_persona_prompt = format_active_persona_instruction(
-            db, auth.tenant_id, auth.user_id, mode="aevora"
-        )
         effective_system_instruction = (
             f"{build_aevora_system_identity(requested_assistant_name)}"
             f"{active_persona_prompt}{session_context_prompt}"
@@ -749,6 +754,8 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                 requested_voice=requested_voice,
                 turn_pause_ms=turn_pause_ms,
                 barge_in_sensitivity=barge_in_sensitivity,
+                wake_word_enabled=wake_word_enabled,
+                wake_word_name=wake_word_name,
                 effective_system_instruction=effective_system_instruction,
                 auth=auth,
                 settings=settings,
@@ -791,6 +798,8 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                 configured_model=configured_model,
                 requested_voice=requested_voice,
                 effective_system_instruction=effective_system_instruction,
+                wake_word_enabled=wake_word_enabled,
+                wake_word_name=wake_word_name,
             )
             return
 
@@ -807,6 +816,8 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                 session_id=session_id,
                 tool_event_send_lock=tool_event_send_lock,
                 ws_connect=aevora_api.websockets.connect,
+                wake_word_enabled=wake_word_enabled,
+                wake_word_name=wake_word_name,
             )
             return
 
@@ -823,6 +834,8 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                 session_id=session_id,
                 tool_event_send_lock=tool_event_send_lock,
                 ws_connect=aevora_api.websockets.connect,
+                wake_word_enabled=wake_word_enabled,
+                wake_word_name=wake_word_name,
             )
 
     except WebSocketDisconnect:

@@ -22,6 +22,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import ProviderLogo from "@/components/providers/ProviderLogo";
 import AverQelLoading from "@/components/ui/AverQelLoading";
+import { WaveSpinner } from "@/components/ui/wave-spinner";
 import { fetchWithAuth } from "@/lib/api";
 import { MAX_QUERY_ATTACHMENTS } from "../_lib/query-limits";
 
@@ -291,10 +292,14 @@ export default function QueryComposer({
             <div className="border-primary/20 bg-primary/[0.06] flex flex-col gap-1 rounded-lg border px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 {attachmentsBusy ? (
-                  <LoaderCircle
-                    size={14}
-                    className="text-primary shrink-0 animate-spin"
-                    aria-hidden="true"
+                  <WaveSpinner
+                    color="primary"
+                    pattern="diamond"
+                    animation="ripple"
+                    size="xs"
+                    dotShape="circle"
+                    aria-label="Processing attachment"
+                    className="shrink-0"
                   />
                 ) : attachmentCounts.failed > 0 ? (
                   <AlertCircle size={14} className="text-danger shrink-0" aria-hidden="true" />

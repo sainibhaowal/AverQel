@@ -447,7 +447,7 @@ export default function ProvidersPage() {
             Mistral, Meta, Anthropic, Google, Ollama, LM Studio, and OpenCode Zen.
           </li>
           <li>
-            Embedding runtimes include local deterministic paths, sentence-transformers, OpenRouter,
+            Embedding runtimes include local deterministic paths, AverQel built-in ONNX models, OpenRouter,
             Mistral, Ollama, LM Studio, and embedding-capable OpenAI-compatible providers.
           </li>
           <li>Reranking and web search use their own provider routing and secret boundaries.</li>
