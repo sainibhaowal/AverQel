@@ -55,7 +55,7 @@ describe("HeroSection", () => {
       "href",
       "/auth/signup",
     );
-    expect(screen.getByRole("link", { name: /All desktop builds/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /All formats and architectures/i })).toHaveAttribute(
       "href",
       "https://github.com/sainibhaowal/AverQel/releases/latest",
     );
@@ -76,7 +76,7 @@ describe("HeroSection", () => {
     render(<HeroSection />);
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: /View Linux and Windows builds/i })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: /View all Linux and Windows builds/i })).toHaveAttribute(
         "href",
         "https://github.com/sainibhaowal/AverQel/releases/latest",
       );

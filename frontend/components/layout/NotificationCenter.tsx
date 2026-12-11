@@ -17,12 +17,17 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 import AverQelLoading from "@/components/ui/AverQelLoading";
+import AverQelLogo from "@/components/ui/AverQelLogo";
+import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
+import QelConnectMark from "@/components/ui/QelConnectMark";
+import { NotificationCard } from "@/components/ui/notification-card";
 import { useVisibilityAwareInterval } from "@/hooks/useVisibilityAwareInterval";
 
 type NotificationItem = {
@@ -91,6 +96,45 @@ function getNotificationIcon(eventType: string) {
   return Users;
 }
 
+function renderNotificationLogo(item: NotificationItem) {
+  const domain = String(item.event_domain || "").toLowerCase();
+  const eventType = String(item.event_type || "").toLowerCase();
+  const text = `${item.collection_name || ""} ${item.message || ""}`.toLowerCase();
+
+  if (domain === "deepspace" || eventType.includes("deepspace") || text.includes("deepspace")) {
+    return (
+      <DeepSpaceMark
+        size={20}
+        visualScale={1.25}
+        source="/DeepSpace Logo/DeepSpace_Logo_Only_NoBlack_Exact.svg"
+      />
+    );
+  }
+  if (domain === "aevora" || eventType.includes("aevora") || text.includes("aevora")) {
+    return (
+      <Image
+        src="/Aevora/Aevora_Logo.png"
+        alt="Aevora"
+        width={20}
+        height={20}
+        className="h-5 w-5 object-contain"
+      />
+    );
+  }
+  if (
+    item.source === "collection" ||
+    domain === "collections" ||
+    eventType.startsWith("collection_")
+  ) {
+    return <QelConnectMark size={20} />;
+  }
+  const Icon = getNotificationIcon(item.event_type);
+  if (Icon === Users) {
+    return <AverQelLogo size="nav" showWordmark={false} />;
+  }
+  return <Icon size={16} />;
+}
+
 export default function NotificationCenter() {
   const router = useRouter();
   const pathname = usePathname();
@@ -105,9 +149,12 @@ export default function NotificationCenter() {
   const [pollIntervalMs, setPollIntervalMs] = useState(POLL_INTERVAL_MS);
   const [offsets, setOffsets] = useState({ collection: 0, application: 0 });
   const [now, setNow] = useState<number | null>(null);
+  const [bellDockPulse, setBellDockPulse] = useState(false);
   const notificationsRequestInFlight = useRef(false);
   const failureStreakRef = useRef(0);
   const dismissedKeysRef = useRef(new Set<string>());
+  const hasHydratedFeedRef = useRef(false);
+  const seenNotificationKeysRef = useRef<Set<string>>(new Set());
 
   const unreadCount = useMemo(
     () => notifications.filter((item) => item.read_at === null).length,
@@ -208,6 +255,26 @@ export default function NotificationCenter() {
       }
       loaded.sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at));
       const firstPageKeys = new Set(loaded.map((item) => `${item.source}:${item.id}`));
+
+      if (!hasHydratedFeedRef.current) {
+        hasHydratedFeedRef.current = true;
+        loaded.forEach((item) => seenNotificationKeysRef.current.add(`${item.source}:${item.id}`));
+      } else {
+        const newlyArrived = loaded.filter((item) => {
+          const key = `${item.source}:${item.id}`;
+          if (seenNotificationKeysRef.current.has(key) || dismissedKeysRef.current.has(key)) {
+            return false;
+          }
+          seenNotificationKeysRef.current.add(key);
+          return item.read_at === null;
+        });
+        if (newlyArrived.length > 0) {
+          const newest = newlyArrived[0]!;
+          toast(`${newest.collection_name}\n${newest.message}`, { duration: 4000 });
+          setBellDockPulse(true);
+          window.setTimeout(() => setBellDockPulse(false), 1800);
+        }
+      }
       setNotifications((current) => {
         const preservedOlder = current.filter((item) => {
           const key = `${item.source}:${item.id}`;
@@ -552,71 +619,54 @@ export default function NotificationCenter() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {notifications.map((item) => {
-                    const Icon = getNotificationIcon(item.event_type);
-                    const unread = item.read_at === null;
-                    return (
-                      <motion.div
-                        key={`${item.source}:${item.id}`}
-                        layout
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className={`group rounded-2xl border p-4 transition ${unread ? "border-primary/30 bg-primary/5" : "theme-panel-muted border-glass-border/40 bg-white/[0.01]"}`}
-                      >
-                        <div className="flex items-start gap-4">
-                          <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${unread ? "bg-primary text-white" : "text-muted-foreground bg-white/5"}`}
-                          >
-                            <Icon size={16} />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void openNotification(item)}
-                            className="min-w-0 flex-1 text-left"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <p className="text-foreground text-sm font-semibold">
-                                {item.collection_name}
-                              </p>
-                              {unread ? (
-                                <span className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-full" />
-                              ) : null}
-                            </div>
-                            <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
-                              {item.message}
-                            </p>
-                            <div className="text-muted-foreground/60 mt-3 flex items-center gap-1.5 text-[9px] font-black tracking-widest uppercase">
-                              <span>{formatWhen(item.created_at, now)}</span>
-                              <ChevronRight size={10} />
-                              <span>{unread ? "Resolve" : "View"}</span>
-                            </div>
-                          </button>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            {unread ? (
-                              <button
-                                type="button"
-                                onClick={() => void markRead(item.id)}
-                                disabled={busy === `${item.source}:${item.id}`}
-                                className="theme-chip text-foreground/50 inline-flex h-7 w-7 items-center justify-center rounded-lg"
-                                aria-label="Mark read"
-                              >
-                                <Check size={14} />
-                              </button>
-                            ) : null}
-                            <button
-                              type="button"
-                              onClick={() => void clearOne(item.id)}
-                              disabled={busy === `${item.source}:${item.id}`}
-                              className="theme-chip text-foreground/50 inline-flex h-7 w-7 items-center justify-center rounded-lg"
-                              aria-label="Clear"
-                            >
-                              <X size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
+                  <AnimatePresence initial={false}>
+                    {notifications.map((item) => {
+                      const unread = item.read_at === null;
+                      const busyKey = `${item.source}:${item.id}`;
+                      return (
+                        <motion.div
+                          key={busyKey}
+                          layout
+                          initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, x: 32, scale: 0.94, height: 0, marginBottom: 0 }}
+                          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <NotificationCard
+                            id={item.id}
+                            title={item.collection_name}
+                            body={item.message}
+                            status={unread ? "unread" : "read"}
+                            createdAt={item.created_at}
+                            icon={renderNotificationLogo(item)}
+                            loadingActionId={busy === busyKey ? "dismiss" : undefined}
+                            onMarkAsRead={() => void markRead(item.id)}
+                            onAction={(_notifId, actionId) => {
+                              if (actionId === "open") {
+                                void openNotification(item);
+                              } else if (actionId === "dismiss") {
+                                void clearOne(item.id);
+                              }
+                            }}
+                            actions={[
+                              {
+                                id: "open",
+                                label: unread ? "Resolve" : "View",
+                                type: "redirect",
+                                style: "primary",
+                              },
+                              {
+                                id: "dismiss",
+                                label: "Clear",
+                                type: "api_call",
+                              },
+                            ]}
+                          />
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
                 </div>
               )}
               {!loading && (olderAvailable.collection || olderAvailable.application) ? (
@@ -667,22 +717,27 @@ export default function NotificationCenter() {
 
   return (
     <div className="relative">
-      <button
+      <motion.button
         type="button"
         onClick={() => setOpen((current) => !current)}
+        animate={bellDockPulse ? { scale: [1, 1.14, 0.96, 1.06, 1], rotate: [0, -8, 8, -4, 0] } : {}}
+        transition={{ duration: 0.55, ease: "easeOut" }}
         data-tooltip="Notifications"
         aria-label={
           failedFeeds.length > 0 ? "Notifications temporarily unavailable" : "Notifications"
         }
-        className={`ui-tooltip bg-muted border-glass-border text-muted-foreground hover:text-foreground relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md ${open ? "border-primary/35 text-primary" : ""}`}
+        className={`ui-tooltip bg-muted border-glass-border text-muted-foreground hover:text-foreground relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md ${open ? "border-primary/35 text-primary" : ""} ${bellDockPulse ? "border-sky-400/50 text-sky-300 shadow-[0_0_18px_rgba(56,189,248,0.35)]" : ""}`}
       >
+        {bellDockPulse && (
+          <span className="pointer-events-none absolute inset-0 animate-ping rounded-xl border border-sky-400/50 opacity-50" />
+        )}
         {unreadCount > 0 ? <BellRing size={16} /> : <Bell size={16} />}
         {unreadCount > 0 ? (
           <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 inline-flex min-w-[1.2rem] items-center justify-center rounded-lg px-1.5 py-0.5 text-[10px] font-bold">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         ) : null}
-      </button>
+      </motion.button>
       {mounted ? createPortal(drawerContent, document.body) : null}
     </div>
   );

@@ -711,6 +711,19 @@ _VOICE_OPTIONS_CACHE_MAX_ENTRIES = 64
 _VOICE_OPTIONS_CACHE_LOCK = threading.Lock()
 _VOICE_OPTIONS_CACHE: dict[str, tuple[float, list[dict[str, str]]]] = {}
 _VOICE_OPTIONS_KEY_LOCKS: dict[str, threading.Lock] = {}
+_VOICE_OPTIONS_FALLBACK: dict[str, list[dict[str, str]]] = {
+    "cartesia": [
+        {"id": "a0e99841-438c-4a64-b679-ae501e7d6091", "label": "Default · Warm Conversational"},
+        {"id": "694f9389-aac1-45b6-b726-9d9369183238", "label": "Barbershop Man · Steady Male"},
+        {"id": "79a125e8-cd45-4c13-8a67-188112f4dd22", "label": "British Lady · Clear Female"},
+    ],
+    "elevenlabs": [
+        {"id": "21m00Tcm4TlvDq8ikWAM", "label": "Rachel · Calm Female"},
+        {"id": "EXAVITQu4vr4xnSDxMaL", "label": "Bella · Soft Female"},
+        {"id": "ErXwobaYiN019PkySvjV", "label": "Antoni · Well-Rounded Male"},
+    ],
+}
+_voice_logger = logging.getLogger(__name__)
 
 
 def _load_cached_voice_options(
@@ -745,17 +758,28 @@ def _load_cached_voice_options(
 
     with key_lock:
         now = time.monotonic()
+        stale_cached: list[dict[str, str]] | None = None
         with _VOICE_OPTIONS_CACHE_LOCK:
             cached = _VOICE_OPTIONS_CACHE.get(cache_key)
-            if cached is not None and cached[0] > now:
-                return cached[1]
+            if cached is not None:
+                if cached[0] > now:
+                    return cached[1]
+                stale_cached = cached[1]
 
-        options = VoiceApiProvider(
-            provider_type=provider_type,
-            base_url=base_url,
-            api_key=api_key,
-            timeout_seconds=timeout_seconds,
-        ).list_voice_personas(model=model_name)
+        try:
+            options = VoiceApiProvider(
+                provider_type=provider_type,
+                base_url=base_url,
+                api_key=api_key,
+                timeout_seconds=timeout_seconds,
+            ).list_voice_personas(model=model_name)
+        except ProviderRequestError as exc:
+            _voice_logger.warning(
+                "Voice persona lookup failed for %s (%s); using fallback catalog",
+                provider_type,
+                exc,
+            )
+            return stale_cached or list(_VOICE_OPTIONS_FALLBACK.get(provider_type, []))
 
         with _VOICE_OPTIONS_CACHE_LOCK:
             if len(_VOICE_OPTIONS_CACHE) >= _VOICE_OPTIONS_CACHE_MAX_ENTRIES:
@@ -794,7 +818,13 @@ def get_provider_voice_options(
         )
     from app.providers.services.voice_api_provider import VOICE_PROVIDER_TYPES
 
-    if provider.provider_type not in VOICE_PROVIDER_TYPES | {"groq", "lmstudio", "ollama"}:
+    if provider.provider_type not in VOICE_PROVIDER_TYPES | {
+        "gemini",
+        "openai",
+        "groq",
+        "lmstudio",
+        "ollama",
+    }:
         raise ApiError(
             code="PROVIDER_TEST_FAILED",
             message="The selected provider does not expose voice personas.",

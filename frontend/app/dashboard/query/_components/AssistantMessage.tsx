@@ -2,6 +2,7 @@
 
 import { AlertCircle, Bot, Check, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { PinMessageButton } from "@/components/ui/pin-message-button";
 
 import type { QueryThreadMessage } from "../_lib/stream-protocol";
 
@@ -193,6 +194,12 @@ export default function AssistantMessage({
                 {copied ? <Check size={12} /> : <Copy size={12} />}
                 <span>{copied ? "Copied" : "Copy"}</span>
               </button>
+              <PinMessageButton
+                surface={mode === "deepspace" ? "deepspace" : "query"}
+                messageId={message.id}
+                excerpt={message.content}
+                className="border-glass-border hover:bg-surface-1 inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-1 transition"
+              />
               {onDelete ? (
                 <button
                   type="button"

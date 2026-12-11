@@ -20,10 +20,46 @@ html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
   color-scheme: light;
+  --code-plain: #0f172a;
+  --code-comment: #475569;
+  --code-string: #065f46;
+  --code-number: #9f1239;
+  --code-keyword: #3730a3;
+  --code-function: #92400e;
+  --code-property: #5b21b6;
+  --code-variable: #9a3412;
+  --code-tag: #155e75;
+  --code-operator: #991b1b;
+  --code-punctuation: #334155;
+  --code-bracket: #0f172a;
+  --code-bracket-0: #3730a3;
+  --code-bracket-1: #6b21a8;
+  --code-bracket-2: #075985;
+  --code-bracket-3: #115e59;
+  --code-bracket-4: #9f1239;
+  --code-bracket-5: #9a3412;
 }
 
 html.dark {
   color-scheme: dark;
+  --code-plain: #e2e8f0;
+  --code-comment: #64748b;
+  --code-string: hsl(142, 70%, 70%);
+  --code-number: hsl(330, 90%, 70%);
+  --code-keyword: hsl(243, 90%, 75%);
+  --code-function: hsl(45, 90%, 70%);
+  --code-property: hsl(270, 90%, 75%);
+  --code-variable: hsl(35, 88%, 72%);
+  --code-tag: hsl(190, 90%, 70%);
+  --code-operator: hsl(0, 90%, 75%);
+  --code-punctuation: #94a3b8;
+  --code-bracket: #e2e8f0;
+  --code-bracket-0: hsl(243, 75%, 70%);
+  --code-bracket-1: hsl(270, 95%, 70%);
+  --code-bracket-2: hsl(210, 100%, 70%);
+  --code-bracket-3: hsl(180, 100%, 70%);
+  --code-bracket-4: hsl(330, 100%, 70%);
+  --code-bracket-5: hsl(20, 100%, 70%);
 }
 
 /* Theme changes crossfade paint only. Keeping layout and transform properties
@@ -133,10 +169,10 @@ button {
   --font-display: "Chakra Petch", sans-serif;
   --font-landing-display: "Teko", sans-serif;
 
-  /* Light workspace palette: quiet sage surfaces, forest-green ink, and warm
-   * gold accents. The dark theme is defined independently below. */
-  --background: #eaf0e9;
-  --foreground: #18342a;
+  /* Light workspace palette: warm creamy matte frosted liquid-glass surfaces,
+   * deep forest-obsidian ink, and restrained warm gold accents. */
+  --background: #ece6da;
+  --foreground: #12241d;
 
   /* High-contrast AverQel green with a restrained warm accent. */
   --primary: 153, 70%, 27%;
@@ -154,27 +190,34 @@ button {
   --danger: 1, 72%, 40%;
   --info: 151, 70%, 28%;
 
-  /* Soft sage neutrals reduce glare while preserving clear surface steps. */
-  --surface-0: #f6f8f3;
-  --surface-1: #edf2eb;
-  --surface-2: #dfe8dd;
-  --surface-3: #d1ddd0;
+  /* Creamy matte neutrals eliminate glare while preserving clear 3D surface steps. */
+  --surface-0: #f4efe4;
+  --surface-1: #eae4d7;
+  --surface-2: #dfd8c9;
+  --surface-3: #d3cbb9;
 
-  /* Borders and glass use visible green-gray edges instead of pale cyan. */
-  --glass-bg: rgba(246, 248, 243, 0.92);
-  --glass-border: rgba(35, 83, 57, 0.24);
-  --border-subtle: rgba(35, 83, 57, 0.14);
-  --border-strong: rgba(35, 83, 57, 0.38);
+  /* Frosted creamy liquid-glass borders and specular highlights. */
+  --glass-bg: rgba(244, 239, 228, 0.78);
+  --glass-border: rgba(24, 52, 42, 0.2);
+  --glass-highlight: rgba(255, 252, 245, 0.78);
+  --border-subtle: rgba(24, 52, 42, 0.14);
+  --border-strong: rgba(24, 52, 42, 0.36);
 
-  /* Low-chroma forest shadows keep elevation clear without a colored glow. */
-  --elevation-1: 0 10px 30px -6px rgba(24, 52, 42, 0.12), 0 4px 12px -3px rgba(24, 52, 42, 0.06);
-  --elevation-2: 0 25px 60px -15px rgba(24, 52, 42, 0.16), 0 8px 24px -12px rgba(24, 52, 42, 0.08);
+  /* Layered matte liquid-glass shadows with soft top specular edge. */
+  --elevation-1:
+    0 10px 28px -8px rgba(24, 36, 28, 0.14),
+    0 4px 10px -4px rgba(24, 36, 28, 0.08),
+    inset 0 1px 0 rgba(255, 252, 245, 0.75);
+  --elevation-2:
+    0 24px 56px -14px rgba(24, 36, 28, 0.18),
+    0 8px 20px -8px rgba(24, 36, 28, 0.1),
+    inset 0 1px 0 rgba(255, 252, 245, 0.82);
 
-  /* Text stays dark enough for small labels and secondary copy. */
-  --text-title: #153b2a;
-  --text-strong: #153b2a;
-  --text-body: #294635;
-  --text-muted: #435d4c;
+  /* Text stays deep and crisp for small labels and secondary copy. */
+  --text-title: #112a20;
+  --text-strong: #112a20;
+  --text-body: #243b2f;
+  --text-muted: #3c5346;
 
   /* Compatibility aliases for older components now resolve to brand colors. */
   --accent-cyan: #176b49;
@@ -252,10 +295,10 @@ button {
   --elevation-3: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
   --elevation-4: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
 
-  /* Glassmorphism Styles - Subtle & Integrated */
-  --glass-bg: rgba(15, 22, 17, 0.7);
-  --glass-border: rgba(148, 163, 140, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.03);
+  /* Glassmorphism Styles - Matte Obsidian Liquid-Glass */
+  --glass-bg: rgba(14, 21, 17, 0.74);
+  --glass-border: rgba(167, 243, 208, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
 
   /* Surface System */
   --surface-0: #0b0f0c;
@@ -1266,6 +1309,10 @@ html:not(.dark) .welcome-flow-dialog .bg-slate-800 {
   background: var(--token-bg);
   border: 1px solid var(--token-border);
   color: var(--token-text);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow:
+    0 2px 8px -2px rgba(18, 36, 29, 0.12),
+    inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.35));
 }
 
 /* Interactive Hover - The Yellow Effect */

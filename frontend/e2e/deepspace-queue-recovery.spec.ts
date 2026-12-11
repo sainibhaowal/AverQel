@@ -55,6 +55,30 @@ test.describe("DeepSpace queue recovery", () => {
     const streamBodies: Array<Record<string, unknown>> = [];
 
     await authenticatedPage.route(
+      `**/api/v1/deepspace/chats/${conversationId}/messages`,
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            messages: [
+              {
+                id: "assistant-failed",
+                role: "assistant",
+                content: "",
+                metadata_json: {
+                  status: "error",
+                  client_request_id: "failed-turn",
+                  error_code: "PROVIDER_UNAVAILABLE",
+                  error_message: "Provider temporarily unavailable",
+                },
+              },
+            ],
+          }),
+        });
+      },
+    );
+    await authenticatedPage.route(
       `**/api/v1/deepspace/chats/${conversationId}/queue/state`,
       async (route) => {
         await route.fulfill({
@@ -133,7 +157,7 @@ test.describe("DeepSpace queue recovery", () => {
     });
 
     await authenticatedPage.goto("/dashboard/deepspace");
-    await authenticatedPage.getByRole("button", { name: "Retry prompt" }).click();
+    await authenticatedPage.getByRole("button", { name: "Retry failed prompt" }).click();
 
     await expect.poll(() => streamBodies.length).toBe(0);
     workerClaimed = true;

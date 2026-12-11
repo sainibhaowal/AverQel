@@ -1,8 +1,18 @@
 import React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { matchesAevoraWakeWord } from "@/lib/wake-word";
+import {
+  AevoraWakeWordListener,
+  extractCommandAfterWakeWord,
+  matchesAevoraWakeWord,
+} from "@/lib/wake-word";
+import AevoraMarkdown from "@/app/dashboard/aevora/_components/Markdown";
+import { RoundedSelect } from "@/components/ui/rounded-select";
+import { PinMessageButton } from "@/components/ui/pin-message-button";
+import { workspaceApi } from "@/lib/workspace-api";
+import { repairMismatchedVisualFences } from "@/app/dashboard/query/_lib/visual-fences";
+import { isInfographicJsonPayload } from "@/components/markdown/infographicUtils";
 import WorkspaceTodosPage from "@/app/dashboard/todos/page";
 import DailyBriefingPage from "@/app/dashboard/briefing/page";
 import WorkspaceMemoryPage from "@/app/dashboard/memory/page";
@@ -111,6 +121,13 @@ vi.mock("@/lib/workspace-api", () => ({
         },
       ],
     })),
+    createPin: vi.fn(async () => ({
+      id: "pin-2",
+      source_surface: "deepspace",
+      title: "Pinned finding",
+      excerpt: "Pinned text",
+      tags: [],
+    })),
   },
 }));
 
@@ -124,7 +141,64 @@ describe("AverQel Workspace features end-to-end UI", () => {
     expect(matchesAevoraWakeWord("Hi Aevora, what is on my schedule")).toBe(true);
     expect(matchesAevoraWakeWord("Aevora")).toBe(true);
     expect(matchesAevoraWakeWord("hey avora")).toBe(true);
+    expect(matchesAevoraWakeWord("okay evora check my todos")).toBe(true);
+    expect(matchesAevoraWakeWord("hey Jarvis", ["Jarvis"])).toBe(true);
     expect(matchesAevoraWakeWord("hello world")).toBe(false);
+    expect(extractCommandAfterWakeWord("Hey Aevora, what is on my schedule")).toBe(
+      "what is on my schedule",
+    );
+  });
+
+  it("stops AevoraWakeWordListener cleanly on network or audio-capture errors without mic cycling", async () => {
+    vi.useFakeTimers();
+    const startSpy = vi.fn();
+    const stopSpy = vi.fn();
+    const captured: {
+      rec: {
+        onerror: ((err: { error?: string }) => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      } | null;
+    } = { rec: null };
+
+    class MockSpeechRecognition {
+      continuous = false;
+      interimResults = false;
+      lang = "en-US";
+      onresult = null;
+      onerror = null;
+      onend = null;
+      start = startSpy;
+      stop = stopSpy;
+      constructor() {
+        captured.rec = this;
+      }
+    }
+
+    const win = window as unknown as Record<string, unknown>;
+    const prev = win.SpeechRecognition;
+    win.SpeechRecognition = MockSpeechRecognition;
+    try {
+      const onError = vi.fn();
+      const listener = new AevoraWakeWordListener({
+        onWake: vi.fn(),
+        onError,
+      });
+      expect(listener.start()).toBe(true);
+      expect(startSpy).toHaveBeenCalledTimes(1);
+
+      captured.rec?.onerror?.({ error: "network" });
+      captured.rec?.onend?.();
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(onError).toHaveBeenCalledWith("network");
+      expect(stopSpy).toHaveBeenCalledTimes(1);
+      expect(startSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      win.SpeechRecognition = prev;
+      vi.useRealTimers();
+    }
   });
 
   it("renders Workspace Todos page with persisted items", async () => {
@@ -181,5 +255,112 @@ describe("AverQel Workspace features end-to-end UI", () => {
     expect(screen.getByText("Ask DeepSpace")).toBeTruthy();
     expect(screen.getByText("Grounded Query")).toBeTruthy();
     expect(screen.getByText("Quick Todo")).toBeTruthy();
+  });
+
+  it("opens RoundedSelect animated menu and selects an option", () => {
+    const onChange = vi.fn();
+    render(
+      <RoundedSelect
+        ariaLabel="Task priority"
+        value="medium"
+        onChange={onChange}
+        options={[
+          { value: "low", label: "Low" },
+          { value: "medium", label: "Medium" },
+          { value: "high", label: "High" },
+          { value: "urgent", label: "Urgent" },
+        ]}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Task priority" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("listbox", { name: "Task priority" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: "Urgent" }));
+    expect(onChange).toHaveBeenCalledWith("urgent");
+  });
+
+  it("pins a message via PinMessageButton into workspaceApi.createPin", async () => {
+    render(
+      <PinMessageButton
+        surface="deepspace"
+        messageId="msg-1"
+        excerpt={"# Key Finding\nAll workspace endpoints are tenant-scoped."}
+      />,
+    );
+    const btn = screen.getByRole("button", { name: "Pin to Workspace Pins" });
+    fireEvent.click(btn);
+    await waitFor(() => {
+      expect(workspaceApi.createPin).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source_surface: "deepspace",
+          message_id: "msg-1",
+          title: "Key Finding",
+        }),
+      );
+    });
+  });
+
+  it("splits inline ```json infographic fences onto their own fenced lines", () => {
+    const raw =
+      'Here is a ready-to-use infographic in JSON:```json {"title": "LLM Infographic", "type": "infographic"}```';
+    const repaired = repairMismatchedVisualFences(raw);
+    expect(repaired).toContain("\n\n```json\n");
+    expect(repaired).toContain('{"title": "LLM Infographic", "type": "infographic"}');
+  });
+
+  it("detects infographic JSON payloads inside ```json blocks", () => {
+    expect(
+      isInfographicJsonPayload(
+        JSON.stringify({
+          title: "Generative AI / LLM Infographic",
+          type: "infographic",
+          layout: "dashboard",
+          kpi_dashboard: [{ category: "Adoption", metric: "MAU", value: "12,450" }],
+        }),
+      ),
+    ).toBe(true);
+    expect(isInfographicJsonPayload(JSON.stringify({ hello: "world" }))).toBe(false);
+  });
+
+  it("renders single-line pipe tables in AevoraMarkdown as proper HTML tables", () => {
+    render(
+      <AevoraMarkdown
+        content={
+          "| # | Headline | Source | Key Takeaway | |--------|-------|-------------| | 1 | Gemini 2.0 | Artificial Intelligence News | First-party agentic capabilities |"
+        }
+      />,
+    );
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("Gemini 2.0")).toBeInTheDocument();
+  });
+
+  it("renders comparison infographic JSON blocks in AevoraMarkdown as visual cards instead of raw JSON", () => {
+    const { container } = render(
+      <AevoraMarkdown
+        content={`\`\`\`json
+{
+  "title": "2024 AI Trend Overview",
+  "layout": "comparison",
+  "items": [
+    {
+      "title": "Reasoning Models",
+      "description": "o1, DeepSeek-R1 prioritize accuracy over speed.",
+      "value": "Major",
+      "icon": "🧠"
+    },
+    {
+      "title": "Inference Cost Drop",
+      "description": "Cost per token down >70% YoY.",
+      "value": "-70%",
+      "icon": "💰"
+    }
+  ]
+}
+\`\`\``}
+      />,
+    );
+    expect(container.querySelector("pre")).toBeNull();
+    expect(screen.getByText("2024 AI Trend Overview")).toBeInTheDocument();
+    expect(screen.getByText("Reasoning Models")).toBeInTheDocument();
   });
 });

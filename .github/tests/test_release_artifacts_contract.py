@@ -5,6 +5,13 @@ import yaml
 
 
 class ReleaseArtifactsContractTests(unittest.TestCase):
+    def test_desktop_pnpm_approves_only_the_reviewed_installer_build_script(self):
+        policy = yaml.safe_load(pathlib.Path('applications/desktop/pnpm-workspace.yaml').read_text())
+        self.assertEqual(policy, {
+            'packages': ['.'],
+            'allowBuilds': {'electron-winstaller': True},
+        })
+
     def test_matrix_covers_all_supported_targets(self):
         workflow = yaml.safe_load(pathlib.Path('.github/workflows/release-artifacts.yml').read_text())
         matrix = workflow['jobs']['build']['strategy']['matrix']['include']

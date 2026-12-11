@@ -189,10 +189,15 @@ installed pre-push hook protects the active checkout by running them against
 the exact pushed commit in an isolated worktree. Never discard unrelated edits
 to get a clean hook run.
 
-The release workflow is manual and publishes Linux `.deb` and Windows `.exe`
-desktop packages. It does not deploy the VPS. The VPS workflow is a separate
-manual operation. Never trigger either workflow unless the user explicitly
-requested it.
+Semantic Release Publish calculates the next canonical `v1.x.x` version from
+merged Conventional Commit subjects, opens a reviewed versioned changelog PR,
+and creates the tag and source GitHub Release after that PR merges. The
+operator does not push tags manually. CI runs on PRs, pushes to `main`, and
+release tags. Generated product PR changelog-entry PRs are created after
+product PR merge and auto-merge after required CI passes. Desktop packaging uploads installers to the already published
+source release through a separate manual workflow; VPS deployment is a third,
+separate manual operation. Never trigger either workflow unless the user
+explicitly requested that action.
 
 ## 7. Keep agent guidance accurate
 

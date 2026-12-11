@@ -43,8 +43,11 @@ export default function ProviderLocalRuntimeHelp({ providerType }: { providerTyp
         icon={<Database size={16} />}
         title="AverQel server embeddings"
         items={[
-          "This runtime is built into the AverQel backend, so there is no external server URL to manage.",
-          "Choose one of the available embedding models and save it as the default retrieval model.",
+          "AverQel runs the built-in Granite and Qwen embedding models with ONNX Runtime on the CPU.",
+          "AverQel also runs the built-in Qwen3 reranker with ONNX Runtime on the CPU.",
+          "The selected ONNX model and tokenizer files must be present in the backend models directory.",
+          "Download the pinned CPU models with `python backend/scripts/download_local_onnx_models.py`.",
+          "Choose a model and save it as the default retrieval model.",
           "Document uploads and query retrieval will use the selected embedding model automatically.",
           "Switching the embedding model later is supported, but already-indexed documents may need re-embedding to fully align.",
         ]}

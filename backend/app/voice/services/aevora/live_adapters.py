@@ -15,13 +15,72 @@ import websockets
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.auth.dependencies import AuthContext
+from app.deepspace.services.stt_service import transcribe_local_offline_stt
 from app.voice.services.aevora.audio_utils import _parse_pcm_sample_rate, _pcm16_rms
 from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY, DEFAULT_GROQ_TTS_MODEL
 from app.voice.services.aevora.stt_tts import _groq_duplex_turn
 from app.voice.services.aevora.tool_events import _execute_tool_batch
 from app.voice.services.aevora_tools import gemini_tool_declarations, openai_tool_declarations
+from app.voice.services.pipeline_runtime import NeuralVadSession, matches_aevora_wake_word
 
 logger = logging.getLogger(__name__)
+
+
+class _NativeWakeWordGate:
+    """Backend wake-word gate for Native Live sessions when wake_word is enabled."""
+
+    def __init__(self, *, enabled: bool, custom_name: str = "") -> None:
+        self.enabled = enabled
+        self.custom_names = [custom_name] if custom_name else []
+        self.window_until = 0.0
+        self._last_keepalive = 0.0
+        self._vad: NeuralVadSession | None = None
+
+    def set_enabled(self, enabled: bool) -> None:
+        self.enabled = enabled
+        if not enabled:
+            self.window_until = 0.0
+            self._vad = None
+
+    async def filter_pcm(
+        self,
+        pcm_bytes: bytes,
+        websocket: WebSocket,
+        *,
+        emit_keepalive: bool = True,
+    ) -> list[bytes]:
+        if not self.enabled:
+            return [pcm_bytes]
+        now = time.monotonic()
+        if now <= self.window_until:
+            self.window_until = now + 14.0
+            return [pcm_bytes]
+        if self._vad is None:
+            self._vad = NeuralVadSession(
+                silence_ms=480,
+                barge_in_sensitivity="balanced",
+            )
+        completed_utterances = self._vad.accept_pcm16(pcm_bytes, now=now)
+        fallback_utterance = self._vad.flush_if_silent(now=now)
+        if fallback_utterance:
+            completed_utterances.append(fallback_utterance)
+        for completed_utterance in completed_utterances:
+            try:
+                transcript = await asyncio.to_thread(
+                    transcribe_local_offline_stt,
+                    audio_pcm=completed_utterance,
+                )
+            except Exception:  # noqa: BLE001
+                transcript = ""
+            matched, _ = matches_aevora_wake_word(transcript or "", self.custom_names)
+            if matched:
+                self.window_until = time.monotonic() + 14.0
+                await websocket.send_json({"type": "wake_triggered"})
+                return [completed_utterance]
+        if emit_keepalive and now - self._last_keepalive >= 2.0:
+            self._last_keepalive = now
+            return [b"\x00" * 2048]
+        return []
 
 
 def _gemini_ws_url(base_url: str, api_key: str) -> str:
@@ -116,7 +175,10 @@ async def _run_groq_live_websocket(
     configured_model: str,
     requested_voice: str,
     effective_system_instruction: str,
+    wake_word_enabled: bool = False,
+    wake_word_name: str = "",
 ) -> None:
+    wake_gate = _NativeWakeWordGate(enabled=wake_word_enabled, custom_name=wake_word_name)
     groq_voice = (requested_voice or "troy").strip().lower()
     if groq_voice not in {"troy", "autumn", "diana", "hannah", "austin", "daniel"}:
         groq_voice = "troy"
@@ -205,19 +267,25 @@ async def _run_groq_live_websocket(
                 break
             pcm_bytes = message.get("bytes")
             if pcm_bytes:
-                rms = _pcm16_rms(pcm_bytes)
-                if rms >= 550.0:
-                    if active_turn_task and not active_turn_task.done():
-                        active_turn_task.cancel()
-                        await websocket.send_json({"type": "interrupted"})
-                    speech_active = True
-                    last_speech_at = time.monotonic()
-                if speech_active:
-                    speech_buffer.extend(pcm_bytes)
+                for chunk in await wake_gate.filter_pcm(pcm_bytes, websocket, emit_keepalive=False):
+                    rms = _pcm16_rms(chunk)
+                    if rms >= 550.0:
+                        if active_turn_task and not active_turn_task.done():
+                            active_turn_task.cancel()
+                            await websocket.send_json({"type": "interrupted"})
+                        speech_active = True
+                        last_speech_at = time.monotonic()
+                    if speech_active:
+                        speech_buffer.extend(chunk)
                 continue
             text_raw = message.get("text")
             if isinstance(text_raw, str) and text_raw.strip():
                 parsed = json.loads(text_raw)
+                if parsed.get("type") == "wake_word_config" and isinstance(
+                    parsed.get("enabled"), bool
+                ):
+                    wake_gate.set_enabled(parsed["enabled"])
+                    continue
                 if parsed.get("type") == "text" and isinstance(parsed.get("text"), str):
                     if active_turn_task and not active_turn_task.done():
                         active_turn_task.cancel()
@@ -240,7 +308,10 @@ async def _run_gemini_live_websocket(
     session_id: uuid.UUID,
     tool_event_send_lock: asyncio.Lock,
     ws_connect: Any = None,
+    wake_word_enabled: bool = False,
+    wake_word_name: str = "",
 ) -> Any:
+    wake_gate = _NativeWakeWordGate(enabled=wake_word_enabled, custom_name=wake_word_name)
     connect_fn = ws_connect or websockets.connect
     model_name = _normalize_gemini_live_model(configured_model)
     gemini_voice = requested_voice or "Aoede"
@@ -318,24 +389,30 @@ async def _run_gemini_live_websocket(
                     return "disconnect"
                 pcm_bytes = message.get("bytes")
                 if pcm_bytes:
-                    await gemini_ws.send(
-                        json.dumps(
-                            {
-                                "realtimeInput": {
-                                    "audio": {
-                                        "mimeType": "audio/pcm;rate=16000",
-                                        "data": base64.b64encode(pcm_bytes).decode("ascii"),
+                    for chunk in await wake_gate.filter_pcm(pcm_bytes, websocket):
+                        await gemini_ws.send(
+                            json.dumps(
+                                {
+                                    "realtimeInput": {
+                                        "audio": {
+                                            "mimeType": "audio/pcm;rate=16000",
+                                            "data": base64.b64encode(chunk).decode("ascii"),
+                                        }
                                     }
                                 }
-                            }
+                            )
                         )
-                    )
                     continue
                 text_frame = message.get("text")
                 if text_frame:
                     try:
                         cmd = json.loads(text_frame)
                     except ValueError:
+                        continue
+                    if cmd.get("type") == "wake_word_config" and isinstance(
+                        cmd.get("enabled"), bool
+                    ):
+                        wake_gate.set_enabled(cmd["enabled"])
                         continue
                     if cmd.get("type") == "stop":
                         return "stop"
@@ -503,7 +580,10 @@ async def _run_openai_live_websocket(
     session_id: uuid.UUID,
     tool_event_send_lock: asyncio.Lock,
     ws_connect: Any = None,
+    wake_word_enabled: bool = False,
+    wake_word_name: str = "",
 ) -> None:
+    wake_gate = _NativeWakeWordGate(enabled=wake_word_enabled, custom_name=wake_word_name)
     connect_fn = ws_connect or websockets.connect
     model_name = configured_model or "gpt-realtime"
     openai_voice = (requested_voice or "shimmer").strip().lower()
@@ -566,20 +646,26 @@ async def _run_openai_live_websocket(
                     return "disconnect"
                 pcm_bytes = message.get("bytes")
                 if pcm_bytes:
-                    await openai_ws.send(
-                        json.dumps(
-                            {
-                                "type": "input_audio_buffer.append",
-                                "audio": base64.b64encode(pcm_bytes).decode("ascii"),
-                            }
+                    for chunk in await wake_gate.filter_pcm(pcm_bytes, websocket):
+                        await openai_ws.send(
+                            json.dumps(
+                                {
+                                    "type": "input_audio_buffer.append",
+                                    "audio": base64.b64encode(chunk).decode("ascii"),
+                                }
+                            )
                         )
-                    )
                     continue
                 text_frame = message.get("text")
                 if text_frame:
                     try:
                         cmd = json.loads(text_frame)
                     except ValueError:
+                        continue
+                    if cmd.get("type") == "wake_word_config" and isinstance(
+                        cmd.get("enabled"), bool
+                    ):
+                        wake_gate.set_enabled(cmd["enabled"])
                         continue
                     if cmd.get("type") == "stop":
                         return "stop"

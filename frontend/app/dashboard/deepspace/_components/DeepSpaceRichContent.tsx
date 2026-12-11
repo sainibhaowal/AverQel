@@ -390,7 +390,7 @@ export function RichInfoCard({
         />
       ) : null}
       <div className="relative flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
+        <div className={`flex min-w-0 gap-3 ${block.subtitle ? "items-start" : "items-center"}`}>
           {imageHref && layout !== "feature" ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -414,7 +414,7 @@ export function RichInfoCard({
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="text-foreground m-0 text-lg leading-tight font-semibold tracking-tight sm:text-xl">
+            <h3 className="text-foreground !m-0 text-lg leading-tight font-semibold tracking-tight sm:text-xl">
               {block.title}
             </h3>
             {block.subtitle ? (

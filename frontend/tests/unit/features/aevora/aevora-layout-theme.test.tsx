@@ -32,6 +32,9 @@ describe("Aevora theme-aware Markdown/Widget and API contracts", () => {
       "> [!NOTE]",
       "> Theme-aware callout",
       "",
+      "> [!CARD] Cost per Query **$0.008**",
+      "> Target: < $0.01",
+      "",
       "Press `kbd:Ctrl+K` or check `pill:ok:Online` and `inline_code`.",
       "",
       "```ts",
@@ -48,6 +51,11 @@ describe("Aevora theme-aware Markdown/Widget and API contracts", () => {
     const callout = container.querySelector("[data-callout-kind='NOTE']");
     expect(callout?.className).toContain("border-glass-border");
     expect(callout?.className).not.toContain("border-white/10");
+
+    const cardCallout = container.querySelector("[data-callout-kind='CARD']");
+    expect(cardCallout).not.toBeNull();
+    expect(cardCallout?.textContent).not.toContain("[!CARD]");
+    expect(cardCallout?.textContent).toContain("Cost per Query");
 
     const pre = container.querySelector("pre");
     expect(pre?.className).toContain("border-glass-border");

@@ -368,7 +368,12 @@ export default function DeepSpaceChatClient({
 }: DeepSpaceChatClientProps) {
   const { user } = useAuth();
   const [state, dispatch] = useReducer(deepSpaceThreadReducer, initialDeepSpaceThreadState);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const urlPrompt = new URLSearchParams(window.location.search).get("prompt");
+    if (urlPrompt && urlPrompt.trim()) return urlPrompt.trim();
+    return "";
+  });
   const [queuedTurns, setQueuedTurns] = useState<QueuedTurn[]>([]);
   const [editingQueuedTurn, setEditingQueuedTurn] = useState<EditingQueuedTurn | null>(null);
   const [promptEditSubmittingMessageId, setPromptEditSubmittingMessageId] = useState<string | null>(
@@ -3022,7 +3027,19 @@ export default function DeepSpaceChatClient({
     setSttActive(false);
   }, []);
 
+  const dictationInterimRafRef = useRef<number | null>(null);
+  const dictationPendingInterimRef = useRef<string | null>(null);
+
+  const cancelPendingDictationInterim = useCallback(() => {
+    if (dictationInterimRafRef.current !== null) {
+      window.cancelAnimationFrame(dictationInterimRafRef.current);
+      dictationInterimRafRef.current = null;
+    }
+    dictationPendingInterimRef.current = null;
+  }, []);
+
   const resetDictationSessionState = useCallback(() => {
+    cancelPendingDictationInterim();
     markDictationPaused();
     dictationSessionOpenRef.current = false;
     dictationSegmentRef.current = null;
@@ -3045,9 +3062,19 @@ export default function DeepSpaceChatClient({
         "stt-live",
         text,
       );
-      if (next !== null) setQuery(next);
+      if (next === null) return;
+      dictationPendingInterimRef.current = next;
+      if (dictationInterimRafRef.current === null) {
+        dictationInterimRafRef.current = window.requestAnimationFrame(() => {
+          dictationInterimRafRef.current = null;
+          const pending = dictationPendingInterimRef.current;
+          dictationPendingInterimRef.current = null;
+          if (pending !== null) setQuery(pending);
+        });
+      }
     },
     onFinal: (text) => {
+      cancelPendingDictationInterim();
       const next = commitDictationTranscript(
         dictationBaseTextRef.current,
         dictationSegmentRef.current,

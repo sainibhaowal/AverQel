@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Brain, Check, ChevronDown, Ear, RefreshCw, Volume2 } from "lucide-react";
 import ProviderLogo from "@/components/providers/ProviderLogo";
+import { WaveSpinner } from "@/components/ui/wave-spinner";
 import type { ProviderConfig, ProviderModel } from "@/lib/providers-api";
 import { refreshProviderModels } from "@/lib/providers-api";
 import { useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
@@ -306,11 +307,18 @@ function PipelineTileSelector({
               onClick={() => void refreshCatalog()}
               className="deepspace-model-menu-refresh flex h-8 w-8 shrink-0 items-center justify-center rounded-md border disabled:opacity-50"
             >
-              <RefreshCw
-                size={13}
-                aria-hidden="true"
-                className={refreshingProviderId ? "animate-spin" : ""}
-              />
+              {refreshingProviderId ? (
+                <WaveSpinner
+                  color="emerald"
+                  pattern="square2x2"
+                  animation="horizontal"
+                  size="xs"
+                  dotShape="rounded"
+                  aria-label="Refreshing models"
+                />
+              ) : (
+                <RefreshCw size={13} aria-hidden="true" />
+              )}
             </button>
           </div>
           {catalogNotice ? (
@@ -429,6 +437,17 @@ export function AevoraModeToggle({ compact = false }: { compact?: boolean }) {
   const ctx = useVoiceAssistant();
   const voiceMode: AevoraVoiceMode = ctx?.voiceMode ?? "native";
   const setVoiceMode = ctx?.setVoiceMode;
+  const reduceMotion = useReducedMotion();
+  const pillId = useId();
+  const pillLayoutId = `aevora-mode-pill-${pillId}`;
+  const pillTransition = reduceMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 520, damping: 36, mass: 0.7 };
+
+  const options: ReadonlyArray<{ value: AevoraVoiceMode; label: string }> = [
+    { value: "native", label: compact ? "Native" : "Native Live" },
+    { value: "pipeline", label: "Pipeline" },
+  ];
 
   return (
     <div
@@ -436,30 +455,32 @@ export function AevoraModeToggle({ compact = false }: { compact?: boolean }) {
       aria-label="Aevora voice architecture mode"
       className="border-glass-border bg-surface-2/80 inline-flex shrink-0 items-center rounded-full border p-0.5 text-[11px] dark:border-white/10 dark:bg-[#0b1015]"
     >
-      <button
-        type="button"
-        aria-pressed={voiceMode === "native"}
-        onClick={() => setVoiceMode?.("native")}
-        className={`rounded-full px-2.5 py-1 font-medium transition ${
-          voiceMode === "native"
-            ? "bg-emerald-600 text-white dark:bg-emerald-500/20 dark:text-emerald-200"
-            : "text-muted-foreground hover:text-foreground dark:text-neutral-400 dark:hover:text-neutral-200"
-        }`}
-      >
-        {compact ? "Native" : "Native Live"}
-      </button>
-      <button
-        type="button"
-        aria-pressed={voiceMode === "pipeline"}
-        onClick={() => setVoiceMode?.("pipeline")}
-        className={`rounded-full px-2.5 py-1 font-medium transition ${
-          voiceMode === "pipeline"
-            ? "bg-emerald-600 text-white dark:bg-emerald-500/20 dark:text-emerald-200"
-            : "text-muted-foreground hover:text-foreground dark:text-neutral-400 dark:hover:text-neutral-200"
-        }`}
-      >
-        Pipeline
-      </button>
+      {options.map((option) => {
+        const active = voiceMode === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setVoiceMode?.(option.value)}
+            className={`relative rounded-full px-2.5 py-1 font-medium transition-colors duration-200 ${
+              active
+                ? "text-white dark:text-emerald-200"
+                : "text-muted-foreground hover:text-foreground dark:text-neutral-400 dark:hover:text-neutral-200"
+            }`}
+          >
+            {active ? (
+              <motion.span
+                layoutId={pillLayoutId}
+                transition={pillTransition}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-emerald-600 shadow-[0_2px_10px_rgba(16,185,129,0.28)] dark:bg-emerald-500/25"
+              />
+            ) : null}
+            <span className="relative z-10">{option.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -697,25 +718,42 @@ export default function AevoraPipelinePicker({
           </span>
           <AevoraModeToggle />
         </div>
-        {voiceMode === "pipeline" ? (
-          tiles
-        ) : (
-          <div className="border-glass-border bg-background/60 rounded-xl border px-3 py-2.5 text-xs dark:border-white/10 dark:bg-white/[0.025]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-foreground font-semibold dark:text-neutral-200">
-                Native Live Voice
-              </span>
-              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                Direct Duplex
-              </span>
-            </div>
-            <p className="text-muted-foreground mt-1 truncate text-[11px] dark:text-neutral-400">
-              {ctx?.activeProvider
-                ? `${ctx.activeProvider.display_name} · ${ctx.selectedModel || "Provider default"}`
-                : "Select a Native Live model in the composer bar."}
-            </p>
-          </div>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {voiceMode === "pipeline" ? (
+            <motion.div
+              key="pipeline-mode-panel"
+              initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {tiles}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="native-mode-panel"
+              initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="border-glass-border bg-background/60 rounded-xl border px-3 py-2.5 text-xs dark:border-white/10 dark:bg-white/[0.025]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-foreground font-semibold dark:text-neutral-200">
+                  Native Live Voice
+                </span>
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                  Direct Duplex
+                </span>
+              </div>
+              <p className="text-muted-foreground mt-1 truncate text-[11px] dark:text-neutral-400">
+                {ctx?.activeProvider
+                  ? `${ctx.activeProvider.display_name} · ${ctx.selectedModel || "Provider default"}`
+                  : "Select a Native Live model in the composer bar."}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     );
   }

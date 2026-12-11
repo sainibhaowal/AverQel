@@ -28,27 +28,27 @@
 }
 
 :global(html:not(.dark)) .workspace {
-  --background: #eef5ef;
-  --foreground: #102b21;
+  --background: #ece6da;
+  --foreground: #12241d;
 
   --primary: 153, 78%, 27%;
   --primary-foreground: 0, 0%, 100%;
   --accent: 174, 84%, 28%;
 
-  --surface-0: #f9fcf9;
-  --surface-1: #e3efe7;
-  --surface-2: #d1e4d7;
-  --surface-3: #bdd9c8;
+  --surface-0: #f4efe4;
+  --surface-1: #eae4d7;
+  --surface-2: #dfd8c9;
+  --surface-3: #d3cbb9;
 
-  --glass-bg: rgba(249, 252, 249, 0.96);
-  --glass-border: rgba(18, 83, 55, 0.3);
-  --border-subtle: rgba(18, 83, 55, 0.2);
-  --border-strong: rgba(18, 83, 55, 0.42);
+  --glass-bg: rgba(244, 239, 228, 0.78);
+  --glass-border: rgba(24, 52, 42, 0.22);
+  --border-subtle: rgba(24, 52, 42, 0.14);
+  --border-strong: rgba(24, 52, 42, 0.38);
 
-  --text-title: #123b2b;
-  --text-strong: #153a2c;
-  --text-body: #294d3a;
-  --text-muted: #385846;
+  --text-title: #112a20;
+  --text-strong: #112a20;
+  --text-body: #243b2f;
+  --text-muted: #3c5346;
   --accent-cyan: #087c5a;
   --accent-blue: #0e7490;
   --focus-ring: #087c5a;

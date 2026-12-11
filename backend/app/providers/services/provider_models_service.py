@@ -842,12 +842,8 @@ class ProviderModelsService:
         ]
         if not names:
             return None
-        for preferred in (
-            "BAAI/bge-reranker-v2-m3",
-            "cross-encoder/ms-marco-MiniLM-L-12-v2",
-        ):
-            if preferred in names:
-                return preferred
+        if "Qwen/Qwen3-Reranker-0.6B" in names:
+            return "Qwen/Qwen3-Reranker-0.6B"
         return names[0]
 
     @staticmethod

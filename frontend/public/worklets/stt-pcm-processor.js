@@ -7,7 +7,7 @@ class SttPcmProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this._targetRate = 16000;
-    this._chunkSamples = 1024;
+    this._chunkSamples = 512;
     this._buffer = new Int16Array(this._chunkSamples);
     this._offset = 0;
     this._paused = false;

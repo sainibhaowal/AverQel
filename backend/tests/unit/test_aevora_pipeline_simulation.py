@@ -1278,8 +1278,9 @@ async def test_dual_output_stream_separates_spoken_narration_from_rich_markdown(
     _, d1, s1 = fallback_chunker.push(
         "Here is the breakdown.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |"
     )
-    _, d2, s2 = fallback_chunker.flush()
+    n2, d2, s2 = fallback_chunker.flush()
     assert "| A | B |" in (d1 + d2)
+    assert n2 == ""
     assert s1 == []
     assert len(s2) == 1
     assert "full details on your screen" in s2[0]
@@ -1479,3 +1480,94 @@ def test_pipeline_llm_and_tts_not_cancelled_by_mic_audio_before_playback(
     assert not any(e.get("type") == "interrupted" for e in events)
     assert any(e.get("type") == "output_transcript" for e in events)
     assert any(e.get("type") == "audio" for e in events)
+
+
+def test_noise_suppressor_and_turn_completion_classifier() -> None:
+    from array import array
+
+    from app.voice.services.pipeline_runtime import (
+        AdaptiveEndpointing,
+        PcmNoiseSuppressor,
+        TurnCompletionClassifier,
+        _pcm16_rms,
+    )
+
+    suppressor = PcmNoiseSuppressor(initial_floor_rms=150.0)
+    # Low-energy stationary hum should be attenuated
+    low_hum = array("h", [80, -80] * 160).tobytes()
+    cleaned_hum = suppressor.process(low_hum)
+    assert _pcm16_rms(cleaned_hum) < _pcm16_rms(low_hum)
+
+    # Loud speech frame should pass through cleanly
+    loud_speech = array("h", [3000, -3000] * 160).tobytes()
+    cleaned_speech = suppressor.process(loud_speech)
+    assert _pcm16_rms(cleaned_speech) > 2500.0
+
+    # TurnCompletionClassifier extends delay on incomplete trailing words/hesitations
+    ep = AdaptiveEndpointing()
+    incomplete_delay = TurnCompletionClassifier.recommended_delay(ep, "I want to check my uh")
+    complete_delay = TurnCompletionClassifier.recommended_delay(ep, "Check my schedule.")
+    assert incomplete_delay > complete_delay
+    assert TurnCompletionClassifier.score_completeness("Check my schedule.") >= 0.9
+    assert TurnCompletionClassifier.score_completeness("Wait, and") <= 0.25
+
+    from app.voice.services.pipeline_runtime import matches_aevora_wake_word
+
+    assert matches_aevora_wake_word("Hey Aevora, what is on my calendar?") == (
+        True,
+        "what is on my calendar",
+    )
+    assert matches_aevora_wake_word("random background conversation") == (False, "")
+    assert matches_aevora_wake_word("hey Jarvis check todos", ["Jarvis"]) == (
+        True,
+        "check todos",
+    )
+
+
+@pytest.mark.asyncio
+async def test_native_wake_word_gate_blocks_non_wake_speech(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.voice.services.aevora import live_adapters
+
+    sent_events: list[dict[str, object]] = []
+
+    class FakeWs:
+        async def send_json(self, payload: dict[str, object]) -> None:
+            sent_events.append(payload)
+
+    class FakeVad:
+        def __init__(self, **_kwargs: object) -> None:
+            self.calls = 0
+
+        def accept_pcm16(self, pcm: bytes, *, now: float) -> list[bytes]:
+            self.calls += 1
+            return [pcm]
+
+        def flush_if_silent(self, *, now: float, partial_text: str = "") -> bytes | None:
+            return None
+
+    transcripts = iter(["check the weather", "hey aevora check the weather"])
+    monkeypatch.setattr(live_adapters, "NeuralVadSession", FakeVad)
+    monkeypatch.setattr(
+        live_adapters,
+        "transcribe_local_offline_stt",
+        lambda **_kwargs: next(transcripts),
+    )
+
+    gate = live_adapters._NativeWakeWordGate(enabled=True)
+    ws = FakeWs()
+
+    # 1. Non-wake utterance is blocked (only digital-silence keepalive emitted)
+    out1 = await gate.filter_pcm(b"\x10\x00" * 512, ws)  # type: ignore[arg-type]
+    assert out1 == [b"\x00" * 2048]
+    assert sent_events == []
+
+    # 2. Wake-word utterance emits wake_triggered and forwards real PCM audio
+    out2 = await gate.filter_pcm(b"\x20\x00" * 512, ws)  # type: ignore[arg-type]
+    assert out2 == [b"\x20\x00" * 512]
+    assert sent_events == [{"type": "wake_triggered"}]
+
+    # 3. Follow-up speech within 14s window passes straight through
+    out3 = await gate.filter_pcm(b"\x30\x00" * 512, ws)  # type: ignore[arg-type]
+    assert out3 == [b"\x30\x00" * 512]

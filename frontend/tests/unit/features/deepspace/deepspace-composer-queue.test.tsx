@@ -364,19 +364,15 @@ describe("DeepSpaceComposer active-turn controls", () => {
     expect(screen.queryByRole("button", { name: "Edit queued message 3" })).not.toBeInTheDocument();
   });
 
-  it("keeps a failed queue row visible with a retry action", () => {
-    const onRetryFailedTurn = vi.fn();
-
+  it("hides failed turns from the composer queue bar so errors stay in the conversation", () => {
     render(
       <DeepSpaceQueueBar
         queuedTurns={[{ clientRequestId: "failed-1", prompt: "Retry this prompt", status: "failed" }]}
-        onRetryFailedTurn={onRetryFailedTurn}
+        onRetryFailedTurn={vi.fn()}
       />,
     );
 
-    expect(screen.getByRole("region", { name: "Queue bar" })).toHaveTextContent("Failed");
-    fireEvent.click(screen.getByRole("button", { name: "Retry prompt" }));
-    expect(onRetryFailedTurn).toHaveBeenCalledWith("failed-1");
+    expect(screen.queryByRole("region", { name: "Queue bar" })).not.toBeInTheDocument();
   });
 
   it("uses one composer-width rounded card for the visible queue", () => {

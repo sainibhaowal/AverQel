@@ -40,6 +40,7 @@ import {
   loadWakeWordEnabled,
   saveWakeWordEnabled,
 } from "@/lib/wake-word";
+import { updateAevoraSession } from "@/app/dashboard/aevora/_lib/api";
 import type { VoiceOrbBands, VoiceOrbState } from "@/app/dashboard/aevora/_components/OrbView";
 
 export const AEVORA_IDENTITY_NAME = "Aevora";
@@ -266,6 +267,9 @@ interface VoiceAssistantContextValue {
   minimized: boolean;
   voiceModeActive: boolean;
   micEnabled: boolean;
+  micMuted?: boolean;
+  setMicMuted?: (muted: boolean) => void;
+  toggleMicMute?: () => void;
   orbState: VoiceOrbState;
   inputBands: VoiceOrbBands;
   outputBands: VoiceOrbBands;
@@ -306,6 +310,7 @@ interface VoiceAssistantContextValue {
   sendLiveText: (text: string) => void;
   clearTranscriptLog: () => void;
   loadTranscriptLog: (entries: AevoraTranscriptEntry[]) => void;
+  activeSessionId?: string | null;
   setActiveSessionId?: (sessionId: string | null) => void;
   setEntryFeedback: (id: string, feedback: "up" | "down" | null) => void;
   toggleEntryFlag: (id: string) => void;
@@ -321,6 +326,7 @@ interface VoiceAssistantContextValue {
   clearDiagnosticsLogs: () => void;
   wakeWordEnabled: boolean;
   wakeWordSupported: boolean;
+  wakeGateOpen?: boolean;
   setWakeWordEnabled: (enabled: boolean) => void;
 }
 
@@ -331,14 +337,71 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   const [minimized, setMinimized] = useState(false);
   const [voiceModeActive, setVoiceModeActive] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
+  const [micMuted, setMicMutedState] = useState(false);
+  const micMutedRef = useRef(false);
   const [wakeWordEnabled, setWakeWordEnabledState] = useState<boolean>(() => loadWakeWordEnabled());
+  const wakeWordEnabledRef = useRef(wakeWordEnabled);
   const wakeWordSupported = useMemo(() => isWakeWordSupported(), []);
-  const setWakeWordEnabled = useCallback((enabled: boolean) => {
-    setWakeWordEnabledState(enabled);
-    saveWakeWordEnabled(enabled);
-  }, []);
+  const wakeSpeechFallbackRef = useRef(false);
+  const lastWakeKeepaliveRef = useRef(0);
+  const [wakeGateOpen, setWakeGateOpen] = useState(false);
+  const wakeGateOpenRef = useRef(false);
+  const wakeGateTimerRef = useRef<number | null>(null);
+  const pendingWakeCommandRef = useRef<string | null>(null);
+  const pendingHotReconnectRef = useRef<{ mode: AevoraVoiceMode; wasMuted: boolean } | null>(null);
   const [orbState, setOrbState] = useState<VoiceOrbState>("idle");
+  const orbStateRef = useRef<VoiceOrbState>(orbState);
+  useEffect(() => {
+    orbStateRef.current = orbState;
+  }, [orbState]);
   const [inputBands, setInputBands] = useState<VoiceOrbBands>([0, 0, 0]);
+  const closeWakeGate = useCallback(() => {
+    if (wakeGateTimerRef.current !== null) {
+      window.clearTimeout(wakeGateTimerRef.current);
+      wakeGateTimerRef.current = null;
+    }
+    wakeGateOpenRef.current = false;
+    setWakeGateOpen(false);
+    setInputBands([0, 0, 0]);
+  }, []);
+  const openWakeGate = useCallback(() => {
+    if (wakeGateTimerRef.current !== null) {
+      window.clearTimeout(wakeGateTimerRef.current);
+    }
+    wakeGateOpenRef.current = true;
+    setWakeGateOpen(true);
+    const scheduleClose = () => {
+      wakeGateTimerRef.current = window.setTimeout(() => {
+        if (orbStateRef.current === "speaking" || orbStateRef.current === "thinking") {
+          scheduleClose();
+          return;
+        }
+        closeWakeGate();
+      }, 14000);
+    };
+    scheduleClose();
+  }, [closeWakeGate]);
+  const setWakeWordEnabled = useCallback(
+    (enabled: boolean) => {
+      wakeWordEnabledRef.current = enabled;
+      setWakeWordEnabledState(enabled);
+      saveWakeWordEnabled(enabled);
+      if (!enabled) {
+        closeWakeGate();
+      }
+    },
+    [closeWakeGate],
+  );
+  const setMicMuted = useCallback((muted: boolean) => {
+    micMutedRef.current = muted;
+    setMicMutedState(muted);
+    if (muted) {
+      setInputBands([0, 0, 0]);
+    }
+  }, []);
+  const toggleMicMute = useCallback(() => {
+    setMicMuted(!micMutedRef.current);
+  }, [setMicMuted]);
   const [outputBands, setOutputBands] = useState<VoiceOrbBands>([0, 0, 0]);
   const [voiceProviders, setVoiceProviders] = useState<ProviderConfig[]>([]);
   const [allProviders, setAllProviders] = useState<ProviderConfig[]>([]);
@@ -420,13 +483,34 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   const turnStartRef = useRef<number>(0);
   const firstAudioAtRef = useRef<number | null>(null);
   const audioChunkCountRef = useRef<number>(0);
+  const heardSentencesRef = useRef<string[]>([]);
+  const scheduledAudioChunksRef = useRef<
+    Array<{ startAt: number; durationMs: number; spokenText: string }>
+  >([]);
+  const localBargeInStreakRef = useRef<number>(0);
+  const webrtcPeerRef = useRef<{
+    pc: RTCPeerConnection;
+    dc: RTCDataChannel | null;
+    peerId: string | null;
+  } | null>(null);
   const pendingToolsRef = useRef<string[]>([]);
   const pendingToolEventsRef = useRef<AevoraToolEvent[]>([]);
   const currentAssistantEntryIdRef = useRef<string | null>(null);
+  const currentUserEntryIdRef = useRef<string | null>(null);
   const activeSessionIdRef = useRef<string | null>(null);
+  const [activeSessionId, setActiveSessionIdState] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      return window.localStorage.getItem("averqel.aevora.activeSessionId");
+    } catch {
+      return null;
+    }
+  });
+  const bgSaveTimerRef = useRef<number | null>(null);
 
   const setActiveSessionId = useCallback((sessionId: string | null) => {
     activeSessionIdRef.current = sessionId;
+    setActiveSessionIdState(sessionId);
   }, []);
 
   useEffect(() => {
@@ -620,11 +704,22 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     (role: "user" | "assistant", chunk: string, raw = false) => {
       const cleaned = chunk;
       if (raw ? cleaned.length === 0 : !cleaned.trim()) return;
-      if (role === "user") currentAssistantEntryIdRef.current = null;
+      if (role === "user") {
+        currentAssistantEntryIdRef.current = null;
+      } else {
+        currentUserEntryIdRef.current = null;
+      }
       setTranscriptLog((prev) => {
         const last = prev[prev.length - 1];
-        if (last && last.role === role) {
+        const canMerge =
+          last &&
+          last.role === role &&
+          (role === "assistant"
+            ? currentAssistantEntryIdRef.current === last.id
+            : currentUserEntryIdRef.current === last.id);
+        if (canMerge) {
           if (role === "assistant") currentAssistantEntryIdRef.current = last.id;
+          else currentUserEntryIdRef.current = last.id;
           const prevBlocks = last.blocks ?? (last.text ? [{ kind: "markdown" as const, text: last.text }] : []);
           const lastBlock = prevBlocks[prevBlocks.length - 1];
           const nextDelta = raw
@@ -649,7 +744,11 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
           return [...prev.slice(0, -1), { ...last, text: merged, blocks: nextBlocks }];
         }
         const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        if (role === "assistant") currentAssistantEntryIdRef.current = id;
+        if (role === "assistant") {
+          currentAssistantEntryIdRef.current = id;
+        } else {
+          currentUserEntryIdRef.current = id;
+        }
         const initialText = raw ? cleaned : cleaned.trimStart();
         return [
           ...prev,
@@ -670,9 +769,10 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
 
   const appendNarrationChunk = useCallback((chunk: string) => {
     if (!chunk) return;
+    currentUserEntryIdRef.current = null;
     setTranscriptLog((prev) => {
       const last = prev[prev.length - 1];
-      if (last && last.role === "assistant") {
+      if (last && last.role === "assistant" && currentAssistantEntryIdRef.current === last.id) {
         currentAssistantEntryIdRef.current = last.id;
         const prevBlocks =
           last.blocks ??
@@ -711,6 +811,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     setTranscriptLog([]);
     setLiveTranscript("");
     currentAssistantEntryIdRef.current = null;
+    currentUserEntryIdRef.current = null;
     pendingToolsRef.current = [];
     pendingToolEventsRef.current = [];
   }, []);
@@ -719,6 +820,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     setTranscriptLog(entries);
     setLiveTranscript("");
     currentAssistantEntryIdRef.current = null;
+    currentUserEntryIdRef.current = null;
     pendingToolsRef.current = [];
     pendingToolEventsRef.current = [];
   }, []);
@@ -746,6 +848,10 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       turnStartRef.current = performance.now();
       firstAudioAtRef.current = null;
       audioChunkCountRef.current = 0;
+      heardSentencesRef.current = [];
+      scheduledAudioChunksRef.current = [];
+      currentUserEntryIdRef.current = null;
+      currentAssistantEntryIdRef.current = null;
       if (liveOutputCtxRef.current?.state === "suspended") {
         void liveOutputCtxRef.current.resume().catch(() => {});
       }
@@ -1008,6 +1114,24 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     }
     liveModeRef.current = false;
     stopLivePlayback();
+    const activePeer = webrtcPeerRef.current;
+    webrtcPeerRef.current = null;
+    if (activePeer) {
+      try {
+        activePeer.dc?.close();
+        activePeer.pc.close();
+      } catch {
+        // Ignore WebRTC cleanup errors.
+      }
+      if (activePeer.peerId) {
+        void fetchWithAuth(`/voice/aevora/webrtc/${activePeer.peerId}`, {
+          method: "DELETE",
+        }).catch(() => {});
+      }
+    }
+    heardSentencesRef.current = [];
+    scheduledAudioChunksRef.current = [];
+    localBargeInStreakRef.current = 0;
     pipelineModeRef.current = false;
     pipelineOutputActiveRef.current = false;
     pipelineMicResumeAfterRef.current = 0;
@@ -1018,9 +1142,13 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       void outCtx.close().catch(() => {});
     }
     setMicEnabled(false);
+    micMutedRef.current = false;
+    setMicMutedState(false);
+    closeWakeGate();
+    pendingWakeCommandRef.current = null;
     setActiveTool(null);
     setInputBands([0, 0, 0]);
-  }, [stopLivePlayback]);
+  }, [closeWakeGate, stopLivePlayback]);
 
   const closeAssistant = useCallback(() => {
     stopSpeaking();
@@ -1053,16 +1181,38 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
 
   const setVoiceMode = useCallback(
     (mode: AevoraVoiceMode) => {
+      if (mode === voiceMode) return;
       const next: VoiceOrbSettings = { ...orbSettings, voiceMode: mode };
       saveVoiceOrbSettings(next);
       setOrbSettings(next);
       if (micEnabled) {
+        const targetReady =
+          mode === "pipeline"
+            ? Boolean(
+                next.pipelineConfig?.sttProviderId &&
+                next.pipelineConfig?.llmProviderId &&
+                next.pipelineConfig?.ttsProviderId,
+              )
+            : Boolean(activeProvider && selectedModel);
+        const wasMuted = micMutedRef.current;
+        stopSpeaking();
         stopMic();
-        setOrbState("idle");
-        setVoiceError("Voice mode changed. Start live voice again to apply it.");
+        if (targetReady) {
+          pendingHotReconnectRef.current = { mode, wasMuted };
+          setVoiceError(null);
+          setOrbState("thinking");
+        } else {
+          pendingHotReconnectRef.current = null;
+          setOrbState("idle");
+          setVoiceError(
+            mode === "pipeline"
+              ? "Configure Ears (STT), Brain (LLM), and Voice (TTS) to switch to Pipeline."
+              : "Select a Native Live provider and model to switch to Native Live.",
+          );
+        }
       }
     },
-    [micEnabled, orbSettings, stopMic],
+    [activeProvider, micEnabled, orbSettings, selectedModel, stopMic, stopSpeaking, voiceMode],
   );
 
   const updatePipelineConfig = useCallback(
@@ -1363,6 +1513,12 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
         if (activeSessionIdRef.current) {
           wsUrlObj.searchParams.set("session_id", activeSessionIdRef.current);
         }
+        if (wakeWordEnabledRef.current) {
+          wsUrlObj.searchParams.set("wake_word", "true");
+          if (orbSettings.useCustomAssistantName && orbSettings.customAssistantName?.trim()) {
+            wsUrlObj.searchParams.set("wake_name", orbSettings.customAssistantName.trim());
+          }
+        }
       } else if (isDirectDuplex && activeProvider) {
         const activeNativeVoice = selectedVoice || orbSettings.voiceName || "Aoede";
         const activeNativeVoiceOpt = voiceOptions.find((v) => v.id === activeNativeVoice);
@@ -1454,7 +1610,21 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
         liveOutputAnalyserRef.current = outAnalyser;
       }
 
-      const playLivePcmChunk = (b64: string, sampleRate: number) => {
+      const recordHeardSentence = (text: string | undefined) => {
+        const clean = text?.trim();
+        if (!clean) return;
+        const arr = heardSentencesRef.current;
+        if (arr[arr.length - 1] !== clean) {
+          arr.push(clean);
+        }
+      };
+
+      const playLivePcmChunk = (
+        b64: string,
+        sampleRate: number,
+        spokenText?: string,
+        durationMsHint?: number,
+      ) => {
         const outCtx = liveOutputCtxRef.current;
         const analyser = liveOutputAnalyserRef.current;
         if (!outCtx || !analyser) return;
@@ -1486,9 +1656,20 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
         }
         const startAt = Math.max(outCtx.currentTime + 0.015, liveNextTimeRef.current);
         liveNextTimeRef.current = startAt + buffer.duration;
+        if (spokenText?.trim()) {
+          scheduledAudioChunksRef.current.push({
+            startAt,
+            durationMs:
+              typeof durationMsHint === "number" && durationMsHint > 0
+                ? durationMsHint
+                : Math.max(1, Math.round(buffer.duration * 1000)),
+            spokenText: spokenText.trim(),
+          });
+        }
         liveSourcesRef.current.add(src);
         src.onended = () => {
           liveSourcesRef.current.delete(src);
+          recordHeardSentence(spokenText);
           if (liveSourcesRef.current.size === 0) {
             if (pipelineModeRef.current && pipelineOutputActiveRef.current) {
               const socket = sttSocketRef.current;
@@ -1531,6 +1712,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               webrtcAvailable?: boolean;
               data?: string;
               sampleRate?: number;
+              spokenText?: string;
               name?: string;
               phase?: string;
               status?: string;
@@ -1571,6 +1753,56 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
                 settled = true;
                 window.clearTimeout(timeout);
                 resolve();
+              }
+              if (
+                msg.webrtcAvailable &&
+                typeof RTCPeerConnection !== "undefined" &&
+                !webrtcPeerRef.current
+              ) {
+                void (async () => {
+                  try {
+                    const pc = new RTCPeerConnection();
+                    const dc = pc.createDataChannel("aevora-pcm", {
+                      ordered: false,
+                      maxRetransmits: 0,
+                    });
+                    const entry: {
+                      pc: RTCPeerConnection;
+                      dc: RTCDataChannel | null;
+                      peerId: string | null;
+                    } = { pc, dc, peerId: null };
+                    webrtcPeerRef.current = entry;
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    const res = await fetchWithAuth("/voice/aevora/webrtc/offer", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        sdp: offer.sdp ?? "",
+                        type: offer.type,
+                        ...(activeSessionIdRef.current
+                          ? { session_id: activeSessionIdRef.current }
+                          : {}),
+                      }),
+                    });
+                    if (!res.ok) {
+                      pc.close();
+                      if (webrtcPeerRef.current === entry) webrtcPeerRef.current = null;
+                      return;
+                    }
+                    const answer = (await res.json()) as {
+                      peer_id?: string;
+                      sdp?: string;
+                      type?: RTCSdpType;
+                    };
+                    if (answer.sdp && answer.type) {
+                      entry.peerId = answer.peer_id ?? null;
+                      await pc.setRemoteDescription({ sdp: answer.sdp, type: answer.type });
+                    }
+                  } catch {
+                    // WebSocket PCM remains active as automatic fallback.
+                  }
+                })();
               }
               return;
             }
@@ -1707,6 +1939,8 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               playLivePcmChunk(
                 msg.data,
                 typeof msg.sampleRate === "number" ? msg.sampleRate : 24000,
+                typeof msg.spokenText === "string" ? msg.spokenText : undefined,
+                typeof msg.durationMs === "number" ? msg.durationMs : undefined,
               );
               return;
             }
@@ -1748,9 +1982,62 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
                   ),
                 );
               }
+              const nowAudioTime = liveOutputCtxRef.current?.currentTime ?? 0;
+              for (const chunk of scheduledAudioChunksRef.current) {
+                if (chunk.startAt > nowAudioTime) continue;
+                const durSec = Math.max(0.05, chunk.durationMs / 1000);
+                const elapsed = nowAudioTime - chunk.startAt;
+                if (elapsed >= durSec) {
+                  recordHeardSentence(chunk.spokenText);
+                } else {
+                  const words = chunk.spokenText.split(/\s+/).filter(Boolean);
+                  const ratio = Math.max(0.1, Math.min(1, elapsed / durSec));
+                  const heardWords = words.slice(0, Math.max(1, Math.round(words.length * ratio)));
+                  if (heardWords.length > 0) {
+                    recordHeardSentence(heardWords.join(" "));
+                  }
+                }
+              }
+              const heardSummary = heardSentencesRef.current.join(" ").trim();
+              heardSentencesRef.current = [];
+              scheduledAudioChunksRef.current = [];
+              if (heardSummary) {
+                setTranscriptLog((prev) => {
+                  const last = prev[prev.length - 1];
+                  if (!last || last.role !== "assistant") return prev;
+                  const trimmedNarration =
+                    last.narration && last.narration.length > heardSummary.length
+                      ? `${heardSummary} …`
+                      : last.narration;
+                  const hasRichMarkdown = /```|\n\|/.test(last.text);
+                  const trimmedText =
+                    !hasRichMarkdown && last.text && last.text.length > heardSummary.length + 24
+                      ? `${heardSummary} …`
+                      : last.text;
+                  const updatedBlocks = last.blocks?.map((block) =>
+                    block.kind === "narration" && block.text.length > heardSummary.length
+                      ? { ...block, text: `${heardSummary} …` }
+                      : block.kind === "markdown" &&
+                          !hasRichMarkdown &&
+                          block.text.length > heardSummary.length + 24
+                        ? { ...block, text: `${heardSummary} …` }
+                        : block,
+                  );
+                  return [
+                    ...prev.slice(0, -1),
+                    {
+                      ...last,
+                      narration: trimmedNarration,
+                      text: trimmedText,
+                      ...(updatedBlocks ? { blocks: updatedBlocks } : {}),
+                    },
+                  ];
+                });
+              }
               pendingToolsRef.current = [];
               pendingToolEventsRef.current = [];
               currentAssistantEntryIdRef.current = null;
+              currentUserEntryIdRef.current = null;
               // Speech is confirmed; resume now instead of applying the normal echo tail.
               stopLivePlayback(true);
               setOrbState("interrupting");
@@ -1784,7 +2071,10 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               turnStartRef.current = performance.now();
               firstAudioAtRef.current = null;
               audioChunkCountRef.current = 0;
+              heardSentencesRef.current = [];
+              scheduledAudioChunksRef.current = [];
               currentAssistantEntryIdRef.current = null;
+              currentUserEntryIdRef.current = null;
               pendingToolsRef.current = [];
               pendingToolEventsRef.current = [];
               pendingThinkingRef.current = "";
@@ -1831,6 +2121,10 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               }
               return;
             }
+            if (msg.type === "wake_triggered") {
+              openWakeGate();
+              return;
+            }
             if (msg.type === "live_interim" && typeof msg.text === "string") {
               setLiveTranscript(msg.text);
               return;
@@ -1839,6 +2133,8 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               turnStartRef.current = performance.now();
               firstAudioAtRef.current = null;
               audioChunkCountRef.current = 0;
+              heardSentencesRef.current = [];
+              scheduledAudioChunksRef.current = [];
               setLiveTranscript(msg.text);
               appendTranscriptChunk("user", msg.text);
               return;
@@ -1950,9 +2246,30 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
         ) {
           return;
         }
+        if (micMutedRef.current) return;
+        if (
+          wakeWordEnabledRef.current &&
+          wakeWordSupported &&
+          !wakeSpeechFallbackRef.current &&
+          !wakeGateOpenRef.current
+        ) {
+          const now = performance.now();
+          if (
+            isDirectDuplex &&
+            now - lastWakeKeepaliveRef.current >= 2000 &&
+            sttSocketRef.current.readyState === WebSocket.OPEN
+          ) {
+            lastWakeKeepaliveRef.current = now;
+            sttSocketRef.current.send(new Int16Array(1024).buffer);
+          }
+          return;
+        }
         // In local STT mode, mute mic upload during REST TTS playback to prevent self-echo.
         if (!isDirectDuplex && playbackAudioRef.current && !playbackAudioRef.current.paused) return;
-        if (sttSocketRef.current.readyState === WebSocket.OPEN) {
+        const dc = webrtcPeerRef.current?.dc;
+        if (dc && dc.readyState === "open") {
+          dc.send(payload.pcmBuffer);
+        } else if (sttSocketRef.current.readyState === WebSocket.OPEN) {
           sttSocketRef.current.send(payload.pcmBuffer);
         }
       };
@@ -1965,16 +2282,46 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       const outBins = outAnalyser ? new Uint8Array(outAnalyser.frequencyBinCount) : null;
       const sampleBands = () => {
         if (!micStreamRef.current) return;
-        analyser.getByteFrequencyData(bins);
-        const low = bins.slice(0, 8).reduce((acc, v) => acc + v, 0) / (8 * 255);
-        const mid = bins.slice(8, 28).reduce((acc, v) => acc + v, 0) / (20 * 255);
-        const high = bins.slice(28, 64).reduce((acc, v) => acc + v, 0) / (36 * 255);
-        const bands: VoiceOrbBands = [
-          Math.min(1, low * 1.6),
-          Math.min(1, mid * 1.8),
-          Math.min(1, high * 2.0),
-        ];
-        setInputBands(bands);
+        if (
+          micMutedRef.current ||
+          (wakeWordEnabledRef.current &&
+            wakeWordSupported &&
+            !wakeSpeechFallbackRef.current &&
+            !wakeGateOpenRef.current)
+        ) {
+          setInputBands([0, 0, 0]);
+        } else {
+          analyser.getByteFrequencyData(bins);
+          const low = bins.slice(0, 8).reduce((acc, v) => acc + v, 0) / (8 * 255);
+          const mid = bins.slice(8, 28).reduce((acc, v) => acc + v, 0) / (20 * 255);
+          const high = bins.slice(28, 64).reduce((acc, v) => acc + v, 0) / (36 * 255);
+          const bands: VoiceOrbBands = [
+            Math.min(1, low * 1.6),
+            Math.min(1, mid * 1.8),
+            Math.min(1, high * 2.0),
+          ];
+          setInputBands(bands);
+
+          if (
+            !isDirectDuplex &&
+            orbSettings.interruptOnVoice &&
+            playbackAudioRef.current &&
+            !playbackAudioRef.current.paused
+          ) {
+            const speechFrame = bands[1] > 0.34 || (bands[0] > 0.40 && bands[1] > 0.24);
+            localBargeInStreakRef.current = speechFrame ? localBargeInStreakRef.current + 1 : 0;
+            if (localBargeInStreakRef.current >= 6) {
+              localBargeInStreakRef.current = 0;
+              stopSpeaking();
+              setOrbState("interrupting");
+              window.setTimeout(() => {
+                if (micStreamRef.current) setOrbState("listening");
+              }, 450);
+            }
+          } else {
+            localBargeInStreakRef.current = 0;
+          }
+        }
 
         if (outAnalyser && outBins && liveSourcesRef.current.size > 0) {
           outAnalyser.getByteFrequencyData(outBins);
@@ -1986,20 +2333,6 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
             Math.min(1, oMid * 1.8),
             Math.min(1, oHigh * 2.0),
           ]);
-        }
-
-        if (
-          !isDirectDuplex &&
-          orbSettings.interruptOnVoice &&
-          playbackAudioRef.current &&
-          !playbackAudioRef.current.paused &&
-          (bands[0] > 0.36 || bands[1] > 0.36)
-        ) {
-          stopSpeaking();
-          setOrbState("interrupting");
-          window.setTimeout(() => {
-            if (micStreamRef.current) setOrbState("listening");
-          }, 450);
         }
         micRafRef.current = requestAnimationFrame(sampleBands);
       };
@@ -2024,6 +2357,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     orbSettings.turnPauseMs,
     orbSettings.useCustomAssistantName,
     orbSettings.voiceName,
+    openWakeGate,
     pipelineVoiceOptions,
     selectedVoice,
     selectedModel,
@@ -2034,6 +2368,17 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     voiceOptions,
     pipelineConfig,
   ]);
+
+  useEffect(() => {
+    const pending = pendingHotReconnectRef.current;
+    if (!pending || micEnabled || voiceMode !== pending.mode) return;
+    pendingHotReconnectRef.current = null;
+    void toggleMic().then(() => {
+      if (pending.wasMuted) {
+        setMicMuted(true);
+      }
+    });
+  }, [micEnabled, setMicMuted, toggleMic, voiceMode]);
 
   const speakText = useCallback(
     async (text: string) => {
@@ -2138,17 +2483,89 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!wakeWordEnabled || !wakeWordSupported || micEnabled || orbState !== "idle") {
+    if (!micEnabled || !pendingWakeCommandRef.current) return;
+    const command = pendingWakeCommandRef.current;
+    pendingWakeCommandRef.current = null;
+    sendLiveText(command);
+  }, [micEnabled, sendLiveText]);
+
+  useEffect(() => {
+    const socket = sttSocketRef.current;
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "wake_word_config", enabled: wakeWordEnabled }));
+    }
+  }, [wakeWordEnabled]);
+
+  useEffect(() => {
+    if (!wakeWordEnabled || !wakeWordSupported || micMuted) {
+      wakeSpeechFallbackRef.current = false;
       return;
     }
-    const listener = new AevoraWakeWordListener(() => {
-      void toggleMic();
+    wakeSpeechFallbackRef.current = false;
+    const customNames =
+      orbSettings.useCustomAssistantName && orbSettings.customAssistantName?.trim()
+        ? [orbSettings.customAssistantName.trim()]
+        : [];
+    const listener = new AevoraWakeWordListener({
+      customNames,
+      onWake: (_phrase, trailingCommand) => {
+        wakeSpeechFallbackRef.current = false;
+        openWakeGate();
+        if (!micEnabled) {
+          if (trailingCommand) {
+            pendingWakeCommandRef.current = trailingCommand;
+          }
+          void toggleMic();
+        }
+      },
+      onError: (code) => {
+        if (
+          code === "network" ||
+          code === "audio-capture" ||
+          code === "service-not-allowed" ||
+          code === "not-allowed"
+        ) {
+          wakeSpeechFallbackRef.current = true;
+          listener.stop();
+        }
+      },
     });
-    listener.start();
+    const started = listener.start();
+    if (!started) {
+      wakeSpeechFallbackRef.current = true;
+    }
     return () => {
       listener.stop();
     };
-  }, [wakeWordEnabled, wakeWordSupported, micEnabled, orbState, toggleMic]);
+  }, [
+    wakeWordEnabled,
+    wakeWordSupported,
+    micEnabled,
+    micMuted,
+    orbSettings.useCustomAssistantName,
+    orbSettings.customAssistantName,
+    openWakeGate,
+    toggleMic,
+  ]);
+
+  // Persist transcriptLog even when Aevora is minimized across other app routes.
+  useEffect(() => {
+    if (!activeSessionId || transcriptLog.length === 0) return;
+    if (bgSaveTimerRef.current !== null) window.clearTimeout(bgSaveTimerRef.current);
+    bgSaveTimerRef.current = window.setTimeout(() => {
+      const firstUser = transcriptLog.find((m) => m.role === "user");
+      const autoTitle = firstUser ? firstUser.text.slice(0, 48) : undefined;
+      void updateAevoraSession(activeSessionId, {
+        ...(autoTitle ? { title: autoTitle } : {}),
+        provider_id: activeProvider?.id ?? null,
+        model: selectedModel || null,
+        messages: transcriptLog,
+      }).catch(() => {});
+    }, 650);
+    return () => {
+      if (bgSaveTimerRef.current !== null) window.clearTimeout(bgSaveTimerRef.current);
+    };
+  }, [activeProvider?.id, activeSessionId, selectedModel, transcriptLog]);
 
   const value = useMemo<VoiceAssistantContextValue>(
     () => ({
@@ -2156,6 +2573,9 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       minimized,
       voiceModeActive,
       micEnabled,
+      micMuted,
+      setMicMuted,
+      toggleMicMute,
       orbState,
       inputBands,
       outputBands,
@@ -2196,6 +2616,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       sendLiveText,
       clearTranscriptLog,
       loadTranscriptLog,
+      activeSessionId,
       setActiveSessionId,
       setEntryFeedback,
       toggleEntryFlag,
@@ -2211,6 +2632,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       clearDiagnosticsLogs,
       wakeWordEnabled,
       wakeWordSupported,
+      wakeGateOpen,
       setWakeWordEnabled,
     }),
     [
@@ -2225,11 +2647,15 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       inputBands,
       liveTranscript,
       loadTranscriptLog,
+      activeSessionId,
       setActiveSessionId,
       loadingProviderModelIds,
       loadingModels,
       loadingProviders,
       micEnabled,
+      micMuted,
+      setMicMuted,
+      toggleMicMute,
       minimized,
       openOverlay,
       orbSettings,
@@ -2272,6 +2698,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       clearDiagnosticsLogs,
       wakeWordEnabled,
       wakeWordSupported,
+      wakeGateOpen,
       setWakeWordEnabled,
     ],
   );

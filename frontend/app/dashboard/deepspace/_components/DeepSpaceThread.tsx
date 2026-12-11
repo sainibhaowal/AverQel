@@ -1,5 +1,7 @@
 "use client";
 
+import { PinMessageButton } from "@/components/ui/pin-message-button";
+
 import {
   ArrowLeftToLine,
   Bot,
@@ -1151,16 +1153,18 @@ const MessageBubble = memo(
                           )}
                         />
                       </div>
-                      <div className="deepspace-mcp-approval-metadata mt-2 flex flex-wrap gap-2 text-[10px] font-semibold tracking-[0.14em] text-amber-100/60 uppercase">
-                        <span>{String(pendingApprovalData.mcp_server ?? "Connected MCP")}</span>
-                        <span>•</span>
-                        <span>
+                      <div className="deepspace-mcp-approval-metadata mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold tracking-wide uppercase">
+                        <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 py-0.5 text-amber-100">
+                          {String(pendingApprovalData.mcp_server ?? "Connected MCP")}
+                        </span>
+                        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-amber-100/85 normal-case">
                           {String(
                             pendingApprovalData.mcp_tool ?? pendingApproval?.toolName ?? "Tool",
                           )}
                         </span>
-                        <span>•</span>
-                        <span>{String(pendingApprovalData.risk_level ?? "protected")}</span>
+                        <span className="rounded-full border border-rose-400/25 bg-rose-500/10 px-2.5 py-0.5 text-rose-200">
+                          {String(pendingApprovalData.risk_level ?? "protected")}
+                        </span>
                       </div>
                       {pendingApprovalData.tool_input ? (
                         <pre className="deepspace-mcp-approval-input mt-3 max-h-36 overflow-auto rounded-lg border border-white/10 bg-black/20 p-2 text-[10px] leading-5 whitespace-pre-wrap text-amber-50/65">
@@ -1642,6 +1646,15 @@ const MessageBubble = memo(
                       </div>
                     </div>
                   </div>
+
+                  {/* Pin to Workspace Pins */}
+                  <PinMessageButton
+                    surface="deepspace"
+                    messageId={message.id}
+                    excerpt={message.content}
+                    compact
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-all duration-200 hover:bg-white/5 hover:text-white/80"
+                  />
 
                   {/* 6. Regenerate */}
                   {isLast && (

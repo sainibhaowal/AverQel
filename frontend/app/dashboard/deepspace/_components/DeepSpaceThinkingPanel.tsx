@@ -9,12 +9,12 @@ import {
   Eye,
   FlaskConical,
   ListChecks,
-  LoaderCircle,
   MessageCircleQuestion,
   ShieldCheck,
   Wrench,
   XCircle,
 } from "lucide-react";
+import { WaveSpinner } from "@/components/ui/wave-spinner";
 import DeepSpaceMarkdownRenderer from "./DeepSpaceMarkdownRenderer";
 import type { AgentStep, TimelineStep } from "../_lib/deepspace-stream";
 
@@ -216,7 +216,16 @@ function stepTitle(step: AgentStep): string {
 
 function StepIcon({ step }: { step: AgentStep }) {
   if (step.status === "running")
-    return <LoaderCircle size={13} className="animate-spin text-cyan-300" />;
+    return (
+      <WaveSpinner
+        color="cyan"
+        pattern="square3x3"
+        animation="spiral"
+        size="xs"
+        dotShape="rounded"
+        aria-label="Running tool step"
+      />
+    );
   if (step.status === "awaiting_approval")
     return <ShieldCheck size={13} className="text-amber-300" />;
   if (step.status === "failed") return <XCircle size={13} className="text-red-300" />;
@@ -237,6 +246,26 @@ function StepIcon({ step }: { step: AgentStep }) {
   return <Wrench size={13} className="text-cyan-300" />;
 }
 
+function inferMcpAppBadge(step: AgentStep): string | null {
+  const data = step.data ?? {};
+  const explicitServer = typeof data.mcp_server === "string" ? data.mcp_server.trim() : "";
+  if (explicitServer) return explicitServer;
+  const toolName = (step.toolName ?? "").toLowerCase();
+  if (!toolName.includes("mcp") && !toolName.startsWith("workspace_inbox")) return null;
+  const rawBlob = JSON.stringify(step.toolInput ?? data.tool_input ?? "").toLowerCase();
+  if (rawBlob.includes("gmail") || rawBlob.includes("mail") || rawBlob.includes("outlook")) {
+    return "Mail";
+  }
+  if (rawBlob.includes("calendar") || rawBlob.includes("gcal") || rawBlob.includes("event")) {
+    return "Calendar";
+  }
+  if (rawBlob.includes("github")) return "GitHub";
+  if (rawBlob.includes("slack")) return "Slack";
+  if (rawBlob.includes("notion")) return "Notion";
+  if (rawBlob.includes("drive")) return "Drive";
+  return "MCP";
+}
+
 const ActivityStep = memo(function ActivityStep({ step }: { step: AgentStep }) {
   const input = formatDetail(step.toolInput ?? step.data?.tool_input);
   const output = formatDetail(
@@ -245,6 +274,7 @@ const ActivityStep = memo(function ActivityStep({ step }: { step: AgentStep }) {
   );
   const outputPreview = detailPreview(output);
   const toolName = step.toolName?.trim();
+  const mcpAppBadge = inferMcpAppBadge(step);
   const isUserQuestion = step.type === "ask_user_question" || toolName === "ask_user";
   const statusLabel =
     step.status === "awaiting_approval"
@@ -263,6 +293,11 @@ const ActivityStep = memo(function ActivityStep({ step }: { step: AgentStep }) {
       <div className="text-foreground/65 flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] uppercase">
         <StepIcon step={step} />
         <span>{stepTitle(step)}</span>
+        {mcpAppBadge ? (
+          <span className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-semibold tracking-normal text-cyan-200 normal-case">
+            {mcpAppBadge}
+          </span>
+        ) : null}
         {toolName ? (
           <span className="text-foreground/85 min-w-0 truncate font-mono normal-case">
             {toolName}
@@ -296,7 +331,16 @@ const ActivityStep = memo(function ActivityStep({ step }: { step: AgentStep }) {
 
 function TimelineIcon({ step }: { step: TimelineStep }) {
   if (step.status === "running") {
-    return <LoaderCircle size={13} className="animate-spin text-cyan-300" />;
+    return (
+      <WaveSpinner
+        color="cyan"
+        pattern="square3x3"
+        animation="spiral"
+        size="xs"
+        dotShape="rounded"
+        aria-label="Running timeline step"
+      />
+    );
   }
   if (step.status === "awaiting_approval") {
     return <ShieldCheck size={13} className="text-amber-300" />;

@@ -17,6 +17,18 @@ import {
   type TodoStatus,
   type WorkspaceTodoItem,
 } from "@/lib/workspace-api";
+import { RoundedSelect } from "@/components/ui/rounded-select";
+
+const PRIORITY_OPTIONS: ReadonlyArray<{
+  value: TodoPriority;
+  label: string;
+  dotClassName: string;
+}> = [
+  { value: "low", label: "Low", dotClassName: "bg-slate-400" },
+  { value: "medium", label: "Medium", dotClassName: "bg-sky-400" },
+  { value: "high", label: "High", dotClassName: "bg-amber-400" },
+  { value: "urgent", label: "Urgent", dotClassName: "bg-rose-400" },
+];
 
 const PRIORITY_BADGE: Record<TodoPriority, string> = {
   urgent: "border-rose-500/40 bg-rose-500/15 text-rose-300",
@@ -39,6 +51,7 @@ export default function WorkspaceTodosPage() {
   const [project, setProject] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [saving, setSaving] = useState(false);
+  const [subtaskDrafts, setSubtaskDrafts] = useState<Record<string, string>>({});
 
   const loadTodos = useCallback(async () => {
     try {
@@ -98,6 +111,26 @@ export default function WorkspaceTodosPage() {
     await loadTodos();
   }
 
+  async function addSubtask(item: WorkspaceTodoItem) {
+    const draft = (subtaskDrafts[item.id] || "").trim();
+    if (!draft) return;
+    const nextSubtasks = [
+      ...(item.subtasks || []),
+      { id: `${Date.now()}`, title: draft, completed: false },
+    ];
+    await workspaceApi.updateTodo(item.id, { subtasks: nextSubtasks });
+    setSubtaskDrafts((prev) => ({ ...prev, [item.id]: "" }));
+    await loadTodos();
+  }
+
+  async function toggleSubtask(item: WorkspaceTodoItem, subId: string) {
+    const nextSubtasks = (item.subtasks || []).map((s) =>
+      s.id === subId ? { ...s, completed: !s.completed } : s,
+    );
+    await workspaceApi.updateTodo(item.id, { subtasks: nextSubtasks });
+    await loadTodos();
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -130,16 +163,12 @@ export default function WorkspaceTodosPage() {
             className="min-w-[240px] flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
             required
           />
-          <select
+          <RoundedSelect
+            ariaLabel="Task priority"
             value={priority}
-            onChange={(e) => setPriority(e.target.value as TodoPriority)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          >
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
-          </select>
+            onChange={setPriority}
+            options={PRIORITY_OPTIONS}
+          />
           <input
             type="text"
             value={project}
@@ -272,6 +301,46 @@ export default function WorkspaceTodosPage() {
                       <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
                         via {item.source}
                       </span>
+                    </div>
+                    {item.subtasks && item.subtasks.length > 0 && (
+                      <ul className="mt-2 space-y-1 border-l border-border/70 pl-3">
+                        {item.subtasks.map((sub) => (
+                          <li key={sub.id} className="flex items-center gap-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={sub.completed}
+                              onChange={() => void toggleSubtask(item, sub.id)}
+                              className="h-3.5 w-3.5 accent-primary"
+                            />
+                            <span
+                              className={
+                                sub.completed
+                                  ? "text-muted-foreground line-through"
+                                  : "text-foreground"
+                              }
+                            >
+                              {sub.title}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={subtaskDrafts[item.id] || ""}
+                        onChange={(e) =>
+                          setSubtaskDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void addSubtask(item);
+                          }
+                        }}
+                        placeholder="+ Add subtask..."
+                        className="w-48 rounded-lg border border-border/60 bg-background/60 px-2.5 py-1 text-[11px]"
+                      />
                     </div>
                   </div>
                 </div>

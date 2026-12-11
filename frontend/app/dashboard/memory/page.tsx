@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Brain, Plus, Search, Trash2, Save } from "lucide-react";
+import { Brain, Plus, Search, Trash2, Save, Pencil, X } from "lucide-react";
 import {
   workspaceApi,
   type WorkspaceMemoryItem,
   type WorkspaceMemoryPreferences,
 } from "@/lib/workspace-api";
+import { RoundedSelect } from "@/components/ui/rounded-select";
+
+const SCOPE_OPTIONS = [
+  { value: "user" as const, label: "User (Persistent)", dotClassName: "bg-primary" },
+  { value: "session" as const, label: "Session Only", dotClassName: "bg-amber-400" },
+];
 
 export default function WorkspaceMemoryPage() {
   const [items, setItems] = useState<WorkspaceMemoryItem[]>([]);
@@ -21,6 +27,7 @@ export default function WorkspaceMemoryPage() {
 
   const [keyInput, setKeyInput] = useState("");
   const [valueInput, setValueInput] = useState("");
+  const [scopeInput, setScopeInput] = useState<"user" | "session">("user");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState("");
 
@@ -50,7 +57,7 @@ export default function WorkspaceMemoryPage() {
     await workspaceApi.createMemory({
       key: keyInput.trim(),
       value: valueInput.trim(),
-      scope: "user",
+      scope: scopeInput,
     });
     setKeyInput("");
     setValueInput("");
@@ -88,26 +95,46 @@ export default function WorkspaceMemoryPage() {
             ["automatic_capture_enabled", "Auto-Capture Preferences"],
             ["review_inferred_memories", "Review Inferred Memories"],
           ] as const
-        ).map(([field, label]) => (
-          <label key={field} className="flex cursor-pointer items-center justify-between gap-2 text-xs">
-            <span className="text-foreground">{label}</span>
-            <input
-              type="checkbox"
-              checked={prefs[field]}
-              onChange={() => void togglePref(field)}
-              className="h-4 w-4 accent-primary"
-            />
-          </label>
-        ))}
+        ).map(([field, label]) => {
+          const enabled = prefs[field];
+          return (
+            <button
+              key={field}
+              type="button"
+              role="switch"
+              aria-checked={enabled}
+              onClick={() => void togglePref(field)}
+              className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/50 px-3 py-2 text-left text-xs transition hover:border-primary/40"
+            >
+              <span className="font-medium text-foreground">{label}</span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                  enabled
+                    ? "border-primary bg-primary"
+                    : "border-border bg-muted"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                    enabled ? "translate-x-4" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <form onSubmit={handleCreate} className="flex flex-wrap gap-3 rounded-xl border border-border bg-card/60 p-4">
+      <form
+        onSubmit={handleCreate}
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/60 p-4"
+      >
         <input
           type="text"
           value={keyInput}
           onChange={(e) => setKeyInput(e.target.value)}
-          placeholder="Key (e.g. preferred_language)"
-          className="w-56 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          placeholder="Key (e.g. role, timezone)"
+          className="w-60 rounded-xl border border-border bg-background px-3.5 py-2 text-sm"
           required
         />
         <input
@@ -115,12 +142,18 @@ export default function WorkspaceMemoryPage() {
           value={valueInput}
           onChange={(e) => setValueInput(e.target.value)}
           placeholder="Fact or preference to remember..."
-          className="min-w-[240px] flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className="min-w-[240px] flex-1 rounded-xl border border-border bg-background px-3.5 py-2 text-sm"
           required
+        />
+        <RoundedSelect
+          ariaLabel="Memory scope"
+          value={scopeInput}
+          onChange={setScopeInput}
+          options={SCOPE_OPTIONS}
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
           <Plus size={15} /> Save Memory
         </button>
@@ -136,7 +169,7 @@ export default function WorkspaceMemoryPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search memories..."
-          className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs"
+          className="w-full rounded-xl border border-border bg-background py-2 pl-8 pr-3 text-xs"
         />
       </div>
 
@@ -150,7 +183,7 @@ export default function WorkspaceMemoryPage() {
         <div className="py-10 text-center text-sm text-muted-foreground">Loading memories...</div>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          No memories stored yet.
+          No memories stored yet. Save one above or ask DeepSpace / Aevora to remember a preference.
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -158,11 +191,16 @@ export default function WorkspaceMemoryPage() {
             <div key={item.id} className="rounded-xl border border-border bg-card/60 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono font-semibold text-primary">{item.key}</span>
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
                       {item.scope}
                     </span>
+                    {item.source && (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                        via {item.source}
+                      </span>
+                    )}
                   </div>
                   {editingId === item.id ? (
                     <div className="mt-2 flex gap-2">
@@ -170,37 +208,48 @@ export default function WorkspaceMemoryPage() {
                         type="text"
                         value={editingValue}
                         onChange={(e) => setEditingValue(e.target.value)}
-                        className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm"
+                        className="flex-1 rounded-xl border border-border bg-background px-3 py-1.5 text-sm"
                       />
                       <button
                         type="button"
                         onClick={() => void saveEdit(item.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs text-primary-foreground"
+                        className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
                       >
                         <Save size={13} /> Save
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <X size={13} />
+                      </button>
                     </div>
                   ) : (
-                    <p
-                      onClick={() => {
-                        setEditingId(item.id);
-                        setEditingValue(item.value);
-                      }}
-                      className="cursor-pointer text-sm text-foreground hover:underline"
-                      title="Click to edit"
-                    >
-                      {item.value}
-                    </p>
+                    <p className="text-sm text-foreground">{item.value}</p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void workspaceApi.deleteMemory(item.id).then(loadMemories)}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-400"
-                  aria-label="Delete memory"
-                >
-                  <Trash2 size={15} />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(item.id);
+                      setEditingValue(item.value);
+                    }}
+                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    aria-label="Edit memory"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void workspaceApi.deleteMemory(item.id).then(loadMemories)}
+                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-400"
+                    aria-label="Delete memory"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
               </div>
             </div>
           ))}

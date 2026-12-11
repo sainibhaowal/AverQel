@@ -4,9 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import aevoraNavOrbStyles from "./AevoraNavOrb.module.css";
 import {
-  AudioLines,
   Check,
   ChevronDown,
+  ChevronUp,
   Copy,
   Flag,
   GripVertical,
@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { PinMessageButton } from "@/components/ui/pin-message-button";
 import ProviderLogo from "@/components/providers/ProviderLogo";
 import styles from "./AevoraPage.module.css";
 import {
@@ -68,6 +69,9 @@ const STATE_LABELS: Record<VoiceOrbState, string> = {
 const EMPTY_TRANSCRIPT_LOG: AevoraTranscriptEntry[] = [];
 const AEVORA_ACTIVE_SESSION_STORAGE_KEY = "averqel.aevora.active_session_id";
 
+const AEVORA_RECENT_WINDOW = 14;
+const AEVORA_HISTORY_REVEAL_BATCH = 20;
+
 export default function AevoraPage() {
   const ctx = useVoiceAssistant();
   const [leftOpen, setLeftOpen] = useState(true);
@@ -110,11 +114,17 @@ export default function AevoraPage() {
   const [refreshingModelProviderId, setRefreshingModelProviderId] = useState<string | null>(null);
   const [modelCatalogNotice, setModelCatalogNotice] = useState("");
   const [orbWave, setOrbWave] = useState<{ id: number; dir: 1 | -1 } | null>(null);
+  const [composerOpen, setComposerOpen] = useState(true);
+  const [isComposerAnimating, setIsComposerAnimating] = useState(false);
+  const composerInputRef = useRef<HTMLInputElement | null>(null);
   const prevMicEnabledRef = useRef(false);
   const [expandedProviderId, setExpandedProviderId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<AevoraSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [draftText, setDraftText] = useState("");
+  const [revealedHistoryCount, setRevealedHistoryCount] = useState(AEVORA_RECENT_WINDOW);
+  const didInitialScrollRef = useRef(false);
+  const prevScrollCountRef = useRef(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const conversationScrollRef = useRef<HTMLDivElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -137,6 +147,8 @@ export default function AevoraPage() {
   const availableModels = ctx?.availableModels ?? [];
   const selectedModel = ctx?.selectedModel ?? "";
   const micEnabled = ctx?.micEnabled ?? false;
+  const micMuted = ctx?.micMuted ?? false;
+  const wakeGateOpen = ctx?.wakeGateOpen ?? false;
 
   useEffect(() => {
     if (micEnabled === prevMicEnabledRef.current) return;
@@ -145,6 +157,35 @@ export default function AevoraPage() {
       setOrbWave({ id: Date.now(), dir: micEnabled ? 1 : -1 });
     });
   }, [micEnabled]);
+
+  useEffect(() => {
+    const handleComposerShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isEditingField =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        Boolean(target?.isContentEditable);
+
+      if (!composerOpen && event.key === "ArrowUp" && !isEditingField) {
+        event.preventDefault();
+        setComposerOpen(true);
+        window.requestAnimationFrame(() => composerInputRef.current?.focus());
+        return;
+      }
+
+      if (
+        composerOpen &&
+        event.key === "Escape" &&
+        !modelPickerOpen &&
+        document.activeElement === composerInputRef.current
+      ) {
+        setComposerOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleComposerShortcut);
+    return () => window.removeEventListener("keydown", handleComposerShortcut);
+  }, [composerOpen, modelPickerOpen]);
 
   const handleOrbClick = () => {
     if (micEnabled) {
@@ -325,7 +366,15 @@ export default function AevoraPage() {
           (preferredId ? items.find((item) => item.session_id === preferredId) : null) ??
           items[0];
         setActiveSessionId(matched.session_id);
-        ctx?.loadTranscriptLog(matched.messages ?? []);
+        setRevealedHistoryCount(AEVORA_RECENT_WINDOW);
+        didInitialScrollRef.current = false;
+        const keepLiveBackgroundSession =
+          ctx?.activeSessionId === matched.session_id &&
+          (ctx?.micEnabled || ctx?.voiceModeActive) &&
+          (ctx?.transcriptLog?.length ?? 0) >= (matched.messages?.length ?? 0);
+        if (!keepLiveBackgroundSession) {
+          ctx?.loadTranscriptLog(matched.messages ?? []);
+        }
       } else {
         const created = await createAevoraSession({
           title: "Aevora Voice Session",
@@ -407,18 +456,32 @@ export default function AevoraPage() {
 
   useEffect(() => {
     const container = conversationScrollRef.current;
-    if (!container) return;
+    if (!container || transcriptLog.length === 0) return;
+    const isInitialLoad = !didInitialScrollRef.current;
+    const countChanged = prevScrollCountRef.current !== transcriptLog.length;
+    if (!isInitialLoad && !countChanged) return;
+    didInitialScrollRef.current = true;
+    prevScrollCountRef.current = transcriptLog.length;
+
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (typeof container.scrollTo === "function") {
       container.scrollTo({
         top: container.scrollHeight,
-        behavior: reducedMotion ? "instant" : "smooth",
+        behavior: isInitialLoad || reducedMotion ? "instant" : "smooth",
       });
       return;
     }
     // jsdom and other non-layout environments do not implement scrollTo.
     container.scrollTop = container.scrollHeight;
   }, [transcriptLog.length]);
+
+  const visibleTranscriptLog = useMemo(
+    () =>
+      transcriptLog.length > revealedHistoryCount
+        ? transcriptLog.slice(-revealedHistoryCount)
+        : transcriptLog,
+    [revealedHistoryCount, transcriptLog],
+  );
 
   const handleNewSession = useCallback(async () => {
     const created = await createAevoraSession({
@@ -603,12 +666,30 @@ export default function AevoraPage() {
                 </div>
               ) : (
                 <div className="mx-auto max-w-3xl space-y-5">
-                  <AnimatePresence initial={false} mode="popLayout">
-                    {transcriptLog.map((entry) => (
+                  {transcriptLog.length > visibleTranscriptLog.length ? (
+                    <div className="border-glass-border bg-surface-1/75 flex items-center justify-between gap-3 rounded-2xl border px-4 py-2 text-xs">
+                      <span className="text-muted-foreground">
+                        Showing the most recent {visibleTranscriptLog.length} of{" "}
+                        {transcriptLog.length} messages. Older messages stay available.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRevealedHistoryCount((c) =>
+                            Math.min(transcriptLog.length, c + AEVORA_HISTORY_REVEAL_BATCH),
+                          )
+                        }
+                        className="font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-300 dark:hover:text-emerald-200"
+                      >
+                        Show older messages
+                      </button>
+                    </div>
+                  ) : null}
+                  <AnimatePresence initial={false}>
+                    {visibleTranscriptLog.map((entry) => (
                       <motion.div
                         key={entry.id}
                         data-message-id={entry.id}
-                        layout
                         initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
@@ -620,9 +701,13 @@ export default function AevoraPage() {
                         {entry.role === "assistant" ? (
                           <div className="w-full space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-500">
-                                <AudioLines size={12} />
-                              </span>
+                              <Image
+                                src="/Aevora/Aevora_Logo.png"
+                                alt={AEVORA_IDENTITY_NAME}
+                                width={20}
+                                height={20}
+                                className={`h-5 w-5 shrink-0 object-contain ${aevoraNavOrbStyles.orb}`}
+                              />
                               <span className="text-foreground text-xs font-bold">
                                 {AEVORA_IDENTITY_NAME}
                               </span>
@@ -729,6 +814,14 @@ export default function AevoraPage() {
                                     <Copy size={13} />
                                   )}
                                 </button>
+                                <PinMessageButton
+                                  surface="aevora"
+                                  conversationId={activeSessionId}
+                                  messageId={entry.id}
+                                  excerpt={entry.text}
+                                  compact
+                                  className="text-muted-foreground hover:text-foreground rounded-lg p-1.5 transition"
+                                />
                                 <button
                                   type="button"
                                   onClick={() => void ctx?.speakText(entry.text)}
@@ -763,7 +856,7 @@ export default function AevoraPage() {
           </div>
 
           {/* Bottom: Transparent Floating Voice Orb + Sleek Composer with In-Built Model Picker */}
-          <div className="border-border/60 shrink-0 border-t px-4 pt-2 pb-4 sm:px-8">
+          <div className="border-border/60 relative z-30 shrink-0 border-t px-4 pt-2 pb-4 sm:px-8">
             <div className="mx-auto flex max-w-3xl flex-col items-center">
               {/* Interactive Transparent Orb (click to start with shockwave / stop with back-wave) */}
               <div className="w-full max-w-[260px]">
@@ -792,7 +885,13 @@ export default function AevoraPage() {
               <div className="mb-2 flex flex-wrap items-center justify-center gap-2 text-center">
                 <span className="text-muted-foreground text-[11px] font-semibold">
                   {ctx?.voiceModeActive
-                    ? STATE_LABELS[orbState]
+                    ? micEnabled && micMuted
+                      ? `${STATE_LABELS[orbState]} · Mic muted (Aevora uninterrupted)`
+                      : micEnabled && ctx?.wakeWordEnabled && ctx?.wakeWordSupported
+                        ? wakeGateOpen
+                          ? `${STATE_LABELS[orbState]} · Wake Word Active`
+                          : 'Wake Word Armed · Say "Hey Aevora"'
+                        : STATE_LABELS[orbState]
                     : ctx?.activeProvider
                       ? "Disconnected · Ready for live voice"
                       : "Disconnected · Connect a Voice API"}
@@ -804,36 +903,64 @@ export default function AevoraPage() {
                 ) : null}
               </div>
 
-              {/* Sleek Composer Pill with In-Built Provider & Model Picker */}
-              <form
-                onSubmit={handleSendText}
-                className="border-glass-border bg-surface-1/90 flex w-full flex-col gap-2 rounded-2xl border p-2.5 shadow-[0_8px_28px_rgba(6,24,18,0.07)] backdrop-blur-md transition focus-within:border-emerald-500/55 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
-              >
-                <input
-                  type="text"
-                  value={draftText}
-                  onChange={(e) => setDraftText(e.target.value)}
-                  placeholder={
-                    micEnabled
-                      ? "Type or speak naturally to Aevora…"
-                      : "Click the mic to start live voice, or connect a Voice API…"
-                  }
-                  disabled={!micEnabled}
-                  className="text-foreground w-full bg-transparent px-2 py-1 text-sm outline-none disabled:opacity-80"
-                />
+              {/* Sleek Slide-Up Composer Pill / Collapsed ^ Arrow Dock */}
+              <AnimatePresence initial={false}>
+                {composerOpen ? (
+                  <motion.div
+                    key="aevora-composer-expanded"
+                    initial={reduceMotion ? { opacity: 1 } : { opacity: 0, height: 0, y: 14 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: 10 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                    }
+                    onAnimationStart={() => setIsComposerAnimating(true)}
+                    onAnimationComplete={() => setIsComposerAnimating(false)}
+                    className={`w-full ${isComposerAnimating ? "overflow-hidden" : "overflow-visible"}`}
+                  >
+                    <form
+                      onSubmit={handleSendText}
+                      className="border-glass-border bg-surface-1/90 relative flex w-full flex-col gap-2 rounded-2xl border p-2.5 shadow-[0_8px_28px_rgba(6,24,18,0.07)] backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-emerald-500/55 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+                    >
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        ref={composerInputRef}
+                        type="text"
+                        value={draftText}
+                        onChange={(e) => setDraftText(e.target.value)}
+                        placeholder={
+                          micEnabled
+                            ? "Type or speak naturally to Aevora…"
+                            : "Click the mic to start live voice, or connect a Voice API…"
+                        }
+                        disabled={!micEnabled}
+                        className="text-foreground min-w-0 flex-1 bg-transparent px-2 py-1 text-sm outline-none disabled:opacity-80"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setComposerOpen(false)}
+                        aria-label="Hide composer"
+                        title="Hide composer (tuck to bottom)"
+                        className="text-muted-foreground hover:text-foreground hover:bg-surface-2/80 flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition"
+                      >
+                        <ChevronDown size={15} />
+                      </button>
+                    </div>
 
                 <div className="flex items-center justify-between gap-2">
                   {/* Voice mode + model/pipeline picker */}
                   <div className="flex min-w-0 flex-1 items-center gap-1.5">
                     <AevoraModeToggle compact />
-                    {ctx?.wakeWordSupported && (
+                    {ctx && (
                       <button
                         type="button"
                         onClick={() => ctx.setWakeWordEnabled(!ctx.wakeWordEnabled)}
                         title='Toggle hands-free wake word ("Hey Aevora", "Hi Aevora", "Aevora")'
                         className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                           ctx.wakeWordEnabled
-                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                            ? "border-emerald-600/40 bg-emerald-500/15 text-emerald-900 dark:border-emerald-500/40 dark:text-emerald-300"
                             : "border-border/70 bg-background/50 text-muted-foreground hover:text-foreground"
                         }`}
                       >
@@ -843,7 +970,7 @@ export default function AevoraPage() {
                     {voiceMode === "pipeline" ? (
                       <AevoraPipelinePicker variant="popover" />
                     ) : voiceProviders.length > 0 && activeProvider ? (
-                      <div ref={modelPickerRef} className="relative min-w-0 flex-1">
+                      <div ref={modelPickerRef} className="min-w-0 flex-1">
                         <button
                           type="button"
                           aria-label="Select voice model"
@@ -892,8 +1019,8 @@ export default function AevoraPage() {
                                 duration: reduceMotion ? 0 : 0.18,
                                 ease: [0.22, 1, 0.36, 1],
                               }}
-                              style={{ transformOrigin: "bottom left" }}
-                              className="deepspace-model-menu absolute bottom-full left-0 z-[100] mb-2 flex h-[min(22rem,calc(100dvh-2rem))] w-[min(31rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border p-1"
+                              style={{ transformOrigin: "bottom right" }}
+                              className="deepspace-model-menu absolute right-0 bottom-full left-0 z-[100] mb-2 flex h-[min(22rem,calc(100dvh-2rem))] flex-col overflow-hidden rounded-xl border p-1 sm:left-auto sm:w-[min(30rem,100%)]"
                             >
                               <div className="deepspace-model-menu-search-shell sticky top-0 z-10 flex gap-1 p-1">
                                 <input
@@ -1093,8 +1220,29 @@ export default function AevoraPage() {
                     )}
                   </div>
 
-                  {/* Single Live/Stop Toggle & Send */}
+                  {/* Single Live/Stop Toggle, Input Mute & Send */}
                   <div className="flex shrink-0 items-center gap-1.5">
+                    {micEnabled ? (
+                      <button
+                        type="button"
+                        onClick={() => ctx?.toggleMicMute?.()}
+                        aria-pressed={micMuted}
+                        aria-label={micMuted ? "Unmute input microphone" : "Mute input microphone"}
+                        title={
+                          micMuted
+                            ? "Unmute your microphone"
+                            : "Mute your microphone (Aevora keeps speaking uninterrupted)"
+                        }
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition ${
+                          micMuted
+                            ? "border-amber-600/45 bg-amber-500/15 text-amber-900 shadow-[0_0_12px_rgba(245,158,11,0.16)] hover:bg-amber-500/25 dark:border-amber-500/50 dark:text-amber-200 dark:shadow-[0_0_12px_rgba(245,158,11,0.2)]"
+                            : "border-glass-border bg-background/80 text-foreground hover:border-amber-600/45 dark:hover:border-amber-500/45"
+                        }`}
+                      >
+                        {micMuted ? <MicOff size={13} /> : <Mic size={13} />}
+                        <span>{micMuted ? "Muted" : "Mute"}</span>
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => {
@@ -1150,7 +1298,99 @@ export default function AevoraPage() {
                     </button>
                   </div>
                 </div>
-              </form>
+                    </form>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="aevora-composer-collapsed"
+                    initial={reduceMotion ? { opacity: 1 } : { opacity: 0, height: 0, y: 10 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: 8 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                    }
+                    className="flex w-full items-center justify-center gap-2 overflow-hidden pt-1"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposerOpen(true);
+                        window.requestAnimationFrame(() => composerInputRef.current?.focus());
+                      }}
+                      aria-label="Show composer"
+                      title="Show composer (ArrowUp)"
+                      className="border-glass-border bg-surface-1/90 text-foreground inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-medium shadow-[0_8px_24px_rgba(6,24,18,0.12)] backdrop-blur-md transition hover:border-emerald-500/45 hover:bg-surface-1 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+                    >
+                      <ChevronUp size={15} className="text-emerald-500" />
+                      <span>Show composer</span>
+                      <kbd className="border-glass-border bg-background/70 text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px]">
+                        ↑
+                      </kbd>
+                    </button>
+
+                    {micEnabled ? (
+                      <button
+                        type="button"
+                        onClick={() => ctx?.toggleMicMute?.()}
+                        aria-pressed={micMuted}
+                        aria-label={micMuted ? "Unmute input microphone" : "Mute input microphone"}
+                        title={
+                          micMuted
+                            ? "Unmute your microphone"
+                            : "Mute your microphone (Aevora keeps speaking uninterrupted)"
+                        }
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                          micMuted
+                            ? "border-amber-600/45 bg-amber-500/15 text-amber-900 shadow-[0_0_12px_rgba(245,158,11,0.16)] hover:bg-amber-500/25 dark:border-amber-500/50 dark:text-amber-200 dark:shadow-[0_0_12px_rgba(245,158,11,0.2)]"
+                            : "border-glass-border bg-surface-1/90 text-foreground hover:border-amber-600/45 dark:hover:border-amber-500/45"
+                        }`}
+                      >
+                        {micMuted ? <MicOff size={13} /> : <Mic size={13} />}
+                        <span>{micMuted ? "Muted" : "Mute"}</span>
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (micEnabled) {
+                          setOrbWave({ id: Date.now(), dir: -1 });
+                          ctx?.closeAssistant();
+                        } else {
+                          setOrbWave({ id: Date.now(), dir: 1 });
+                          void ctx?.toggleMic();
+                        }
+                      }}
+                      disabled={!micEnabled && !canStartVoice}
+                      aria-label={
+                        voiceMode === "pipeline" && !pipelineReady
+                          ? "Configure Ears (STT), Brain (LLM), and Voice (TTS) to start"
+                          : liveVoiceUnavailable
+                            ? "Selected voice model is speech output only"
+                            : micEnabled
+                              ? "Stop live voice"
+                              : "Start Live Voice"
+                      }
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-55 ${
+                        micEnabled
+                          ? "border-emerald-500 bg-emerald-600 text-white shadow-[0_0_16px_rgba(16,185,129,0.35)] hover:bg-emerald-500"
+                          : "border-glass-border bg-surface-1/90 text-foreground hover:border-emerald-500/50"
+                      }`}
+                    >
+                      {micEnabled ? <Mic size={13} /> : <MicOff size={13} />}
+                      <span>
+                        {micEnabled
+                          ? "Live"
+                          : liveVoiceUnavailable
+                            ? "TTS Only"
+                            : "Start Live"}
+                      </span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </main>

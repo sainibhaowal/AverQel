@@ -18,7 +18,10 @@ from app.workspace.schemas import (
     WorkspaceTodoCreate,
     WorkspaceTodoUpdate,
 )
-from app.workspace.services.inbox_calendar_service import InboxCalendarService
+from app.workspace.services.inbox_calendar_service import (
+    InboxCalendarService,
+    build_live_daily_briefing,
+)
 from app.workspace.services.workspace_service import WorkspaceService
 
 WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -251,7 +254,7 @@ async def execute_workspace_tool(
         raise ValueError(f"Unsupported workspace_todos operation: {op}")
 
     if tool_name == "workspace_briefing":
-        return ws.build_daily_briefing()
+        return await build_live_daily_briefing(db, auth)
 
     if tool_name == "workspace_memory":
         op = str(arguments.get("operation") or "list").strip().lower()
@@ -356,7 +359,25 @@ async def execute_workspace_tool(
             persona_id = str(arguments.get("persona_id") or "").strip()
             if not persona_id:
                 raise ValueError("workspace_personas requires persona_id.")
-            return ws.activate_persona(persona_id)
+            activated = ws.activate_persona(persona_id)
+            if op == "run_playbook":
+                steps = list(activated.get("steps") or [])
+                return {
+                    **activated,
+                    "playbook_execution": {
+                        "status": "ready_to_execute",
+                        "persona_id": activated.get("id"),
+                        "name": activated.get("name"),
+                        "kind": activated.get("kind"),
+                        "system_instructions": activated.get("system_instructions") or "",
+                        "steps": steps,
+                        "execution_directive": (
+                            "Playbook activated. Execute each step in `steps` sequentially "
+                            "using available workspace and MCP tools, and report the results."
+                        ),
+                    },
+                }
+            return activated
         raise ValueError(f"Unsupported workspace_personas operation: {op}")
 
     if tool_name == "workspace_pins":

@@ -84,8 +84,8 @@ def test_provider_registry_supports_sentence_transformers_model_discovery(monkey
     assert isinstance(discovery, SentenceTransformersEmbeddingProvider)
     embedding_models = discovery.list_embedding_models()
     assert [model.name for model in embedding_models] == [
-        "BAAI/bge-small-en-v1.5",
-        "intfloat/multilingual-e5-small",
+        "ibm-granite/granite-embedding-97m-multilingual-r2",
+        "Qwen/Qwen3-Embedding-0.6B",
     ]
     get_settings.cache_clear()
 

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import aevoraNavOrbStyles from "@/app/dashboard/aevora/AevoraNavOrb.module.css";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -246,7 +246,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user, logout, loading: authLoading, userDisabled } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    function handleSpotlightShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") {
+        event.preventDefault();
+        router.push("/dashboard/quick-ask");
+      }
+    }
+    window.addEventListener("keydown", handleSpotlightShortcut);
+    return () => window.removeEventListener("keydown", handleSpotlightShortcut);
+  }, [router]);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navContainerRef = useRef<HTMLDivElement>(null);
@@ -344,7 +356,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
       <nav
         ref={navContainerRef}
-        className="relative flex-1 space-y-2 overflow-x-hidden overflow-y-auto p-3"
+        className="relative flex-1 space-y-2 overflow-x-hidden overflow-y-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {navItems.map((item, idx) => {
           if (item.admin && !hasAdminAccess) return null;

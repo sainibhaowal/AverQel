@@ -10,7 +10,7 @@ export default function GroundedQueryDocsPage() {
         items={[
           {
             title: "Question and retrieval",
-            body: "The query service searches the accessible indexed material and supplies relevant context to the configured answer provider.",
+            body: "The query service searches accessible indexed material with semantic, keyword, or hybrid retrieval. Keyword matching uses language-neutral terms so German and other languages are not forced through English stemming.",
           },
           {
             title: "Sources and citations",

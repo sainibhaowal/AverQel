@@ -98,3 +98,14 @@ User: "I want to check"  ──[0.50s pause]──▶ "the weather in Berlin"
 | **Turn pause tolerance** | `250ms` – `1800ms` (default `650ms`) | `turn_pause_ms` → `NeuralVadSession(silence_ms=...)` & `predict_end_of_turn(..., pause_ms=...)` | Scales both Silero/RMS end-of-turn silence and Smart Turn grace timers proportionally (`0.35x`–`2.8x`) |
 | **Smart Turn Predictor** | Automatic (`predict_end_of_turn`) | Linguistic completeness + trailing `400ms` PCM16 energy decay (`falling_energy` / `sustained_energy`) | Emits `trajectory: smart_turn` (`p=0.05..0.98`) and picks fast (`0.20s`), neutral (`0.45s`), or patient (`0.95s`) turn-end delay |
 | **Interruption sensitivity** | `Low` · `Balanced` · `High` | `barge_in_sensitivity` → `NeuralVadSession` | `high`: `650` RMS / `0.55` Silero / 2 frames · `balanced`: `850` RMS / `0.60` Silero / 2 frames · `low`: `1100` RMS / `0.70` Silero / 3 consecutive frames |
+
+---
+
+## 6. Noise Suppression, Acoustic-Semantic Turn Scoring, & Dual Wake Word Gating
+
+- **Server-Side Noise Filter (`PcmNoiseSuppressor` in `pipeline_runtime.py`):** Applies an 85 Hz 1st-order high-pass filter (`hp_alpha = 0.967`) and an adaptive stationary noise-floor soft-gate on incoming 16 kHz PCM16 frames before VAD and STT.
+- **Acoustic + Semantic Turn Completion (`TurnCompletionClassifier`):** Combines `AdaptiveEndpointing` pause rhythm with semantic completeness scoring (`score_completeness()`, `recommended_delay()`) on interim/partial transcripts to prevent mid-sentence thinking pauses from prematurely ending a turn.
+- **Sustained-Speech Frontend Barge-In & Heard-Offset Truncation (`VoiceAssistantContext.tsx`, `/barge-in`):** Client-side barge-in requires a sustained 6-frame speech streak (`localBargeInStreakRef >= 6`) before interrupting local playback, and maps `durationMs` + `spokenText` word-level timing to truncate unspoken text via `/barge-in` on `interrupted`.
+- **Dual Browser + Server Wake Word Gating (`wake-word.ts`, `pipeline_runtime.py`, `pipeline_ws.py`, `aevora_voice_routes.py`):**
+  - Client-side recognizer (`SpeechRecognition`) matches expanded Aevora phrases/phonetics plus custom assistant names and extracts trailing commands via `extractCommandAfterWakeWord()`, opening a 14-second active command window.
+  - Live `wake_word_config` WebSocket messages keep server gating synchronized; if browser `SpeechRecognition` errors (`network` / `audio-capture`), audio continues streaming and backend `matches_aevora_wake_word()` enforces wake-word gating and emits `wake_triggered`.
