@@ -29,7 +29,10 @@ class ReleasePleaseContractTests(unittest.TestCase):
         steps = workflow["jobs"]["release-please"]["steps"]
         action = next(step for step in steps if "uses" in step)
         self.assertEqual(action["uses"], "googleapis/release-please-action@v5")
-        self.assertEqual(action["with"]["token"], "${{ secrets.RELEASE_PLEASE_TOKEN }}")
+        self.assertEqual(
+            action["with"]["token"],
+            "${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}",
+        )
         self.assertEqual(action["with"]["config-file"], "release-please-config.json")
         self.assertEqual(
             action["with"]["manifest-file"], ".release-please-manifest.json"
