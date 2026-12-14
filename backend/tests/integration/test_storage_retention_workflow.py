@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from app.deepspace.memory.memory_service import MemoryService, TodoService
+from app.deepspace.memory.service import MemoryService, TodoService
 from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.services.task_loop import DeepSpaceTaskLoopStore
@@ -41,11 +41,16 @@ def test_reconciliation_is_read_only_for_source_data(
     client: TestClient,
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
-    seeded = seed_user("reconcile-tenant", "reconcile@example.com", "StrongPass!1234", ("user",))
+    seeded = seed_user(
+        "reconcile-tenant", "reconcile@example.com", "StrongPass!1234", ("user",)
+    )
     token = _login(client, seeded)
     response = client.post(
         "/api/v1/storage/reconcile",
-        headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded.tenant_id)},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "X-Tenant-Id": str(seeded.tenant_id),
+        },
     )
     assert response.status_code == 200
     assert response.json()["status"] == "complete"
@@ -138,7 +143,9 @@ def test_archive_restore_is_reversible_and_does_not_purge(
     db_session,
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
-    seeded = seed_user("archive-tenant", "archive@example.com", "StrongPass!1234", ("user",))
+    seeded = seed_user(
+        "archive-tenant", "archive@example.com", "StrongPass!1234", ("user",)
+    )
     token = _login(client, seeded)
     item = StorageLifecycleService(db_session).record_activity(
         tenant_id=seeded.tenant_id,
@@ -157,7 +164,9 @@ def test_archive_restore_is_reversible_and_does_not_purge(
     assert archive.status_code == 200
     assert archive.json()["state"] == "archived"
 
-    restore = client.post(f"/api/v1/storage/archives/{item.id}/restore", headers=headers)
+    restore = client.post(
+        f"/api/v1/storage/archives/{item.id}/restore", headers=headers
+    )
     assert restore.status_code == 200
     assert restore.json()["state"] == "restored"
 
@@ -201,7 +210,10 @@ def test_automatic_archive_path_only_archives_known_user_content(
     assert archived == 1
     assert item.state == "archived"
     assert (
-        db_session.query(StorageArchiveManifest).filter_by(lifecycle_item_id=item.id).count() == 1
+        db_session.query(StorageArchiveManifest)
+        .filter_by(lifecycle_item_id=item.id)
+        .count()
+        == 1
     )
 
 
@@ -211,7 +223,10 @@ def test_deepspace_archived_conversation_is_hidden_and_restorable(
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
     seeded = seed_user(
-        "deepspace-archive-tenant", "deepspace-archive@example.com", "StrongPass!1234", ("user",)
+        "deepspace-archive-tenant",
+        "deepspace-archive@example.com",
+        "StrongPass!1234",
+        ("user",),
     )
     repo = DeepSpaceChatRepository(db_session)
     conversation = repo.create_conversation(
@@ -258,7 +273,9 @@ def test_deepspace_archived_conversation_is_hidden_and_restorable(
     assert client.get("/api/v1/deepspace/chats", headers=headers).json()["items"] == []
     archived_response = client.get("/api/v1/deepspace/chats/archived", headers=headers)
     assert archived_response.status_code == 200
-    assert [row["id"] for row in archived_response.json()["items"]] == [str(conversation.id)]
+    assert [row["id"] for row in archived_response.json()["items"]] == [
+        str(conversation.id)
+    ]
     restore_response = client.post(
         f"/api/v1/deepspace/chats/{conversation.id}/restore", headers=headers
     )
@@ -306,7 +323,9 @@ def test_explicit_protections_and_expired_scan_lease_are_safe(
     )
     db_session.commit()
     assert (
-        lifecycle._protection_reason(item=item, tenant_id=seeded.tenant_id, now=datetime.now(UTC))
+        lifecycle._protection_reason(
+            item=item, tenant_id=seeded.tenant_id, now=datetime.now(UTC)
+        )
         == "legal_hold"
     )
 
@@ -326,7 +345,10 @@ def test_deepspace_event_can_be_linked_to_its_agent_run(
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
     seeded = seed_user(
-        "event-run-link-tenant", "event-run-link@example.com", "StrongPass!1234", ("user",)
+        "event-run-link-tenant",
+        "event-run-link@example.com",
+        "StrongPass!1234",
+        ("user",),
     )
     conversation = DeepSpaceChatRepository(db_session).create_conversation(
         tenant_id=seeded.tenant_id,

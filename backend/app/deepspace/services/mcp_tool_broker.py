@@ -23,7 +23,13 @@ MCP_CALL_TOOL = "mcp_call_tool"
 MCP_GET_RESULT = "mcp_get_result"
 MCP_BROKER_TOOL = "mcp_broker"
 MCP_BROKER_TOOL_NAMES = frozenset(
-    {MCP_BROKER_TOOL, MCP_SEARCH_TOOLS, MCP_GET_TOOL_SCHEMA, MCP_CALL_TOOL, MCP_GET_RESULT}
+    {
+        MCP_BROKER_TOOL,
+        MCP_SEARCH_TOOLS,
+        MCP_GET_TOOL_SCHEMA,
+        MCP_CALL_TOOL,
+        MCP_GET_RESULT,
+    }
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -60,9 +66,22 @@ _SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
         }
     ),
     frozenset(
-        {"todo", "todos", "task", "tasks", "issue", "issues", "ticket", "tickets", "linear", "jira"}
+        {
+            "todo",
+            "todos",
+            "task",
+            "tasks",
+            "issue",
+            "issues",
+            "ticket",
+            "tickets",
+            "linear",
+            "jira",
+        }
     ),
-    frozenset({"github", "git", "repo", "repository", "pr", "pull", "commit", "branch"}),
+    frozenset(
+        {"github", "git", "repo", "repository", "pr", "pull", "commit", "branch"}
+    ),
     frozenset(
         {
             "doc",
@@ -107,7 +126,10 @@ def _short_text(value: object, limit: int) -> str:
 def _schema_node(node: object, *, depth: int = 0, budget: list[int]) -> Any:
     """Build a small schema hint without changing the private exact schema."""
     if not isinstance(node, dict) or depth > 4 or budget[0] <= 0:
-        return {"type": "object", "description": "Additional schema details are private."}
+        return {
+            "type": "object",
+            "description": "Additional schema details are private.",
+        }
     budget[0] -= 1
     result: dict[str, Any] = {}
     for key in ("type", "required"):
@@ -117,7 +139,9 @@ def _schema_node(node: object, *, depth: int = 0, budget: list[int]) -> Any:
         result["description"] = _short_text(node["description"], 180)
     if isinstance(node.get("enum"), list):
         result["enum"] = [
-            item for item in node["enum"][:12] if isinstance(item, str | int | float | bool)
+            item
+            for item in node["enum"][:12]
+            if isinstance(item, str | int | float | bool)
         ]
         if len(node["enum"]) > 12:
             result["enum_truncated"] = True
@@ -159,7 +183,9 @@ class MCPToolBroker:
 
     @staticmethod
     def _cursor(query: str, offset: int) -> str:
-        payload = f"{sha256(query.casefold().encode('utf-8')).hexdigest()[:20]}:{offset}"
+        payload = (
+            f"{sha256(query.casefold().encode('utf-8')).hexdigest()[:20]}:{offset}"
+        )
         return urlsafe_b64encode(payload.encode("ascii")).decode("ascii").rstrip("=")
 
     @staticmethod
@@ -308,10 +334,16 @@ class MCPToolBroker:
     @staticmethod
     def _binding_text(binding: Any) -> str:
         catalog = binding.catalog if isinstance(binding.catalog, dict) else {}
-        schema = catalog.get("inputSchema") if isinstance(catalog.get("inputSchema"), dict) else {}
+        schema = (
+            catalog.get("inputSchema")
+            if isinstance(catalog.get("inputSchema"), dict)
+            else {}
+        )
         properties_raw = schema.get("properties") if isinstance(schema, dict) else {}
         properties = properties_raw if isinstance(properties_raw, dict) else {}
-        parameter_names = " ".join(str(name) for name in properties if str(name).strip())
+        parameter_names = " ".join(
+            str(name) for name in properties if str(name).strip()
+        )
         return " ".join(
             (
                 binding.server_name,
@@ -360,21 +392,30 @@ class MCPToolBroker:
         for idx, (_score, exposed_name, binding) in enumerate(page):
             catalog = binding.catalog if isinstance(binding.catalog, dict) else {}
             schema = (
-                catalog.get("inputSchema") if isinstance(catalog.get("inputSchema"), dict) else {}
+                catalog.get("inputSchema")
+                if isinstance(catalog.get("inputSchema"), dict)
+                else {}
             )
-            properties_raw = schema.get("properties") if isinstance(schema, dict) else {}
+            properties_raw = (
+                schema.get("properties") if isinstance(schema, dict) else {}
+            )
             properties = properties_raw if isinstance(properties_raw, dict) else {}
             entry: dict[str, Any] = {
                 "tool_ref": exposed_name,
                 "server": _short_text(binding.server_name, 100),
                 "tool": _short_text(binding.raw_name, 140),
-                "description": _short_text(catalog.get("description") or "MCP tool", 240),
+                "description": _short_text(
+                    catalog.get("description") or "MCP tool", 240
+                ),
                 "parameters": [str(name) for name in list(properties)[:30]],
             }
             if idx < 2 and schema:
                 compact_schema = _schema_node(schema, budget=[90])
                 encoded_schema = json.dumps(
-                    compact_schema, ensure_ascii=False, separators=(",", ":"), default=str
+                    compact_schema,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                    default=str,
                 )
                 if len(encoded_schema) <= inline_schema_budget:
                     entry["input_schema"] = compact_schema
@@ -421,7 +462,11 @@ class MCPToolBroker:
                 ),
             }
         catalog = binding.catalog if isinstance(binding.catalog, dict) else {}
-        schema = catalog.get("inputSchema") if isinstance(catalog.get("inputSchema"), dict) else {}
+        schema = (
+            catalog.get("inputSchema")
+            if isinstance(catalog.get("inputSchema"), dict)
+            else {}
+        )
         compact_schema = _schema_node(schema, budget=[180])
         result: dict[str, Any] = {
             "status": "ok",
@@ -432,16 +477,24 @@ class MCPToolBroker:
             "input_schema": compact_schema,
             "instructions": "Call mcp_call_tool with this tool_ref and a JSON object of arguments.",
         }
-        encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
+        encoded = json.dumps(
+            result, ensure_ascii=False, separators=(",", ":"), default=str
+        )
         if len(encoded) > self.max_schema_chars:
             compact_properties = (
-                compact_schema.get("properties", {}) if isinstance(compact_schema, dict) else {}
+                compact_schema.get("properties", {})
+                if isinstance(compact_schema, dict)
+                else {}
             )
-            compact_properties = compact_properties if isinstance(compact_properties, dict) else {}
+            compact_properties = (
+                compact_properties if isinstance(compact_properties, dict) else {}
+            )
             result["input_schema"] = {
                 "type": "object",
                 "required": (
-                    compact_schema.get("required", []) if isinstance(compact_schema, dict) else []
+                    compact_schema.get("required", [])
+                    if isinstance(compact_schema, dict)
+                    else []
                 ),
                 "properties": {
                     name: {"type": value.get("type", "unknown")}
@@ -451,7 +504,11 @@ class MCPToolBroker:
                 "truncated": True,
             }
         if (
-            len(json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str))
+            len(
+                json.dumps(
+                    result, ensure_ascii=False, separators=(",", ":"), default=str
+                )
+            )
             > self.max_schema_chars
         ):
             result["description"] = _short_text(result.get("description"), 160)
@@ -466,13 +523,21 @@ class MCPToolBroker:
             }
         return result
 
-    def bound_result(self, result: Mapping[str, Any] | Any, *, max_chars: int | None = None) -> Any:
+    def bound_result(
+        self, result: Mapping[str, Any] | Any, *, max_chars: int | None = None
+    ) -> Any:
         """Bound model-facing MCP output without changing audit/raw execution data."""
-        result_limit = self.max_result_chars if max_chars is None else max(128, int(max_chars))
+        result_limit = (
+            self.max_result_chars if max_chars is None else max(128, int(max_chars))
+        )
         try:
-            encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
+            encoded = json.dumps(
+                result, ensure_ascii=False, separators=(",", ":"), default=str
+            )
         except (TypeError, ValueError):
-            encoded = json.dumps({"result": str(result)}, ensure_ascii=False, separators=(",", ":"))
+            encoded = json.dumps(
+                {"result": str(result)}, ensure_ascii=False, separators=(",", ":")
+            )
         if len(encoded) <= result_limit:
             return result
         bounded: dict[str, Any] = {
@@ -487,7 +552,10 @@ class MCPToolBroker:
         bounded["result_preview"] = encoded[:preview_budget].rstrip()
         # Keep the envelope itself inside the configured hard boundary even
         # when unusually large metadata values are supplied.
-        while len(json.dumps(bounded, ensure_ascii=False, separators=(",", ":"))) > result_limit:
+        while (
+            len(json.dumps(bounded, ensure_ascii=False, separators=(",", ":")))
+            > result_limit
+        ):
             preview = str(bounded["result_preview"])
             if not preview:
                 break

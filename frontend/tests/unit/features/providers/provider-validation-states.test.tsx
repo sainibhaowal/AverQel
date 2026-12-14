@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
-import ProviderForm from "@/components/providers/ProviderForm";
+import Form from "@/components/providers/Form";
 import type { ProviderCatalogEntry } from "@/lib/providers-api";
 import { previewProviderModels } from "@/lib/providers-api";
 
@@ -69,7 +69,7 @@ describe("provider validation states", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={openAiCatalogEntry}
         provider={null}
         models={[]}
@@ -110,7 +110,7 @@ describe("provider validation states", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -147,7 +147,7 @@ describe("provider validation states", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -201,7 +201,7 @@ describe("provider validation states", () => {
     ]);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -242,7 +242,7 @@ describe("provider validation states", () => {
     vi.useFakeTimers();
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -276,7 +276,7 @@ describe("provider validation states", () => {
     vi.useFakeTimers();
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -314,7 +314,7 @@ describe("provider validation states", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -334,7 +334,7 @@ describe("provider validation states", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={lmStudioCatalogEntry}
         provider={null}
         models={[]}
@@ -380,7 +380,7 @@ describe("provider validation states", () => {
     ]);
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={sentenceTransformersCatalogEntry}
         provider={null}
         models={[]}

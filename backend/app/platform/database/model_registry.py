@@ -1,11 +1,11 @@
 """Import all feature-owned ORM models for SQLAlchemy/Alembic discovery."""
 
 from app.auth.models.api_key import ApiKey
-from app.auth.models.auth_session import AuthSession
 from app.auth.models.oauth_identity import OAuthIdentity
 from app.auth.models.refresh_token import RefreshToken
 from app.auth.models.revoked_access_token import RevokedAccessToken
 from app.auth.models.role import Role
+from app.auth.models.session import AuthSession
 from app.auth.models.tenant import Tenant
 from app.auth.models.user import User
 from app.auth.models.user_role import UserRole
@@ -85,7 +85,7 @@ from app.documents.models.organization import (
     DocumentWebhookDelivery,
     DocumentWebhookSubscription,
 )
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
 from app.integrations.models.composio_credential import ComposioCredential  # noqa: F401
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
@@ -98,18 +98,18 @@ from app.integrations.models.mcp_server import (
     MCPRegistryEntry,
     MCPServer,
 )
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_health_check import ProviderHealthCheck
-from app.providers.models.provider_model_cache import ProviderModelCache
-from app.providers.models.provider_secret import ProviderSecret
-from app.providers.models.provider_usage_record import ProviderUsageRecord
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.models.health_check import ProviderHealthCheck
+from app.providers.models.model_cache import ProviderModelCache
+from app.providers.models.secret import ProviderSecret
+from app.providers.models.usage_record import ProviderUsageRecord
+from app.query.models.citation import QueryCitation
 from app.query.models.comment import Comment
 from app.query.models.dataset_index import QueryDatasetIndex  # noqa: F401
 from app.query.models.feedback import Feedback
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
-from app.query.models.query_citation import QueryCitation
 from app.system.models.app_feedback import AppFeedback, FeedbackCampaign
 from app.system.models.app_feedback_message import AppFeedbackMessage
 from app.system.models.audit_log import AuditLog
@@ -132,7 +132,9 @@ from app.system.models.support_ticket_message import SupportTicketMessage
 from app.system.models.tenant_storage_allocation import TenantStorageAllocation
 from app.system.models.usage_record import UsageRecord
 from app.system.models.user_notification import UserNotification
-from app.system.models.user_notification_preference import UserNotificationPreference  # noqa: F401
+from app.system.models.user_notification_preference import (
+    UserNotificationPreference,
+)  # noqa: F401
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 
 __all__ = [

@@ -36,7 +36,7 @@ responses that do not confirm another tenant's resource exists.
 | Uploader/owner | Normal document operations permitted by route | User must still hold the route permission |
 | Collection membership | Access to documents within the collection under member role | Membership/collection role is checked per operation |
 | Direct document share | Read access for an active same-tenant recipient | Owner controls grant and revocation; grant does not transfer ownership |
-| Share link | Limited bearer access to one document and allowed read/preview operations | Store only a one-way digest; enforce expiry and revocation; the link is not a user session |
+| Share link | Limited bearer access to a specific document and allowed read/preview operations | Token is hashed at rest, expiry/revocation enforced; link is not a user session |
 | Platform admin | Only explicit operations protected by administrative permissions | Do not treat platform role as an implicit tenant bypass |
 
 Collection CRUD and document sharing routes have route-specific requirements.

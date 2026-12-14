@@ -6,14 +6,16 @@ import json
 import pytest
 
 from app.core.config import Settings
-from app.providers.services.provider_secret_crypto import (
+from app.providers.services.secret_crypto import (
     ProviderSecretCrypto,
     ProviderSecretCryptoError,
 )
 
 
 def _keyring_json() -> str:
-    return json.dumps({"kid-active": base64.urlsafe_b64encode(b"1" * 32).decode("utf-8")})
+    return json.dumps(
+        {"kid-active": base64.urlsafe_b64encode(b"1" * 32).decode("utf-8")}
+    )
 
 
 def test_provider_secret_crypto_roundtrip() -> None:
@@ -89,7 +91,7 @@ def test_provider_secret_crypto_supports_aws_kms_backend(
             return {"Plaintext": bytes(kwargs["CiphertextBlob"]).removeprefix(b"kms:")}
 
     monkeypatch.setattr(
-        "app.providers.services.provider_secret_crypto.boto3.client",
+        "app.providers.services.secret_crypto.boto3.client",
         lambda *args, **kwargs: FakeKmsClient(),
     )
     settings = Settings(

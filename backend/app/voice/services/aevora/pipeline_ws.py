@@ -85,7 +85,9 @@ async def _run_pipeline_websocket(
     stream_llm_sentences = stream_llm_fn or _stream_pipeline_reply_sentences
     stream_hosted_tts = stream_tts_fn or _stream_hosted_tts_audio
     hosted_stt_cls = hosted_stt_session_cls or HostedStreamingSttSession
-    pipeline_system_instruction = f"{effective_system_instruction}{PIPELINE_NARRATION_INSTRUCTION}"
+    pipeline_system_instruction = (
+        f"{effective_system_instruction}{PIPELINE_NARRATION_INSTRUCTION}"
+    )
 
     stt_cfg = pipeline_bundle["stt_cfg"]
     llm_cfg = pipeline_bundle["llm_cfg"]
@@ -227,7 +229,10 @@ async def _run_pipeline_websocket(
         model_name=stt_model or "default",
         detail=f"Input path: {stt_engine}.",
     )
-    if stt_cfg.provider_type in HOSTED_STREAMING_STT_PROVIDERS and hosted_stt_session is None:
+    if (
+        stt_cfg.provider_type in HOSTED_STREAMING_STT_PROVIDERS
+        and hosted_stt_session is None
+    ):
         await _emit_trajectory(
             0,
             "stt",
@@ -419,7 +424,10 @@ async def _run_pipeline_websocket(
                 )
                 try:
                     await _speak_with_target(
-                        tts_cfg, pipeline_bundle["tts_key"], tts_model or None, spoken_text
+                        tts_cfg,
+                        pipeline_bundle["tts_key"],
+                        tts_model or None,
+                        spoken_text,
                     )
                 except Exception as primary_exc:  # noqa: BLE001
                     if backup_tts_cfg is not None:
@@ -462,7 +470,9 @@ async def _run_pipeline_websocket(
                 last_assistant_spoken_at = time.monotonic()
 
         try:
-            await websocket.send_json({"type": "interaction_status", "status": "IN_PROGRESS"})
+            await websocket.send_json(
+                {"type": "interaction_status", "status": "IN_PROGRESS"}
+            )
             if resume_sentences:
                 tts_worker = asyncio.create_task(_tts_consumer())
                 planned_sentences = list(resume_sentences)
@@ -597,7 +607,9 @@ async def _run_pipeline_websocket(
                         return
                     else:
                         wake_window_until = now_mono + 14.0
-                await websocket.send_json({"type": "input_transcript", "text": user_text})
+                await websocket.send_json(
+                    {"type": "input_transcript", "text": user_text}
+                )
 
             tts_worker = asyncio.create_task(_tts_consumer())
             matched_preemptive: list[str] | None = None
@@ -628,7 +640,9 @@ async def _run_pipeline_websocket(
                     if llm_first_ms is None:
                         llm_first_ms = int((time.monotonic() - llm_t0) * 1000)
                     planned_sentences.append(sentence)
-                    await websocket.send_json({"type": "output_transcript", "text": sentence})
+                    await websocket.send_json(
+                        {"type": "output_transcript", "text": sentence}
+                    )
                     await tts_queue.put(sentence)
             else:
                 had_tool_error = False
@@ -641,7 +655,9 @@ async def _run_pipeline_websocket(
                         await asyncio.sleep(2.0)
                         if not filler_emitted and not planned_sentences:
                             filler_emitted = True
-                            await tts_queue.put("Still checking that for you—one moment.")
+                            await tts_queue.put(
+                                "Still checking that for you—one moment."
+                            )
                     except asyncio.CancelledError:
                         return
 
@@ -649,7 +665,11 @@ async def _run_pipeline_websocket(
                     nonlocal had_tool_error, filler_task
                     await websocket.send_json(payload)
                     evt_type = str(payload.get("type") or "")
-                    if evt_type == "tool_call" and filler_task is None and not filler_emitted:
+                    if (
+                        evt_type == "tool_call"
+                        and filler_task is None
+                        and not filler_emitted
+                    ):
                         filler_task = asyncio.create_task(_delayed_tool_filler())
                     elif evt_type == "tool_result":
                         if filler_task is not None and not filler_task.done():
@@ -716,7 +736,10 @@ async def _run_pipeline_websocket(
                                 "first_token",
                                 provider_name=target_cfg.provider_type,
                                 model_name=target_model
-                                or str(getattr(target_cfg, "default_chat_model", "") or "default"),
+                                or str(
+                                    getattr(target_cfg, "default_chat_model", "")
+                                    or "default"
+                                ),
                                 duration_ms=llm_first_ms,
                             )
                         planned_sentences.append(sentence)
@@ -727,14 +750,17 @@ async def _run_pipeline_websocket(
                         await tts_queue.put(sentence)
 
                 try:
-                    await _consume_llm(llm_cfg, pipeline_bundle["llm_key"], llm_model or None)
+                    await _consume_llm(
+                        llm_cfg, pipeline_bundle["llm_key"], llm_model or None
+                    )
                 except Exception as llm_exc:  # noqa: BLE001
                     if planned_sentences:
                         raise
                     if backup_llm_cfg is not None:
                         failovers += 1
                         b_model = backup_llm_model or str(
-                            getattr(backup_llm_cfg, "default_chat_model", "") or "default"
+                            getattr(backup_llm_cfg, "default_chat_model", "")
+                            or "default"
                         )
                         used_llm = f"{backup_llm_cfg.provider_type}:{b_model}"
                         await _emit_trajectory(
@@ -760,14 +786,18 @@ async def _run_pipeline_websocket(
                             model_name=llm_model or "default",
                             detail=_safe_pipeline_error_detail(llm_exc),
                         )
-                        await _consume_llm(llm_cfg, pipeline_bundle["llm_key"], llm_model or None)
+                        await _consume_llm(
+                            llm_cfg, pipeline_bundle["llm_key"], llm_model or None
+                        )
                 if not planned_sentences and had_tool_error:
                     fallback_msg = (
                         "I ran into an issue completing that tool request. "
                         "Please check your tool or provider configuration and try again."
                     )
                     planned_sentences.append(fallback_msg)
-                    await websocket.send_json({"type": "output_transcript", "text": fallback_msg})
+                    await websocket.send_json(
+                        {"type": "output_transcript", "text": fallback_msg}
+                    )
                     await tts_queue.put(fallback_msg)
 
             await _emit_trajectory(
@@ -803,7 +833,10 @@ async def _run_pipeline_websocket(
                     provider_name=used_tts.split(":")[0],
                     model_name=used_tts.split(":", 1)[1],
                 )
-            full_reply = "".join(raw_markdown_parts).strip() or " ".join(planned_sentences).strip()
+            full_reply = (
+                "".join(raw_markdown_parts).strip()
+                or " ".join(planned_sentences).strip()
+            )
             if full_reply:
                 pipe_history.extend(
                     [
@@ -824,8 +857,16 @@ async def _run_pipeline_websocket(
                     "type": "turn_complete",
                     "metrics": {
                         **({"sttMs": stt_ms} if stt_ms is not None else {}),
-                        **({"llmFirstMs": llm_first_ms} if llm_first_ms is not None else {}),
-                        **({"ttsFirstMs": tts_first_ms} if tts_first_ms is not None else {}),
+                        **(
+                            {"llmFirstMs": llm_first_ms}
+                            if llm_first_ms is not None
+                            else {}
+                        ),
+                        **(
+                            {"ttsFirstMs": tts_first_ms}
+                            if tts_first_ms is not None
+                            else {}
+                        ),
                         "totalMs": total_ms,
                         "retries": retries,
                         "failovers": failovers,
@@ -882,7 +923,11 @@ async def _run_pipeline_websocket(
     async def _check_pipeline_timers(now: float) -> None:
         nonlocal commit_deadline, pending_resume_deadline, pipe_turn_task
         nonlocal last_interim_text, interim_commit_deadline
-        if pending_user_texts and commit_deadline is not None and now >= commit_deadline:
+        if (
+            pending_user_texts
+            and commit_deadline is not None
+            and now >= commit_deadline
+        ):
             combined_user = sanitize_stt_transcript(" ".join(pending_user_texts))
             pending_user_texts.clear()
             commit_deadline = None
@@ -905,8 +950,12 @@ async def _run_pipeline_websocket(
             if combined_user:
                 if pipe_turn_task and not pipe_turn_task.done():
                     pipe_turn_task.cancel()
-                await websocket.send_json({"type": "input_transcript", "text": combined_user})
-                pipe_turn_task = asyncio.create_task(_run_pipeline_turn(None, combined_user))
+                await websocket.send_json(
+                    {"type": "input_transcript", "text": combined_user}
+                )
+                pipe_turn_task = asyncio.create_task(
+                    _run_pipeline_turn(None, combined_user)
+                )
             return
         if (
             not pending_user_texts
@@ -942,8 +991,12 @@ async def _run_pipeline_websocket(
                 )
                 return
             if committed_interim:
-                await websocket.send_json({"type": "input_transcript", "text": committed_interim})
-                pipe_turn_task = asyncio.create_task(_run_pipeline_turn(None, committed_interim))
+                await websocket.send_json(
+                    {"type": "input_transcript", "text": committed_interim}
+                )
+                pipe_turn_task = asyncio.create_task(
+                    _run_pipeline_turn(None, committed_interim)
+                )
             return
         if (
             pending_resume_sentences
@@ -971,7 +1024,9 @@ async def _run_pipeline_websocket(
         if pcm_utterance and len(pcm_utterance) >= 6_400:
             pending_resume_sentences.clear()
             pending_resume_deadline = None
-            pipe_turn_task = asyncio.create_task(_run_pipeline_turn(pcm_utterance, None))
+            pipe_turn_task = asyncio.create_task(
+                _run_pipeline_turn(pcm_utterance, None)
+            )
 
     try:
         while True:
@@ -1070,14 +1125,18 @@ async def _run_pipeline_websocket(
                             )
                             pending_resume_sentences.clear()
                             pending_resume_deadline = None
-                            combined_preview = " ".join([*pending_user_texts, tx]).strip()
+                            combined_preview = " ".join(
+                                [*pending_user_texts, tx]
+                            ).strip()
                             if pending_user_texts:
                                 decision = predict_end_of_turn(
                                     combined_preview,
                                     pcm_tail=bytes(pcm_tail_buf),
                                     pause_ms=turn_pause_ms,
                                 )
-                                commit_deadline = time.monotonic() + decision.wait_seconds
+                                commit_deadline = (
+                                    time.monotonic() + decision.wait_seconds
+                                )
                             else:
                                 clean_interim = sanitize_stt_transcript(tx)
                                 if clean_interim:
@@ -1190,7 +1249,9 @@ async def _run_pipeline_websocket(
                     pending_resume_deadline = None
                     if pipe_turn_task and not pipe_turn_task.done():
                         pipe_turn_task.cancel()
-                    pipe_turn_task = asyncio.create_task(_run_pipeline_turn(None, parsed["text"]))
+                    pipe_turn_task = asyncio.create_task(
+                        _run_pipeline_turn(None, parsed["text"])
+                    )
     finally:
         _cancel_preemptive()
         if hosted_stt_session is not None:

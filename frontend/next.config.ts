@@ -33,8 +33,6 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
-  // Vega renders charts in the browser. Its optional Node canvas adapter is not
-  // needed in the server bundle and is intentionally unavailable in production.
   webpack: (config) => {
     config.resolve ??= {};
     config.resolve.alias = {

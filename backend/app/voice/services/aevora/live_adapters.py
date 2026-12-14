@@ -17,11 +17,20 @@ from fastapi import WebSocket, WebSocketDisconnect
 from app.auth.dependencies import AuthContext
 from app.deepspace.services.stt_service import transcribe_local_offline_stt
 from app.voice.services.aevora.audio_utils import _parse_pcm_sample_rate, _pcm16_rms
-from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY, DEFAULT_GROQ_TTS_MODEL
+from app.voice.services.aevora.constants import (
+    AEVORA_SYSTEM_IDENTITY,
+    DEFAULT_GROQ_TTS_MODEL,
+)
 from app.voice.services.aevora.stt_tts import _groq_duplex_turn
 from app.voice.services.aevora.tool_events import _execute_tool_batch
-from app.voice.services.aevora_tools import gemini_tool_declarations, openai_tool_declarations
-from app.voice.services.pipeline_runtime import NeuralVadSession, matches_aevora_wake_word
+from app.voice.services.aevora_tools import (
+    gemini_tool_declarations,
+    openai_tool_declarations,
+)
+from app.voice.services.pipeline_runtime import (
+    NeuralVadSession,
+    matches_aevora_wake_word,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +49,8 @@ class _NativeWakeWordGate:
         self.enabled = enabled
         if not enabled:
             self.window_until = 0.0
-            self._vad = None
+            if self._vad is not None:
+                self._vad.reset()
 
     async def filter_pcm(
         self,
@@ -56,15 +66,9 @@ class _NativeWakeWordGate:
             self.window_until = now + 14.0
             return [pcm_bytes]
         if self._vad is None:
-            self._vad = NeuralVadSession(
-                silence_ms=480,
-                barge_in_sensitivity="balanced",
-            )
-        completed_utterances = self._vad.accept_pcm16(pcm_bytes, now=now)
-        fallback_utterance = self._vad.flush_if_silent(now=now)
-        if fallback_utterance:
-            completed_utterances.append(fallback_utterance)
-        for completed_utterance in completed_utterances:
+            self._vad = NeuralVadSession(silence_ms=480, sensitivity="balanced")
+        _, completed_utterance = self._vad.accept_pcm16(pcm_bytes)
+        if completed_utterance:
             try:
                 transcript = await asyncio.to_thread(
                     transcribe_local_offline_stt,
@@ -109,7 +113,9 @@ def _build_gemini_live_setup(
 ) -> dict[str, Any]:
     generation_config: dict[str, Any] = {
         "responseModalities": ["AUDIO"],
-        "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}},
+        "speechConfig": {
+            "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}
+        },
     }
     if include_thinking_level:
         generation_config["thinkingConfig"] = {
@@ -178,7 +184,9 @@ async def _run_groq_live_websocket(
     wake_word_enabled: bool = False,
     wake_word_name: str = "",
 ) -> None:
-    wake_gate = _NativeWakeWordGate(enabled=wake_word_enabled, custom_name=wake_word_name)
+    wake_gate = _NativeWakeWordGate(
+        enabled=wake_word_enabled, custom_name=wake_word_name
+    )
     groq_voice = (requested_voice or "troy").strip().lower()
     if groq_voice not in {"troy", "autumn", "diana", "hannah", "austin", "daniel"}:
         groq_voice = "troy"
@@ -222,7 +230,9 @@ async def _run_groq_live_websocket(
                 text_input=text_data,
             )
             if user_text and pcm_data is not None:
-                await websocket.send_json({"type": "input_transcript", "text": user_text})
+                await websocket.send_json(
+                    {"type": "input_transcript", "text": user_text}
+                )
             if assistant_text:
                 groq_history.extend(
                     [
@@ -230,16 +240,18 @@ async def _run_groq_live_websocket(
                         {"role": "assistant", "content": assistant_text},
                     ]
                 )
-                await websocket.send_json({"type": "output_transcript", "text": assistant_text})
+                await websocket.send_json(
+                    {"type": "output_transcript", "text": assistant_text}
+                )
             if pcm_out:
                 chunk_size = 16384
                 for offset in range(0, len(pcm_out), chunk_size):
                     await websocket.send_json(
                         {
                             "type": "audio",
-                            "data": base64.b64encode(pcm_out[offset : offset + chunk_size]).decode(
-                                "ascii"
-                            ),
+                            "data": base64.b64encode(
+                                pcm_out[offset : offset + chunk_size]
+                            ).decode("ascii"),
                             "sampleRate": sample_rate,
                         }
                     )
@@ -248,26 +260,36 @@ async def _run_groq_live_websocket(
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001
-            await websocket.send_json({"type": "error", "message": f"Groq live turn failed: {exc}"})
+            await websocket.send_json(
+                {"type": "error", "message": f"Groq live turn failed: {exc}"}
+            )
 
     try:
         while True:
             try:
                 message = await asyncio.wait_for(websocket.receive(), timeout=0.25)
             except TimeoutError:
-                if speech_active and speech_buffer and (time.monotonic() - last_speech_at) >= 0.75:
+                if (
+                    speech_active
+                    and speech_buffer
+                    and (time.monotonic() - last_speech_at) >= 0.75
+                ):
                     pcm_utterance = bytes(speech_buffer)
                     speech_buffer.clear()
                     speech_active = False
                     if len(pcm_utterance) >= 12_800:  # >= 0.4s at 16kHz PCM16
-                        active_turn_task = asyncio.create_task(_run_turn(pcm_utterance, None))
+                        active_turn_task = asyncio.create_task(
+                            _run_turn(pcm_utterance, None)
+                        )
                 continue
 
             if message.get("type") == "websocket.disconnect":
                 break
             pcm_bytes = message.get("bytes")
             if pcm_bytes:
-                for chunk in await wake_gate.filter_pcm(pcm_bytes, websocket, emit_keepalive=False):
+                for chunk in await wake_gate.filter_pcm(
+                    pcm_bytes, websocket, emit_keepalive=False
+                ):
                     rms = _pcm16_rms(chunk)
                     if rms >= 550.0:
                         if active_turn_task and not active_turn_task.done():
@@ -289,7 +311,9 @@ async def _run_groq_live_websocket(
                 if parsed.get("type") == "text" and isinstance(parsed.get("text"), str):
                     if active_turn_task and not active_turn_task.done():
                         active_turn_task.cancel()
-                    active_turn_task = asyncio.create_task(_run_turn(None, parsed["text"]))
+                    active_turn_task = asyncio.create_task(
+                        _run_turn(None, parsed["text"])
+                    )
     finally:
         if active_turn_task and not active_turn_task.done():
             active_turn_task.cancel()
@@ -311,7 +335,9 @@ async def _run_gemini_live_websocket(
     wake_word_enabled: bool = False,
     wake_word_name: str = "",
 ) -> Any:
-    wake_gate = _NativeWakeWordGate(enabled=wake_word_enabled, custom_name=wake_word_name)
+    wake_gate = _NativeWakeWordGate(
+        enabled=wake_word_enabled, custom_name=wake_word_name
+    )
     connect_fn = ws_connect or websockets.connect
     model_name = _normalize_gemini_live_model(configured_model)
     gemini_voice = requested_voice or "Aoede"
@@ -396,7 +422,9 @@ async def _run_gemini_live_websocket(
                                     "realtimeInput": {
                                         "audio": {
                                             "mimeType": "audio/pcm;rate=16000",
-                                            "data": base64.b64encode(chunk).decode("ascii"),
+                                            "data": base64.b64encode(chunk).decode(
+                                                "ascii"
+                                            ),
                                         }
                                     }
                                 }
@@ -483,12 +511,23 @@ async def _run_gemini_live_websocket(
                                 )
                             if responses:
                                 await gemini_ws.send(
-                                    json.dumps({"toolResponse": {"functionResponses": responses}})
+                                    json.dumps(
+                                        {
+                                            "toolResponse": {
+                                                "functionResponses": responses
+                                            }
+                                        }
+                                    )
                                 )
                     interaction_status = str(
-                        data.get("interactionStatus") or data.get("interaction_status") or ""
+                        data.get("interactionStatus")
+                        or data.get("interaction_status")
+                        or ""
                     ).upper()
-                    if extended_thinking and interaction_status in {"IN_PROGRESS", "IDLE"}:
+                    if extended_thinking and interaction_status in {
+                        "IN_PROGRESS",
+                        "IDLE",
+                    }:
                         await websocket.send_json(
                             {"type": "interaction_status", "status": interaction_status}
                         )
@@ -515,15 +554,21 @@ async def _run_gemini_live_websocket(
                         for part in model_turn.get("parts") or []:
                             if not isinstance(part, dict):
                                 continue
-                            if part.get("thought") is True and isinstance(part.get("text"), str):
+                            if part.get("thought") is True and isinstance(
+                                part.get("text"), str
+                            ):
                                 if part["text"]:
                                     await websocket.send_json(
                                         {"type": "thinking", "text": part["text"]}
                                     )
                                 continue
                             inline = part.get("inlineData")
-                            if isinstance(inline, dict) and isinstance(inline.get("data"), str):
-                                rate = _parse_pcm_sample_rate(inline.get("mimeType"), 24000)
+                            if isinstance(inline, dict) and isinstance(
+                                inline.get("data"), str
+                            ):
+                                rate = _parse_pcm_sample_rate(
+                                    inline.get("mimeType"), 24000
+                                )
                                 await websocket.send_json(
                                     {
                                         "type": "audio",
@@ -539,7 +584,9 @@ async def _run_gemini_live_websocket(
                 raise RuntimeError(
                     f"Gemini Live closed ({close_exc.code}): {close_exc.reason or 'connection ended'}"
                 ) from close_exc
-            raise RuntimeError("Gemini Live closed its upstream connection unexpectedly.")
+            raise RuntimeError(
+                "Gemini Live closed its upstream connection unexpectedly."
+            )
 
         browser_task = asyncio.create_task(_browser_to_gemini())
         upstream_task = asyncio.create_task(_gemini_to_browser())
@@ -583,7 +630,9 @@ async def _run_openai_live_websocket(
     wake_word_enabled: bool = False,
     wake_word_name: str = "",
 ) -> None:
-    wake_gate = _NativeWakeWordGate(enabled=wake_word_enabled, custom_name=wake_word_name)
+    wake_gate = _NativeWakeWordGate(
+        enabled=wake_word_enabled, custom_name=wake_word_name
+    )
     connect_fn = ws_connect or websockets.connect
     model_name = configured_model or "gpt-realtime"
     openai_voice = (requested_voice or "shimmer").strip().lower()
@@ -607,7 +656,9 @@ async def _run_openai_live_websocket(
         open_timeout=15,
     )
     try:
-        created_event = json.loads(await asyncio.wait_for(openai_ws.recv(), timeout=12.0))
+        created_event = json.loads(
+            await asyncio.wait_for(openai_ws.recv(), timeout=12.0)
+        )
         if created_event.get("type") == "error":
             err_obj = created_event.get("error")
             err_msg = err_obj.get("message") if isinstance(err_obj, dict) else None
@@ -622,13 +673,19 @@ async def _run_openai_live_websocket(
                 )
             )
         )
-        updated_event = json.loads(await asyncio.wait_for(openai_ws.recv(), timeout=12.0))
+        updated_event = json.loads(
+            await asyncio.wait_for(openai_ws.recv(), timeout=12.0)
+        )
         if updated_event.get("type") == "error":
             err_obj = updated_event.get("error")
             err_msg = err_obj.get("message") if isinstance(err_obj, dict) else None
-            raise RuntimeError(err_msg or "OpenAI Realtime rejected Aevora's session settings.")
+            raise RuntimeError(
+                err_msg or "OpenAI Realtime rejected Aevora's session settings."
+            )
         if updated_event.get("type") != "session.updated":
-            raise RuntimeError("OpenAI Realtime did not confirm Aevora's session settings.")
+            raise RuntimeError(
+                "OpenAI Realtime did not confirm Aevora's session settings."
+            )
         pending_openai_tool_calls: list[dict[str, Any]] = []
         await websocket.send_json(
             {
@@ -677,7 +734,9 @@ async def _run_openai_live_websocket(
                                     "item": {
                                         "type": "message",
                                         "role": "user",
-                                        "content": [{"type": "input_text", "text": cmd["text"]}],
+                                        "content": [
+                                            {"type": "input_text", "text": cmd["text"]}
+                                        ],
                                     },
                                 }
                             )
@@ -705,12 +764,16 @@ async def _run_openai_live_websocket(
                 elif evt == "conversation.item.input_audio_transcription.completed":
                     tx = data.get("transcript")
                     if isinstance(tx, str) and tx.strip():
-                        await websocket.send_json({"type": "input_transcript", "text": tx.strip()})
+                        await websocket.send_json(
+                            {"type": "input_transcript", "text": tx.strip()}
+                        )
                 elif evt in {
                     "response.output_audio_transcript.delta",
                     "response.audio_transcript.delta",
                 } and isinstance(data.get("delta"), str):
-                    await websocket.send_json({"type": "output_transcript", "text": data["delta"]})
+                    await websocket.send_json(
+                        {"type": "output_transcript", "text": data["delta"]}
+                    )
                 elif evt == "response.function_call_arguments.done":
                     call_id = str(data.get("call_id") or "")
                     call_name = str(data.get("name") or "")
@@ -732,7 +795,9 @@ async def _run_openai_live_websocket(
                     )
                 elif evt == "response.done":
                     response = data.get("response")
-                    response_status = response.get("status") if isinstance(response, dict) else None
+                    response_status = (
+                        response.get("status") if isinstance(response, dict) else None
+                    )
                     calls = pending_openai_tool_calls[:]
                     pending_openai_tool_calls.clear()
                     if response_status != "completed" or not calls:
@@ -767,7 +832,9 @@ async def _run_openai_live_websocket(
                         else "OpenAI Realtime error."
                     )
                     await websocket.send_json({"type": "error", "message": msg})
-            raise RuntimeError("OpenAI Realtime closed its upstream connection unexpectedly.")
+            raise RuntimeError(
+                "OpenAI Realtime closed its upstream connection unexpectedly."
+            )
 
         browser_task = asyncio.create_task(_browser_to_openai())
         upstream_task = asyncio.create_task(_openai_to_browser())

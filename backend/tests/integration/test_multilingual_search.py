@@ -8,7 +8,9 @@ from sqlalchemy import text
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.chunks import ChunksRepository
-from app.documents.services.query_search_index import backfill_query_search_vectors_batch
+from app.documents.services.query_search_index import (
+    backfill_query_search_vectors_batch,
+)
 from app.platform.database.session import get_session_factory, set_db_tenant_context
 
 pytestmark = pytest.mark.db
@@ -23,8 +25,12 @@ def db_session():
         session.close()
 
 
-def test_german_keyword_search_uses_language_neutral_chunk_vector(db_session, seed_user) -> None:
-    seeded = seed_user("German Search Tenant", "german-search@example.com", "pass", ("reader",))
+def test_german_keyword_search_uses_language_neutral_chunk_vector(
+    db_session, seed_user
+) -> None:
+    seeded = seed_user(
+        "German Search Tenant", "german-search@example.com", "pass", ("reader",)
+    )
     document_id = uuid.uuid4()
     db_session.add(
         Document(
@@ -79,10 +85,14 @@ def test_german_keyword_search_uses_language_neutral_chunk_vector(db_session, se
     # rollout, the trigger maintains new writes while this batch job fills old
     # rows. The legacy English vector remains searchable until completion.
     set_db_tenant_context(db_session, "bypass")
-    db_session.execute(text("ALTER TABLE document_chunks DISABLE TRIGGER tsvectorupdate"))
+    db_session.execute(
+        text("ALTER TABLE document_chunks DISABLE TRIGGER tsvectorupdate")
+    )
     try:
         db_session.execute(
-            text("UPDATE document_chunks SET search_vector_simple = NULL WHERE document_id = :id"),
+            text(
+                "UPDATE document_chunks SET search_vector_simple = NULL WHERE document_id = :id"
+            ),
             {"id": document_id},
         )
         db_session.flush()
@@ -114,5 +124,7 @@ def test_german_keyword_search_uses_language_neutral_chunk_vector(db_session, se
         ).scalar_one()
         assert backfilled is True
     finally:
-        db_session.execute(text("ALTER TABLE document_chunks ENABLE TRIGGER tsvectorupdate"))
+        db_session.execute(
+            text("ALTER TABLE document_chunks ENABLE TRIGGER tsvectorupdate")
+        )
         db_session.commit()

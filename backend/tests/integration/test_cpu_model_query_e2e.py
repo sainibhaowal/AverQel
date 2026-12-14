@@ -23,11 +23,11 @@ from app.documents.repositories.chunks import ChunksRepository
 from app.ingestion.services.embedding_service import EmbeddingService
 from app.ingestion.services.ocr_service import OcrService
 from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.providers.models.provider_config import ProviderConfig
+from app.providers.models.config import ProviderConfig
 from app.providers.services import registry as provider_registry
 from app.providers.services.selection_service import ProviderSelectionService
-from app.query.services.query_service import QueryService
 from app.query.services.retrieval_service import RetrievalService
+from app.query.services.service import QueryService
 from app.query.services.trace_service import TraceCollector
 
 pytestmark = [
@@ -98,7 +98,9 @@ def _synthetic_scan_image() -> bytes:
     return buffer.getvalue()
 
 
-def test_cpu_onnx_index_and_query_path(seed_user, settings, monkeypatch, record_property) -> None:
+def test_cpu_onnx_index_and_query_path(
+    seed_user, settings, monkeypatch, record_property
+) -> None:
     """Exercise OCR, model-backed indexing, PostgreSQL, Query retrieval, and citations."""
     seeded = seed_user(
         "CPU Model E2E Tenant",
@@ -139,7 +141,9 @@ def test_cpu_onnx_index_and_query_path(seed_user, settings, monkeypatch, record_
         "_dockerize_url",
         lambda _self, url: url,
     )
-    monkeypatch.setattr(provider_registry, "resolve_provider_base_url", lambda url, **_kwargs: url)
+    monkeypatch.setattr(
+        provider_registry, "resolve_provider_base_url", lambda url, **_kwargs: url
+    )
     inference_server, inference_thread, inference_url = _start_inference_server(
         models_root=models_root,
         port=port,
@@ -283,7 +287,9 @@ def test_cpu_onnx_index_and_query_path(seed_user, settings, monkeypatch, record_
                     trace=trace,
                 )
                 elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
-                citations = QueryService(session, settings)._build_citation_dicts(retrieved)
+                citations = QueryService(session, settings)._build_citation_dicts(
+                    retrieved
+                )
                 assert retrieved and "AB-2048" in retrieved[0].content
                 assert citations and citations[0]["document_id"] == str(document_id)
                 assert trace.metadata.get("reranking_applied") is True

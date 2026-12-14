@@ -474,6 +474,7 @@ class CodexDesktopRuntime {
       platform: this.codexCli.platform || process.platform,
       spawnProcess: this.codexCli.spawnProcess,
       cwd: cwd || this._safeWorkingDirectory(),
+      clientVersion: typeof this.app?.getVersion === "function" ? this.app.getVersion() : "unknown",
       ...(requestTimeoutMs ? { requestTimeoutMs } : {}),
       onServerRequest,
     });

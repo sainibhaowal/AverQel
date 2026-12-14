@@ -8,22 +8,22 @@ from app.auth.models.user import User
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_health_check import ProviderHealthCheck
-from app.providers.models.provider_model_cache import ProviderModelCache
-from app.providers.models.provider_secret import ProviderSecret
-from app.providers.models.provider_usage_record import ProviderUsageRecord
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.models.health_check import ProviderHealthCheck
+from app.providers.models.model_cache import ProviderModelCache
+from app.providers.models.secret import ProviderSecret
+from app.providers.models.usage_record import ProviderUsageRecord
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
-from app.providers.repositories.provider_health_checks import (
+from app.providers.repositories.configs import ProviderConfigsRepository
+from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
-from app.providers.repositories.provider_secrets import ProviderSecretsRepository
-from app.providers.repositories.provider_usage_records import (
+from app.providers.repositories.model_cache import ProviderModelCacheRepository
+from app.providers.repositories.secrets import ProviderSecretsRepository
+from app.providers.repositories.usage_records import (
     ProviderUsageRecordsRepository,
 )
 
@@ -106,8 +106,14 @@ def test_provider_config_repository_is_tenant_scoped() -> None:
         )
         session.commit()
 
-        assert repo.get_by_id(tenant_id=tenant_a.id, provider_config_id=config_a.id) is not None
-        assert repo.get_by_id(tenant_id=tenant_b.id, provider_config_id=config_a.id) is None
+        assert (
+            repo.get_by_id(tenant_id=tenant_a.id, provider_config_id=config_a.id)
+            is not None
+        )
+        assert (
+            repo.get_by_id(tenant_id=tenant_b.id, provider_config_id=config_a.id)
+            is None
+        )
         listed = repo.list_by_tenant(tenant_id=tenant_a.id, owner_user_id=user_a.id)
         assert [item.display_name for item in listed] == ["Local Ollama"]
     finally:
@@ -274,7 +280,14 @@ def test_provider_model_cache_assignment_health_and_usage_repositories() -> None
             ],
         )
         assert len(persisted) == 2
-        assert len(cache_repo.list_models(tenant_id=tenant.id, provider_config_id=provider.id)) == 2
+        assert (
+            len(
+                cache_repo.list_models(
+                    tenant_id=tenant.id, provider_config_id=provider.id
+                )
+            )
+            == 2
+        )
         removed = cache_repo.purge_stale_models(
             tenant_id=tenant.id,
             provider_config_id=provider.id,

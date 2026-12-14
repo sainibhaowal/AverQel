@@ -1,6 +1,6 @@
 # 04 · Frontend UI, WebGL2 Orb Animations & PostgreSQL Sessions
 
-This document covers the frontend architecture of `/dashboard/aevora`, `VoiceAssistantContext.tsx`, `AevoraPipelinePicker.tsx`, the WebGL2 `VoiceOrb` shader, and persistent session storage.
+This document covers the frontend architecture of `/dashboard/aevora`, `VoiceAssistantContext.tsx`, `PipelinePicker.tsx`, the WebGL2 `VoiceOrb` shader, and persistent session storage.
 
 ---
 
@@ -18,7 +18,7 @@ flowchart LR
 - **Minimal Single-Row Composer (`page.tsx`):**
   - Left group (`min-w-0 flex-1`): `[Native | Pipeline]` segmented toggle + compact model/pipeline pill (`Configure pipeline` or `STT → LLM → TTS`, truncated cleanly with zero button overlap).
   - Right group (`shrink-0`): **One** `Start Live` / `Live` toggle button (`h-8 rounded-full`, no redundant Square stop button) + `Send` button.
-- **Strict Per-Tile Filtering (`AevoraPipelinePicker.tsx`):**
+- **Strict Per-Tile Filtering (`PipelinePicker.tsx`):**
   - **1. Ears (STT):** Only STT-capable providers (`local_stt`, `cartesia`, `deepgram`, `groq`, `openai`, `elevenlabs`, `lmstudio`, `ollama`) and STT models (`zipformer`, `fast-conformer`, `nemo`, `ink-whisper`, `nova-3`, `whisper-*`, `scribe*`).
   - **2. Brain (LLM):** All `supports_chat` providers (including connected/loaded `lmstudio`, `ollama`, `anthropic`, `openai`, `google`, `groq`, `deepseek`) excluding STT/TTS/embedding models.
   - **3. Voice (TTS):** Only TTS-capable providers (`local_tts`, `cartesia`, `elevenlabs`, `deepgram`, `groq`, `openai*`, `gemini_live`, `lmstudio`, `ollama`) and TTS models (`kokoro`, `piper`, `supertonic`, `sonic-*`, `tts-*`, `orpheus`, `aura-*`).
@@ -103,6 +103,6 @@ flowchart LR
 ## 4. Composer Dock, Mode Hot-Switching, Windowing, & Rich Rendering
 
 - **Sliding Mode Pill & Real-Time Hot-Switch (`AevoraModeToggle`, `VoiceAssistantContext.tsx`):** Animated spring `layoutId` pill switches between `Native Live` and `Pipeline`; toggling while connected triggers `pendingHotReconnectRef` to reconnect cleanly while preserving `micMuted`.
-- **Collapsible Composer Dock & Input-Only Mute (`aevora/page.tsx`, `AevoraPipelinePicker.tsx`):** Smooth `height: 0 ↔ auto` slide-up/down composer (`^ Show composer` / `ArrowUp` to open, `Hide composer` `ChevronDown` / `Esc` to close), right-aligned model picker (`z-30`), and an input-only **Mute (`micMuted`)** toggle that drops outgoing PCM frames without interrupting Aevora's spoken output.
-- **Recent-14 Windowing & Instant Scroll (`aevora/page.tsx`):** Renders the latest `AEVORA_RECENT_WINDOW = 14` messages by default with a `"Show older messages"` toggle and instant initial scroll-to-bottom on page visit.
-- **Shared Markdown & Card Alignment (`markdown.ts`, `infographicUtils.ts`, `CardBlock.tsx`):** `normalizeMarkdown()` splits single-line pipe tables and aligns separator column counts; `isInfographicJsonPayload()` supports `layout` + `items` payloads; card headers use `!m-0` on `<h3>` with `items-center` alignment when no subtitle is present.
+- **Collapsible Composer Dock & Input-Only Mute (`aevora/page.tsx`, `PipelinePicker.tsx`):** Smooth `height: 0 ↔ auto` slide-up/down composer (`^ Show composer` / `ArrowUp` to open, `Hide composer` `ChevronDown` / `Esc` to close), right-aligned model picker (`z-30`), and an input-only **Mute (`micMuted`)** toggle that drops outgoing PCM frames without interrupting Aevora's spoken output.
+- **Recent-14 Windowing & Instant Scroll (`aevora/page.tsx`):** Renders the latest `AEVORA_RECENT_WINDOW = 14` messages by default with a `"Show older messages"` toggle and instant initial scroll-to-bottom on page visit. Selecting a tracker dot for an older message expands the window through that message before scrolling to it.
+- **Shared Markdown & Card Alignment (`markdown.ts`, `infographic.ts`, `CardBlock.tsx`):** `normalizeMarkdown()` splits single-line pipe tables and aligns separator column counts; `isInfographicJsonPayload()` supports `layout` + `items` payloads; card headers use `!m-0` on `<h3>` with `items-center` alignment when no subtitle is present.

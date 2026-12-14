@@ -102,3 +102,6 @@ applications/linux/node_modules/
 backend/build/
 
 opencode-2.4.1
+
+# Standalone landing website (separate from the main app; not tracked here)
+AverQel Web/

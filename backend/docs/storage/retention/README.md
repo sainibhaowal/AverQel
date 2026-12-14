@@ -2,7 +2,12 @@
 
 These four documents preserve the historical decisions, implementation plan,
 decision gates, and complete specification that led to the current Storage
-retention design.
+retention design:
+
+- [Current state and minimal fixes](01-current-state-and-minimal-fixes.md)
+- [Safe additive implementation plan](02-safe-additive-implementation-plan.md)
+- [Decision gates and high-risk changes](03-decision-gates-and-high-risk-changes.md)
+- [Complete production specification](04-complete-production-spec.md)
 
 They are not the active runtime source of truth. Use the current production
 documentation in [`backend/docs/README.md`](../../README.md),

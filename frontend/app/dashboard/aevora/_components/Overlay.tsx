@@ -15,8 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ProviderLogo from "@/components/providers/ProviderLogo";
-import { providerMatchesInventoryTab } from "@/components/providers/provider-visibility";
+import Logo from "@/components/providers/Logo";
+import { providerMatchesInventoryTab } from "@/components/providers/visibility";
 import { AEVORA_IDENTITY_NAME, useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
 import { listProviders, type ProviderConfig } from "@/lib/providers-api";
 import {
@@ -398,7 +398,7 @@ export default function DeepSpaceVoiceAssistantOverlay({
                 <span className={styles.loadingText}>Loading voice providers…</span>
               ) : voiceProviders.length > 0 && activeProvider ? (
                 <div className={styles.providerSelector}>
-                  <ProviderLogo providerType={activeProvider.provider_type} size={18} />
+                  <Logo providerType={activeProvider.provider_type} size={18} />
                   <select
                     aria-label="Select voice provider"
                     value={activeProvider.id}

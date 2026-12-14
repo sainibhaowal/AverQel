@@ -59,7 +59,7 @@ AverQel separates voice into two clean, non-conflicting systems:
 | `openai_live` | OpenAI Live | `https://api.openai.com/v1` | `GET /models` (`Bearer`) |
 | `cartesia` | Cartesia Voice | `https://api.cartesia.ai` | `GET /models?capability=tts` (`Authorization: Bearer`, `Cartesia-Version: 2026-08-14`) |
 
-- `supports_voice` is derived in `backend/app/providers/api/providers.py` and stored in `metadata_json` alongside `default_voice_model` (requiring zero database migrations).
+- `supports_voice` is derived in `backend/app/providers/api/router.py` and stored in `metadata_json` alongside `default_voice_model` (requiring zero database migrations).
 - `VoiceApiProvider` (`backend/app/providers/services/voice_api_provider.py`) validates credentials during `POST /api/v1/providers/{id}/test`.
 - `GET /api/v1/providers/{id}/voice-options?model_name=...` returns provider/model-specific persona IDs and labels without returning credentials. Gemini and OpenAI use their built-in voice catalogs; Cartesia voices are loaded from `GET /voices` with pagination and the configured API key. Persona selection is saved in browser settings by provider ID and model name.
 

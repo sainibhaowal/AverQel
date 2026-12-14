@@ -9,9 +9,9 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.document import Document
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
 from app.ingestion.services.embedding_service import EmbeddingService
-from app.ingestion.services.ingestion_service import (
+from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
 )
@@ -102,7 +102,9 @@ def test_retry_and_dead_letter_path_for_retryable_failures(
         assert final_job.attempt_count == settings.ingestion_max_attempts
         assert final_job.last_error_code == "EMBEDDING_PROVIDER_UNAVAILABLE"
 
-        final_doc = service.documents.get_by_id(tenant_id=seeded.tenant_id, document_id=document_id)
+        final_doc = service.documents.get_by_id(
+            tenant_id=seeded.tenant_id, document_id=document_id
+        )
         assert final_doc is not None
         assert final_doc.status == "dead_lettered"
     finally:

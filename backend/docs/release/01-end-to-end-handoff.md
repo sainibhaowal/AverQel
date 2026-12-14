@@ -248,13 +248,12 @@ Before committing or pushing:
 - commits are separated by logical feature or fix;
 - the final diff and commit list are reviewed before `git push`.
 
-The manual source release workflow calculates the next canonical `v1.x.x`,
-collects merged product PR titles and descriptions since the previous tag, and
-publishes the versioned changelog, immutable tag, checksums, manifest, and
-source GitHub Release in one manual run. It requires the exact `main` commit to
-have successful CI. Desktop package publication and VPS deployment consume
-that published tag through separate manual workflows; desktop publication does
-not deploy the VPS.
+Release Please calculates the next canonical `vX.Y.Z` from Conventional
+Commits and opens or updates a release PR containing the version and cumulative
+changelog changes. Required CI and human review apply to that PR. Merging it
+creates the immutable tag and source GitHub Release. Desktop package
+publication and VPS deployment consume that published tag through separate
+manual workflows; desktop publication does not deploy the VPS.
 
 The local code and verification gate is cleared for this worktree. External
 deployment remains gated on applying the migration and repeating the restore,

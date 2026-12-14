@@ -137,7 +137,9 @@ def download(url: str, relative_path: str, expected_hash: str | None) -> None:
         prefix=f".{destination.name}.", suffix=".part", dir=destination.parent
     )
     try:
-        with os.fdopen(fd, "wb") as output, urllib.request.urlopen(url, timeout=90) as response:
+        with os.fdopen(fd, "wb") as output, urllib.request.urlopen(
+            url, timeout=90
+        ) as response:
             while chunk := response.read(1024 * 1024):
                 output.write(chunk)
                 digest.update(chunk)
@@ -146,7 +148,10 @@ def download(url: str, relative_path: str, expected_hash: str | None) -> None:
             raise RuntimeError(f"SHA256 mismatch for {relative_path}: {actual_hash}")
         os.replace(temporary_name, destination)
         destination.chmod(0o644)
-        print(f"downloaded {relative_path} ({destination.stat().st_size} bytes)", flush=True)
+        print(
+            f"downloaded {relative_path} ({destination.stat().st_size} bytes)",
+            flush=True,
+        )
     except BaseException:
         Path(temporary_name).unlink(missing_ok=True)
         raise

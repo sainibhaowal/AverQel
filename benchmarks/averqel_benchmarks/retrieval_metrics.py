@@ -49,7 +49,11 @@ def bm25_scores(
                 1 - b + b * lengths[index] / max(average_length, 1.0)
             )
             scores[index] += (
-                inverse_frequency * term_frequency * (k1 + 1) / normalization * query_frequency
+                inverse_frequency
+                * term_frequency
+                * (k1 + 1)
+                / normalization
+                * query_frequency
             )
     return scores
 
@@ -57,7 +61,9 @@ def bm25_scores(
 class BM25Index:
     """Small-corpus BM25 reference with tokenization paid once at index time."""
 
-    def __init__(self, documents: Sequence[str], *, k1: float = 1.2, b: float = 0.75) -> None:
+    def __init__(
+        self, documents: Sequence[str], *, k1: float = 1.2, b: float = 0.75
+    ) -> None:
         if k1 <= 0 or not 0 <= b <= 1:
             raise ValueError("BM25 requires k1 > 0 and b between 0 and 1")
         self.k1 = k1
@@ -82,7 +88,9 @@ class BM25Index:
                 if not term_frequency:
                     continue
                 normalization = term_frequency + self.k1 * (
-                    1 - self.b + self.b * self.lengths[index] / max(self.average_length, 1.0)
+                    1
+                    - self.b
+                    + self.b * self.lengths[index] / max(self.average_length, 1.0)
                 )
                 scores[index] += (
                     inverse_frequency
@@ -94,7 +102,9 @@ class BM25Index:
         return scores
 
 
-def reciprocal_rank_fusion(*rankings: Sequence[str], k: int = 60) -> list[tuple[str, float]]:
+def reciprocal_rank_fusion(
+    *rankings: Sequence[str], k: int = 60
+) -> list[tuple[str, float]]:
     if k <= 0:
         raise ValueError("RRF k must be positive")
     scores: dict[str, float] = {}
@@ -105,14 +115,22 @@ def reciprocal_rank_fusion(*rankings: Sequence[str], k: int = 60) -> list[tuple[
 
 
 def score_ranking(
-    ranking: Sequence[str], relevance: Mapping[str, int], *, cutoffs: Sequence[int] = (1, 5, 10)
+    ranking: Sequence[str],
+    relevance: Mapping[str, int],
+    *,
+    cutoffs: Sequence[int] = (1, 5, 10),
 ) -> dict[str, float | None]:
     """Compute standard graded-relevance ranking measures for one query."""
-    relevant = {str(key): max(0, int(value)) for key, value in relevance.items() if int(value) > 0}
+    relevant = {
+        str(key): max(0, int(value))
+        for key, value in relevance.items()
+        if int(value) > 0
+    }
     ordered = [str(value) for value in ranking]
     relevant_count = len(relevant)
     first_relevant_rank = next(
-        (rank for rank, item_id in enumerate(ordered, start=1) if item_id in relevant), None
+        (rank for rank, item_id in enumerate(ordered, start=1) if item_id in relevant),
+        None,
     )
     output: dict[str, float | None] = {
         "reciprocal_rank": 1.0 / first_relevant_rank if first_relevant_rank else 0.0,
@@ -133,11 +151,16 @@ def score_ranking(
         for cutoff in cutoffs:
             if cutoff <= 0:
                 raise ValueError("metric cutoffs must be positive")
-            retrieved_relevant = sum(item_id in relevant for item_id in ordered[:cutoff])
+            retrieved_relevant = sum(
+                item_id in relevant for item_id in ordered[:cutoff]
+            )
             output[f"recall@{cutoff}"] = retrieved_relevant / relevant_count
             output[f"precision@{cutoff}"] = retrieved_relevant / cutoff
             ideal = sorted(relevant.values(), reverse=True)[:cutoff]
-            idcg = sum((2**gain - 1) / math.log2(rank + 1) for rank, gain in enumerate(ideal, 1))
+            idcg = sum(
+                (2**gain - 1) / math.log2(rank + 1)
+                for rank, gain in enumerate(ideal, 1)
+            )
             cutoff_dcg = sum(
                 (2 ** relevant.get(item_id, 0) - 1) / math.log2(rank + 1)
                 for rank, item_id in enumerate(ordered[:cutoff], 1)

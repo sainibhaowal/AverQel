@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function AutomationSchedulesPage() {
-  return <OrganizationPageClient kind="automation-schedules" />;
+  return <PageClient kind="automation-schedules" />;
 }

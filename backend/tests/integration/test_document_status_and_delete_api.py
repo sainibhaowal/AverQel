@@ -17,7 +17,7 @@ from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
 from app.platform.database.session import get_session_factory, set_db_tenant_context
 from tests.conftest import SeededUser, _generate_test_collection_code
 

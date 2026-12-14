@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import ProviderModelsPanel from "@/components/providers/ProviderModelsPanel";
+import ModelsPanel from "@/components/providers/ModelsPanel";
 import type { ProviderConfig, ProviderModel } from "@/lib/providers-api";
 
 const provider: ProviderConfig = {
@@ -85,7 +85,7 @@ const models: ProviderModel[] = [
 describe("provider model discovery panel", () => {
   it("shows only chat-capable models in the chat view", () => {
     render(
-      <ProviderModelsPanel
+      <ModelsPanel
         activeServiceKind="chat"
         provider={provider}
         models={models}
@@ -106,7 +106,7 @@ describe("provider model discovery panel", () => {
 
   it("shows only embedding models in the embedding view", () => {
     render(
-      <ProviderModelsPanel
+      <ModelsPanel
         activeServiceKind="embedding"
         provider={provider}
         models={models}

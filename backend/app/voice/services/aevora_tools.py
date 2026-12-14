@@ -57,7 +57,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "description": "The public https:// URL to read."},
+                "url": {
+                    "type": "string",
+                    "description": "The public https:// URL to read.",
+                },
             },
             "required": ["url"],
         },
@@ -72,7 +75,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "description": "The public https:// URL to fetch."},
+                "url": {
+                    "type": "string",
+                    "description": "The public https:// URL to fetch.",
+                },
             },
             "required": ["url"],
         },
@@ -200,7 +206,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": "Relative file path inside Aevora workspace.",
                 },
-                "target": {"type": "string", "description": "Exact existing text to replace."},
+                "target": {
+                    "type": "string",
+                    "description": "Exact existing text to replace.",
+                },
                 "replacement": {
                     "type": "string",
                     "description": "New text to replace target with.",
@@ -216,7 +225,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Folder path such as 'reports/2026'."},
+                "path": {
+                    "type": "string",
+                    "description": "Folder path such as 'reports/2026'.",
+                },
             },
             "required": ["path"],
         },
@@ -266,7 +278,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "filename": {"type": "string", "description": "Relative path in Aevora workspace."},
+                "filename": {
+                    "type": "string",
+                    "description": "Relative path in Aevora workspace.",
+                },
                 "ocr": {
                     "type": "boolean",
                     "description": "Set true to force OCR on images or scanned PDFs.",
@@ -282,7 +297,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "key": {"type": "string", "description": "Short fact key, e.g. 'preferred_stack'."},
+                "key": {
+                    "type": "string",
+                    "description": "Short fact key, e.g. 'preferred_stack'.",
+                },
                 "value": {"type": "string", "description": "Fact value to remember."},
                 "scope": {
                     "type": "string",
@@ -378,7 +396,9 @@ def _run_web_search(
             return {
                 "error": "No web search provider is available. Configure a web search provider or SearXNG."
             }
-        runtime = selection_service.registry.get_web_search_provider_from_selection(candidate)
+        runtime = selection_service.registry.get_web_search_provider_from_selection(
+            candidate
+        )
         resp = runtime.search(
             WebSearchRequest(
                 query=query,
@@ -461,7 +481,9 @@ def _run_read_document(*, document_id: str, auth: AuthContext) -> dict[str, Any]
             .scalars()
             .all()
         )
-        combined = "\n\n".join(chunk.content for chunk in chunks if chunk.content)[:9000]
+        combined = "\n\n".join(chunk.content for chunk in chunks if chunk.content)[
+            :9000
+        ]
         return {
             "document_id": str(doc.id),
             "filename": doc.filename,
@@ -485,9 +507,7 @@ def _run_mcp_search_tools(
         matches: list[dict[str, Any]] = []
         for binding in bindings.values():
             desc = str(binding.catalog.get("description") or "")
-            haystack = (
-                f"{binding.exposed_name} {binding.server_name} {binding.raw_name} {desc}".lower()
-            )
+            haystack = f"{binding.exposed_name} {binding.server_name} {binding.raw_name} {desc}".lower()
             if tokens and not all(tok in haystack for tok in tokens):
                 continue
             matches.append(
@@ -566,11 +586,15 @@ async def execute_aevora_tool(
 
         if name == "list_documents":
             doc_query = str(args.get("query") or "").strip() or None
-            return await asyncio.to_thread(_run_list_documents, query=doc_query, auth=auth)
+            return await asyncio.to_thread(
+                _run_list_documents, query=doc_query, auth=auth
+            )
 
         if name == "read_document":
             doc_id = str(args.get("document_id") or "").strip()
-            return await asyncio.to_thread(_run_read_document, document_id=doc_id, auth=auth)
+            return await asyncio.to_thread(
+                _run_read_document, document_id=doc_id, auth=auth
+            )
 
         if name == "mcp_search_tools":
             query = str(args.get("query") or "").strip()
@@ -597,7 +621,9 @@ async def execute_aevora_tool(
 
             with SessionLocal() as mcp_db:
                 bridge = DeepSpaceMCPBridge(mcp_db, settings)
-                bindings = bridge.tools_for_conversation(auth=auth, conversation_id=session_id)
+                bindings = bridge.tools_for_conversation(
+                    auth=auth, conversation_id=session_id
+                )
                 binding = bindings.get(tool_name) or next(
                     (b for b in bindings.values() if b.raw_name == tool_name),
                     None,
@@ -615,28 +641,44 @@ async def execute_aevora_tool(
                 )
 
         if name == "aevora_list_files":
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             return {"files": await asyncio.to_thread(ws.list_files)}
 
         if name == "aevora_read_file":
             filename = str(args.get("filename") or "").strip()
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             file_data = await asyncio.to_thread(ws.read_file, filename)
-            return file_data or {"error": f"File '{filename}' not found in Aevora workspace."}
+            return file_data or {
+                "error": f"File '{filename}' not found in Aevora workspace."
+            }
 
         if name == "aevora_save_file":
             filename = str(args.get("filename") or "").strip()
             content = str(args.get("content") or "")
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             saved = await asyncio.to_thread(ws.save_file, filename, content)
-            return {"saved": True, "filename": saved["filename"], "size_bytes": saved["size_bytes"]}
+            return {
+                "saved": True,
+                "filename": saved["filename"],
+                "size_bytes": saved["size_bytes"],
+            }
 
         if name == "aevora_edit_file":
             filename = str(args.get("filename") or "").strip()
             target_text = str(args.get("target") or "")
             replacement = str(args.get("replacement") or "")
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
-            edited = await asyncio.to_thread(ws.edit_file, filename, target_text, replacement)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
+            edited = await asyncio.to_thread(
+                ws.edit_file, filename, target_text, replacement
+            )
             if edited is None:
                 return {"error": f"File '{filename}' not found in Aevora workspace."}
             return {
@@ -647,14 +689,18 @@ async def execute_aevora_tool(
 
         if name == "aevora_create_folder":
             folder_path = str(args.get("path") or "").strip()
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             created = await asyncio.to_thread(ws.create_folder, folder_path)
             return {"created": True, "path": created["filename"]}
 
         if name == "aevora_rename_path":
             src = str(args.get("src") or "").strip()
             dst = str(args.get("dst") or "").strip()
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             moved = await asyncio.to_thread(ws.rename_path, src, dst)
             if moved is None:
                 return {"error": f"Path '{src}' not found."}
@@ -663,7 +709,9 @@ async def execute_aevora_tool(
         if name == "aevora_copy_path":
             src = str(args.get("src") or "").strip()
             dst = str(args.get("dst") or "").strip()
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             copied = await asyncio.to_thread(ws.copy_path, src, dst)
             if copied is None:
                 return {"error": f"Path '{src}' not found."}
@@ -671,7 +719,9 @@ async def execute_aevora_tool(
 
         if name == "aevora_delete_path":
             target_path = str(args.get("path") or "").strip()
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             deleted = await asyncio.to_thread(ws.delete_file, target_path)
             if not deleted:
                 return {"error": f"Path '{target_path}' not found."}
@@ -680,12 +730,16 @@ async def execute_aevora_tool(
         if name == "aevora_extract_text":
             filename = str(args.get("filename") or "").strip()
             ocr = bool(args.get("ocr", False))
-            ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
+            ws = AevoraWorkspaceService(
+                settings, tenant_id=auth.tenant_id, user_id=auth.user_id
+            )
             extracted = await asyncio.to_thread(ws.extract_preview, filename, ocr=ocr)
-            return extracted or {"error": f"File '{filename}' not found in Aevora workspace."}
+            return extracted or {
+                "error": f"File '{filename}' not found in Aevora workspace."
+            }
 
         if name == "aevora_remember":
-            from app.deepspace.memory.memory_service import MemoryService
+            from app.deepspace.memory.service import MemoryService
 
             key = str(args.get("key") or "").strip()[:120]
             value = str(args.get("value") or "").strip()[:1000]
@@ -705,7 +759,12 @@ async def execute_aevora_tool(
                     source="aevora_voice",
                     conversation_id=str(session_id) if session_id is not None else None,
                 )
-            return {"remembered": True, "memory_id": memory_id, "key": key, "scope": scope}
+            return {
+                "remembered": True,
+                "memory_id": memory_id,
+                "key": key,
+                "scope": scope,
+            }
 
         if name in WORKSPACE_TOOL_NAMES:
             with SessionLocal() as workspace_db:

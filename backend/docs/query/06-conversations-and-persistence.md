@@ -91,11 +91,11 @@ deletion are separate workflows.
 ## Source references
 
 - `backend/app/query/models/query.py`
-- `backend/app/query/models/query_citation.py`
+- `backend/app/query/models/citation.py`
 - `backend/app/deepspace/models/conversation.py`
 - `backend/app/deepspace/models/message.py`
 - `backend/app/deepspace/models/message_version.py`
 - `backend/app/query/repositories/chat.py`
 - `backend/app/query/repositories/queries.py`
-- `backend/app/query/services/query_service.py`
+- `backend/app/query/services/service.py`
 - `backend/app/query/api/chats.py`

@@ -36,8 +36,8 @@ flowchart TD
 | Document details, versions, preview and actions | `frontend/app/dashboard/documents/[id]/DocumentDetailClient.tsx` |
 | Collection/document inspector | `frontend/components/dashboard/documents/DocumentInspector.tsx` |
 | Tags, folders, saved views, smart collections and automation | `frontend/app/dashboard/documents/organization/` |
-| Organization workspace shell and uploads | `frontend/app/dashboard/documents/organization/OrganizationPageClient.tsx` |
-| Query upload progress surfaced in Documents Hub | `frontend/app/dashboard/documents/_components/QueryUploadActivity.tsx` and `frontend/app/dashboard/query/_lib/query-uploads.ts` |
+| Organization workspace shell and uploads | `frontend/app/dashboard/documents/organization/PageClient.tsx` |
+| Query upload progress surfaced in Documents Hub | `frontend/app/dashboard/documents/_components/QueryUploadActivity.tsx` and `frontend/app/dashboard/query/_lib/uploads.ts` |
 
 The inventory uses authenticated API calls for data. Realtime notifications
 are update hints; the UI reconciles authoritative document state with the

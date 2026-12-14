@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.errors import ApiError
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
+from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.voice_api_provider import VOICE_PROVIDER_TYPES
 from app.voice.services.aevora.constants import (
     _CONSUME_TICKET_SCRIPT,
@@ -59,7 +59,9 @@ def _select_voice_provider(
     )
 
 
-async def _authenticate_voice_live_ticket(ticket: str, redis_client: Any) -> AuthContext:
+async def _authenticate_voice_live_ticket(
+    ticket: str, redis_client: Any
+) -> AuthContext:
     if not ticket or len(ticket) > 128:
         raise ApiError(
             code="AUTH_REQUIRED",
@@ -85,7 +87,9 @@ async def _authenticate_voice_live_ticket(ticket: str, redis_client: Any) -> Aut
             user_id=uuid.UUID(str(payload["user_id"])),
             tenant_id=uuid.UUID(str(payload["tenant_id"])),
             roles=frozenset(str(role) for role in payload.get("roles", [])),
-            permissions=frozenset(str(permission) for permission in payload.get("permissions", [])),
+            permissions=frozenset(
+                str(permission) for permission in payload.get("permissions", [])
+            ),
             token_id=str(payload.get("token_id") or "voice-live-ticket"),
         )
     except Exception as exc:  # noqa: BLE001

@@ -33,7 +33,7 @@ stateDiagram-v2
 1. Schedule model: `backend/app/deepspace/models/schedule.py`.
 2. Run model: `backend/app/deepspace/models/schedule_run.py`.
 3. APIs: `backend/app/deepspace/api/schedules.py`.
-4. UI: `frontend/app/dashboard/deepspace/_components/DeepSpaceSchedulesPanel.tsx`.
+4. UI: `frontend/app/dashboard/deepspace/_components/SchedulesPanel.tsx`.
 5. Dispatcher: `backend/app/deepspace/workers/schedules.py`.
 6. Beat registration: `backend/app/platform/worker/celery_app.py`.
 7. Migrations: `20260913_0001`, `20260913_0002`, and `20260913_0003`.

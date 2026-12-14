@@ -52,6 +52,11 @@ export default function ArchitectureDocsPage() {
             workflows.
           </li>
           <li>
+            Workspace productivity handles persistent todos, daily briefings, user memory, unified
+            mail &amp; calendar, personas &amp; playbooks, and pins through its own API and shared
+            agent tools.
+          </li>
+          <li>
             Configured providers and workers perform only the work allowed by the request and
             policy.
           </li>

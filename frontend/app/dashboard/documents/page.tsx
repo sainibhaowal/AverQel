@@ -39,12 +39,12 @@ import { useAuth } from "@/app/context/AuthContext";
 import { normalizeRole } from "@/lib/roles";
 import DocumentOrganizationPanel from "./DocumentOrganizationPanel";
 import { averqelPrompt } from "@/components/ui/AverQelDialogHost";
-import { LibraryPreview } from "../deepspace/_components/DeepSpaceLibraryPreview";
+import { LibraryPreview } from "../deepspace/_components/LibraryPreview";
 import {
   libraryFileKind,
   libraryFileSupportsServerPagePreview,
-} from "../deepspace/_components/DeepSpaceLibraryFormats";
-import { clearQueryDraftFiles } from "../query/_lib/query-uploads";
+} from "../deepspace/_components/LibraryFormats";
+import { clearQueryDraftFiles } from "../query/_lib/uploads";
 import QueryUploadActivity from "./_components/QueryUploadActivity";
 
 interface Document {

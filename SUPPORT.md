@@ -11,7 +11,7 @@ the project issue tracker for reproducible bugs and deployment problems.
 1. Check the [in-app product documentation](https://averqel.com/documentation) and relevant
    release notes. Repository users can also browse the
    [backend documentation index](backend/docs/README.md).
-2. Check the [changelog](CHANGELOG.md) for known behavior changes.
+2. Check the [changelog](VERSION/CHANGELOG.md) for known behavior changes.
 3. For a deployment issue, check the [VPS deployment workflow](.github/workflows/deploy-vps.yml),
    [API reliability guide](backend/docs/platform/01-api-reliability.md), and
    [backup and recovery guide](backend/docs/storage/01-storage-backup-and-disaster-recovery.md).

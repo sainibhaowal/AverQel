@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "@/app/context/ThemeContext";
 import AevoraMarkdown from "@/app/dashboard/aevora/_components/Markdown";
-import DeepSpaceMarkdownRenderer from "@/app/dashboard/deepspace/_components/DeepSpaceMarkdownRenderer";
+import VisualMarkdownRenderer from "@/app/dashboard/deepspace/_components/VisualMarkdownRenderer";
 import MarkdownRenderer from "@/app/dashboard/query/_components/MarkdownRenderer";
 import { buildRichWidgetHtml } from "@/app/dashboard/_components/RichCodePreviews";
 
@@ -20,7 +20,7 @@ const surfaces = [
     widgetTestId: "deepspace-widget-block",
     iframeTitle: "DeepSpace Interactive Widget",
     render: (content: string, streaming = false) =>
-      render(<DeepSpaceMarkdownRenderer content={content} streaming={streaming} />, {
+      render(<VisualMarkdownRenderer content={content} streaming={streaming} />, {
         wrapper: ThemeProvider,
       }),
   },
@@ -131,6 +131,7 @@ describe.each(surfaces)(
       expect(iframe).toHaveAttribute("srcdoc", expect.stringContaining("connect-src 'none'"));
       expect(iframe).toHaveAttribute("srcdoc", expect.stringContaining("frame-src 'none'"));
     });
+
 
     it("keeps incomplete widgets behind the shared streaming placeholder", () => {
       const view = renderMarkdown("```widget\n<button>Still building</button>", true);

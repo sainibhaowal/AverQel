@@ -1,5 +1,5 @@
-import DeepSpacePageClient from "./_components/DeepSpacePageClient";
+import PageClient from "./_components/PageClient";
 
-export default function DeepSpacePage() {
-  return <DeepSpacePageClient />;
+export default function Page() {
+  return <PageClient />;
 }

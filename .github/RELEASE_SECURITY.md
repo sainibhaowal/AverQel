@@ -6,12 +6,21 @@ through the process in [SECURITY.md](../SECURITY.md).
 
 ## Current automation
 
-The checked-in workflows include pull request CI, a manually dispatched source
-release workflow, and a manually dispatched VPS deployment workflow. The
-source release workflow checks the exact `main` commit's `CI Passed` result,
-collects merged PR titles and descriptions since the previous tag, and creates
-the changelog, tag, and source release in one run. It does not create a second
-release PR.
+The checked-in workflows include pull request CI, automatic Release Please
+processing on pushes to `main`, a separate desktop-artifact workflow, and a
+manually dispatched VPS deployment workflow. Release Please opens or updates a
+reviewed release PR after releasable changes reach `main`. That PR receives a
+release-metadata check rather than the full code CI suite. Merging the reviewed
+release PR triggers Release Please again to create the version tag and GitHub
+source release. CI also runs on every push to `main`, so the tagged merge
+commit carries a `CI Passed` result; the desktop-artifact and VPS deployment
+workflows refuse to act without it.
+
+Release Please uses the `RELEASE_PLEASE_TOKEN` repository secret. Scope it to
+repository contents, pull requests, and issues. The token triggers the
+lightweight metadata check on its release PR. Configure branch protection
+independently to require `CI Passed` and human approval; the workflow file does
+not create or verify those GitHub repository rules.
 The desktop package configuration and local build commands do not establish
 that installers have been built, signed, notarized, or published. Inspect the
 exact committed workflow and run results before making claims about any

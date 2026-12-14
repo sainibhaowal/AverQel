@@ -84,7 +84,7 @@ promising the source is deleted when cleanup may be queued durably.
 ## Source references
 
 - `backend/app/documents/api/documents.py` — upload route and audit
-- `backend/app/ingestion/services/ingestion_service.py` — validation, idempotency, scan, storage and job creation
+- `backend/app/ingestion/services/service.py` — validation, idempotency, scan, storage and job creation
 - `backend/app/ingestion/services/security/malware_scan_service.py`
 - `backend/app/ingestion/services/security/archive_security.py`
 - `backend/app/system/services/storage_quota.py`

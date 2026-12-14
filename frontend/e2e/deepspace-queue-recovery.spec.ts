@@ -92,6 +92,31 @@ test.describe("DeepSpace queue recovery", () => {
       },
     );
     await authenticatedPage.route(
+      `**/api/v1/deepspace/chats/${conversationId}/messages`,
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            messages: [
+              {
+                id: "failed-assistant",
+                role: "assistant",
+                content: "The provider temporarily failed.",
+                created_at: "2026-01-01T00:00:00Z",
+                metadata_json: {
+                  status: "error",
+                  client_request_id: "failed-turn",
+                  error_code: "PROVIDER_UNAVAILABLE",
+                  error_message: "The provider temporarily failed.",
+                },
+              },
+            ],
+          }),
+        });
+      },
+    );
+    await authenticatedPage.route(
       `**/api/v1/deepspace/chats/${conversationId}/queue`,
       async (route) => {
         const turns = retryCreated

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderForm from "@/components/providers/ProviderForm";
+import Form from "@/components/providers/Form";
 import ProvidersSettingsPage from "@/app/dashboard/settings/providers/page";
 
 vi.mock("@/lib/providers-api", () => ({
@@ -131,7 +131,7 @@ describe("provider settings page", () => {
     const onSubmit = vi.fn(async () => {});
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={null}
         provider={{
           id: "provider-1",

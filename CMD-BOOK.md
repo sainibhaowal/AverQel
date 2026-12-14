@@ -1,7 +1,7 @@
 # AverQel contributor and release quick reference
 
 This page is a short command and workflow guide. It follows the repository's
-current protected-branch, manual-release, and manual-deployment setup. The
+current protected-branch, release-please, and manual-deployment setup. The
 canonical contributor rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md); the
 release and deployment details are in [`README.md`](README.md) and the linked
 GitHub Actions workflows.
@@ -48,18 +48,15 @@ to protected `main`.
 
 ## Publish a desktop release
 
-The operator manually pushes a canonical `v1.x.x` tag to choose the exact
-release version and source commit. CI runs on the tag; the changelog workflow
-opens a review PR for the versioned notes after all per-PR entry PRs are
-merged. The **Release Desktop from Tag** workflow is run manually from
-protected `main` with that same tag. It builds desktop packages from the tag's
-commit and publishes the GitHub Release only after validation. It does not
-calculate a version, create or move a tag, or deploy the VPS.
+Release Please prepares a reviewed version/changelog PR automatically after
+releasable Conventional Commits reach `main`. Merging that PR creates the
+canonical `v1.x.x` tag and source GitHub Release. Do not push release tags
+manually.
 
-Use GitHub **Actions → Release Desktop from Tag → Run workflow** after the
-versioned changelog PR has merged. Enter the existing canonical tag. Set
-`publish_release` to `false` only when validating packages without publishing.
-Review the generated release assets and manifest after the workflow completes.
+After the source release exists, run **Release - Desktop artifacts** from
+protected `main` with that tag. It builds packages from the tag's commit and
+uploads them only after artifact validation. It does not calculate a version,
+create or move a tag, or deploy the VPS.
 
 ## Deploy the web application
 

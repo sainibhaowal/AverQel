@@ -10,7 +10,7 @@ authoritative for both.
 ```mermaid
 sequenceDiagram
   participant User
-  participant Page as QueryPageClient
+  participant Page as PageClient
   participant Hook as useQueryStream
   participant API as POST /queries/stream
   participant Parser as parseSseFrames
@@ -34,12 +34,12 @@ sequenceDiagram
 
 | Responsibility | Frontend source |
 | --- | --- |
-| Route and page composition | `frontend/app/dashboard/query/page.tsx`, `_components/QueryPageClient.tsx` |
-| Composer, attachments, options and pending queue | `_components/QueryComposer.tsx`, `_lib/query-uploads.ts`, `_lib/query-limits.ts` |
+| Route and page composition | `frontend/app/dashboard/query/page.tsx`, `_components/PageClient.tsx` |
+| Composer, attachments, options and pending queue | `_components/Composer.tsx`, `_lib/uploads.ts`, `_lib/limits.ts` |
 | Authenticated stream lifecycle, retry and cancellation | `_hooks/useQueryStream.ts` |
 | SSE frame parser and event TypeScript union | `_lib/stream-protocol.ts` |
-| Normalized message/thread state | `_lib/query-thread-reducer.ts` |
-| Turn history, send/edit/regenerate integration | `_components/QueryPageClient.tsx`, `_components/MessageThread.tsx` |
+| Normalized message/thread state | `_lib/thread-reducer.ts` |
+| Turn history, send/edit/regenerate integration | `_components/PageClient.tsx`, `_components/MessageThread.tsx` |
 | Answer, status, citation and trace rendering | `_components/AssistantMessage.tsx`, `StatusHistoryPanel.tsx`, `ThinkingPanel.tsx` |
 | Markdown and structured visualization rendering | `_components/MarkdownRenderer.tsx`, `StructuredBlockRenderer.tsx`, `TableBlock.tsx`, `ChartBlock.tsx`, `CardBlock.tsx`, `DiagramBlock.tsx`, `GraphBlock.tsx` |
 | Source preview | `frontend/components/query/PDFPreviewModal.tsx`, authenticated Documents Hub routes |
@@ -51,7 +51,7 @@ The longer-lived UI surface contract is
 
 ## Request composition and client-only queue
 
-`QueryPageClient` owns page state and uses `queryThreadReducer` for message
+`PageClient` owns page state and uses `queryThreadReducer` for message
 state. It carries the selected conversation, search mode, optional document or
 collection scope, thinking preference, and attachment IDs into the existing
 Query API contract. Attached documents are references to Documents Hub records;
@@ -119,7 +119,7 @@ registry behavior into this surface.
 | Change | Relevant frontend tests |
 | --- | --- |
 | SSE frame parser and event mapping | `frontend/tests/unit/features/query/query-stream-protocol.test.ts` |
-| Reducer, completion, citations and blocks | `frontend/tests/unit/features/query/query-thread-reducer.test.ts` |
+| Reducer, completion, citations and blocks | `frontend/tests/unit/features/query/thread-reducer.test.ts` |
 | Stream hook retry, abort and error handling | `frontend/tests/unit/features/query/query-stream-hook.test.tsx` |
 | Page submission and live stream integration | `frontend/tests/unit/features/query/query-page-streaming.test.tsx`, `query-page-composer-flow.test.tsx` |
 | Markdown/visual output | `frontend/tests/unit/features/query/query-markdown-streaming-mode.test.tsx`, `query-rich-block-order.test.tsx`, visual renderer suites |

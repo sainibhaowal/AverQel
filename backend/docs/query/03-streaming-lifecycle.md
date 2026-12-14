@@ -10,7 +10,7 @@ turn; it is not a multi-step agent loop.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant UI as QueryPageClient / useQueryStream
+  participant UI as PageClient / useQueryStream
   participant API as FastAPI /queries/stream
   participant QS as QueryService.stream_execute
   participant DB as PostgreSQL and Redis
@@ -90,7 +90,7 @@ off the event name and stable status code, not exact prose.
   cancels.
 - `parseSseFrames` handles chunk boundaries and keeps an incomplete frame until
   the next read; final buffered data is flushed when the body closes.
-- `query-thread-reducer.ts` applies text, replacement, citations, structured
+- `thread-reducer.ts` applies text, replacement, citations, structured
   blocks, trace, statuses, and completion to the active assistant message.
 - A transport error before any event can be retried once. An application
   `error` event is not a transport retry signal.
@@ -115,9 +115,9 @@ the current implementation.
   one initial retry, cancellation, and transport failures.
 - `frontend/app/dashboard/query/_lib/stream-protocol.ts` — event union and SSE
   parser.
-- `frontend/app/dashboard/query/_lib/query-thread-reducer.ts` — event to
+- `frontend/app/dashboard/query/_lib/thread-reducer.ts` — event to
   message-state transitions.
-- `frontend/app/dashboard/query/_components/QueryPageClient.tsx` and
+- `frontend/app/dashboard/query/_components/PageClient.tsx` and
   `AssistantMessage.tsx` — submit and render integration.
 
 ## Change checklist

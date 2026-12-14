@@ -341,7 +341,7 @@ Verification for this increment:
 - Entire backend `unit_no_db` suite passes.
 - Targeted frontend DeepSpace tests pass.
 - Targeted frontend ESLint has no errors; one pre-existing hook-dependency
-  warning remains in `DeepSpaceChatClient.tsx`.
+  warning remains in `ChatClient.tsx`.
 - Full frontend Vitest now passes after repairing the two requested DeepSpace
   test harness failures and two additional fixture gaps discovered by the full
   run. Existing React `act(...)` and jsdom navigation messages remain warnings

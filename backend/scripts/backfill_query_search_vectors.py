@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
-from app.documents.services.query_search_index import backfill_query_search_vectors_batch
+from app.documents.services.query_search_index import (
+    backfill_query_search_vectors_batch,
+)
 from app.platform.database.session import get_engine
 
 
@@ -101,7 +103,9 @@ def main() -> int:
                 break
             batches += 1
             if batches % 20 == 0:
-                print(f"Backfilled {updated} rows across {batches} batches.", flush=True)
+                print(
+                    f"Backfilled {updated} rows across {batches} batches.", flush=True
+                )
 
         with engine.connect() as connection:
             with connection.begin():

@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.ids import generate_uuid7_with_fallback
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_runtime import (
     DeepSpaceAgentRun,
@@ -125,8 +125,12 @@ def _seed_deepspace_conversation_with_runtime(
     return conv_id
 
 
-def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_session, seed_user):
-    seeded = seed_user("DeletionTenant1", "delete_user1@test.com", "SecurePassword123!", ("user",))
+def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(
+    db_session, seed_user
+):
+    seeded = seed_user(
+        "DeletionTenant1", "delete_user1@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = seeded.tenant_id
     user_id = seeded.user_id
 
@@ -138,7 +142,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
         f"deepspace:history:history-v1:{tenant_id}:{user_id}:{conv_id}:digest1"
     ]
 
-    with patch("app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis):
+    with patch(
+        "app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis
+    ):
         repo = DeepSpaceChatRepository(db_session)
         deleted = repo.delete_conversation(
             tenant_id=tenant_id,
@@ -169,7 +175,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
     # Verify Agent Runs, Steps, Events deleted
     assert (
         db_session.execute(
-            select(DeepSpaceAgentRun).where(DeepSpaceAgentRun.conversation_id == conv_id)
+            select(DeepSpaceAgentRun).where(
+                DeepSpaceAgentRun.conversation_id == conv_id
+            )
         )
         .scalars()
         .all()
@@ -177,7 +185,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
     )
     assert (
         db_session.execute(
-            select(DeepSpaceAgentStep).where(DeepSpaceAgentStep.conversation_id == conv_id)
+            select(DeepSpaceAgentStep).where(
+                DeepSpaceAgentStep.conversation_id == conv_id
+            )
         )
         .scalars()
         .all()
@@ -185,7 +195,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
     )
     assert (
         db_session.execute(
-            select(DeepSpaceRunEvent).where(DeepSpaceRunEvent.conversation_id == conv_id)
+            select(DeepSpaceRunEvent).where(
+                DeepSpaceRunEvent.conversation_id == conv_id
+            )
         )
         .scalars()
         .all()
@@ -205,7 +217,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
     # Verify Queued Turns deleted
     assert (
         db_session.execute(
-            select(DeepSpaceQueuedTurn).where(DeepSpaceQueuedTurn.conversation_id == conv_id)
+            select(DeepSpaceQueuedTurn).where(
+                DeepSpaceQueuedTurn.conversation_id == conv_id
+            )
         )
         .scalars()
         .all()
@@ -213,7 +227,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
     )
     # Verify AgentMemory linked to conversation deleted
     assert (
-        db_session.execute(select(AgentMemory).where(AgentMemory.conversation_id == str(conv_id)))
+        db_session.execute(
+            select(AgentMemory).where(AgentMemory.conversation_id == str(conv_id))
+        )
         .scalars()
         .all()
         == []
@@ -221,7 +237,9 @@ def test_single_conversation_delete_purges_all_runtime_artifacts_and_cache(db_se
 
 
 def test_bulk_conversation_delete_purges_all_conversations(db_session, seed_user):
-    seeded = seed_user("DeletionTenant2", "delete_user2@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DeletionTenant2", "delete_user2@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = seeded.tenant_id
     user_id = seeded.user_id
 
@@ -231,7 +249,9 @@ def test_bulk_conversation_delete_purges_all_conversations(db_session, seed_user
     mock_redis = MagicMock()
     mock_redis.scan_iter.return_value = []
 
-    with patch("app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis):
+    with patch(
+        "app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis
+    ):
         repo = DeepSpaceChatRepository(db_session)
         deleted_count = repo.bulk_delete_conversations(
             tenant_id=tenant_id,
@@ -251,7 +271,9 @@ def test_bulk_conversation_delete_purges_all_conversations(db_session, seed_user
         )
         assert (
             db_session.execute(
-                select(DeepSpaceAgentRun).where(DeepSpaceAgentRun.conversation_id == cid)
+                select(DeepSpaceAgentRun).where(
+                    DeepSpaceAgentRun.conversation_id == cid
+                )
             )
             .scalars()
             .all()
@@ -259,7 +281,9 @@ def test_bulk_conversation_delete_purges_all_conversations(db_session, seed_user
         )
         assert (
             db_session.execute(
-                select(DeepSpaceAgentStep).where(DeepSpaceAgentStep.conversation_id == cid)
+                select(DeepSpaceAgentStep).where(
+                    DeepSpaceAgentStep.conversation_id == cid
+                )
             )
             .scalars()
             .all()
@@ -267,14 +291,18 @@ def test_bulk_conversation_delete_purges_all_conversations(db_session, seed_user
         )
         assert (
             db_session.execute(
-                select(DeepSpaceRunEvent).where(DeepSpaceRunEvent.conversation_id == cid)
+                select(DeepSpaceRunEvent).where(
+                    DeepSpaceRunEvent.conversation_id == cid
+                )
             )
             .scalars()
             .all()
             == []
         )
         assert (
-            db_session.execute(select(AgentMemory).where(AgentMemory.conversation_id == str(cid)))
+            db_session.execute(
+                select(AgentMemory).where(AgentMemory.conversation_id == str(cid))
+            )
             .scalars()
             .all()
             == []
@@ -282,7 +310,9 @@ def test_bulk_conversation_delete_purges_all_conversations(db_session, seed_user
 
 
 def test_turn_queue_cancel_all_for_conversation(db_session, seed_user):
-    seeded = seed_user("DeletionTenant3", "delete_user3@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DeletionTenant3", "delete_user3@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = seeded.tenant_id
     user_id = seeded.user_id
 
@@ -330,7 +360,9 @@ def test_turn_queue_cancel_all_for_conversation(db_session, seed_user):
 @pytest.mark.asyncio
 async def test_memory_consolidation_is_opt_in(db_session, seed_user):
     """Ensure that ordinary turns do not auto-save memories unless automatic_capture_enabled is True or user explicitly requests."""
-    seeded = seed_user("DeletionTenant4", "delete_user4@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DeletionTenant4", "delete_user4@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = str(seeded.tenant_id)
     user_id = str(seeded.user_id)
 
@@ -358,7 +390,9 @@ def test_api_delete_conversation_endpoint(client, db_session, seed_user):
     from app.auth.dependencies import create_access_token
     from app.core.config import get_settings
 
-    seeded = seed_user("DeletionTenantAPI", "delete_api@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DeletionTenantAPI", "delete_api@test.com", "SecurePassword123!", ("user",)
+    )
     conv_id = _seed_deepspace_conversation_with_runtime(
         db_session, seeded.tenant_id, seeded.user_id
     )
@@ -373,7 +407,9 @@ def test_api_delete_conversation_endpoint(client, db_session, seed_user):
 
     mock_redis = MagicMock()
     mock_redis.scan_iter.return_value = []
-    with patch("app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis):
+    with patch(
+        "app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis
+    ):
         resp = client.delete(f"/api/v1/deepspace/chats/{conv_id}", headers=headers)
         assert resp.status_code == 204
 
@@ -387,7 +423,9 @@ def test_api_delete_conversation_endpoint(client, db_session, seed_user):
     # Verify runtime rows deleted
     assert (
         db_session.execute(
-            select(DeepSpaceAgentRun).where(DeepSpaceAgentRun.conversation_id == conv_id)
+            select(DeepSpaceAgentRun).where(
+                DeepSpaceAgentRun.conversation_id == conv_id
+            )
         )
         .scalars()
         .all()
@@ -400,7 +438,10 @@ def test_api_bulk_delete_conversations_endpoint(client, db_session, seed_user):
     from app.core.config import get_settings
 
     seeded = seed_user(
-        "DeletionTenantBulkAPI", "delete_bulk_api@test.com", "SecurePassword123!", ("user",)
+        "DeletionTenantBulkAPI",
+        "delete_bulk_api@test.com",
+        "SecurePassword123!",
+        ("user",),
     )
     conv_id1 = _seed_deepspace_conversation_with_runtime(
         db_session, seeded.tenant_id, seeded.user_id
@@ -419,7 +460,9 @@ def test_api_bulk_delete_conversations_endpoint(client, db_session, seed_user):
 
     mock_redis = MagicMock()
     mock_redis.scan_iter.return_value = []
-    with patch("app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis):
+    with patch(
+        "app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis
+    ):
         resp = client.post(
             "/api/v1/deepspace/chats/bulk-delete",
             json={"conversation_ids": [str(conv_id1), str(conv_id2)]},
@@ -437,7 +480,9 @@ def test_api_bulk_delete_conversations_endpoint(client, db_session, seed_user):
         )
         assert (
             db_session.execute(
-                select(DeepSpaceAgentRun).where(DeepSpaceAgentRun.conversation_id == cid)
+                select(DeepSpaceAgentRun).where(
+                    DeepSpaceAgentRun.conversation_id == cid
+                )
             )
             .scalars()
             .all()
@@ -449,13 +494,20 @@ def test_delete_message_invalidates_context_cache(client, db_session, seed_user)
     from app.auth.dependencies import create_access_token
     from app.core.config import get_settings
 
-    seeded = seed_user("DelMsgTenant", "del_msg@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DelMsgTenant", "del_msg@test.com", "SecurePassword123!", ("user",)
+    )
     repo = DeepSpaceChatRepository(db_session)
     conversation = repo.create_conversation(
-        tenant_id=seeded.tenant_id, user_id=seeded.user_id, title="Msg Delete Cache Test"
+        tenant_id=seeded.tenant_id,
+        user_id=seeded.user_id,
+        title="Msg Delete Cache Test",
     )
     repo.add_message(
-        tenant_id=seeded.tenant_id, conversation_id=conversation.id, role="user", content="Hello"
+        tenant_id=seeded.tenant_id,
+        conversation_id=conversation.id,
+        role="user",
+        content="Hello",
     )
     assistant_msg = repo.add_message(
         tenant_id=seeded.tenant_id,
@@ -478,7 +530,9 @@ def test_delete_message_invalidates_context_cache(client, db_session, seed_user)
         f"deepspace:history:history-v1:{seeded.tenant_id}:{seeded.user_id}:{conversation.id}:digest"
     ]
 
-    with patch("app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis):
+    with patch(
+        "app.deepspace.services.context_cache.get_redis_client", return_value=mock_redis
+    ):
         resp = client.delete(
             f"/api/v1/deepspace/chats/{conversation.id}/messages/{assistant_msg.id}",
             headers=headers,
@@ -495,11 +549,15 @@ def test_delete_message_invalidates_context_cache(client, db_session, seed_user)
     assert msg_in_db is None
 
 
-def test_delete_conversation_atomic_nonexistent_returns_404(client, db_session, seed_user):
+def test_delete_conversation_atomic_nonexistent_returns_404(
+    client, db_session, seed_user
+):
     from app.auth.dependencies import create_access_token
     from app.core.config import get_settings
 
-    seeded = seed_user("DelNonexistentTenant", "del_none@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DelNonexistentTenant", "del_none@test.com", "SecurePassword123!", ("user",)
+    )
     non_existent_id = generate_uuid7_with_fallback()
 
     token = create_access_token(
@@ -513,7 +571,9 @@ def test_delete_conversation_atomic_nonexistent_returns_404(client, db_session, 
     with patch(
         "app.deepspace.services.runtime_store.DeepSpaceRuntimeStore.request_cancel"
     ) as mock_cancel:
-        resp = client.delete(f"/api/v1/deepspace/chats/{non_existent_id}", headers=headers)
+        resp = client.delete(
+            f"/api/v1/deepspace/chats/{non_existent_id}", headers=headers
+        )
         assert resp.status_code == 404
         assert resp.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
         mock_cancel.assert_not_called()
@@ -547,7 +607,9 @@ def test_storage_cleanup_job_created_on_storage_failure(db_session, seed_user):
     db_session.commit()
 
     with patch.object(
-        StorageService, "delete_object", side_effect=RuntimeError("MinIO connection timed out")
+        StorageService,
+        "delete_object",
+        side_effect=RuntimeError("MinIO connection timed out"),
     ):
         deleted = repo.delete_conversation(
             tenant_id=tenant_id, conversation_id=conv_id, user_id=user_id
@@ -559,7 +621,8 @@ def test_storage_cleanup_job_created_on_storage_failure(db_session, seed_user):
         select(StorageCleanupJob).where(
             StorageCleanupJob.tenant_id == tenant_id,
             StorageCleanupJob.bucket == "averqel-library",
-            StorageCleanupJob.object_key == f"library/{tenant_id}/{conv_id}/test_report.pdf",
+            StorageCleanupJob.object_key
+            == f"library/{tenant_id}/{conv_id}/test_report.pdf",
         )
     ).scalar_one_or_none()
 
@@ -574,7 +637,9 @@ async def test_memory_intent_guard_in_new_chats(db_session, seed_user):
     from app.core.config import get_settings
     from app.deepspace.services.chat_service import DeepSpaceChatService
 
-    seeded = seed_user("MemGuardTenant", "mem_guard@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "MemGuardTenant", "mem_guard@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = seeded.tenant_id
     user_id = seeded.user_id
 
@@ -605,8 +670,9 @@ async def test_memory_intent_guard_in_new_chats(db_session, seed_user):
         user_prompt="Help me write a Python script for CSV parsing",
     )
     assert result_without_intent.get("retrieval_disabled") is True
-    assert "Memory access is only enabled upon explicit user request" in result_without_intent.get(
-        "message", ""
+    assert (
+        "Memory access is only enabled upon explicit user request"
+        in result_without_intent.get("message", "")
     )
 
     read_without_intent = await svc._execute_productivity_tool(
@@ -620,8 +686,9 @@ async def test_memory_intent_guard_in_new_chats(db_session, seed_user):
         user_prompt="Help me write a Python script for CSV parsing",
     )
     assert read_without_intent.get("retrieval_disabled") is True
-    assert "Memory access is only enabled upon explicit user request" in read_without_intent.get(
-        "message", ""
+    assert (
+        "Memory access is only enabled upon explicit user request"
+        in read_without_intent.get("message", "")
     )
 
     # 2. With explicit memory intent in user prompt
@@ -636,7 +703,8 @@ async def test_memory_intent_guard_in_new_chats(db_session, seed_user):
         user_prompt="Do you remember what database preference I have saved?",
     )
     assert (
-        result_with_intent.get("retrieval_disabled") is not True or "memories" in result_with_intent
+        result_with_intent.get("retrieval_disabled") is not True
+        or "memories" in result_with_intent
     )
 
 
@@ -646,7 +714,9 @@ async def test_library_search_stops_on_empty_with_guidance(db_session, seed_user
     from app.core.config import get_settings
     from app.deepspace.services.chat_service import DeepSpaceChatService
 
-    seeded = seed_user("LibStopTenant", "lib_stop@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "LibStopTenant", "lib_stop@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = seeded.tenant_id
     user_id = seeded.user_id
 
@@ -684,11 +754,15 @@ async def test_library_search_stops_on_empty_with_guidance(db_session, seed_user
     )
 
 
-def test_delete_conversation_is_fully_atomic_and_rolls_back_on_error(client, db_session, seed_user):
+def test_delete_conversation_is_fully_atomic_and_rolls_back_on_error(
+    client, db_session, seed_user
+):
     from app.auth.dependencies import create_access_token
     from app.core.config import get_settings
 
-    seeded = seed_user("DelAtomicTenant", "del_atomic@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "DelAtomicTenant", "del_atomic@test.com", "SecurePassword123!", ("user",)
+    )
     conv_id = _seed_deepspace_conversation_with_runtime(
         db_session, seeded.tenant_id, seeded.user_id
     )
@@ -724,12 +798,16 @@ def test_delete_conversation_is_fully_atomic_and_rolls_back_on_error(client, db_
 
 
 @pytest.mark.asyncio
-async def test_active_worker_aborts_turn_persistence_if_conversation_deleted(db_session, seed_user):
+async def test_active_worker_aborts_turn_persistence_if_conversation_deleted(
+    db_session, seed_user
+):
     from app.auth.dependencies import AuthContext
     from app.core.config import get_settings
     from app.deepspace.services.chat_service import DeepSpaceChatService
 
-    seeded = seed_user("WorkerRaceTenant", "worker_race@test.com", "SecurePassword123!", ("user",))
+    seeded = seed_user(
+        "WorkerRaceTenant", "worker_race@test.com", "SecurePassword123!", ("user",)
+    )
     tenant_id = seeded.tenant_id
     user_id = seeded.user_id
 
@@ -749,11 +827,15 @@ async def test_active_worker_aborts_turn_persistence_if_conversation_deleted(db_
     )
 
     # Concurrently delete conversation before turn persistence finishes
-    repo.delete_conversation(tenant_id=tenant_id, conversation_id=conv_id, user_id=user_id)
+    repo.delete_conversation(
+        tenant_id=tenant_id, conversation_id=conv_id, user_id=user_id
+    )
     db_session.commit()
 
     # Pre-commit check confirms the conversation was deleted and aborts
-    active_conv = svc.chat.get_conversation(tenant_id=auth.tenant_id, conversation_id=conv_id)
+    active_conv = svc.chat.get_conversation(
+        tenant_id=auth.tenant_id, conversation_id=conv_id
+    )
     assert active_conv is None
 
     # Confirm no messages exist or were created for this deleted conversation
@@ -888,7 +970,9 @@ async def test_library_miss_does_not_stop_requested_web_research(monkeypatch):
             )
 
         def resolve_web_search(self, **kwargs):
-            return SimpleNamespace(candidates=[SimpleNamespace(provider_type="test", metadata={})])
+            return SimpleNamespace(
+                candidates=[SimpleNamespace(provider_type="test", metadata={})]
+            )
 
     class _MockTaskStore:
         def __init__(self, *args, **kwargs):
@@ -906,8 +990,12 @@ async def test_library_miss_does_not_stop_requested_web_research(monkeypatch):
         def list_workspace_entries(self, *args, **kwargs):
             return []
 
-    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _ToolRegistryWithLibraryCall)
-    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _MockSelectionService)
+    monkeypatch.setattr(
+        chat_service_module, "ProviderRegistry", _ToolRegistryWithLibraryCall
+    )
+    monkeypatch.setattr(
+        chat_service_module, "ProviderSelectionService", _MockSelectionService
+    )
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _MockTaskStore)
 
     mock_db = MagicMock()
@@ -949,7 +1037,8 @@ async def test_library_miss_does_not_stop_requested_web_research(monkeypatch):
     result_frames = [f for f in frames if f.startswith("event: tool_result")]
     assert len(result_frames) == 4
     result_names = [
-        json.loads(frame.split("data: ", 1)[1].strip())["tool_name"] for frame in result_frames
+        json.loads(frame.split("data: ", 1)[1].strip())["tool_name"]
+        for frame in result_frames
     ]
     assert result_names == ["discover_tools", "discover_tools", "find", "web_search"]
     result_data_by_name = {
@@ -964,7 +1053,9 @@ async def test_library_miss_does_not_stop_requested_web_research(monkeypatch):
 
     delta_frames = [f for f in frames if f.startswith("event: delta")]
     assert len(delta_frames) >= 1
-    delta_text = "".join(json.loads(f.split("data: ", 1)[1].strip())["text"] for f in delta_frames)
+    delta_text = "".join(
+        json.loads(f.split("data: ", 1)[1].strip())["text"] for f in delta_frames
+    )
     assert "continued with the requested web search" in delta_text
     assert (
         "https://example.test/report"

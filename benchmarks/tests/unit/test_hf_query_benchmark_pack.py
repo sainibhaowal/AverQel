@@ -11,15 +11,22 @@ import pytest
 
 pytestmark = pytest.mark.unit_no_db
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "prepare_hf_query_benchmark.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[2] / "scripts" / "prepare_hf_query_benchmark.py"
+)
 SPEC = importlib.util.spec_from_file_location("hf_query_benchmark_pack", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 PACK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACK)
 
 
-def test_pack_export_streams_records_pins_sources_and_checksums(tmp_path, monkeypatch) -> None:
-    revisions = {repo: ("a" if repo == "BeIR/scifact" else "b") * 40 for repo in PACK.DATASET_REPOS}
+def test_pack_export_streams_records_pins_sources_and_checksums(
+    tmp_path, monkeypatch
+) -> None:
+    revisions = {
+        repo: ("a" if repo == "BeIR/scifact" else "b") * 40
+        for repo in PACK.DATASET_REPOS
+    }
     records = {
         ("BeIR/scifact", "queries", "queries"): [
             {"_id": "2", "text": "question two", "title": ""},
@@ -58,8 +65,12 @@ def test_pack_export_streams_records_pins_sources_and_checksums(tmp_path, monkey
     assert manifest["scope"]["queries_retained"] == 1
     assert manifest["scope"]["corpus_documents"] == 2
     assert manifest["source"]["revisions"] == revisions
-    query_rows = [json.loads(line) for line in (output / "queries.jsonl").read_text().splitlines()]
-    qrel_rows = [json.loads(line) for line in (output / "qrels.jsonl").read_text().splitlines()]
+    query_rows = [
+        json.loads(line) for line in (output / "queries.jsonl").read_text().splitlines()
+    ]
+    qrel_rows = [
+        json.loads(line) for line in (output / "qrels.jsonl").read_text().splitlines()
+    ]
     assert query_rows == [{"id": "1", "language": "en", "text": "question one"}]
     assert qrel_rows == [{"corpus_id": "d1", "query_id": "1", "relevance": 1}]
     assert len(manifest["checksums_sha256"]["corpus.jsonl"]) == 64

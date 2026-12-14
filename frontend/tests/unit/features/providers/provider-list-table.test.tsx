@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderListTable from "@/components/providers/ProviderListTable";
+import Table from "@/components/providers/Table";
 import type { ProviderConfig } from "@/lib/providers-api";
 
 const provider: ProviderConfig = {
@@ -32,7 +32,7 @@ const provider: ProviderConfig = {
 describe("provider list table", () => {
   it("aligns the hosted badge, selected marker, and remove button in the card header", () => {
     render(
-      <ProviderListTable
+      <Table
         activeServiceKind="all"
         providers={[{ ...provider, is_local: false }]}
         selectedProviderId={provider.id}
@@ -53,7 +53,7 @@ describe("provider list table", () => {
     const onSelect = vi.fn();
 
     render(
-      <ProviderListTable
+      <Table
         activeServiceKind="all"
         providers={[provider]}
         selectedProviderId={null}

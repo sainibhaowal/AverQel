@@ -9,7 +9,7 @@ import {
   encryptSupportPayload,
   SupportPublicKey,
 } from "@/lib/supportEncryption";
-import type { SupportEncryptionContext } from "@/app/dashboard/support/SupportEncryptionGate";
+import type { SupportEncryptionContext } from "@/app/dashboard/support/EncryptionGate";
 
 type MigrationMode = "support" | "feedback";
 type LegacyRecord = {

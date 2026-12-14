@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import ProviderHealthBadge from "@/components/providers/ProviderHealthBadge";
+import HealthBadge from "@/components/providers/HealthBadge";
 import type { ProviderHealth } from "@/lib/providers-api";
 
 const healthFor = (status: string): ProviderHealth => ({
@@ -22,7 +22,7 @@ describe("provider health badge", () => {
   ])(
     "uses semantic theme colors for compact %s runtime-card status",
     (status, border, bg, text) => {
-      render(<ProviderHealthBadge health={healthFor(status)} size="compact" />);
+      render(<HealthBadge health={healthFor(status)} size="compact" />);
 
       const badge = screen.getByText(status);
       expect(badge).toHaveClass("rounded-lg", "px-2", "py-0.5", "text-[10px]", border, bg, text);
@@ -30,7 +30,7 @@ describe("provider health badge", () => {
   );
 
   it("preserves the default badge styling for other provider surfaces", () => {
-    render(<ProviderHealthBadge health={healthFor("healthy")} />);
+    render(<HealthBadge health={healthFor("healthy")} />);
 
     const badge = screen.getByText("healthy");
     expect(badge).toHaveClass("rounded-full", "px-3", "py-1", "text-[11px]", "text-green-400");

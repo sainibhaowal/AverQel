@@ -1,5 +1,5 @@
-import QueryPageClient from "./_components/QueryPageClient";
+import PageClient from "./_components/PageClient";
 
-export default function QueryPage() {
-  return <QueryPageClient />;
+export default function Page() {
+  return <PageClient />;
 }

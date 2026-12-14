@@ -32,7 +32,7 @@ def test_deploy_uses_only_the_latest_published_release_tag() -> None:
     )
 
     assert 'test "$GITHUB_REF" = "refs/heads/main"' in resolve[0]["run"]
-    assert '[[ "$RELEASE_TAG" =~ ^v1\\.[0-9]+\\.[0-9]+$ ]]' in resolve_script
+    assert '[[ "$RELEASE_TAG" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]' in resolve_script
     assert 'RELEASE_VERSION="$RELEASE_TAG"' in resolve_script
     assert 'SHA="$(git rev-parse "$RELEASE_VERSION^{commit}")"' in resolve_script
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in resolve_script
@@ -64,9 +64,14 @@ def test_deploy_uses_only_the_latest_published_release_tag() -> None:
 
 
 def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
-    workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(encoding="utf-8")
+    workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(
+        encoding="utf-8"
+    )
     assert "secrets.GITHUB_TOKEN" not in workflow_text
-    assert "GIT_VERSION=${{ needs.resolve-source.outputs.release_version }}" in workflow_text
+    assert (
+        "GIT_VERSION=${{ needs.resolve-source.outputs.release_version }}"
+        in workflow_text
+    )
     assert "GIT_SHA=${{ needs.resolve-source.outputs.sha }}" in workflow_text
     assert "org.opencontainers.image.revision" in workflow_text
     assert "/app/.next/server /app/.next/static" in workflow_text

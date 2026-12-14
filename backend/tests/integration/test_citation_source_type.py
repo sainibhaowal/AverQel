@@ -44,23 +44,23 @@ def test_citation_source_type_propagation(client: TestClient, seed_user):
     mock_query_row.id = uuid.uuid4()
 
     with patch(
-        "app.query.services.query_service.QueriesRepository.create_query",
+        "app.query.services.service.QueriesRepository.create_query",
         return_value=mock_query_row,
     ):
         with patch(
-            "app.query.services.query_service.QueriesRepository.create_citations",
+            "app.query.services.service.QueriesRepository.create_citations",
             return_value=None,
         ):
             with patch(
-                "app.query.services.query_service.RetrievalService.retrieve",
+                "app.query.services.service.RetrievalService.retrieve",
                 return_value=mock_chunks,
             ):
                 with patch(
-                    "app.query.services.query_service.RetrievalService.get_document_references",
+                    "app.query.services.service.RetrievalService.get_document_references",
                     return_value=[],
                 ):
                     with patch(
-                        "app.query.services.query_service.AnswerService.synthesize"
+                        "app.query.services.service.AnswerService.synthesize"
                     ) as mock_synth:
                         from app.query.services.answer_service import AnswerCitation
 

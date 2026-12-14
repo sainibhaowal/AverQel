@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderAssignmentsEditor from "@/components/providers/ProviderAssignmentsEditor";
+import AssignmentsEditor from "@/components/providers/AssignmentsEditor";
 
 describe("provider assignment flow", () => {
   it("lets an operator save a chat assignment with a compatible provider", () => {
     const onSave = vi.fn();
 
     render(
-      <ProviderAssignmentsEditor
+      <AssignmentsEditor
         assignments={[]}
         providers={[
           {

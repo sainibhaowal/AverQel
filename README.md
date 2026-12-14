@@ -28,11 +28,13 @@ explains that distinction and the release path.
 | Documents Hub                 | Private document upload, malware scanning, OCR and extraction, indexing, search, previews, version history, sharing, collaboration, organization, and recovery workflows. | Requires the API, ingestion workers, private object storage, and configured malware scanner. See the [user guide](backend/docs/library/09-documents-hub-user-guide.md) and [production contract](backend/docs/library/05-documents-production.md).                                                                                   |
 | Query                         | Retrieval-first questions over documents the authenticated user is allowed to access, with source references and query history.                                           | Depends on successfully processed sources and a configured answer provider; retrieval and generated answers can be incomplete. See [Grounded Query in the in-app documentation](frontend/app/documentation/grounded-query/page.tsx).                                                                                                 |
 | DeepSpace                     | Durable AI conversations, provider selection, tool use, approvals, queued work, retries, memory, document context, research, and generated artifacts.                     | Model calls require a configured provider. Sandboxed execution, browser rendering, scheduled tasks, and voice have additional service or deployment requirements. See the [runtime guide](backend/docs/deepspace/04-deepspace-agent-runtime.md) and [operations runbook](backend/docs/deepspace/05-deepspace-operations-runbook.md). |
+| Aevora voice assistant        | Real-time voice companion with native Live and cross-platform STT-LLM-TTS pipeline modes, on-device wake word, WebGL2 orb, offline composer dictation, and voice provider integrations. | Runs natively in the FastAPI backend and Next.js/Electron frontend over WebSocket PCM16 streaming with no external LiveKit SFU server. Interactive voice requires a configured voice provider (Gemini Live, OpenAI Live, or Cartesia); offline dictation uses built-in CPU ONNX models. See the [Aevora architecture](backend/docs/aevora/README.md) and [voice guide](backend/docs/capabilities/11-voice-and-realtime-audio.md). |
+| Workspace productivity        | Persistent todos, proactive daily briefing, explicit user memory manager, unified mail and calendar triage, custom personas and playbooks, pinned bookmarks, desktop quick spotlight, and hands-free Aevora wake word. | All workspace endpoints enforce tenant and user isolation. Mail and calendar triage connect through configured MCP accounts; local workspace features work out of the box. See the [workspace productivity guide](backend/docs/capabilities/13-workspace-productivity-and-desktop.md) and [in-app documentation](frontend/app/documentation/workspace-productivity/page.tsx). |
 | Qel Connect and collaboration | Membership and invitations, shared documents, Qel Connect chat, notifications, blocking, user-submitted reports, and moderation history.                                   | Qel Connect rooms are documented as experimental beta pending external staging and real-device verification. See the [Qel Connect guide](backend/docs/library/12-collection-rooms.md) and [hardening and release boundaries](backend/docs/release/collection-bridge-hardening.md).                                                     |
 | MCP app connections           | Composio's live app/tool catalog, per-account encrypted project keys, user-owned app sessions, tool policies, and approval for writes, deletions, and external messages. | Each user supplies a Composio project key; OAuth apps also need the deployment callback origin. See the [MCP guide](backend/docs/capabilities/06-mcp-connections.md) and [Composio setup](backend/docs/capabilities/mcp/03-composio-hosted-mcp.md). |
 | Feedback and support          | Feedback submissions and campaigns, support tickets, public replies, internal notes, status and priority workflows, attachments, notifications, and admin queues.         | Email notifications require SMTP configuration, a running worker, and Celery Beat. There is no paid-subscription or payment lifecycle integration. See [feedback, support, and notifications](backend/docs/platform/05-feedback-support-notifications.md).                                                                           |
 | Identity and administration   | Tenant and role-aware workspace access, account and session controls, security settings, and authorized admin surfaces for operations and governance.                     | Optional identity providers need configuration; platform administration requires allowlisting, TOTP, and route permissions. See the [OAuth and MFA guide](backend/docs/platform/02-auth-oauth-login.md) and [admin modules guide](backend/docs/platform/06-platform-administration.md). |
-| Web and desktop               | Next.js browser workspace and Electron packaging for Linux, Windows, and macOS.                                                                                           | Desktop release assets are published through the manual release workflow. See the [frontend guide](frontend/README.md) and [desktop guide](applications/desktop/README.md).                                                                                                                                                          |
+| Web and desktop               | Next.js browser workspace and Electron packaging for Linux, Windows, and macOS.                                                                                           | Desktop release assets are published through the separate manual desktop-artifact workflow. See the [frontend guide](frontend/README.md) and [desktop guide](applications/desktop/README.md).                                                                                                                                                          |
 | Storage lifecycle             | Tenant retention settings, previews, reversible metadata-only archive and restore paths, and recovery controls.                                                           | Automatic archive remains disabled in production/VPS until the documented external restore and staging gates pass. Permanent purge through this lifecycle feature is disabled. See the [storage production guide](backend/docs/storage/02-storage-retention-production-guide.md).                                                    |
 
 ### Qel Connect moderation and privacy
@@ -106,9 +108,15 @@ Browser or Electron client
 | `sandbox-executor`, `research-renderer`, `research-egress-proxy`          | Isolated execution and browser research services defined in production Compose. Keep their network and environment settings aligned with the security runbooks.  |
 | External providers                                                        | Model, OAuth, MCP, mail, push, and voice services are external boundaries and require feature-specific credentials and setup.                                    |
 
-The production Compose file does not start a LiveKit server. Voice support
-requires a separately deployed and configured LiveKit service and voice agent;
-the Python LiveKit client dependency alone is not a voice deployment. See the
+Aevora voice runs natively inside the FastAPI backend and Next.js/Electron
+frontend over WebSocket PCM16 streaming (with optional WebRTC `RTCDataChannel`
+transport). It uses `sherpa-onnx` CPU inference for offline speech recognition
+and built-in local ONNX models for text-to-speech, requiring no external
+LiveKit SFU server, TURN infrastructure, or SIP gateway. Interactive voice
+sessions connect to configured voice providers (Gemini Live, OpenAI Live, or
+Cartesia) through the provider registry. Offline composer dictation streams
+16 kHz mono PCM from an AudioWorklet to the backend's streaming STT endpoint.
+See the [Aevora architecture](backend/docs/aevora/README.md) and
 [voice and realtime guide](backend/docs/capabilities/11-voice-and-realtime-audio.md).
 
 ## Repository map
@@ -119,14 +127,14 @@ the Python LiveKit client dependency alone is not a voice deployment. See the
 | `backend/`              | FastAPI application, workers, Alembic migrations, local and production Compose files.                                                                      |
 | `applications/desktop/` | Electron app and platform packaging.                                                                                                                       |
 | `backend/docs/`         | Feature contracts, user guides, security boundaries, release evidence, and operator runbooks. Start at [`backend/docs/README.md`](backend/docs/README.md). |
-| `.github/workflows/`    | CI, manual release, and manual VPS deployment workflows.                                                                                                   |
+| `.github/workflows/`    | CI, Release Please, desktop-artifact, and manual VPS deployment workflows.                                                                                 |
 
 ## Where to start
 
 | If you are…                       | Start here                                                                                                                                                                                                                                                                                                |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Exploring AverQel                 | Visit the [project website](https://averqel.com), browse the [published releases](https://github.com/sainibhaowal/AverQel/releases), and use the [support guide](SUPPORT.md) for product questions.                                                                                                       |
-| Evaluating or reviewing the code  | Read the capability and privacy notes above, then [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), the [CI workflow](.github/workflows/ci.yml), and the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).                                                                     |
+| Evaluating or reviewing the code  | Read the capability and privacy notes above, then [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), and the [CI workflow](.github/workflows/ci.yml).                                                                     |
 | Self-hosting or operating AverQel | Review [`backend/docker-compose.prod.yml`](backend/docker-compose.prod.yml), the [VPS environment template](backend/.env.vps.example), the [deployment workflow](.github/workflows/deploy-vps.yml), and the [backup and recovery guide](backend/docs/storage/01-storage-backup-and-disaster-recovery.md). |
 
 The [backend documentation index](backend/docs/README.md) links the detailed
@@ -141,7 +149,7 @@ before using them to approve a production rollout.
 - Node.js 22
 - pnpm 10.28.2
 - Python 3.12 for backend development
-- Docker Engine and Docker Compose for backend services
+- Docker Engine and Docker Compose with BuildKit enabled for backend services
 - Provider credentials only for the integrations being exercised
 
 Enable the pinned package manager and install frontend and desktop dependencies:
@@ -177,9 +185,10 @@ Agent-assisted work follows the plan-first production and documentation
 standard in [AGENT_ENGINEERING_STANDARD.md](AGENT_ENGINEERING_STANDARD.md),
 with the shared entry point in [AGENTS.md](AGENTS.md).
 
-CI runs for every pull request to `main`. It always checks the PR title,
-deployment configuration, and workflow files, then runs the backend, frontend,
-browser, integration, and provider suites selected for the changed paths.
+CI runs the full quality suite on code pull requests and their updates. Release
+Please pull requests run only a lightweight release-metadata check. Pushes to
+`main` also run the full suite so the tagged release commit carries a green
+`CI Passed` result. Merge-queue runs still use the full suite.
 Common local checks are:
 
 ```bash
@@ -205,24 +214,26 @@ integration tests do not establish production deployment status.
 
 ## Releases and deployment
 
-Version calculation and source publication run through the manually dispatched
-**Release - Manual source release** workflow. CI, version review, source
-publication, desktop package publication, and VPS deployment remain separate
-stages:
+Version calculation and source publication use the official
+**Release Please** GitHub Action. It maintains a reviewed release pull request;
+when that PR is merged, the next automatic run creates the source tag and
+GitHub Release. CI, source release, desktop packages, and VPS deployment remain
+separate stages:
 
 | Stage | What it does | When it runs |
 | --- | --- | --- |
-| **CI** | Runs required quality gates for PRs, merged commits on `main`, and canonical release tags, including backend, frontend, browser, integration, deployment configuration, and workflow checks. | On every PR to `main`, each push to `main`, and every `v1.x.x` tag. |
-| **Per-PR entry** | After a product PR merges, creates `CHANGELOGS/entries/PR-<number>.md` from its title and description, binds it to the merge commit, and opens an entry PR. It waits for required CI and merges automatically when checks pass; it never writes directly to `main`. Dependencies, excluded PRs, bot-authored PRs, and automation branches are skipped. | Automatically after an eligible PR merges into `main`; failed runs can be retried manually. |
-| **Publish source release** | Calculates the next version, collects merged PR titles and descriptions since the previous tag, writes the changelog files, creates the immutable tag, and publishes the GitHub source release with the same notes, checksums, and manifest. GitHub provides source archives for the tag. | Manually dispatch **Release - Manual source release** once from protected `main` after merged PR CI is green. |
-| **Desktop build and publish** | Builds and validates Linux AppImage, `.deb`, and `.rpm` packages for x64 and ARM64, plus Windows `.exe` installers for x64 and ARM64. It uploads checksums, a release manifest, and packages to the existing GitHub Release without changing its notes or tag. | A separate desktop packaging workflow, after the source release is published. |
+| **CI** | Runs the full quality gates on code PRs. Release Please PRs receive only the required release-metadata check. | On code PR open/update, merge-queue checks, manual dispatch, and every push to `main` so the tagged release commit carries a green `CI Passed` result. |
+| **Release Please PR** | Reads Conventional Commit history since the previous release and opens or updates one release PR. The PR contains the version-file and manifest updates, the cumulative `VERSION/CHANGELOG.md` update, and a per-version `VERSION/vX.Y.Z.md` notes file. A maintainer reviews and merges it under `main` branch protection. | Automatically after a push to `main` with releasable commits. |
+| **Publish source release** | After the reviewed release PR is merged, Release Please creates its `vX.Y.Z` tag and GitHub source release using the generated notes. GitHub provides source ZIP and tarball links for the tag. | Automatically after the release PR merge. |
+| **Desktop build and publish** | Builds and validates Linux AppImage, `.deb`, and `.rpm` packages for x64 and ARM64, Windows `.exe` installers for x64 and ARM64, and macOS `.dmg` images for x64, ARM64, and universal. It uploads checksums, a release manifest, and packages to the existing GitHub Release without changing its notes or tag. | A separate desktop packaging workflow, after the source release is published. |
 | **VPS deployment** | Builds, tests, scans, and signs API, worker, and frontend images from the exact selected tag SHA, then deploys that version to the VPS with readiness checks and automatic rollback. | Separately run **Deploy - Manual Docker Build and VPS** from protected `main`, selecting the latest canonical tag after its GitHub Release is published. |
 
-The manual source release workflow uses the GitHub Actions token with contents,
-pull-request, and checks permissions and should be protected by a `release`
-environment requiring the repository's configured reviewers. It requires a
-successful `CI Passed` check on the exact source commit. Desktop builds are a
-separate manual workflow and upload assets to that already published release.
+The Release Please workflow uses the `RELEASE_PLEASE_TOKEN` repository secret
+to open and update its reviewed release PR and publish after that PR is merged.
+Configure the token with repository contents, pull requests, and issues
+read/write access. Protect `main` with the required `CI Passed` check and human
+review. The workflow does not auto-merge its release PR. Desktop builds are a
+separate manual workflow and upload assets to the already published release.
 VPS deployment is a third, separate manual workflow.
 
 API startup runs `alembic upgrade heads` before serving requests. Desktop
@@ -306,13 +317,30 @@ a public issue; use a private GitHub Security Advisory.
 
 ## Documentation
 
-- [In-app user documentation](frontend/app/documentation/page.tsx)
+### In-app user documentation
+
+- [Documentation home](frontend/app/documentation/page.tsx)
+- [What is AverQel?](frontend/app/documentation/what-is-averqel/page.tsx)
+- [Getting started](frontend/app/documentation/getting-started/page.tsx)
+- [Product overview](frontend/app/documentation/features/page.tsx)
 - [Documents Hub](frontend/app/documentation/documents-hub/page.tsx)
 - [DeepSpace and its working Library](frontend/app/documentation/deepspace/page.tsx)
 - [Grounded Query](frontend/app/documentation/grounded-query/page.tsx)
+- [Voice and Aevora](frontend/app/documentation/voice/page.tsx)
+- [Workspace productivity](frontend/app/documentation/workspace-productivity/page.tsx)
+- [Memory workspace](frontend/app/documentation/memory-workspace/page.tsx)
 - [Qel Connect and encryption boundaries](frontend/app/documentation/collections-sharing/page.tsx)
+- [AI providers](frontend/app/documentation/providers/page.tsx)
+- [MCP connectors](frontend/app/documentation/connectors-mcp/page.tsx)
 - [Notifications](frontend/app/documentation/notifications/page.tsx)
+- [Privacy and security](frontend/app/documentation/privacy-security/page.tsx)
+
+### Backend documentation
+
 - [Backend documentation index](backend/docs/README.md)
+- [Aevora native voice architecture](backend/docs/aevora/README.md)
+- [Voice and realtime audio](backend/docs/capabilities/11-voice-and-realtime-audio.md)
+- [Workspace productivity and desktop controls](backend/docs/capabilities/13-workspace-productivity-and-desktop.md)
 - [Documents Hub user guide](backend/docs/library/09-documents-hub-user-guide.md)
 - [DeepSpace runtime](backend/docs/deepspace/04-deepspace-agent-runtime.md)
 - [Qel Connect chat and rooms](backend/docs/library/11-collection-chat.md)
@@ -321,10 +349,13 @@ a public issue; use a private GitHub Security Advisory.
 - [Composio hosted MCP apps](backend/docs/capabilities/mcp/03-composio-hosted-mcp.md)
 - [Platform administration](backend/docs/platform/06-platform-administration.md)
 - [Storage recovery and retention](backend/docs/storage/01-storage-backup-and-disaster-recovery.md)
+
+### Project guides
+
 - [Frontend and DeepSpace guide](frontend/README.md)
 - [Electron desktop guide](applications/desktop/README.md)
 - [Support guide](SUPPORT.md)
-- [Changelog](CHANGELOGS/CHANGELOG.md)
+- [Changelog](VERSION/CHANGELOG.md)
 
 ## License and community
 

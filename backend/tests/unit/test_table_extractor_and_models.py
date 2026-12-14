@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from app.ingestion.services.table_extractor import ExtractedTable, TableExtractor
-from app.providers.models.provider_reembedding_job import ProviderReembeddingJob
+from app.providers.models.reembedding_job import ProviderReembeddingJob
 
 
 def test_extracted_table_formats_text_and_json() -> None:

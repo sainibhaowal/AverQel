@@ -55,8 +55,13 @@ def score_cases(
     scored: list[dict[str, Any]] = []
     for case in cases:
         case_id = str(case["id"])
-        if not case.get("category") or case.get("expected_access") not in {"allow", "deny"}:
-            raise ValueError(f"Case {case_id} must have category and expected_access allow|deny")
+        if not case.get("category") or case.get("expected_access") not in {
+            "allow",
+            "deny",
+        }:
+            raise ValueError(
+                f"Case {case_id} must have category and expected_access allow|deny"
+            )
         facts = case.get("expected_answer_facts", [])
         gold_sources_raw = case.get("gold_sources", [])
         if not isinstance(facts, list) or not isinstance(gold_sources_raw, list):
@@ -85,19 +90,24 @@ def score_cases(
         if latency_ms < 0:
             raise ValueError(f"Result {case_id} latency_ms cannot be negative")
         cost = (
-            prompt_tokens * input_cost_per_million + completion_tokens * output_cost_per_million
+            prompt_tokens * input_cost_per_million
+            + completion_tokens * output_cost_per_million
         ) / 1_000_000
         reviewer_support = result.get("reviewer_citation_support")
         reviewer_answer = result.get("reviewer_answer_correct")
         access_reviewed = result.get("reviewer_access_result")
         if access_reviewed not in {None, "allow", "deny"}:
-            raise ValueError(f"Result {case_id} reviewer_access_result must be allow|deny|null")
+            raise ValueError(
+                f"Result {case_id} reviewer_access_result must be allow|deny|null"
+            )
         if reviewer_support not in {None, True, False} or reviewer_answer not in {
             None,
             True,
             False,
         }:
-            raise ValueError(f"Result {case_id} reviewer labels must be true, false, or null")
+            raise ValueError(
+                f"Result {case_id} reviewer labels must be true, false, or null"
+            )
         cited_relevant_sources = cited_sources & gold_sources
         scored.append(
             {
@@ -109,10 +119,14 @@ def score_cases(
                 "fact_recall_proxy": len(hits) / len(facts) if facts else None,
                 "answer_fact_check_complete": len(facts) > 0,
                 "citation_source_coverage": (
-                    len(cited_relevant_sources) / len(gold_sources) if gold_sources else None
+                    len(cited_relevant_sources) / len(gold_sources)
+                    if gold_sources
+                    else None
                 ),
                 "citation_precision_proxy": (
-                    len(cited_relevant_sources) / len(cited_sources) if cited_sources else None
+                    len(cited_relevant_sources) / len(cited_sources)
+                    if cited_sources
+                    else None
                 ),
                 "reviewer_citation_support": reviewer_support,
                 "reviewer_answer_correct": reviewer_answer,
@@ -143,9 +157,13 @@ def score_cases(
         for item in completed
         if item.get("reviewer_answer_correct") is not None
     ]
-    access_reviews = [item for item in completed if item.get("access_reviewed") is not None]
+    access_reviews = [
+        item for item in completed if item.get("access_reviewed") is not None
+    ]
     fact_scores = [
-        item["fact_recall_proxy"] for item in completed if item["fact_recall_proxy"] is not None
+        item["fact_recall_proxy"]
+        for item in completed
+        if item["fact_recall_proxy"] is not None
     ]
     citation_recalls = [
         item["citation_source_coverage"]
@@ -167,7 +185,9 @@ def score_cases(
             float(item["estimated_model_cost_usd"]) for item in completed
         ),
         "answer_fact_recall_proxy_macro": (
-            sum(float(value) for value in fact_scores) / len(fact_scores) if fact_scores else None
+            sum(float(value) for value in fact_scores) / len(fact_scores)
+            if fact_scores
+            else None
         ),
         "citation_source_recall_macro": (
             sum(float(value) for value in citation_recalls) / len(citation_recalls)
@@ -175,17 +195,20 @@ def score_cases(
             else None
         ),
         "citation_precision_proxy_macro": (
-            sum(float(value) for value in citation_precisions) / len(citation_precisions)
+            sum(float(value) for value in citation_precisions)
+            / len(citation_precisions)
             if citation_precisions
             else None
         ),
         "reviewed_answer_accuracy": (
-            sum(bool(value) for value in reviewer_answer_labels) / len(reviewer_answer_labels)
+            sum(bool(value) for value in reviewer_answer_labels)
+            / len(reviewer_answer_labels)
             if reviewer_answer_labels
             else None
         ),
         "reviewed_citation_support_rate": (
-            sum(bool(value) for value in reviewer_citation_labels) / len(reviewer_citation_labels)
+            sum(bool(value) for value in reviewer_citation_labels)
+            / len(reviewer_citation_labels)
             if reviewer_citation_labels
             else None
         ),
@@ -211,7 +234,9 @@ def score_cases(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("results", type=Path, help="JSONL results from a reviewed Query run")
+    parser.add_argument(
+        "results", type=Path, help="JSONL results from a reviewed Query run"
+    )
     parser.add_argument(
         "--cases",
         type=Path,
@@ -220,8 +245,14 @@ def main() -> None:
     parser.add_argument("--input-cost-per-million", type=float, required=True)
     parser.add_argument("--output-cost-per-million", type=float, required=True)
     args = parser.parse_args()
-    cases = [json.loads(line) for line in args.cases.read_text().splitlines() if line.strip()]
-    results = [json.loads(line) for line in args.results.read_text().splitlines() if line.strip()]
+    cases = [
+        json.loads(line) for line in args.cases.read_text().splitlines() if line.strip()
+    ]
+    results = [
+        json.loads(line)
+        for line in args.results.read_text().splitlines()
+        if line.strip()
+    ]
     print(
         json.dumps(
             score_cases(

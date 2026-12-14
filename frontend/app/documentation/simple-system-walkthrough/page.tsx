@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DocsSection, DocsShell } from "../_components/DocsShell";
 
 export default function SimpleSystemWalkthroughPage() {
@@ -30,6 +31,14 @@ export default function SimpleSystemWalkthroughPage() {
       </DocsSection>
       <DocsSection title="Other workspace areas">
         <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Link className="text-primary underline" href="/documentation/workspace-productivity">
+              Workspace productivity
+            </Link>{" "}
+            provides persistent todos, daily briefings, a user memory manager, unified mail &amp;
+            calendar triage, custom personas &amp; playbooks, pinned bookmarks, desktop spotlight,
+            and hands-free Aevora wake word.
+          </li>
           <li>Qel Connect provides explicit collaboration and sharing with invited members.</li>
           <li>
             Providers configure model runtimes; MCP connections configure separately permissioned

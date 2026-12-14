@@ -113,7 +113,7 @@ function renderNotificationLogo(item: NotificationItem) {
   if (domain === "aevora" || eventType.includes("aevora") || text.includes("aevora")) {
     return (
       <Image
-        src="/Aevora/Aevora_Logo.png"
+        src="/aevora/logo.png"
         alt="Aevora"
         width={20}
         height={20}

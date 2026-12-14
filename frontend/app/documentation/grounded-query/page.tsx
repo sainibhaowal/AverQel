@@ -54,6 +54,7 @@ export default function GroundedQueryDocsPage() {
           diff or compact ASCII previews. <code>widget</code>, <code>ui</code>,
           <code>generative-ui</code>, <code>svg</code>, and SVG-rooted <code>xml</code> fences open
           in a script-only sandbox with Preview/Code, download, fullscreen, copy, and save controls.
+          The Preview/Code selector slides between modes and follows your reduced-motion preference.
           Widgets save to Aevora&apos;s Files workspace. If a save fails, Query shows an error so you
           can retry.
         </p>

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderModelPicker from "@/components/providers/ProviderModelPicker";
+import ModelPicker from "@/components/providers/ModelPicker";
 import type { ProviderModel } from "@/lib/providers-api";
 
 const models: ProviderModel[] = [
@@ -32,7 +32,7 @@ const models: ProviderModel[] = [
 describe("provider model picker", () => {
   it("shows capability hints in option labels", () => {
     render(
-      <ProviderModelPicker
+      <ModelPicker
         label="Default embedding model"
         value=""
         models={models}
@@ -53,7 +53,7 @@ describe("provider model picker", () => {
   it("searches model IDs and selects the result without closing when the search is focused", () => {
     const onChange = vi.fn();
     render(
-      <ProviderModelPicker
+      <ModelPicker
         label="Chat model"
         value=""
         models={models}
@@ -83,7 +83,7 @@ describe("provider model picker", () => {
 
   it("searches nested capability metadata and reports when there are no matches", () => {
     render(
-      <ProviderModelPicker
+      <ModelPicker
         label="Embedding model"
         value=""
         models={models}
@@ -105,7 +105,7 @@ describe("provider model picker", () => {
   it("lets custom endpoints use an exact model ID when discovery has no catalog", () => {
     const onChange = vi.fn();
     render(
-      <ProviderModelPicker
+      <ModelPicker
         label="Chat model ID"
         value=""
         models={[]}

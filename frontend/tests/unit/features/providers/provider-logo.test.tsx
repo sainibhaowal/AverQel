@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import ProviderDropdown from "@/components/providers/ProviderDropdown";
-import ProviderLogo, {
-  getProviderLogoDefinition,
+import Dropdown from "@/components/providers/Dropdown";
+import Logo, {
+  getLogoDefinition,
   providerLogoRegistry,
-} from "@/components/providers/ProviderLogo";
+} from "@/components/providers/Logo";
 
 const supportedProviderTypes = [
   "openai",
@@ -53,23 +53,23 @@ describe("provider logos", () => {
       }
     }
 
-    expect(getProviderLogoDefinition("custom").kind).toBe("endpoint");
-    expect(getProviderLogoDefinition("larprouter")).toEqual({
+    expect(getLogoDefinition("custom").kind).toBe("endpoint");
+    expect(getLogoDefinition("larprouter")).toEqual({
       kind: "asset",
       src: "/providers/larprouter.png",
       appearance: "monochrome",
     });
-    expect(getProviderLogoDefinition("groq")).toEqual({ kind: "wordmark", text: "GROQ" });
-    expect(getProviderLogoDefinition("tavily")).toEqual({ kind: "wordmark", text: "TAVILY" });
+    expect(getLogoDefinition("groq")).toEqual({ kind: "wordmark", text: "GROQ" });
+    expect(getLogoDefinition("tavily")).toEqual({ kind: "wordmark", text: "TAVILY" });
   });
 
   it("renders a recognizable local logo instead of a numeric or first-letter placeholder", () => {
     const { container } = render(
       <div>
-        <ProviderLogo providerType="openai" size={20} />
-        <ProviderLogo providerType="larprouter" size={20} />
-        <ProviderLogo providerType="custom" size={20} />
-        <ProviderLogo providerType="groq" size={20} />
+        <Logo providerType="openai" size={20} />
+        <Logo providerType="larprouter" size={20} />
+        <Logo providerType="custom" size={20} />
+        <Logo providerType="groq" size={20} />
       </div>,
     );
 
@@ -83,8 +83,8 @@ describe("provider logos", () => {
   it("fills the square provider slot with the AverQel mark without changing other logo fitting", () => {
     const { container } = render(
       <div>
-        <ProviderLogo providerType="openai" size={20} />
-        <ProviderLogo providerType="sentence-transformers" size={20} />
+        <Logo providerType="openai" size={20} />
+        <Logo providerType="sentence-transformers" size={20} />
       </div>,
     );
     const openAILogo = container.querySelector('img[src="/providers/openai.svg"]');
@@ -101,7 +101,7 @@ describe("provider logos", () => {
     const onChange = vi.fn();
 
     render(
-      <ProviderDropdown
+      <Dropdown
         label="Provider"
         value="openai-id"
         onChange={onChange}
@@ -110,7 +110,7 @@ describe("provider logos", () => {
             value: "openai-id",
             label: "OpenAI API",
             hint: "openai",
-            icon: <ProviderLogo providerType="openai" size={18} />,
+            icon: <Logo providerType="openai" size={18} />,
           },
         ]}
       />,

@@ -96,6 +96,8 @@ jobs:
             frontend/pnpm-lock.yaml
             applications/desktop/pnpm-lock.yaml
       - name: Install and build shared frontend
+        env:
+          NEXT_PUBLIC_APP_VERSION: ${{ inputs.tag }}
         run: |
           pnpm --dir frontend install --frozen-lockfile
           pnpm --dir frontend build
@@ -132,7 +134,15 @@ jobs:
           files=(release/*.AppImage release/*.deb release/*.rpm release/*.exe release/*.dmg)
           test "${#files[@]}" -gt 0
           for file in "${files[@]}"; do
-            cp "${file}" "${RUNNER_TEMP}/release-artifacts/${{ matrix.target }}-$(basename "${file}")"
+            basename="$(basename "${file}")"
+            target="${{ matrix.target }}"
+            if [[ "${target}" == linux-* ]]; then
+              case "${basename}" in
+                *.deb) target="${target}-deb" ;;
+                *.rpm) target="${target}-rpm" ;;
+              esac
+            fi
+            cp "${file}" "${RUNNER_TEMP}/release-artifacts/${target}-${basename}"
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -164,27 +174,10 @@ jobs:
           set -euo pipefail
           mapfile -t files < <(find artifacts -maxdepth 1 -type f -printf '%f\n' | sort)
           test "${#files[@]}" -eq 11
-          for pattern in \
-            '^linux-x64-.*\.AppImage$' '^linux-arm64-.*\.AppImage$' \
-            '^linux-x64-.*\.deb$' '^linux-arm64-.*\.deb$' \
-            '^linux-x64-.*\.rpm$' '^linux-arm64-.*\.rpm$' \
-            '^windows-x64-.*\.exe$' '^windows-arm64-.*\.exe$' \
-            '^macos-x64-.*\.dmg$' '^macos-arm64-.*\.dmg$' '^macos-universal-.*\.dmg$'; do
-            printf '%s\n' "${files[@]}" | grep -Eq "${pattern}"
-          done
           sha256sum artifacts/* > "SHA256SUMS-${TAG}.txt"
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib
-          root = pathlib.Path('artifacts')
-          entries = []
-          for path in sorted(root.iterdir()):
-              entries.append({'name': path.name, 'bytes': path.stat().st_size,
-                              'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
-          pathlib.Path('release-manifest.json').write_text(json.dumps({
-              'tag': os.environ['TAG'], 'source_sha': os.environ['SOURCE_SHA'],
-              'artifacts': entries,
-          }, indent=2) + '\n')
-          PY
+          python3 .github/scripts/create-artifact-manifest.py \
+            --tag "$TAG" --source-sha "$SOURCE_SHA" \
+            --artifact-dir artifacts --output release-manifest.json
           cat > MACOS-DISTRIBUTION.md <<'EOF'
           # macOS distribution notes
 

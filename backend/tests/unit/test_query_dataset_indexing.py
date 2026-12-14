@@ -45,9 +45,13 @@ def _profile(document: Document, built) -> dict[str, object]:
 
 
 @pytest.mark.parametrize("row_count", [100_000, 1_000_000])
-def test_large_table_indexes_every_row_and_calculates_known_answers(row_count: int) -> None:
+def test_large_table_indexes_every_row_and_calculates_known_answers(
+    row_count: int,
+) -> None:
     document = _document()
-    built = build_parquet_derivative(document=document, payload=_table_payload(row_count))
+    built = build_parquet_derivative(
+        document=document, payload=_table_payload(row_count)
+    )
     profile = _profile(document, built)
 
     result = execute_dataset_plan(
@@ -96,7 +100,13 @@ def test_row_jump_reads_source_range_without_scanning_pages() -> None:
         start_row=802,
         limit=5,
     )
-    assert [row["source_row_number"] for row in page["rows"]] == [802, 803, 804, 805, 806]
+    assert [row["source_row_number"] for row in page["rows"]] == [
+        802,
+        803,
+        804,
+        805,
+        806,
+    ]
     assert page["has_more"] is True
 
 
@@ -137,7 +147,9 @@ def test_sort_and_average_are_exact_and_keep_source_row_provenance() -> None:
 
 def test_json_string_numeric_filter_values_are_handled_safely() -> None:
     document = _document()
-    built = build_parquet_derivative(document=document, payload=b"id,amount\n1,2\n2,10\n")
+    built = build_parquet_derivative(
+        document=document, payload=b"id,amount\n1,2\n2,10\n"
+    )
     result = execute_dataset_plan(
         derivative_payload=built.parquet_payload,
         profile=_profile(document, built),
@@ -198,7 +210,9 @@ def test_file_exactly_at_size_limit_is_fully_indexed() -> None:
     header = (",".join(headers) + "\n").encode("utf-8")
     fixed_bytes = len(header) + row_count * column_count
     cell_count = row_count * column_count
-    cell_size, extra_bytes = divmod(MAX_GROUNDED_DATASET_BYTES - fixed_bytes, cell_count)
+    cell_size, extra_bytes = divmod(
+        MAX_GROUNDED_DATASET_BYTES - fixed_bytes, cell_count
+    )
     remaining_extra = extra_bytes
     rows: list[bytes] = []
     for _ in range(row_count):
@@ -233,7 +247,9 @@ def test_malformed_or_ambiguous_table_headers_fail_explicitly(payload: bytes) ->
 
 def test_plan_rejects_sql_injection_and_unbounded_or_unknown_operations() -> None:
     document = _document()
-    built = build_parquet_derivative(document=document, payload=b"name,value\na,1\nb,2\n")
+    built = build_parquet_derivative(
+        document=document, payload=b"name,value\na,1\nb,2\n"
+    )
     profile = _profile(document, built)
 
     with pytest.raises(ApiError) as unknown_column:
@@ -281,7 +297,7 @@ def test_quoted_untrusted_csv_header_is_safe_to_query() -> None:
 def test_dataset_planner_receives_only_schema_not_cell_contents(
     monkeypatch, request_text: str
 ) -> None:
-    from app.query.services import query_service as query_module
+    from app.query.services import service as query_module
 
     document = SimpleNamespace(
         id=uuid4(), filename="private.csv", content_type="text/csv", status="indexed"

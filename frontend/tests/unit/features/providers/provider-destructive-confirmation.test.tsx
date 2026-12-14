@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderDeleteDialog from "@/components/providers/ProviderDeleteDialog";
+import DeleteDialog from "@/components/providers/DeleteDialog";
 
 describe("provider destructive confirmation", () => {
   it("uses theme-aware surfaces and a readable destructive action", () => {
     render(
-      <ProviderDeleteDialog
+      <DeleteDialog
         open
         title="Terminate Connection"
         body="The provider will be disabled and can be resumed later."
@@ -36,7 +36,7 @@ describe("provider destructive confirmation", () => {
     const onConfirm = vi.fn();
 
     const { rerender } = render(
-      <ProviderDeleteDialog
+      <DeleteDialog
         open={false}
         title="Delete provider"
         body="Deleting this provider is destructive."
@@ -49,7 +49,7 @@ describe("provider destructive confirmation", () => {
     expect(screen.queryByRole("button", { name: /^delete$/i })).not.toBeInTheDocument();
 
     rerender(
-      <ProviderDeleteDialog
+      <DeleteDialog
         open
         title="Delete provider"
         body="Deleting this provider is destructive."

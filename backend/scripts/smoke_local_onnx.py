@@ -46,10 +46,15 @@ def main() -> None:
     reranking = runtime.rerank(
         model_name="Qwen/Qwen3-Reranker-0.6B",
         query="What is the cancellation period?",
-        documents=["The cancellation period is thirty days.", "The office is in Berlin."],
+        documents=[
+            "The cancellation period is thirty days.",
+            "The office is in Berlin.",
+        ],
     )
     if not reranking or reranking[0][0] != 0:
-        raise RuntimeError("Reranker smoke check did not rank the relevant passage first")
+        raise RuntimeError(
+            "Reranker smoke check did not rank the relevant passage first"
+        )
 
     image = Image.new("RGB", (900, 180), "white")
     ImageDraw.Draw(image).text((24, 55), "Referenznummer AB-2048", fill="black")
@@ -60,7 +65,9 @@ def main() -> None:
     ocr_settings.ocr_languages = ["de"]
     ocr = OcrService(ocr_settings).extract_image_text(buffer.getvalue(), "smoke.png")
     if "AB-2048" not in ocr.text:
-        raise RuntimeError("OCR smoke check did not recognize the synthetic reference number")
+        raise RuntimeError(
+            "OCR smoke check did not recognize the synthetic reference number"
+        )
 
     print(
         json.dumps(
@@ -71,7 +78,11 @@ def main() -> None:
                     "top_document_index": reranking[0][0],
                     "scores": [score for _, score in reranking],
                 },
-                "ocr": {"engine": ocr.engine, "recognized": ocr.text, "confidence": ocr.confidence},
+                "ocr": {
+                    "engine": ocr.engine,
+                    "recognized": ocr.text,
+                    "confidence": ocr.confidence,
+                },
             },
             indent=2,
             ensure_ascii=False,

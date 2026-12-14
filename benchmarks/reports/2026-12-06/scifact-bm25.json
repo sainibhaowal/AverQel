@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "beir-scifact-hf",
+  "created_at_utc": "2026-12-06T14:25:11.068869+00:00",
+  "dataset": {
+    "dataset": "BeIR/scifact",
+    "qrels_dataset": "BeIR/scifact-qrels",
+    "revisions": {
+      "BeIR/scifact": "b3b5335604bf5ee3c4447671af975ea25143d4f5",
+      "BeIR/scifact-qrels": "2938d17dc3b09882fdb8c12bbbe2e2dc0e75a029"
+    },
+    "query_split": "test",
+    "license": "CC-BY-SA-4.0",
+    "attribution": "SciFact / BEIR; Hugging Face dataset cards and original authors",
+    "urls": [
+      "https://huggingface.co/datasets/BeIR/scifact",
+      "https://huggingface.co/datasets/BeIR/scifact-qrels"
+    ],
+    "loader_versions": {
+      "datasets": "5.2.0",
+      "huggingface_hub": "2.4.0"
+    }
+  },
+  "dataset_scope": {
+    "corpus_documents": 5183,
+    "corpus_complete": true,
+    "queries_requested": 20,
+    "queries_retained": 20,
+    "qrel_count": 22,
+    "languages": [
+      "en"
+    ],
+    "privacy": "Public research benchmark; contains no AverQel customer data.",
+    "limitations": [
+      "SciFact is English-only and measures scientific-claim retrieval, not workplace-document QA.",
+      "When corpus_documents is capped, report metrics only as candidate-subset diagnostics.",
+      "Dataset relevance labels do not measure generated answer quality or citation support.",
+      "Unjudged corpus passages are treated as non-relevant by standard ranking metrics; this can undercount relevance."
+    ]
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "platform": "Linux-7.3.6-300.fc45.x86_64-x86_64-with-glibc2.41",
+    "cpu_count": 32,
+    "cpu_model": "AMD Ryzen 9 7945HX with Radeon Graphics",
+    "onnxruntime_version": null,
+    "onnx_providers": [],
+    "cpu_threads_limit": 2,
+    "corpus_complete": true,
+    "publication_track": "public-retrieval-only",
+    "limitations": [
+      "BM25 is a transparent in-process reference implementation and is not PostgreSQL ts_rank_cd.",
+      "Document-level answer quality, production API overhead, citation support, and tenant authorization are separate tracks."
+    ]
+  },
+  "ingestion_preprocessing": {
+    "source_documents": 5183,
+    "chunks": 12359,
+    "source_characters": 7261818,
+    "chunk_characters": 7978391,
+    "chunking_seconds": 0.17165767299593426,
+    "documents_per_second": 30193.814873179366,
+    "chunks_per_second": 71997.94675238738,
+    "chars_per_second": 42304068.750669815,
+    "chunk_character_expansion_ratio": 1.0986768051746822
+  },
+  "indexing": {
+    "bm25_reference": {
+      "index_build_seconds": 0.6632376199995633
+    }
+  },
+  "search": {
+    "bm25_reference": {
+      "queries": 20,
+      "metrics_macro": {
+        "reciprocal_rank": 0.6513897851281936,
+        "average_precision": 0.6501718364102448,
+        "recall@1": 0.525,
+        "recall@5": 0.75,
+        "recall@10": 0.875,
+        "precision@5": 0.16,
+        "ndcg@10": 0.703501427374921
+      },
+      "latency_ms": {
+        "mean": 46.36947644758038,
+        "p50": 43.785978996311314,
+        "p95": 72.22054404119262
+      },
+      "by_language": {
+        "en": {
+          "queries": 20,
+          "recall@10": 0.875,
+          "mrr": 0.6513897851281936,
+          "ndcg@10": 0.703501427374921,
+          "latency_ms_mean": 46.36947644758038
+        }
+      },
+      "per_query": {
+        "1": {
+          "reciprocal_rank": 0.0002594706798131811,
+          "average_precision": 0.0002594706798131811,
+          "ndcg": 0.0,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 0.0,
+          "precision@5": 0.0,
+          "ndcg@5": 0.0,
+          "recall@10": 0.0,
+          "precision@10": 0.0,
+          "ndcg@10": 0.0,
+          "latency_ms": 22.92497199960053
+        },
+        "3": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 71.76130099105649
+        },
+        "5": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 33.267724997131154
+        },
+        "13": {
+          "reciprocal_rank": 0.010869565217391304,
+          "average_precision": 0.010869565217391304,
+          "ndcg": 0.0,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 0.0,
+          "precision@5": 0.0,
+          "ndcg@5": 0.0,
+          "recall@10": 0.0,
+          "precision@10": 0.0,
+          "ndcg@10": 0.0,
+          "latency_ms": 49.235256999963894
+        },
+        "36": {
+          "reciprocal_rank": 0.1,
+          "average_precision": 0.07564102564102565,
+          "ndcg": 0.17723928678404774,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 0.0,
+          "precision@5": 0.0,
+          "ndcg@5": 0.0,
+          "recall@10": 0.5,
+          "precision@10": 0.1,
+          "ndcg@10": 0.17723928678404774,
+          "latency_ms": 40.983890008646995
+        },
+        "42": {
+          "reciprocal_rank": 0.5,
+          "average_precision": 0.5,
+          "ndcg": 0.6309297535714575,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 0.6309297535714575,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 0.6309297535714575,
+          "latency_ms": 61.56046298565343
+        },
+        "48": {
+          "reciprocal_rank": 0.5,
+          "average_precision": 0.5,
+          "ndcg": 0.6309297535714575,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 0.6309297535714575,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 0.6309297535714575,
+          "latency_ms": 80.94616199377924
+        },
+        "49": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 27.607330994214863
+        },
+        "50": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 33.206941006937996
+        },
+        "51": {
+          "reciprocal_rank": 0.3333333333333333,
+          "average_precision": 0.3333333333333333,
+          "ndcg": 0.5,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 0.5,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 0.5,
+          "latency_ms": 40.04752199398354
+        },
+        "53": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 50.738279009237885
+        },
+        "54": {
+          "reciprocal_rank": 0.125,
+          "average_precision": 0.125,
+          "ndcg": 0.31546487678572877,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 0.0,
+          "precision@5": 0.0,
+          "ndcg@5": 0.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 0.31546487678572877,
+          "latency_ms": 55.20499401609413
+        },
+        "56": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 63.469866989180446
+        },
+        "57": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 67.22485498175956
+        },
+        "70": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 0.5,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.4,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.2,
+          "ndcg@10": 1.0,
+          "latency_ms": 29.869647027226165
+        },
+        "72": {
+          "reciprocal_rank": 0.125,
+          "average_precision": 0.125,
+          "ndcg": 0.31546487678572877,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 0.0,
+          "precision@5": 0.0,
+          "ndcg@5": 0.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 0.31546487678572877,
+          "latency_ms": 28.857747005531564
+        },
+        "75": {
+          "reciprocal_rank": 0.3333333333333333,
+          "average_precision": 0.3333333333333333,
+          "ndcg": 0.5,
+          "recall@1": 0.0,
+          "precision@1": 0.0,
+          "ndcg@1": 0.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 0.5,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 0.5,
+          "latency_ms": 66.6349479870405
+        },
+        "94": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 29.7294539923314
+        },
+        "99": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 46.588067983975634
+        },
+        "100": {
+          "reciprocal_rank": 1.0,
+          "average_precision": 1.0,
+          "ndcg": 1.0,
+          "recall@1": 1.0,
+          "precision@1": 1.0,
+          "ndcg@1": 1.0,
+          "recall@5": 1.0,
+          "precision@5": 0.2,
+          "ndcg@5": 1.0,
+          "recall@10": 1.0,
+          "precision@10": 0.1,
+          "ndcg@10": 1.0,
+          "latency_ms": 27.53010598826222
+        }
+      }
+    }
+  },
+  "environment": {
+    "peak_rss_kib": 140868
+  },
+  "models": {}
+}

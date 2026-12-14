@@ -21,7 +21,8 @@ from app.documents.models.data_deletion import DataDeletion
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.data_deletions import DataDeletionsRepository
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
+from app.query.models.citation import QueryCitation
 from app.query.models.comment import Comment
 from app.query.models.conversation import Conversation
 from app.query.models.dataset_index import QueryDatasetIndex
@@ -29,7 +30,6 @@ from app.query.models.message import Message
 from app.query.models.message_version import MessageVersion
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
-from app.query.models.query_citation import QueryCitation
 from app.system.models.idempotency_key import IdempotencyKey
 from app.system.models.storage_cleanup import StorageCleanupJob
 from app.system.services.audit_service import AuditService
@@ -104,7 +104,9 @@ class DeletionService:
         deletion_id: uuid.UUID,
         approved_by_user_id: uuid.UUID,
     ) -> DeletionRequestResult:
-        row = self.repo.get_by_id(tenant_id=tenant_id, deletion_id=deletion_id, for_update=True)
+        row = self.repo.get_by_id(
+            tenant_id=tenant_id, deletion_id=deletion_id, for_update=True
+        )
         if row is None:
             raise ApiError(
                 code="DATA_DELETION_NOT_FOUND",
@@ -145,7 +147,9 @@ class DeletionService:
         deletion_id: uuid.UUID,
         approved_by_user_id: uuid.UUID,
     ) -> DeletionRequestResult:
-        row = self.repo.get_by_id(tenant_id=tenant_id, deletion_id=deletion_id, for_update=True)
+        row = self.repo.get_by_id(
+            tenant_id=tenant_id, deletion_id=deletion_id, for_update=True
+        )
         if row is None:
             raise ApiError(
                 code="DATA_DELETION_NOT_FOUND",
@@ -194,7 +198,9 @@ class DeletionService:
         deletion_id: uuid.UUID,
         actor_user_id: uuid.UUID,
     ) -> DeletionRequestResult:
-        row = self.repo.get_by_id(tenant_id=tenant_id, deletion_id=deletion_id, for_update=True)
+        row = self.repo.get_by_id(
+            tenant_id=tenant_id, deletion_id=deletion_id, for_update=True
+        )
         if row is None:
             raise ApiError(
                 code="DATA_DELETION_NOT_FOUND",
@@ -249,7 +255,9 @@ class DeletionService:
         )
         self.db.commit()
 
-    def get_status(self, *, tenant_id: uuid.UUID, deletion_id: uuid.UUID) -> DataDeletion:
+    def get_status(
+        self, *, tenant_id: uuid.UUID, deletion_id: uuid.UUID
+    ) -> DataDeletion:
         row = self.repo.get_by_id(tenant_id=tenant_id, deletion_id=deletion_id)
         if row is None:
             raise ApiError(
@@ -259,7 +267,9 @@ class DeletionService:
             )
         return row
 
-    def list_statuses(self, *, tenant_id: uuid.UUID, limit: int = 20) -> list[DataDeletion]:
+    def list_statuses(
+        self, *, tenant_id: uuid.UUID, limit: int = 20
+    ) -> list[DataDeletion]:
         return self.repo.list_by_tenant(tenant_id=tenant_id, limit=limit)
 
     def process_deletion(self, *, tenant_id: uuid.UUID, deletion_id: uuid.UUID) -> None:
@@ -490,7 +500,9 @@ class DeletionService:
 
         with observe_db_query("deletion.count_comments"):
             comments_count = self.db.execute(
-                select(func.count()).select_from(Comment).where(Comment.tenant_id == tenant_id)
+                select(func.count())
+                .select_from(Comment)
+                .where(Comment.tenant_id == tenant_id)
             ).scalar_one()
             counts["comments"] = int(comments_count or 0)
 
@@ -509,7 +521,9 @@ class DeletionService:
             counts["query_citations"] = int(query_citations_deleted.rowcount or 0)  # type: ignore[attr-defined]
 
         with observe_db_query("deletion.delete_queries"):
-            queries_deleted = self.db.execute(delete(Query).where(Query.tenant_id == tenant_id))
+            queries_deleted = self.db.execute(
+                delete(Query).where(Query.tenant_id == tenant_id)
+            )
             counts["queries"] = int(queries_deleted.rowcount or 0)  # type: ignore[attr-defined]
 
         with observe_db_query("deletion.delete_pinned_findings"):
@@ -544,7 +558,9 @@ class DeletionService:
 
         with observe_db_query("deletion.delete_query_dataset_indexes"):
             dataset_indexes_deleted = self.db.execute(
-                delete(QueryDatasetIndex).where(QueryDatasetIndex.tenant_id == tenant_id)
+                delete(QueryDatasetIndex).where(
+                    QueryDatasetIndex.tenant_id == tenant_id
+                )
             )
             counts["query_dataset_indexes"] = int(dataset_indexes_deleted.rowcount or 0)  # type: ignore[attr-defined]
 
@@ -570,7 +586,9 @@ class DeletionService:
 
         with observe_db_query("deletion.delete_document_collections"):
             document_collections_deleted = self.db.execute(
-                delete(DocumentCollection).where(DocumentCollection.tenant_id == tenant_id)
+                delete(DocumentCollection).where(
+                    DocumentCollection.tenant_id == tenant_id
+                )
             )
             deleted_count = int(document_collections_deleted.rowcount or 0)  # type: ignore[attr-defined]
             if deleted_count != counts["document_collections"]:

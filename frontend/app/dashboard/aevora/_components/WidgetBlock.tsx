@@ -1,6 +1,6 @@
 "use client";
 
-import SharedWidgetBlock from "@/components/markdown/SharedWidgetBlock";
+import WidgetPreview from "@/components/markdown/WidgetPreview";
 
 interface WidgetBlockProps {
   source: string;
@@ -16,7 +16,7 @@ export default function WidgetBlock({
   defaultPreview = true,
 }: WidgetBlockProps) {
   return (
-    <SharedWidgetBlock
+    <WidgetPreview
       source={source}
       language={language}
       streaming={streaming}

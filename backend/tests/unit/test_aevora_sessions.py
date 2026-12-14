@@ -87,7 +87,9 @@ class _FakeDb:
         if entity is Message:
             rows = list(self.messages)
             if "conversation_id" in criteria:
-                rows = [r for r in rows if r.conversation_id == criteria["conversation_id"]]
+                rows = [
+                    r for r in rows if r.conversation_id == criteria["conversation_id"]
+                ]
             if "role" in criteria:
                 rows = [r for r in rows if r.role == criteria["role"]]
             return rows
@@ -105,7 +107,9 @@ def test_aevora_session_store_persists_conversations_messages_and_enforces_isola
     user_b = uuid.uuid4()
 
     store_a = AevoraSessionStore(db, settings, tenant_id=tenant_id, user_id=user_a)
-    created = store_a.create_session(title="Voice Architecture", model="gemini-2.5-flash")
+    created = store_a.create_session(
+        title="Voice Architecture", model="gemini-2.5-flash"
+    )
 
     assert created["session_id"] == created["conversation_id"]
     assert created["title"] == "Voice Architecture"
@@ -114,8 +118,18 @@ def test_aevora_session_store_persists_conversations_messages_and_enforces_isola
         created["session_id"],
         pinned=True,
         messages=[
-            {"id": "m1", "role": "user", "text": "Remember I use PostgreSQL", "ts": 1000},
-            {"id": "m2", "role": "assistant", "text": "Got it, PostgreSQL.", "ts": 2000},
+            {
+                "id": "m1",
+                "role": "user",
+                "text": "Remember I use PostgreSQL",
+                "ts": 1000,
+            },
+            {
+                "id": "m2",
+                "role": "assistant",
+                "text": "Got it, PostgreSQL.",
+                "ts": 2000,
+            },
         ],
     )
     assert updated is not None
@@ -149,7 +163,9 @@ def test_aevora_session_store_imports_legacy_json_sessions_idempotently(
     legacy = ws.create_session(title="Legacy Session")
     ws.update_session(
         legacy["session_id"],
-        messages=[{"id": "legacy-1", "role": "user", "text": "Saved before DB", "ts": 1234}],
+        messages=[
+            {"id": "legacy-1", "role": "user", "text": "Saved before DB", "ts": 1234}
+        ],
     )
 
     store = AevoraSessionStore(db, settings, tenant_id=tenant_id, user_id=user_id)
@@ -186,7 +202,9 @@ async def test_aevora_voice_context_prompt_includes_session_history_and_memory(
     session = store.create_session(title="DB Continuity")
     store.update_session(
         session["session_id"],
-        messages=[{"id": "m1", "role": "user", "text": "Keep track of my tasks", "ts": 1000}],
+        messages=[
+            {"id": "m1", "role": "user", "text": "Keep track of my tasks", "ts": 1000}
+        ],
     )
 
     context = await store.build_voice_context_prompt(session["session_id"])
@@ -235,7 +253,11 @@ def test_aevora_session_and_workspace_route_payloads_match_frontend_client(
 
     create_resp = client.post(
         "/api/v1/voice/aevora/sessions",
-        json={"title": "Voice Test", "provider_id": str(uuid.uuid4()), "model": "gemini-4-live"},
+        json={
+            "title": "Voice Test",
+            "provider_id": str(uuid.uuid4()),
+            "model": "gemini-4-live",
+        },
     )
     assert create_resp.status_code == 200, create_resp.text
     session_id = create_resp.json()["session_id"]
@@ -282,9 +304,9 @@ def test_provider_voice_options_does_not_409_under_concurrent_or_busy_discovery(
 ) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
-    import app.providers.api.providers as providers_api
+    import app.providers.api.router as providers_api
     from app.auth.dependencies import AuthContext
-    from app.providers.services.provider_models_service import _MODEL_DISCOVERY_GATE
+    from app.providers.services.models_service import _MODEL_DISCOVERY_GATE
     from app.providers.services.voice_api_provider import VoiceApiProvider
 
     providers_api._VOICE_OPTIONS_CACHE.clear()

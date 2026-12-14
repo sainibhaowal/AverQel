@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext, get_auth_context
-from app.auth.models.auth_session import AuthSession
+from app.auth.models.session import AuthSession
 from app.auth.rbac import require_permissions
 from app.auth.schemas.auth import (
     AccountActivityItem,
@@ -40,13 +40,13 @@ from app.auth.schemas.auth import (
     TotpVerifyRequest,
     UserRegisterResponse,
 )
-from app.auth.services.auth_service import AuthService, LoginResult
 from app.auth.services.oauth_login_service import (
     OAUTH_2FA_COOKIE,
     OAUTH_STATE_COOKIE,
     OAUTH_STATE_COOKIE_PREFIX,
     OAuthLoginService,
 )
+from app.auth.services.service import AuthService, LoginResult
 from app.auth.tenancy import get_login_tenant_id
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
@@ -74,7 +74,9 @@ def _token_response(result: LoginResult) -> TokenResponse:
     )
 
 
-def _set_refresh_cookie(response: Response, settings: Settings, refresh_token: str) -> None:
+def _set_refresh_cookie(
+    response: Response, settings: Settings, refresh_token: str
+) -> None:
     response.set_cookie(
         key=settings.refresh_cookie_name,
         value=refresh_token,
@@ -104,7 +106,9 @@ def _oauth_state_cookie_values(request: Request) -> list[str]:
     ]
 
 
-def _clear_oauth_state_cookies(response: Response, request: Request, settings: Settings) -> None:
+def _clear_oauth_state_cookies(
+    response: Response, request: Request, settings: Settings
+) -> None:
     cookie_path = f"{settings.api_prefix.rstrip('/')}/auth/oauth"
     for name in request.cookies:
         if name == OAUTH_STATE_COOKIE or name.startswith(OAUTH_STATE_COOKIE_PREFIX):
@@ -233,7 +237,9 @@ def oauth_start(
     service = OAuthLoginService(None, settings)
     raw_device_id = request.cookies.get(OAUTH_DEVICE_ID_COOKIE)
     device_id = (
-        raw_device_id if raw_device_id and _DEVICE_ID_PATTERN.fullmatch(raw_device_id) else None
+        raw_device_id
+        if raw_device_id and _DEVICE_ID_PATTERN.fullmatch(raw_device_id)
+        else None
     )
     url = service.start(
         provider_name=provider,
@@ -291,7 +297,8 @@ def oauth_callback(
             details={"auth_method": "oauth", "provider": provider.strip().lower()[:64]},
         )
         redirect = RedirectResponse(
-            url=f"{frontend_url}?oauth=error&provider={provider}&reason=cancelled", status_code=303
+            url=f"{frontend_url}?oauth=error&provider={provider}&reason=cancelled",
+            status_code=303,
         )
         _clear_oauth_state_cookies(redirect, request, settings)
         return redirect
@@ -400,7 +407,9 @@ def verify_oauth_2fa(
         },
     )
     _set_refresh_cookie(response, settings, result.refresh_token)
-    response.delete_cookie(OAUTH_2FA_COOKIE, path=f"{settings.api_prefix.rstrip('/')}/auth/oauth")
+    response.delete_cookie(
+        OAUTH_2FA_COOKIE, path=f"{settings.api_prefix.rstrip('/')}/auth/oauth"
+    )
     return _token_response(result)
 
 
@@ -484,7 +493,9 @@ def list_sessions(
     set_db_tenant_context(db, auth.tenant_id)
     rows = (
         db.query(AuthSession)
-        .filter(AuthSession.tenant_id == auth.tenant_id, AuthSession.user_id == auth.user_id)
+        .filter(
+            AuthSession.tenant_id == auth.tenant_id, AuthSession.user_id == auth.user_id
+        )
         .order_by(AuthSession.last_seen_at.desc(), AuthSession.id.desc())
         .offset(offset)
         .limit(limit)
@@ -530,7 +541,9 @@ def revoke_session(
         .first()
     )
     if row is None:
-        raise ApiError(code="SESSION_NOT_FOUND", message="Session not found.", status_code=404)
+        raise ApiError(
+            code="SESSION_NOT_FOUND", message="Session not found.", status_code=404
+        )
     if row.revoked_at is None:
         now = datetime.now(UTC)
         row.revoked_at = now
@@ -830,7 +843,9 @@ def verify_2fa(
     settings: Settings = Depends(get_settings),
 ) -> TokenResponse:
     limiter = RateLimitService(settings)
-    limiter.enforce_auth_login_limit(request=request, tenant_id=None, email="2fa_verify")
+    limiter.enforce_auth_login_limit(
+        request=request, tenant_id=None, email="2fa_verify"
+    )
 
     service = AuthService(db, settings)
     result = service.verify_totp_login(

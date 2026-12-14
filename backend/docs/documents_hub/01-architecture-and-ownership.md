@@ -96,7 +96,7 @@ not a security boundary: every endpoint validates the authenticated caller.
 
 - `backend/app/main.py`
 - `backend/app/documents/api/documents.py`
-- `backend/app/ingestion/services/ingestion_service.py`
+- `backend/app/ingestion/services/service.py`
 - `backend/app/ingestion/workers/tasks.py`
 - `backend/app/documents/repositories/documents.py`
 - `backend/docs/library/05-documents-production.md`

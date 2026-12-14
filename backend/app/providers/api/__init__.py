@@ -1,5 +1,5 @@
 """Provider API routes."""
 
-from app.providers.api import providers
+from . import router as providers
 
 __all__ = ["providers"]

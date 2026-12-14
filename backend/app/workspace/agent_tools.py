@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.config import get_settings
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.workspace.schemas import (
     EmailDraftRequest,
     EmailToTodoRequest,
@@ -22,7 +22,7 @@ from app.workspace.services.inbox_calendar_service import (
     InboxCalendarService,
     build_live_daily_briefing,
 )
-from app.workspace.services.workspace_service import WorkspaceService
+from app.workspace.services.service import WorkspaceService
 
 WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -46,7 +46,13 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "description": {"type": "string", "maxLength": 4000},
                     "status": {
                         "type": "string",
-                        "enum": ["pending", "in_progress", "completed", "archived", "all"],
+                        "enum": [
+                            "pending",
+                            "in_progress",
+                            "completed",
+                            "archived",
+                            "all",
+                        ],
                     },
                     "priority": {
                         "type": "string",
@@ -54,7 +60,11 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     },
                     "due_at": {"type": "string", "maxLength": 64},
                     "project": {"type": "string", "maxLength": 120},
-                    "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 20},
+                    "tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "maxItems": 20,
+                    },
                     "search": {"type": "string", "maxLength": 200},
                 },
                 "required": ["operation"],
@@ -98,8 +108,16 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "value": {"type": "string", "maxLength": 4000},
                     "query": {"type": "string", "maxLength": 500},
                     "scope": {"type": "string", "enum": ["user", "session"]},
-                    "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 20},
-                    "importance_score": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                    "tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "maxItems": 20,
+                    },
+                    "importance_score": {
+                        "type": "number",
+                        "minimum": 0.0,
+                        "maximum": 1.0,
+                    },
                 },
                 "required": ["operation"],
             },
@@ -119,7 +137,12 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "properties": {
                     "operation": {
                         "type": "string",
-                        "enum": ["list_emails", "draft_email", "list_events", "email_to_todo"],
+                        "enum": [
+                            "list_emails",
+                            "draft_email",
+                            "list_events",
+                            "email_to_todo",
+                        ],
                     },
                     "limit": {"type": "integer", "minimum": 1, "maximum": 50},
                     "to": {"type": "string", "maxLength": 320},
@@ -128,7 +151,10 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "sender": {"type": "string", "maxLength": 320},
                     "snippet": {"type": "string", "maxLength": 4000},
                     "message_id": {"type": "string", "maxLength": 255},
-                    "priority": {"type": "string", "enum": ["low", "medium", "high", "urgent"]},
+                    "priority": {
+                        "type": "string",
+                        "enum": ["low", "medium", "high", "urgent"],
+                    },
                 },
                 "required": ["operation"],
             },
@@ -154,7 +180,11 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "name": {"type": "string", "maxLength": 120},
                     "description": {"type": "string", "maxLength": 500},
                     "system_instructions": {"type": "string", "maxLength": 8000},
-                    "steps": {"type": "array", "items": {"type": "string"}, "maxItems": 25},
+                    "steps": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "maxItems": 25,
+                    },
                 },
                 "required": ["operation"],
             },
@@ -175,8 +205,15 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "pin_id": {"type": "string", "maxLength": 120},
                     "title": {"type": "string", "maxLength": 240},
                     "excerpt": {"type": "string", "maxLength": 12000},
-                    "surface": {"type": "string", "enum": ["deepspace", "query", "aevora", "all"]},
-                    "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 20},
+                    "surface": {
+                        "type": "string",
+                        "enum": ["deepspace", "query", "aevora", "all"],
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "maxItems": 20,
+                    },
                     "search": {"type": "string", "maxLength": 200},
                 },
                 "required": ["operation"],
@@ -185,7 +222,9 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
 ]
 
-WORKSPACE_TOOL_NAMES = frozenset(item["function"]["name"] for item in WORKSPACE_TOOL_DEFINITIONS)
+WORKSPACE_TOOL_NAMES = frozenset(
+    item["function"]["name"] for item in WORKSPACE_TOOL_DEFINITIONS
+)
 
 
 def _parse_due(raw: str | None) -> datetime | None:
@@ -235,7 +274,14 @@ async def execute_workspace_tool(
             if not todo_id:
                 raise ValueError("workspace_todos(update) requires todo_id.")
             patch_kwargs: dict[str, Any] = {}
-            for key in ("title", "description", "status", "priority", "project", "tags"):
+            for key in (
+                "title",
+                "description",
+                "status",
+                "priority",
+                "project",
+                "tags",
+            ):
                 if key in arguments and arguments[key] is not None:
                     patch_kwargs[key] = arguments[key]
             if "due_at" in arguments:
@@ -266,7 +312,9 @@ async def execute_workspace_tool(
             return {"items": items[:50]}
         if op == "search":
             query = str(arguments.get("query") or "").strip()
-            items = await mem.search_memories(tenant_id=t_id, user_id=u_id, query=query, limit=20)
+            items = await mem.search_memories(
+                tenant_id=t_id, user_id=u_id, query=query, limit=20
+            )
             return {"items": items}
         if op == "remember":
             key = str(arguments.get("key") or "").strip()
@@ -288,7 +336,9 @@ async def execute_workspace_tool(
             memory_id = str(arguments.get("memory_id") or "").strip()
             value = str(arguments.get("value") or "").strip()
             if not memory_id or not value:
-                raise ValueError("workspace_memory(update) requires memory_id and value.")
+                raise ValueError(
+                    "workspace_memory(update) requires memory_id and value."
+                )
             updated = await mem.update_memory(
                 tenant_id=t_id,
                 user_id=u_id,
@@ -304,7 +354,9 @@ async def execute_workspace_tool(
             key = str(arguments.get("key") or "").strip()
             memory_id = str(arguments.get("memory_id") or "").strip()
             if not key and memory_id:
-                existing = await mem.get_memory(tenant_id=t_id, user_id=u_id, memory_id=memory_id)
+                existing = await mem.get_memory(
+                    tenant_id=t_id, user_id=u_id, memory_id=memory_id
+                )
                 if existing:
                     key = existing["key"]
             if not key:
@@ -369,7 +421,8 @@ async def execute_workspace_tool(
                         "persona_id": activated.get("id"),
                         "name": activated.get("name"),
                         "kind": activated.get("kind"),
-                        "system_instructions": activated.get("system_instructions") or "",
+                        "system_instructions": activated.get("system_instructions")
+                        or "",
                         "steps": steps,
                         "execution_directive": (
                             "Playbook activated. Execute each step in `steps` sequentially "
@@ -383,7 +436,9 @@ async def execute_workspace_tool(
     if tool_name == "workspace_pins":
         op = str(arguments.get("operation") or "list").strip().lower()
         if op == "list":
-            return ws.list_pins(surface=arguments.get("surface"), search=arguments.get("search"))
+            return ws.list_pins(
+                surface=arguments.get("surface"), search=arguments.get("search")
+            )
         if op == "pin":
             title = str(arguments.get("title") or "Pinned Note").strip()
             excerpt = str(arguments.get("excerpt") or "").strip()
@@ -394,7 +449,11 @@ async def execute_workspace_tool(
                     source_surface=(
                         "aevora"
                         if source_surface == "aevora"
-                        else ("query" if arguments.get("surface") == "query" else "deepspace")
+                        else (
+                            "query"
+                            if arguments.get("surface") == "query"
+                            else "deepspace"
+                        )
                     ),
                     title=title,
                     excerpt=excerpt,

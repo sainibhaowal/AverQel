@@ -7,7 +7,7 @@ import pyotp
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.auth.models.auth_session import AuthSession
+from app.auth.models.session import AuthSession
 from app.auth.models.user import User
 from app.core.config import Settings
 from app.platform.database.session import get_session_factory, set_db_tenant_context
@@ -96,7 +96,9 @@ def test_platform_admin_mfa_enrollment_and_security_history_are_account_scoped(
     assert verified_login.status_code == 200
     verified_token = verified_login.json()["access_token"]
     verified_headers = _headers(verified_token, admin.tenant_id)
-    assert client.get("/api/v1/admin/users", headers=verified_headers).status_code == 200
+    assert (
+        client.get("/api/v1/admin/users", headers=verified_headers).status_code == 200
+    )
 
     purge_request = client.post(
         "/api/v1/admin/data-deletions",
@@ -130,7 +132,9 @@ def test_platform_admin_mfa_enrollment_and_security_history_are_account_scoped(
         ).scalar_one()
         assert auth_session.mfa_verified_at is not None
         admin_session_id = auth_session.id
-        user = session.execute(select(User).where(User.id == admin.user_id)).scalar_one()
+        user = session.execute(
+            select(User).where(User.id == admin.user_id)
+        ).scalar_one()
         assert user.last_login_at is not None
     finally:
         session.close()
@@ -160,15 +164,23 @@ def test_platform_admin_mfa_enrollment_and_security_history_are_account_scoped(
 
     first_new_login = client.post(
         "/api/v1/auth/login",
-        json={"email": "history-target@example.org", "password": "AnotherStrongPass!5678"},
+        json={
+            "email": "history-target@example.org",
+            "password": "AnotherStrongPass!5678",
+        },
     )
     second_new_login = client.post(
         "/api/v1/auth/login",
-        json={"email": "history-target@example.org", "password": "AnotherStrongPass!5678"},
+        json={
+            "email": "history-target@example.org",
+            "password": "AnotherStrongPass!5678",
+        },
     )
     assert first_new_login.status_code == 200
     assert second_new_login.status_code == 200
-    target_headers = {"Authorization": f"Bearer {second_new_login.json()['access_token']}"}
+    target_headers = {
+        "Authorization": f"Bearer {second_new_login.json()['access_token']}"
+    }
     sessions = client.get("/api/v1/auth/sessions", headers=target_headers)
     assert sessions.status_code == 200
     session_to_revoke = next(item for item in sessions.json() if not item["current"])
@@ -275,7 +287,9 @@ def test_platform_admin_mfa_enrollment_and_security_history_are_account_scoped(
     try:
         set_db_tenant_context(session, "bypass")
         assert (
-            session.execute(select(User).where(User.id == target_user_id)).scalar_one_or_none()
+            session.execute(
+                select(User).where(User.id == target_user_id)
+            ).scalar_one_or_none()
             is None
         )
     finally:

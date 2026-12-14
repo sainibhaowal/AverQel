@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function ClassificationRulesPage() {
-  return <OrganizationPageClient kind="classification-rules" />;
+  return <PageClient kind="classification-rules" />;
 }

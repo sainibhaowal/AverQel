@@ -7,15 +7,18 @@ description: Build, inspect, or troubleshoot AverQel desktop releases containing
 
 1. Read `AGENT_ENGINEERING_STANDARD.md`, use `production-change` and
    `quality-gates`, and read `applications/desktop/README.md`,
-   `.github/workflows/release-semantic.yml`, and the release-related sections
+   `.github/workflows/release-please.yml`,
+   `.github/workflows/release-artifacts.yml`, and the release-related sections
    of `README.md`. Inspect the current worktree and preserve unrelated changes.
-2. **Semantic Release Publish** calculates the next canonical `v1.x.x` from
-   merged Conventional Commit subjects, opens a reviewed changelog PR, and
-   creates the immutable tag and source GitHub Release after that PR merges.
-   Desktop publication is a separate manual workflow that builds from the
-   published tag and uploads packages to that existing release. Do not add
-   separately maintained applications to the AverQel package without an
-   explicit product decision.
+2. **Release Please** runs automatically on pushes to `main` and opens or
+   updates a reviewed release PR that bumps `VERSION/VERSION.txt`,
+   `.release-please-manifest.json`, `VERSION/CHANGELOG.md`, and the
+   per-version `VERSION/vX.Y.Z.md` notes file from
+   Conventional Commit subjects. Merging that PR creates the immutable
+   `vX.Y.Z` tag and source GitHub Release. Desktop publication is a separate
+   manual workflow that builds from the published tag and uploads packages to
+   that existing release. Do not add separately maintained applications to the
+   AverQel package without an explicit product decision.
 3. For a local Linux package, use the documented local build sequence:
 
    ```bash
@@ -24,23 +27,23 @@ description: Build, inspect, or troubleshoot AverQel desktop releases containing
    ```
 
    The Linux build emits an AverQel `.deb` package.
-4. Eligible product PRs generate per-PR entry PRs under `CHANGELOGS/entries/`
-   after the product PR merges. The workflow waits for required CI and
-   automatically merges each entry PR when checks pass, without bypassing
-   `main` protections. Run Semantic Release Publish after these entries have
-   merged. Preparation aggregates them into a versioned changelog PR. If
-   entries are missing, dispatch their entry workflows and rerun preparation
-   after CI finishes. Merging the release PR creates the calculated tag and
-   publishes the source release. Bot-authored and explicitly excluded product
-   PRs do not get entries.
-5. Manually run **Build Desktop from Published Release** from protected `main`
-   with the published tag. It builds Linux AppImage, `.deb`, and `.rpm`
-   packages for x64 and ARM64, plus Windows `.exe` installers for x64 and
-   ARM64. It requires successful CI, the reviewed versioned changelog, and the
-   tag to remain current, then uploads packages, checksums, and a manifest to
-   the existing release without changing the release notes or tag.
-   macOS is not in the release matrix. VPS deployment is a separate manual
-   workflow and must not be triggered as part of a desktop release.
+4. Release Please maintains the single release PR; there are no per-PR
+   changelog entry PRs. The release PR receives only the release-metadata
+   check, while pushes to `main` run the full CI suite so the tagged commit
+   carries a green `CI Passed` result. Never hand-edit `VERSION/VERSION.txt`,
+   `.release-please-manifest.json`, or `VERSION/CHANGELOG.md` on a normal
+   change, and never push release tags manually. `VERSION/vX.Y.Z.md` files
+   are generated release notes; do not hand-edit them either.
+5. Manually run **Release - Desktop artifacts** from protected `main` with the
+   published tag. It builds Linux AppImage, `.deb`, and `.rpm` packages for
+   x64 and ARM64, Windows `.exe` installers for x64 and ARM64, and macOS `.dmg`
+   images for x64, ARM64, and universal — eleven assets in total. It requires
+   the tag to be the current `main` HEAD with a successful `CI Passed` check,
+   then uploads packages, checksums, and a manifest to the existing release
+   without changing the release notes or tag. The macOS DMGs are unsigned and
+   unnotarized; `MACOS-DISTRIBUTION.md` on the release explains Gatekeeper
+   behavior. VPS deployment is a separate manual workflow and must not be
+   triggered as part of a desktop release.
 6. Before desktop publication, verify the selected tag and commit, reviewed
    changelog, generated package names, checksums, and release manifest. Trigger
    a release, publish, or deployment only when the user explicitly requests
