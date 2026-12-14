@@ -36,33 +36,36 @@ describe("admin account deletion page", () => {
   });
 
   it("loads accounts and permanently deletes only the confirmed account", async () => {
-    fetchWithAuthMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ allowed: true, reason: null }),
+    // URL-based mocking (not a Once queue): mount-time fetches run in
+    // parallel, so response assignment by call order is timing-sensitive.
+    fetchWithAuthMock.mockImplementation(async (...args: unknown[]) => {
+      const path = String(args[0]);
+      if (path === "/admin/access") {
+        return { ok: true, json: async () => ({ allowed: true, reason: null }) };
+      }
+      if (path === "/admin/users") {
+        return {
+          ok: true,
+          json: async () => ({
+            items: [
+              {
+                user_id: "target-1",
+                tenant_id: "tenant-1",
+                tenant_name: "Workspace One",
+                email: "member@example.org",
+                is_active: true,
+                created_at: "2026-05-01T10:00:00Z",
+                last_login_at: "2026-10-17T08:30:00Z",
+              },
+            ],
+          }),
+        };
+      }
+      if (path === "/admin/users/target-1") {
+        return { ok: true, json: async () => ({ pending_storage_cleanup_count: 3 }) };
+      }
+      return { ok: true, json: async () => ({ items: [] }) };
     });
-    fetchWithAuthMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        items: [
-          {
-            user_id: "target-1",
-            tenant_id: "tenant-1",
-            tenant_name: "Workspace One",
-            email: "member@example.org",
-            is_active: true,
-            created_at: "2026-05-01T10:00:00Z",
-            last_login_at: "2026-10-17T08:30:00Z",
-          },
-        ],
-      }),
-    });
-    fetchWithAuthMock.mockResolvedValueOnce({ ok: true, json: async () => ({ items: [] }) });
-    fetchWithAuthMock.mockResolvedValueOnce({ ok: true, json: async () => ({ items: [] }) });
-    fetchWithAuthMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ pending_storage_cleanup_count: 3 }),
-    });
-    fetchWithAuthMock.mockResolvedValueOnce({ ok: true, json: async () => ({ items: [] }) });
 
     render(<DeletionPage />);
 
@@ -76,8 +79,10 @@ describe("admin account deletion page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /erase account and owned data/i }));
 
+    // Mount-time fetches run in parallel, so call ordering can vary under
+    // load; assert the exact deletion request instead of its ordinal position.
     await waitFor(() => {
-      expect(fetchWithAuthMock).toHaveBeenNthCalledWith(5, "/admin/users/target-1", {
+      expect(fetchWithAuthMock).toHaveBeenCalledWith("/admin/users/target-1", {
         method: "DELETE",
         body: JSON.stringify({ confirmation: "DELETE member@example.org" }),
       });
@@ -85,7 +90,7 @@ describe("admin account deletion page", () => {
     expect(toastSuccessMock).toHaveBeenCalledWith(
       "Account erased. 3 stored files are queued for background cleanup.",
     );
-    expect(fetchWithAuthMock).toHaveBeenNthCalledWith(6, "/admin/storage-cleanup?limit=200");
+    expect(fetchWithAuthMock).toHaveBeenCalledWith("/admin/storage-cleanup?limit=200");
     expect(screen.queryByText("member@example.org")).not.toBeInTheDocument();
   });
 
