@@ -167,9 +167,7 @@ def _map_citations(items: list[dict[str, Any]]) -> list[QueryCitationResponse]:
             snippet=str(item["snippet"]),
             similarity_score=float(item["similarity_score"]),
             source_type=str(item.get("source_type", "text")),
-            source_row_numbers=[
-                int(value) for value in item.get("source_row_numbers", [])[:20]
-            ],
+            source_row_numbers=[int(value) for value in item.get("source_row_numbers", [])[:20]],
             matched_row_count=(
                 int(item["matched_row_count"])
                 if item.get("matched_row_count") is not None
@@ -190,9 +188,7 @@ def _get_accessible_dataset_document(
         include_quarantined=False,
     )
     if document is None:
-        raise ApiError(
-            code="DOCUMENT_NOT_FOUND", message="Document not found.", status_code=404
-        )
+        raise ApiError(code="DOCUMENT_NOT_FOUND", message="Document not found.", status_code=404)
     if document.quarantined or document.security_scan_result != "passed":
         raise ApiError(
             code="DOCUMENT_NOT_AVAILABLE",
@@ -364,9 +360,7 @@ def prepare_query_dataset(
 ) -> DatasetIndexResponse:
     """Queue indexing of a scanned, stored CSV or TSV; never accepts file bytes."""
     _enforce_tenant_scope(request_tenant_id, auth)
-    document = _get_accessible_dataset_document(
-        db=db, auth=auth, document_id=document_id
-    )
+    document = _get_accessible_dataset_document(db=db, auth=auth, document_id=document_id)
     if not is_tabular_document(document):
         raise ApiError(
             code="UNSUPPORTED_DATASET_FORMAT",
@@ -374,9 +368,7 @@ def prepare_query_dataset(
             status_code=422,
         )
     service = QueryDatasetIndexService(db=db, settings=settings)
-    row = service.request_index(
-        tenant_id=auth.tenant_id, document=document, retry=payload.retry
-    )
+    row = service.request_index(tenant_id=auth.tenant_id, document=document, retry=payload.retry)
     if row.status == "queued":
         try:
             index_grounded_query_dataset.delay(
@@ -388,18 +380,14 @@ def prepare_query_dataset(
             row.stage = "failed"
             row.progress = 0
             row.error_code = "DATASET_WORKER_UNAVAILABLE"
-            row.error_message = (
-                "Table indexing could not be queued. Retry from Grounded Query."
-            )
+            row.error_message = "Table indexing could not be queued. Retry from Grounded Query."
             db.commit()
             logger.warning(
                 "Unable to queue Grounded Query table indexing.",
                 extra={"document_id": str(document.id)},
                 exc_info=True,
             )
-    return DatasetIndexResponse.model_validate(
-        serialize_dataset_index(row, document=document)
-    )
+    return DatasetIndexResponse.model_validate(serialize_dataset_index(row, document=document))
 
 
 @router.get(
@@ -415,16 +403,12 @@ def get_query_dataset_status(
     settings: Settings = Depends(get_settings),
 ) -> DatasetIndexResponse:
     _enforce_tenant_scope(request_tenant_id, auth)
-    document = _get_accessible_dataset_document(
-        db=db, auth=auth, document_id=document_id
-    )
+    document = _get_accessible_dataset_document(db=db, auth=auth, document_id=document_id)
     row = QueryDatasetIndexService(db=db, settings=settings).fail_stale_processing(
         tenant_id=auth.tenant_id,
         document_id=document.id,
     )
-    return DatasetIndexResponse.model_validate(
-        serialize_dataset_index(row, document=document)
-    )
+    return DatasetIndexResponse.model_validate(serialize_dataset_index(row, document=document))
 
 
 @router.get(
@@ -444,9 +428,7 @@ def get_query_dataset_rows(
 ) -> DatasetRowWindowResponse:
     _enforce_tenant_scope(request_tenant_id, auth)
     response.headers["Cache-Control"] = "private, no-store"
-    document = _get_accessible_dataset_document(
-        db=db, auth=auth, document_id=document_id
-    )
+    document = _get_accessible_dataset_document(db=db, auth=auth, document_id=document_id)
     service = QueryDatasetIndexService(db=db, settings=settings)
     profile, derivative = service.derivative_profile(
         tenant_id=auth.tenant_id,
@@ -476,9 +458,7 @@ async def run_query(
 ) -> QueryResponse:
     _enforce_tenant_scope(request_tenant_id, auth)
 
-    RateLimitService(settings).enforce_query_user_limit(
-        request=request, user_id=str(auth.user_id)
-    )
+    RateLimitService(settings).enforce_query_user_limit(request=request, user_id=str(auth.user_id))
 
     raw_payload = await request.json()
     payload = _validate_query_payload(raw_payload)
@@ -545,9 +525,7 @@ async def stream_query(
 ) -> StreamingResponse:
     _enforce_tenant_scope(request_tenant_id, auth)
 
-    RateLimitService(settings).enforce_query_user_limit(
-        request=request, user_id=str(auth.user_id)
-    )
+    RateLimitService(settings).enforce_query_user_limit(request=request, user_id=str(auth.user_id))
 
     raw_payload = await request.json()
     payload = _validate_query_payload(raw_payload)
@@ -645,9 +623,7 @@ def get_chat_capabilities(
         provider_type=candidate.provider_type,
         model_name=candidate.model_name,
         context_limit=(
-            candidate.context_window
-            if isinstance(candidate.context_window, int)
-            else None
+            candidate.context_window if isinstance(candidate.context_window, int) else None
         ),
         context_limit_source=(
             candidate.context_window_source
@@ -656,31 +632,21 @@ def get_chat_capabilities(
             else None
         ),
         supports_thinking=bool(capabilities_payload.get("supports_reasoning")),
-        supports_thinking_toggle=bool(
-            capabilities_payload.get("supports_thinking_toggle")
-        ),
-        reasoning_visibility=str(
-            capabilities_payload.get("reasoning_visibility") or "hidden"
-        ),
+        supports_thinking_toggle=bool(capabilities_payload.get("supports_thinking_toggle")),
+        reasoning_visibility=str(capabilities_payload.get("reasoning_visibility") or "hidden"),
         request_controls_on=[
             str(item)
-            for item in cast(
-                list[Any], capabilities_payload.get("request_controls_on", [])
-            )
+            for item in cast(list[Any], capabilities_payload.get("request_controls_on", []))
             if isinstance(item, str)
         ],
         request_controls_off=[
             str(item)
-            for item in cast(
-                list[Any], capabilities_payload.get("request_controls_off", [])
-            )
+            for item in cast(list[Any], capabilities_payload.get("request_controls_off", []))
             if isinstance(item, str)
         ],
         supported_reasoning_efforts=[
             str(item)
-            for item in cast(
-                list[Any], capabilities_payload.get("supported_reasoning_efforts", [])
-            )
+            for item in cast(list[Any], capabilities_payload.get("supported_reasoning_efforts", []))
             if isinstance(item, str)
         ],
     )

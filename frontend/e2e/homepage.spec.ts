@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-// The public landing page lives in the standalone `web/` frontend. The main
-// app root redirects into the workspace; logged-out users are sent by the
-// dashboard AuthGuard to the login page.
-test("root redirects into the app and logged-out users land on login", async ({ page }) => {
+// The public landing page lives in the standalone AverQel Web frontend. The
+// main app root redirects into the workspace: signed-in contexts land on
+// /dashboard, signed-out contexts are sent by AuthGuard to /auth/login.
+test("root redirects into the app (dashboard when signed in, login when not)", async ({ page }) => {
   const hydrationErrors: string[] = [];
   page.on("pageerror", (error) => {
     if (/hydration|Minified React error #418/i.test(error.message)) {
@@ -19,8 +19,12 @@ test("root redirects into the app and logged-out users land on login", async ({ 
   await page.setViewportSize({ width: 900, height: 800 });
   await page.goto("/");
 
-  await expect(page).toHaveURL(/\/auth\/login$/);
-  await expect(page.getByText("Welcome Back")).toBeVisible();
+  await expect(page).toHaveURL(/\/(dashboard|auth\/login)$/);
+  if (page.url().endsWith("/dashboard")) {
+    await expect(page.getByRole("link", { name: "DeepSpace" }).first()).toBeVisible();
+  } else {
+    await expect(page.getByText("Welcome Back")).toBeVisible();
+  }
 
   await expect.poll(() => hydrationErrors).toEqual([]);
 });

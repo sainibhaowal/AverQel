@@ -222,9 +222,7 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
 ]
 
-WORKSPACE_TOOL_NAMES = frozenset(
-    item["function"]["name"] for item in WORKSPACE_TOOL_DEFINITIONS
-)
+WORKSPACE_TOOL_NAMES = frozenset(item["function"]["name"] for item in WORKSPACE_TOOL_DEFINITIONS)
 
 
 def _parse_due(raw: str | None) -> datetime | None:
@@ -312,9 +310,7 @@ async def execute_workspace_tool(
             return {"items": items[:50]}
         if op == "search":
             query = str(arguments.get("query") or "").strip()
-            items = await mem.search_memories(
-                tenant_id=t_id, user_id=u_id, query=query, limit=20
-            )
+            items = await mem.search_memories(tenant_id=t_id, user_id=u_id, query=query, limit=20)
             return {"items": items}
         if op == "remember":
             key = str(arguments.get("key") or "").strip()
@@ -336,9 +332,7 @@ async def execute_workspace_tool(
             memory_id = str(arguments.get("memory_id") or "").strip()
             value = str(arguments.get("value") or "").strip()
             if not memory_id or not value:
-                raise ValueError(
-                    "workspace_memory(update) requires memory_id and value."
-                )
+                raise ValueError("workspace_memory(update) requires memory_id and value.")
             updated = await mem.update_memory(
                 tenant_id=t_id,
                 user_id=u_id,
@@ -354,9 +348,7 @@ async def execute_workspace_tool(
             key = str(arguments.get("key") or "").strip()
             memory_id = str(arguments.get("memory_id") or "").strip()
             if not key and memory_id:
-                existing = await mem.get_memory(
-                    tenant_id=t_id, user_id=u_id, memory_id=memory_id
-                )
+                existing = await mem.get_memory(tenant_id=t_id, user_id=u_id, memory_id=memory_id)
                 if existing:
                     key = existing["key"]
             if not key:
@@ -421,8 +413,7 @@ async def execute_workspace_tool(
                         "persona_id": activated.get("id"),
                         "name": activated.get("name"),
                         "kind": activated.get("kind"),
-                        "system_instructions": activated.get("system_instructions")
-                        or "",
+                        "system_instructions": activated.get("system_instructions") or "",
                         "steps": steps,
                         "execution_directive": (
                             "Playbook activated. Execute each step in `steps` sequentially "
@@ -436,9 +427,7 @@ async def execute_workspace_tool(
     if tool_name == "workspace_pins":
         op = str(arguments.get("operation") or "list").strip().lower()
         if op == "list":
-            return ws.list_pins(
-                surface=arguments.get("surface"), search=arguments.get("search")
-            )
+            return ws.list_pins(surface=arguments.get("surface"), search=arguments.get("search"))
         if op == "pin":
             title = str(arguments.get("title") or "Pinned Note").strip()
             excerpt = str(arguments.get("excerpt") or "").strip()
@@ -449,11 +438,7 @@ async def execute_workspace_tool(
                     source_surface=(
                         "aevora"
                         if source_surface == "aevora"
-                        else (
-                            "query"
-                            if arguments.get("surface") == "query"
-                            else "deepspace"
-                        )
+                        else ("query" if arguments.get("surface") == "query" else "deepspace")
                     ),
                     title=title,
                     excerpt=excerpt,

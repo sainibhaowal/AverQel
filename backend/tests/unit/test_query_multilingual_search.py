@@ -37,9 +37,7 @@ class _FakeBackfillConnection:
 
 def test_query_keyword_search_uses_language_neutral_index(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setattr(chunks_module, "set_db_tenant_context", lambda *_: None)
-    monkeypatch.setattr(
-        base_repository_module, "set_db_tenant_context", lambda *_: None
-    )
+    monkeypatch.setattr(base_repository_module, "set_db_tenant_context", lambda *_: None)
     monkeypatch.setattr(chunks_module, "observe_db_query", lambda *_: _NullContext())
     db = _FakeDb()
     repository = ChunksRepository(db)  # type: ignore[arg-type]
@@ -68,9 +66,7 @@ def test_query_keyword_search_uses_language_neutral_index(monkeypatch) -> None: 
         assert any(value == "english" for value in compiled.params.values())
 
 
-def test_multilingual_fts_migration_preserves_english_and_creates_online_index() -> (
-    None
-):
+def test_multilingual_fts_migration_preserves_english_and_creates_online_index() -> None:
     migration = (
         Path(__file__).resolve().parents[2]
         / "alembic"

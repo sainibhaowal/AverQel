@@ -79,19 +79,13 @@ def test_user_can_revoke_another_session_but_not_the_current_one(
     assert len(second_list.json()) == 2
     assert sum(row["current"] for row in second_list.json()) == 1
 
-    page_one = client.get(
-        "/api/v1/auth/sessions?limit=1&offset=0", headers=second_headers
-    )
-    page_two = client.get(
-        "/api/v1/auth/sessions?limit=1&offset=1", headers=second_headers
-    )
+    page_one = client.get("/api/v1/auth/sessions?limit=1&offset=0", headers=second_headers)
+    page_two = client.get("/api/v1/auth/sessions?limit=1&offset=1", headers=second_headers)
     assert page_one.status_code == page_two.status_code == 200
     assert len(page_one.json()) == len(page_two.json()) == 1
     assert page_one.json()[0]["id"] != page_two.json()[0]["id"]
 
-    revoked = client.delete(
-        f"/api/v1/auth/sessions/{first_session['id']}", headers=second_headers
-    )
+    revoked = client.delete(f"/api/v1/auth/sessions/{first_session['id']}", headers=second_headers)
     assert revoked.status_code == 200
     assert revoked.json() == {"success": True}
 
@@ -129,14 +123,10 @@ def test_session_list_and_revoke_are_scoped_to_tenant_and_owner(
         "Authorization": f"Bearer {second_token}",
     }
     first_session = client.get("/api/v1/auth/sessions", headers=first_headers).json()[0]
-    second_session = client.get("/api/v1/auth/sessions", headers=second_headers).json()[
-        0
-    ]
+    second_session = client.get("/api/v1/auth/sessions", headers=second_headers).json()[0]
 
     assert first_session["device_id"] == "browser-owner-one"
-    assert client.get("/api/v1/auth/sessions", headers=first_headers).json() == [
-        first_session
-    ]
+    assert client.get("/api/v1/auth/sessions", headers=first_headers).json() == [first_session]
     foreign_revoke = client.delete(
         f"/api/v1/auth/sessions/{second_session['id']}", headers=first_headers
     )
@@ -148,9 +138,7 @@ def test_session_list_and_revoke_are_scoped_to_tenant_and_owner(
         text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
         {"tenant_id": str(first.tenant_id)},
     )
-    visible_tenants = set(
-        db_session.execute(text("SELECT tenant_id FROM auth_sessions")).scalars()
-    )
+    visible_tenants = set(db_session.execute(text("SELECT tenant_id FROM auth_sessions")).scalars())
     assert visible_tenants == {first.tenant_id}
     db_session.execute(text("SELECT set_config('app.tenant_id', '', true)"))
     assert db_session.execute(text("SELECT id FROM auth_sessions")).all() == []
@@ -252,9 +240,7 @@ def test_logout_all_revokes_every_linked_session(
         "X-Tenant-Id": str(seeded.tenant_id),
         "Authorization": f"Bearer {second_token}",
     }
-    session_ids = {
-        row["id"] for row in client.get("/api/v1/auth/sessions", headers=headers).json()
-    }
+    session_ids = {row["id"] for row in client.get("/api/v1/auth/sessions", headers=headers).json()}
     result = client.post("/api/v1/auth/logout-all", headers=headers)
     assert result.status_code == 200
     assert result.json() == {"success": True}
@@ -464,9 +450,7 @@ def test_migration_backfills_only_live_legacy_refresh_families(
         / "versions"
         / "20261012_0013_linked_session_hardening.py"
     )
-    spec = importlib.util.spec_from_file_location(
-        "linked_session_migration", migration_path
-    )
+    spec = importlib.util.spec_from_file_location("linked_session_migration", migration_path)
     assert spec is not None and spec.loader is not None
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
@@ -529,8 +513,6 @@ def test_migration_backfills_only_live_legacy_refresh_families(
     assert after_version == before_version + 1
     assert second_user_version == 1
     assert len(ambiguous_tokens) == 2
-    assert all(
-        row.revocation_reason == "legacy_session_unlinked" for row in ambiguous_tokens
-    )
+    assert all(row.revocation_reason == "legacy_session_unlinked" for row in ambiguous_tokens)
     assert all(row.session_id is None for row in ambiguous_tokens)
     assert ambiguous_sessions == []

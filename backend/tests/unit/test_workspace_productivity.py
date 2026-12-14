@@ -78,9 +78,7 @@ def test_workspace_todos_crud_and_tenant_isolation():
         user_b.update_todo(created["id"], WorkspaceTodoUpdate(status="completed"))
     assert exc_info.value.status_code == 404
 
-    completed = user_a.update_todo(
-        created["id"], WorkspaceTodoUpdate(status="completed")
-    )
+    completed = user_a.update_todo(created["id"], WorkspaceTodoUpdate(status="completed"))
     assert completed["status"] == "completed"
     assert completed["completed_at"] is not None
 
@@ -153,9 +151,7 @@ def test_daily_briefing_aggregation():
 @pytest.mark.asyncio
 async def test_deepspace_and_aevora_workspace_tools_and_prompts():
     for name in WORKSPACE_TOOL_NAMES:
-        assert NATIVE_TOOL_REGISTRY.contains(
-            name
-        ), f"Missing {name} in NATIVE_TOOL_REGISTRY"
+        assert NATIVE_TOOL_REGISTRY.contains(name), f"Missing {name} in NATIVE_TOOL_REGISTRY"
 
     gemini_declarations = gemini_tool_declarations()[0]["functionDeclarations"]
     gemini_names = {item["name"] for item in gemini_declarations}
@@ -172,9 +168,7 @@ async def test_deepspace_and_aevora_workspace_tools_and_prompts():
                 "minimum",
                 "maximum",
             ):
-                assert (
-                    forbidden not in node
-                ), f"Unexpected {forbidden} in Gemini schema: {node}"
+                assert forbidden not in node, f"Unexpected {forbidden} in Gemini schema: {node}"
             for val in node.values():
                 _assert_no_forbidden_gemini_keys(val)
         elif isinstance(node, list):
@@ -292,9 +286,7 @@ def test_inbox_calendar_mcp_record_normalization():
             ]
         }
     }
-    emails = _extract_record_list(
-        gmail_payload, preferred_keys=("messages", "emails", "data")
-    )
+    emails = _extract_record_list(gmail_payload, preferred_keys=("messages", "emails", "data"))
     assert len(emails) == 1
     norm_email = _normalize_email_record(emails[0], 0)
     assert norm_email["id"] == "msg-42"
@@ -310,9 +302,9 @@ def test_inbox_calendar_mcp_record_normalization():
     assert norm_ev["summary"] == "Design Sync"
     assert norm_ev["start"] == "2026-12-08T10:00:00Z"
 
-    assert _build_limit_args(
-        {"inputSchema": {"properties": {"maxResults": {}}}}, 10
-    ) == {"maxResults": 10}
+    assert _build_limit_args({"inputSchema": {"properties": {"maxResults": {}}}}, 10) == {
+        "maxResults": 10
+    }
 
 
 def test_voice_options_fallback_prevents_503(monkeypatch):
@@ -320,15 +312,13 @@ def test_voice_options_fallback_prevents_503(monkeypatch):
     from app.providers.services.base import ProviderRequestError
     from app.providers.services.voice_api_provider import VoiceApiProvider
 
-    gemini_voices = VoiceApiProvider(
-        provider_type="gemini", api_key="k"
-    ).list_voice_personas(model="gemini-4-live")
+    gemini_voices = VoiceApiProvider(provider_type="gemini", api_key="k").list_voice_personas(
+        model="gemini-4-live"
+    )
     assert len(gemini_voices) > 0
 
     def _boom(*_args, **_kwargs):
-        raise ProviderRequestError(
-            provider_name="cartesia", status_code=503, message="timeout"
-        )
+        raise ProviderRequestError(provider_name="cartesia", status_code=503, message="timeout")
 
     monkeypatch.setattr(VoiceApiProvider, "list_voice_personas", _boom)
     fallback = _load_cached_voice_options(

@@ -64,19 +64,16 @@ def test_deploy_uses_only_the_latest_published_release_tag() -> None:
 
 
 def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
-    workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(
-        encoding="utf-8"
-    )
+    workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(encoding="utf-8")
     assert "secrets.GITHUB_TOKEN" not in workflow_text
-    assert (
-        "GIT_VERSION=${{ needs.resolve-source.outputs.release_version }}"
-        in workflow_text
-    )
+    assert "GIT_VERSION=${{ needs.resolve-source.outputs.release_version }}" in workflow_text
     assert "GIT_SHA=${{ needs.resolve-source.outputs.sha }}" in workflow_text
     assert "org.opencontainers.image.revision" in workflow_text
     assert "/app/.next/server /app/.next/static" in workflow_text
     assert "docker inspect averqel-frontend --format" in workflow_text
-    assert 'grep -Fq "${SHA:0:7}" <<< "$PUBLIC_FRONTEND_RESPONSE"' in workflow_text
+    assert "PUBLIC_FRONTEND_STATUS=" in workflow_text
+    assert '"git_sha"' in workflow_text
+    assert "${SHA:0:7}" in workflow_text
 
 
 def test_production_frontend_has_a_compose_readiness_check() -> None:
@@ -98,7 +95,7 @@ def test_cleanup_waits_for_public_health_and_never_prunes_volumes_or_images() ->
     )
 
     assert (
-        deploy.index("PUBLIC_FRONTEND_RESPONSE=")
+        deploy.index("PUBLIC_FRONTEND_STATUS=")
         < deploy.index("--remove-orphans")
         < deploy.index("docker image rm")
     )

@@ -11,9 +11,7 @@ from app.deepspace.models.agent_memory import AgentMemory
 from tests.conftest import SeededUser
 
 
-def _auth_headers(
-    seeded: SeededUser, *, roles: tuple[str, ...] = ("admin",)
-) -> dict[str, str]:
+def _auth_headers(seeded: SeededUser, *, roles: tuple[str, ...] = ("admin",)) -> dict[str, str]:
     token = create_access_token(
         user_id=seeded.user_id,
         tenant_id=seeded.tenant_id,
@@ -394,9 +392,7 @@ def test_deepspace_memory_short_circuits_exact_duplicate_embedding_calls(
     calls = {"embed": 0}
     embedding_dimension = get_settings().embedding_dimension
 
-    def fake_embed_text(
-        self, text: str, *, tenant_id: str, user_id: str
-    ):  # noqa: ANN001
+    def fake_embed_text(self, text: str, *, tenant_id: str, user_id: str):  # noqa: ANN001
         calls["embed"] += 1
         return (
             [0.25] * embedding_dimension,
@@ -475,10 +471,7 @@ def test_deepspace_memory_global_scope_is_visible_and_reported(
             key="team_playbook",
         )
     )
-    assert (
-        retrieved
-        == "Use the orchestrator for multi-step work and store the result in memory."
-    )
+    assert retrieved == "Use the orchestrator for multi-step work and store the result in memory."
 
     memories = asyncio.run(
         service.list_all_memories(
@@ -758,10 +751,7 @@ def test_deepspace_memory_decay_scores_track_recency(
         )
     )
     result_by_key = {item["key"]: item for item in results}
-    assert (
-        result_by_key["old_note"]["decay_score"]
-        > result_by_key["fresh_note"]["decay_score"]
-    )
+    assert result_by_key["old_note"]["decay_score"] > result_by_key["fresh_note"]["decay_score"]
     assert result_by_key["old_note"]["decay_score"] > 0.0
 
 
@@ -906,9 +896,7 @@ def test_deepspace_memory_cleanup_stale_endpoint_prunes_session_memory_only(
     db_session.add(fresh_user)
     db_session.commit()
 
-    response = client.post(
-        "/api/v1/deepspace/chats/memory/cleanup-stale", headers=headers
-    )
+    response = client.post("/api/v1/deepspace/chats/memory/cleanup-stale", headers=headers)
     assert response.status_code == 200
     payload = response.json()
     assert payload["memory_count"] == 1

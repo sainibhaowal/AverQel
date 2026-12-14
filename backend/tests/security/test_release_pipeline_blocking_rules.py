@@ -19,11 +19,7 @@ def _workflow(relative: str) -> dict:
 
 
 def _steps(relative: str) -> list[dict]:
-    return [
-        step
-        for job in _workflow(relative)["jobs"].values()
-        for step in job.get("steps", [])
-    ]
+    return [step for job in _workflow(relative)["jobs"].values() for step in job.get("steps", [])]
 
 
 def test_ci_has_parallel_gates_and_one_required_aggregate() -> None:
@@ -100,12 +96,8 @@ def test_release_shell_steps_parse() -> None:
             script = step.get("run")
             if not script:
                 continue
-            result = subprocess.run(
-                ["bash", "-n"], input=script, text=True, capture_output=True
-            )
-            assert (
-                result.returncode == 0
-            ), f"{relative}: {step.get('name')}\n{result.stderr}"
+            result = subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True)
+            assert result.returncode == 0, f"{relative}: {step.get('name')}\n{result.stderr}"
 
 
 def test_local_hook_helpers_exist_and_parse() -> None:
@@ -116,7 +108,5 @@ def test_local_hook_helpers_exist_and_parse() -> None:
     ):
         path = ROOT / relative
         assert path.exists()
-        result = subprocess.run(
-            ["bash", "-n", str(path)], capture_output=True, text=True
-        )
+        result = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
         assert result.returncode == 0, f"{relative}: {result.stderr}"

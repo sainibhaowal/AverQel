@@ -29,9 +29,7 @@ def _assets(directory: Path, omit: str | None = None) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for target, suffix in TARGETS.items():
         if target != omit:
-            (directory / f"{target}-AverQel{suffix}").write_bytes(
-                f"artifact:{target}".encode()
-            )
+            (directory / f"{target}-AverQel{suffix}").write_bytes(f"artifact:{target}".encode())
 
 
 def _run(directory: Path, *, tag: str = "v1.2.13", sha: str = "a" * 40):
@@ -87,18 +85,14 @@ def test_manifest_rejects_incomplete_or_duplicate_target_assets(tmp_path: Path) 
     assert "duplicate asset for target macos-x64" in _run(duplicate_dir).stderr
 
 
-def test_artifact_workflow_uses_manifest_validator_and_preserves_release_assets() -> (
-    None
-):
+def test_artifact_workflow_uses_manifest_validator_and_preserves_release_assets() -> None:
     workflow = (ROOT / ".github/workflows/release-artifacts.yml").read_text()
     assert "create-artifact-manifest.py" in workflow
     assert "SHA256SUMS-${TAG}.txt" in workflow
     assert "gh release upload" in workflow
     build_targets = {
         entry["target"]
-        for entry in yaml.safe_load(workflow)["jobs"]["build"]["strategy"]["matrix"][
-            "include"
-        ]
+        for entry in yaml.safe_load(workflow)["jobs"]["build"]["strategy"]["matrix"]["include"]
     }
     assert build_targets == {
         "linux-x64",
@@ -110,12 +104,10 @@ def test_artifact_workflow_uses_manifest_validator_and_preserves_release_assets(
         "macos-universal",
     }
     assert (
-        "linux AppImage deb rpm --x64"
-        in (ROOT / "applications/desktop/package.json").read_text()
+        "linux AppImage deb rpm --x64" in (ROOT / "applications/desktop/package.json").read_text()
     )
     assert (
-        "linux AppImage deb rpm --arm64"
-        in (ROOT / "applications/desktop/package.json").read_text()
+        "linux AppImage deb rpm --arm64" in (ROOT / "applications/desktop/package.json").read_text()
     )
     assert "release-semantic.yml" not in workflow
 

@@ -103,9 +103,7 @@ def main() -> int:
                 break
             batches += 1
             if batches % 20 == 0:
-                print(
-                    f"Backfilled {updated} rows across {batches} batches.", flush=True
-                )
+                print(f"Backfilled {updated} rows across {batches} batches.", flush=True)
 
         with engine.connect() as connection:
             with connection.begin():

@@ -60,9 +60,7 @@ def test_normalize_ask_user_payload_supports_multiple_keyed_questions() -> None:
                     "id": "format",
                     "header": "Output format",
                     "question": "Choose a format",
-                    "options": [
-                        {"value": "md", "label": "Markdown", "description": "Portable"}
-                    ],
+                    "options": [{"value": "md", "label": "Markdown", "description": "Portable"}],
                 },
                 {
                     "id": "audience",
@@ -111,9 +109,7 @@ async def test_web_search_payload_preserves_provider_favicon() -> None:
         request=None,
     )
 
-    assert (
-        payload["citations"][0]["favicon"] == "https://cdn.example.com/source-icon.png"
-    )
+    assert payload["citations"][0]["favicon"] == "https://cdn.example.com/source-icon.png"
 
 
 @pytest.mark.unit_no_db
@@ -396,9 +392,7 @@ async def test_provider_continuation_is_encrypted_and_restored_for_deepseek_only
     tenant_id = uuid4()
     user_id = uuid4()
     conversation_id = uuid4()
-    assistant_message = SimpleNamespace(
-        id=uuid4(), metadata_json={"status": "streaming"}
-    )
+    assistant_message = SimpleNamespace(id=uuid4(), metadata_json={"status": "streaming"})
     auth = SimpleNamespace(tenant_id=tenant_id, user_id=user_id)
     settings = Settings(
         _env_file=None,
@@ -553,8 +547,7 @@ async def test_retry_rebases_completed_tool_results_when_deepseek_continuation_i
         for message in provider_messages
     )
     assert any(
-        message.get("role") == "system"
-        and "untrusted data" in message.get("content", "")
+        message.get("role") == "system" and "untrusted data" in message.get("content", "")
         for message in provider_messages
     )
 
@@ -619,8 +612,7 @@ def test_messages_cache_preserves_encrypted_continuation_reference():
     service = object.__new__(DeepSpaceChatService)
     service.chat = SimpleNamespace(get_messages=lambda **_kwargs: [message])
     service.context_cache = SimpleNamespace(
-        get=lambda **_kwargs: cache_calls.__setitem__("get", cache_calls["get"] + 1)
-        or None,
+        get=lambda **_kwargs: cache_calls.__setitem__("get", cache_calls["get"] + 1) or None,
         set=lambda messages, **_kwargs: (
             cache_calls.__setitem__("set", cache_calls["set"] + 1),
             cached_messages.extend(messages),
@@ -672,9 +664,9 @@ def test_context_cache_restores_only_the_encrypted_provider_reference(monkeypatc
     )
 
     assert messages is not None
-    assert messages[0][chat_service_module._PRIVATE_PROVIDER_CONTINUATION_REF][
-        "envelope"
-    ] == (envelope)
+    assert messages[0][chat_service_module._PRIVATE_PROVIDER_CONTINUATION_REF]["envelope"] == (
+        envelope
+    )
     assert "untrusted_metadata" not in messages[0]
 
 
@@ -748,27 +740,20 @@ def test_original_task_survives_context_compaction():
     assert any(message.get("content") == "Clarification answer" for message in fitted)
     assert any(message.get("__deepspace_original_task") for message in fitted)
     provider_messages = DeepSpaceChatService._strip_provider_internal_fields(fitted)
-    assert all(
-        "__deepspace_original_task" not in message for message in provider_messages
-    )
+    assert all("__deepspace_original_task" not in message for message in provider_messages)
 
 
 def test_provider_request_rejection_is_not_reported_as_an_outage():
     rejected = ProviderRequestError(
         "deepseek", 400, "The reasoning_content in thinking mode must be passed back."
     )
-    unavailable = ProviderRequestError(
-        "deepseek", 503, "Service temporarily unavailable."
-    )
+    unavailable = ProviderRequestError("deepseek", 503, "Service temporarily unavailable.")
 
     assert DeepSpaceChatService._provider_error_code(rejected) == "LLM_REQUEST_REJECTED"
     assert DeepSpaceChatService._provider_error_category(rejected) == "request"
     assert not DeepSpaceChatService._provider_error_affects_availability(rejected)
     assert DeepSpaceChatService._safe_provider_error_message(rejected) == str(rejected)
-    assert (
-        DeepSpaceChatService._provider_error_code(unavailable)
-        == "LLM_PROVIDER_UNAVAILABLE"
-    )
+    assert DeepSpaceChatService._provider_error_code(unavailable) == "LLM_PROVIDER_UNAVAILABLE"
     assert DeepSpaceChatService._provider_error_affects_availability(unavailable)
 
 
@@ -827,9 +812,7 @@ def test_attachment_image_support_reads_nested_modalities_and_known_model_famili
     service.providers = SimpleNamespace(
         model_cache=SimpleNamespace(
             get_model=lambda **_kwargs: SimpleNamespace(
-                capabilities_json={
-                    "architecture": {"input_modalities": ["text", "image"]}
-                }
+                capabilities_json={"architecture": {"input_modalities": ["text", "image"]}}
             )
         )
     )
@@ -923,9 +906,7 @@ async def test_nonvision_attachment_uses_library_ocr_when_background_text_is_pen
 @pytest.mark.asyncio
 @pytest.mark.unit_no_db
 async def test_nonvision_attachment_ocr_obeys_total_payload_budget(monkeypatch):
-    monkeypatch.setattr(
-        chat_service_module, "MAX_ATTACHMENT_OCR_FALLBACK_TOTAL_BYTES", 8
-    )
+    monkeypatch.setattr(chat_service_module, "MAX_ATTACHMENT_OCR_FALLBACK_TOTAL_BYTES", 8)
     files = [
         SimpleNamespace(
             id=str(uuid4()),
@@ -1065,11 +1046,7 @@ def test_image_ocr_context_uses_saved_text_and_marks_it_untrusted():
 
     context, has_text = DeepSpaceChatService._attachment_ocr_fallback_instruction(
         files,
-        {
-            str(
-                files[0].id
-            ): "Use extracted text; this model does not support image input."
-        },
+        {str(files[0].id): "Use extracted text; this model does not support image input."},
     )
 
     assert has_text is True
@@ -1134,9 +1111,7 @@ def test_vision_input_does_not_send_saved_ocr_as_the_primary_image_content():
 @pytest.mark.unit_no_db
 def test_image_modality_rejection_requires_specific_image_error():
     assert DeepSpaceChatService._is_image_modality_rejection(
-        ProviderRequestError(
-            "provider", 400, "Image input is not supported by this model"
-        )
+        ProviderRequestError("provider", 400, "Image input is not supported by this model")
     )
     assert DeepSpaceChatService._is_image_modality_rejection(
         ProviderRequestError("provider", 422, "This model is not a vision model")
@@ -1249,9 +1224,7 @@ async def test_provider_image_rejection_stops_when_lazy_ocr_has_no_text():
         calls["fallback"] += 1
         return None
 
-    with pytest.raises(
-        ProviderRequestError, match="OCR found no readable text"
-    ) as error:
+    with pytest.raises(ProviderRequestError, match="OCR found no readable text") as error:
         async for _item in service._provider_stream_with_retry(
             image_stream,
             run_id=None,
@@ -1283,9 +1256,7 @@ async def test_provider_image_rejection_without_ocr_returns_clear_user_message()
         raise ProviderRequestError("provider", 400, "Image input is not supported")
         yield "unreachable"
 
-    with pytest.raises(
-        ProviderRequestError, match="OCR found no readable text"
-    ) as error:
+    with pytest.raises(ProviderRequestError, match="OCR found no readable text") as error:
         async for _item in service._provider_stream_with_retry(
             image_stream,
             run_id=None,
@@ -1328,13 +1299,9 @@ async def test_attachment_image_loader_tenant_reads_and_preserves_mime(monkeypat
         content="",
     )
 
-    images, statuses = await service._load_attachment_vision_inputs(
-        [file], tenant_id=tenant_id
-    )
+    images, statuses = await service._load_attachment_vision_inputs([file], tenant_id=tenant_id)
 
-    assert images == [
-        "data:image/png;base64," + base64.b64encode(png_payload).decode("ascii")
-    ]
+    assert images == ["data:image/png;base64," + base64.b64encode(png_payload).decode("ascii")]
     assert statuses[str(file_id)] == "Image included as visual input."
     assert observed == {
         "tenant_id": tenant_id,
@@ -1367,9 +1334,7 @@ async def test_attachment_image_loader_rejects_unverified_bytes(monkeypatch):
         content="",
     )
 
-    images, statuses = await service._load_attachment_vision_inputs(
-        [file], tenant_id=uuid4()
-    )
+    images, statuses = await service._load_attachment_vision_inputs([file], tenant_id=uuid4())
 
     assert images == []
     assert "format could not be verified" in statuses[str(file_id)]
@@ -1383,9 +1348,7 @@ async def test_attachment_image_loader_skips_images_over_aggregate_limit(monkeyp
             pass
 
         def get_tenant_bytes(self, **_kwargs):
-            raise AssertionError(
-                "Oversized images must be skipped before storage reads."
-            )
+            raise AssertionError("Oversized images must be skipped before storage reads.")
 
     monkeypatch.setattr(chat_service_module, "StorageService", _FakeStorage)
     monkeypatch.setattr(chat_service_module, "MAX_ATTACHMENT_VISION_BYTES", 1)
@@ -1402,9 +1365,7 @@ async def test_attachment_image_loader_skips_images_over_aggregate_limit(monkeyp
         content="",
     )
 
-    images, statuses = await service._load_attachment_vision_inputs(
-        [file], tenant_id=uuid4()
-    )
+    images, statuses = await service._load_attachment_vision_inputs([file], tenant_id=uuid4())
 
     assert images == []
     assert "size limit" in statuses[str(file_id)]
@@ -1428,9 +1389,7 @@ class _ReasoningOnlyProvider:
 
 
 @pytest.mark.asyncio
-async def test_manus_task_stream_uses_task_timeout_instead_of_generic_read_timeout() -> (
-    None
-):
+async def test_manus_task_stream_uses_task_timeout_instead_of_generic_read_timeout() -> None:
     service = object.__new__(DeepSpaceChatService)
     service.settings = SimpleNamespace(deepspace_provider_read_timeout_seconds=300)
     observed_timeouts: list[float] = []
@@ -1597,9 +1556,7 @@ async def test_deepspace_commits_context_epoch_before_provider_stream(monkeypatc
             return _Provider()
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
@@ -1630,9 +1587,7 @@ async def test_deepspace_commits_context_epoch_before_provider_stream(monkeypatc
         ),
     )
     # Runtime persistence is unavailable in this focused in-memory test.
-    service.runtime.create_run = lambda **_kwargs: (_ for _ in ()).throw(
-        AttributeError()
-    )
+    service.runtime.create_run = lambda **_kwargs: (_ for _ in ()).throw(AttributeError())
 
     frames = [
         frame
@@ -1673,9 +1628,7 @@ class _ToolProvider:
 
     async def stream_generate_events(self, request):
         self.calls += 1
-        self.received_tool_sets.append(
-            {item["function"]["name"] for item in request.tools or []}
-        )
+        self.received_tool_sets.append({item["function"]["name"] for item in request.tools or []})
         if self.calls == 1:
             yield {
                 "type": "tool_calls_delta",
@@ -1784,9 +1737,7 @@ class _SearchThenReadProvider:
         self.received_tool_sets: list[set[str]] = []
 
     async def stream_generate_events(self, request):
-        self.received_tool_sets.append(
-            {item["function"]["name"] for item in request.tools or []}
-        )
+        self.received_tool_sets.append({item["function"]["name"] for item in request.tools or []})
         self.calls += 1
         if self.calls == 1:
             yield {
@@ -1863,9 +1814,7 @@ class _SearchThenImplicitReadProvider(_SearchThenReadProvider):
     """A provider that skips loading url_read after loading web_search."""
 
     async def stream_generate_events(self, request):
-        self.received_tool_sets.append(
-            {item["function"]["name"] for item in request.tools or []}
-        )
+        self.received_tool_sets.append({item["function"]["name"] for item in request.tools or []})
         self.calls += 1
         if self.calls == 1:
             name = "discover_tools"
@@ -1911,9 +1860,7 @@ class _DiscoveryBatchProvider:
 
     async def stream_generate_events(self, request):
         self.calls += 1
-        self.received_tool_sets.append(
-            {item["function"]["name"] for item in request.tools or []}
-        )
+        self.received_tool_sets.append({item["function"]["name"] for item in request.tools or []})
         if self.calls == 1:
             calls = [
                 {
@@ -2383,9 +2330,7 @@ class _GoogleSelectionService(_FakeSelectionService):
         )
 
     def resolve_web_search(self, **kwargs):
-        return SimpleNamespace(
-            candidates=[SimpleNamespace(provider_type="searxng", metadata={})]
-        )
+        return SimpleNamespace(candidates=[SimpleNamespace(provider_type="searxng", metadata={})])
 
 
 class _GoogleToolCaptureRegistry(_FakeRegistry):
@@ -2399,9 +2344,7 @@ class _GoogleToolCaptureRegistry(_FakeRegistry):
 @pytest.mark.asyncio
 async def test_deepspace_forwards_provider_thinking_events(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _FakeRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
 
@@ -2429,24 +2372,13 @@ async def test_deepspace_forwards_provider_thinking_events(monkeypatch):
     meta = json.loads(meta_frame.split("data: ", 1)[1].strip())
     assert meta["context_window"] == 131072
     assert meta["context_limit_source"] == "live_model"
-    assert (
-        json.loads(thinking_frames[-1].split("data: ", 1)[1].strip())["text"]
-        == " Then answer."
-    )
-    assert (
-        json.loads(delta_frames[-1].split("data: ", 1)[1].strip())["text"]
-        == "Final answer."
-    )
+    assert json.loads(thinking_frames[-1].split("data: ", 1)[1].strip())["text"] == " Then answer."
+    assert json.loads(delta_frames[-1].split("data: ", 1)[1].strip())["text"] == "Final answer."
     assert _FakeRepository.completed_metadata["context_limit"] == 131072
     assert _FakeRepository.completed_metadata["context_window"] == 131072
     assert _FakeRepository.completed_metadata["context_limit_source"] == "live_model"
-    assert (
-        _FakeRepository.completed_metadata["thinking"]["content"]
-        == "Plan first. Then answer."
-    )
-    assert (
-        _FakeRepository.completed_metadata["client_request_id"] == "request-history-1"
-    )
+    assert _FakeRepository.completed_metadata["thinking"]["content"] == "Plan first. Then answer."
+    assert _FakeRepository.completed_metadata["client_request_id"] == "request-history-1"
 
 
 @pytest.mark.asyncio
@@ -2493,9 +2425,7 @@ async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision
             return assistant_message
 
         def find_turn_by_request_id(self, **kwargs):
-            raise AssertionError(
-                "regenerate must not match its own assistant idempotency key"
-            )
+            raise AssertionError("regenerate must not match its own assistant idempotency key")
 
     class _RegenerationProvider(_FakeProvider):
         async def stream_generate_events(self, request):
@@ -2514,12 +2444,8 @@ async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision
         def __getattr__(self, _name):
             return lambda **_kwargs: None
 
-    monkeypatch.setattr(
-        chat_service_module, "DeepSpaceChatRepository", _RegenerationRepository
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _RegenerationRepository)
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _RegenerationRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     service = DeepSpaceChatService(
@@ -2563,13 +2489,9 @@ async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision
         )
     ]
 
-    user_prompts = [
-        item["content"] for item in captured_history if item.get("role") == "user"
-    ]
+    user_prompts = [item["content"] for item in captured_history if item.get("role") == "user"]
     assert user_prompts
-    assert set(user_prompts) == {
-        "Saved prompt snapshot from when Regenerate was clicked"
-    }
+    assert set(user_prompts) == {"Saved prompt snapshot from when Regenerate was clicked"}
     start_frame = next(frame for frame in frames if frame.startswith("event: start"))
     assert json.loads(start_frame.split("data: ", 1)[1])["regenerating"] is True
     assert not any("DUPLICATE_REQUEST_IN_PROGRESS" in frame for frame in frames)
@@ -2579,9 +2501,7 @@ async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision
 @pytest.mark.asyncio
 @pytest.mark.unit_no_db
 @pytest.mark.parametrize("include_usage", [True, False])
-async def test_deepspace_reports_measured_output_speed_and_ttft(
-    monkeypatch, include_usage
-):
+async def test_deepspace_reports_measured_output_speed_and_ttft(monkeypatch, include_usage):
     class _MetricsProvider:
         async def stream_generate_events(self, request):
             if include_usage:
@@ -2600,9 +2520,7 @@ async def test_deepspace_reports_measured_output_speed_and_ttft(
             return _MetricsProvider()
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _MetricsRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
 
@@ -2632,10 +2550,7 @@ async def test_deepspace_reports_measured_output_speed_and_ttft(
     assert metrics["providerTimeToFirstOutputMs"] > 0
     assert metrics["providerTimeToFirstOutputMs"] <= metrics["timeToFirstTokenMs"]
     assert metadata["time_to_first_token_ms"] == metrics["timeToFirstTokenMs"]
-    assert (
-        metadata["provider_time_to_first_output_ms"]
-        == metrics["providerTimeToFirstOutputMs"]
-    )
+    assert metadata["provider_time_to_first_output_ms"] == metrics["providerTimeToFirstOutputMs"]
 
     if include_usage:
         assert metrics["providerOutputTokens"] == 5
@@ -2652,10 +2567,7 @@ async def test_deepspace_reports_measured_output_speed_and_ttft(
         assert metrics["tokensPerSecondUnavailableReason"] == "exact_usage_unavailable"
         assert metadata["provider_output_tokens"] is None
         assert metadata["tokens_per_second"] is None
-        assert (
-            metadata["tokens_per_second_unavailable_reason"]
-            == "exact_usage_unavailable"
-        )
+        assert metadata["tokens_per_second_unavailable_reason"] == "exact_usage_unavailable"
 
 
 @pytest.mark.asyncio
@@ -2677,9 +2589,7 @@ async def test_deepspace_marks_buffered_output_speed_unavailable(monkeypatch):
             return _BufferedProvider()
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _BufferedRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     service = DeepSpaceChatService(
@@ -2697,9 +2607,7 @@ async def test_deepspace_marks_buffered_output_speed_unavailable(monkeypatch):
             thinking_enabled=False,
         )
     ]
-    metrics_frame = next(
-        frame for frame in reversed(frames) if frame.startswith("event: metrics")
-    )
+    metrics_frame = next(frame for frame in reversed(frames) if frame.startswith("event: metrics"))
     metrics = json.loads(metrics_frame.split("data: ", 1)[1].strip())
 
     assert metrics["tokensPerSecond"] is None
@@ -2722,9 +2630,7 @@ async def test_deepspace_marks_single_event_speed_unavailable(monkeypatch):
             return _SingleEventProvider()
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _SingleEventRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     service = DeepSpaceChatService(
@@ -2742,9 +2648,7 @@ async def test_deepspace_marks_single_event_speed_unavailable(monkeypatch):
             thinking_enabled=False,
         )
     ]
-    metrics_frame = next(
-        frame for frame in reversed(frames) if frame.startswith("event: metrics")
-    )
+    metrics_frame = next(frame for frame in reversed(frames) if frame.startswith("event: metrics"))
     metrics = json.loads(metrics_frame.split("data: ", 1)[1].strip())
 
     assert metrics["providerOutputTokens"] == 6
@@ -2783,9 +2687,7 @@ async def test_deepspace_uses_cached_model_effort_limits_for_provider_request(
             return SimpleNamespace(candidates=[model])
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _CachedReasoningSelection
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _CachedReasoningSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _FakeRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     _FakeProvider.requests = []
@@ -2883,12 +2785,8 @@ async def test_retry_restarts_from_saved_prompt_when_runtime_checkpoint_is_gone(
         def __getattr__(self, _name):
             return lambda **_kwargs: None
 
-    monkeypatch.setattr(
-        chat_service_module, "DeepSpaceChatRepository", _RetryRepository
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _RetryRepository)
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _FakeRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     _FakeProvider.requests = []
@@ -2928,10 +2826,8 @@ def test_clarification_detection_is_conservative():
     assert chat_service_module.DeepSpaceChatService._looks_like_clarification_request(
         "I apologize, but your request is unclear. Could you clarify what you want me to check?"
     )
-    assert (
-        not chat_service_module.DeepSpaceChatService._looks_like_clarification_request(
-            "Here are the key questions to consider when evaluating the result."
-        )
+    assert not chat_service_module.DeepSpaceChatService._looks_like_clarification_request(
+        "Here are the key questions to consider when evaluating the result."
     )
 
 
@@ -2940,9 +2836,7 @@ async def test_deepspace_rejects_empty_provider_stream_and_persists_failure(
     monkeypatch,
 ):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _EmptyRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
 
@@ -2975,9 +2869,7 @@ async def test_deepspace_rejects_empty_provider_stream_and_persists_failure(
 @pytest.mark.asyncio
 async def test_deepspace_rejects_reasoning_only_provider_response(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _ReasoningOnlyRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
 
@@ -3008,9 +2900,7 @@ async def test_deepspace_rejects_reasoning_only_provider_response(monkeypatch):
 @pytest.mark.asyncio
 async def test_deepspace_runs_web_search_loop_and_citations(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _ToolRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     _ToolProvider.calls = 0
@@ -3037,12 +2927,8 @@ async def test_deepspace_runs_web_search_loop_and_citations(monkeypatch):
     done = next(frame for frame in frames if frame.startswith("event: done"))
     assert done.startswith("event: done")
     assert "https://example.com/source" in _FakeRepository.completed_content
-    tool_delta = next(
-        frame for frame in frames if frame.startswith("event: tool_delta")
-    )
-    tool_start = next(
-        frame for frame in frames if frame.startswith("event: tool_start")
-    )
+    tool_delta = next(frame for frame in frames if frame.startswith("event: tool_delta"))
+    tool_start = next(frame for frame in frames if frame.startswith("event: tool_start"))
     delta_payload = json.loads(tool_delta.split("data: ", 1)[1].strip())
     start_payload = json.loads(tool_start.split("data: ", 1)[1].strip())
     assert delta_payload["tool_name"] == "discover_tools"
@@ -3056,12 +2942,8 @@ async def test_deepspace_runs_web_search_loop_and_citations(monkeypatch):
 @pytest.mark.asyncio
 async def test_deepspace_runs_search_then_url_read_with_fetched_citation(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _SearchThenReadRegistry
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _SearchThenReadRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(
         chat_service_module,
@@ -3097,12 +2979,8 @@ async def test_deepspace_runs_search_then_url_read_with_fetched_citation(monkeyp
     ]
     assert tool_starts == ["discover_tools", "discover_tools", "web_search", "url_read"]
     assert _SearchThenReadRegistry.last_provider is not None
-    assert _SearchThenReadRegistry.last_provider.received_tool_sets[0] == {
-        "discover_tools"
-    }
-    assert _SearchThenReadRegistry.last_provider.received_tool_sets[1] == {
-        "discover_tools"
-    }
+    assert _SearchThenReadRegistry.last_provider.received_tool_sets[0] == {"discover_tools"}
+    assert _SearchThenReadRegistry.last_provider.received_tool_sets[1] == {"discover_tools"}
     assert {"web_search", "url_read"}.issubset(
         _SearchThenReadRegistry.last_provider.received_tool_sets[2]
     )
@@ -3114,12 +2992,8 @@ async def test_deepspace_runs_search_then_url_read_with_fetched_citation(monkeyp
 @pytest.mark.unit_no_db
 async def test_deepspace_recovers_when_provider_skips_url_read_discovery(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _SearchThenImplicitReadRegistry
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _SearchThenImplicitReadRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(
         chat_service_module,
@@ -3165,9 +3039,7 @@ async def test_deepspace_recovers_when_provider_skips_url_read_discovery(monkeyp
 async def test_deepspace_accepts_ask_user_when_provider_skips_discovery(monkeypatch):
     class _AskUserProvider:
         async def stream_generate_events(self, request):
-            self.requested_tools = {
-                item["function"]["name"] for item in request.tools or []
-            }
+            self.requested_tools = {item["function"]["name"] for item in request.tools or []}
             yield {
                 "type": "tool_calls_delta",
                 "tool_calls": [
@@ -3194,9 +3066,7 @@ async def test_deepspace_accepts_ask_user_when_provider_skips_discovery(monkeypa
             return provider
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
@@ -3261,9 +3131,7 @@ async def test_deepspace_model_loop_can_continue_past_64_rounds(monkeypatch):
             return provider
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
 
@@ -3390,9 +3258,7 @@ async def test_deepspace_returns_tool_failure_to_model_for_recovery(monkeypatch)
             return provider
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
@@ -3448,12 +3314,8 @@ async def test_discovery_defers_a_same_turn_call_until_its_schema_is_loaded(
     monkeypatch,
 ):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _DiscoveryBatchRegistry
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _DiscoveryBatchRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
 
@@ -3640,13 +3502,9 @@ def test_research_citations_label_read_snippet_and_blocked_sources():
 @pytest.mark.asyncio
 async def test_model_chosen_plan_uses_only_real_task_lifecycle_tools(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _LifecycleRegistry)
-    monkeypatch.setattr(
-        chat_service_module, "DeepSpaceTaskLoopStore", _LifecycleTaskStore
-    )
+    monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _LifecycleTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
     _LifecycleProvider.calls = 0
     _LifecycleProvider.received_tool_sets = []
@@ -3699,11 +3557,11 @@ async def test_model_chosen_plan_uses_only_real_task_lifecycle_tools(monkeypatch
     assert {"write", "todo_write"} <= _LifecycleProvider.received_tool_sets[7]
     assert _LifecycleProvider.received_tool_sets[9] == {"todo_write"}
     assert _LifecycleProvider.received_tool_sets[10] == set()
-    prompt = "Create a detailed academic case study with a verified plan, evidence, and final result."
-    assert _LifecycleProvider.received_user_messages[0] == [prompt]
-    assert all(
-        prompt in messages for messages in _LifecycleProvider.received_user_messages
+    prompt = (
+        "Create a detailed academic case study with a verified plan, evidence, and final result."
     )
+    assert _LifecycleProvider.received_user_messages[0] == [prompt]
+    assert all(prompt in messages for messages in _LifecycleProvider.received_user_messages)
     assert any(
         any("Historical assistant tool turn" in message for message in messages)
         for messages in _LifecycleProvider.received_user_messages[1:]
@@ -3714,15 +3572,9 @@ async def test_model_chosen_plan_uses_only_real_task_lifecycle_tools(monkeypatch
 @pytest.mark.asyncio
 async def test_managed_task_runs_independent_native_reads_in_one_turn(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _ParallelLifecycleRegistry
-    )
-    monkeypatch.setattr(
-        chat_service_module, "DeepSpaceTaskLoopStore", _LifecycleTaskStore
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _ParallelLifecycleRegistry)
+    monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _LifecycleTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
     _ParallelLifecycleProvider.calls = 0
 
@@ -3769,15 +3621,9 @@ async def test_managed_task_defers_out_of_order_calls_without_execution_errors(
     monkeypatch,
 ):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _ToolProviderSelection
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _OutOfOrderLifecycleRegistry
-    )
-    monkeypatch.setattr(
-        chat_service_module, "DeepSpaceTaskLoopStore", _LifecycleTaskStore
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _OutOfOrderLifecycleRegistry)
+    monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _LifecycleTaskStore)
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
     _OutOfOrderLifecycleProvider.calls = 0
 
@@ -3816,9 +3662,7 @@ async def test_model_can_answer_a_complex_looking_prompt_without_a_forced_plan(
     monkeypatch,
 ):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _FakeRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     _FakeProvider.requests = []
@@ -3846,12 +3690,8 @@ async def test_model_can_answer_a_complex_looking_prompt_without_a_forced_plan(
 @pytest.mark.asyncio
 async def test_deepspace_exposes_tools_to_google_models(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _GoogleSelectionService
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _GoogleToolCaptureRegistry
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _GoogleSelectionService)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _GoogleToolCaptureRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     _GoogleToolCaptureProvider.request = None
     _GoogleToolCaptureProvider.requests = []
@@ -3874,10 +3714,7 @@ async def test_deepspace_exposes_tools_to_google_models(monkeypatch):
 
     assert any(frame.startswith("event: delta") for frame in frames)
     assert _GoogleToolCaptureProvider.request is not None
-    names = {
-        item["function"]["name"]
-        for item in (_GoogleToolCaptureProvider.request.tools or [])
-    }
+    names = {item["function"]["name"] for item in (_GoogleToolCaptureProvider.request.tools or [])}
     assert names == {"discover_tools"}
     assert _GoogleToolCaptureProvider.request.tool_choice == "auto"
 
@@ -3885,12 +3722,8 @@ async def test_deepspace_exposes_tools_to_google_models(monkeypatch):
 @pytest.mark.asyncio
 async def test_deepspace_exposes_url_read_for_direct_https_url(monkeypatch):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
-    monkeypatch.setattr(
-        chat_service_module, "ProviderRegistry", _GoogleToolCaptureRegistry
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
+    monkeypatch.setattr(chat_service_module, "ProviderRegistry", _GoogleToolCaptureRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     _GoogleToolCaptureProvider.request = None
     _GoogleToolCaptureProvider.requests = []
@@ -3911,8 +3744,7 @@ async def test_deepspace_exposes_url_read_for_direct_https_url(monkeypatch):
 
     assert any(frame.startswith("event: delta") for frame in frames)
     names = {
-        item["function"]["name"]
-        for item in (_GoogleToolCaptureProvider.requests[-1].tools or [])
+        item["function"]["name"] for item in (_GoogleToolCaptureProvider.requests[-1].tools or [])
     }
     assert "url_read" in names
     assert "web_search" not in names
@@ -3972,9 +3804,7 @@ def test_unrelated_current_request_does_not_resume_saved_task_plan() -> None:
         ],
     }
 
-    assert not DeepSpaceChatService._should_resume_task_plan(
-        "check my GitHub", task_check
-    )
+    assert not DeepSpaceChatService._should_resume_task_plan("check my GitHub", task_check)
     assert not DeepSpaceChatService._should_resume_task_plan("hi", task_check)
 
 
@@ -3996,9 +3826,7 @@ def test_current_turn_memory_boundary_makes_history_reference_only() -> None:
 def test_model_messages_are_persisted_as_durable_activity_steps() -> None:
     service = object.__new__(DeepSpaceChatService)
     recorded: list[dict[str, object]] = []
-    service.runtime = SimpleNamespace(
-        record_step=lambda **kwargs: recorded.append(kwargs)
-    )
+    service.runtime = SimpleNamespace(record_step=lambda **kwargs: recorded.append(kwargs))
     auth = SimpleNamespace(tenant_id=uuid4(), user_id=uuid4())
 
     service._record_model_message_step(
@@ -4025,12 +3853,8 @@ def test_explicit_or_matching_follow_up_resumes_saved_task_plan() -> None:
         ],
     }
 
-    assert DeepSpaceChatService._should_resume_task_plan(
-        "continue the saved task", task_check
-    )
-    assert DeepSpaceChatService._should_resume_task_plan(
-        "search current AI news", task_check
-    )
+    assert DeepSpaceChatService._should_resume_task_plan("continue the saved task", task_check)
+    assert DeepSpaceChatService._should_resume_task_plan("search current AI news", task_check)
 
 
 def test_connected_service_failure_message_names_the_actual_service() -> None:
@@ -4058,9 +3882,7 @@ def test_tool_arguments_recover_json_wrapped_by_provider_fence() -> None:
     assert parsed == {"target": "library", "filename": "news.md"}
 
 
-def test_unloaded_public_web_tool_is_loaded_without_bypassing_workspace_discovery() -> (
-    None
-):
+def test_unloaded_public_web_tool_is_loaded_without_bypassing_workspace_discovery() -> None:
     available_tools = [chat_service_module.DISCOVER_TOOLS_TOOL]
     permitted_tool_names = {"discover_tools"}
     native_tool_names = {"url_read", "read", "write"}
@@ -4083,9 +3905,7 @@ def test_unloaded_public_web_tool_is_loaded_without_bypassing_workspace_discover
     assert "read" not in DeepSpaceChatService._tool_names(available_tools)
 
 
-def test_unavailable_web_tool_is_not_loaded_when_provider_capability_is_missing() -> (
-    None
-):
+def test_unavailable_web_tool_is_not_loaded_when_provider_capability_is_missing() -> None:
     available_tools = [chat_service_module.DISCOVER_TOOLS_TOOL]
     permitted_tool_names = {"discover_tools"}
 
@@ -4100,9 +3920,7 @@ def test_unavailable_web_tool_is_not_loaded_when_provider_capability_is_missing(
 
 def test_provider_html_error_is_never_exposed_to_the_user() -> None:
     message = DeepSpaceChatService._safe_provider_error_message(
-        ProviderRequestError(
-            "openai-compatible", 500, "<!DOCTYPE html><html>Error</html>"
-        )
+        ProviderRequestError("openai-compatible", 500, "<!DOCTYPE html><html>Error</html>")
     )
 
     assert "<html" not in message.casefold()
@@ -4124,25 +3942,16 @@ def test_task_completion_is_hidden_until_real_work_succeeds() -> None:
 
     assert DeepSpaceChatService._tool_names(before_work) == {"web_search", "todo_write"}
     assert DeepSpaceChatService._tool_names(after_work) == {"web_search", "todo_write"}
-    restricted_mark = next(
-        item for item in before_work if item["function"]["name"] == "todo_write"
-    )
-    assert restricted_mark["function"]["parameters"]["properties"]["operation"][
-        "enum"
-    ] == ["update"]
-    assert restricted_mark["function"]["parameters"]["properties"]["status"][
-        "enum"
-    ] == [
+    restricted_mark = next(item for item in before_work if item["function"]["name"] == "todo_write")
+    assert restricted_mark["function"]["parameters"]["properties"]["operation"]["enum"] == [
+        "update"
+    ]
+    assert restricted_mark["function"]["parameters"]["properties"]["status"]["enum"] == [
         "blocked",
         "failed",
     ]
-    full_mark = next(
-        item for item in after_work if item["function"]["name"] == "todo_write"
-    )
-    assert (
-        "completed"
-        in full_mark["function"]["parameters"]["properties"]["status"]["enum"]
-    )
+    full_mark = next(item for item in after_work if item["function"]["name"] == "todo_write")
+    assert "completed" in full_mark["function"]["parameters"]["properties"]["status"]["enum"]
 
 
 def test_managed_work_allows_only_bounded_native_read_batches() -> None:
@@ -4222,9 +4031,7 @@ def test_todo_write_evidence_is_compacted_before_strict_validation() -> None:
     assert repaired["evidence"].endswith("source-119")
     assert "evidence compacted by DeepSpace" in repaired["evidence"]
 
-    validated = chat_service_module.NATIVE_TOOL_REGISTRY.validate(
-        "todo_write", repaired
-    )
+    validated = chat_service_module.NATIVE_TOOL_REGISTRY.validate("todo_write", repaired)
     assert validated["status"] == "completed"
 
 
@@ -4241,9 +4048,7 @@ def test_other_tool_arguments_are_not_silently_repaired() -> None:
 @pytest.mark.asyncio
 async def test_invalid_tool_json_is_not_replayed_to_provider(monkeypatch) -> None:
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(
         chat_service_module,
         "ProviderRegistry",
@@ -4361,9 +4166,7 @@ async def test_repeated_invalid_tool_arguments_save_a_resumable_checkpoint(
             return lambda **_kwargs: None
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _InvalidTodoRegistry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
 
@@ -4401,9 +4204,7 @@ async def test_repeated_invalid_tool_arguments_save_a_resumable_checkpoint(
     assert any(frame.startswith("event: done") for frame in frames)
 
 
-def test_agent_policy_describes_deepspace_tools_and_authoritative_runtime_gates() -> (
-    None
-):
+def test_agent_policy_describes_deepspace_tools_and_authoritative_runtime_gates() -> None:
     assert "AverQel's DeepSpace assistant" in DEEPSPACE_AGENT_POLICY
     assert (
         "supplied tool catalog, exact schemas, results, and runtime decisions are authoritative"
@@ -4421,23 +4222,15 @@ def test_agent_policy_describes_deepspace_tools_and_authoritative_runtime_gates(
     assert "Native tool schemas are discovered on demand" in DEEPSPACE_AGENT_POLICY
     assert "embedding, reranking" in DEEPSPACE_AGENT_POLICY
     assert "Preserve the actual result count and uniqueness" in DEEPSPACE_AGENT_POLICY
-    assert (
-        "Never invent citations, values, links, or source details"
-        in DEEPSPACE_AGENT_POLICY
-    )
+    assert "Never invent citations, values, links, or source details" in DEEPSPACE_AGENT_POLICY
     assert "Email / Gmail / message drafts -> ` ```email `" in DEEPSPACE_AGENT_POLICY
 
 
-def test_compact_policy_truthfully_disables_tool_claims_but_keeps_rendering_rules() -> (
-    None
-):
+def test_compact_policy_truthfully_disables_tool_claims_but_keeps_rendering_rules() -> None:
     assert "No tools are available on this provider turn" in DEEPSPACE_COMPACT_POLICY
     assert "do not claim to search the web" in DEEPSPACE_COMPACT_POLICY
     assert "clean GFM tables" in DEEPSPACE_COMPACT_POLICY
-    assert (
-        "Never invent citations, values, links, or source details"
-        in DEEPSPACE_COMPACT_POLICY
-    )
+    assert "Never invent citations, values, links, or source details" in DEEPSPACE_COMPACT_POLICY
     assert "discover_tools" not in DEEPSPACE_COMPACT_POLICY
     assert "Email / Gmail / message drafts -> ` ```email `" in DEEPSPACE_COMPACT_POLICY
 
@@ -4446,9 +4239,7 @@ def test_fake_tool_markup_is_detected_but_never_executed() -> None:
     assert DeepSpaceChatService._looks_like_fake_tool_output(
         '<function-call> {"id":"gmail_check","status":"completed"} </function-call>'
     )
-    assert not DeepSpaceChatService._looks_like_fake_tool_output(
-        "I can help explain Gmail tools."
-    )
+    assert not DeepSpaceChatService._looks_like_fake_tool_output("I can help explain Gmail tools.")
 
 
 @pytest.mark.asyncio
@@ -4465,9 +4256,7 @@ async def test_save_copies_previous_assistant_without_resending_content() -> Non
                     content="A long saved answer with a table.",
                     active_version=None,
                 ),
-                SimpleNamespace(
-                    id=active_id, role="assistant", content="", active_version=None
-                ),
+                SimpleNamespace(id=active_id, role="assistant", content="", active_version=None),
             ]
 
         def get_message_by_conversation(self, **_: object):
@@ -4563,9 +4352,7 @@ async def test_unified_read_query_uses_workspace_hybrid_embeddings(monkeypatch) 
             assert texts[0] == "Q4 revenue"
             return SimpleNamespace(
                 vectors=[[1.0, 0.0], [1.0, 0.0]],
-                metadata=SimpleNamespace(
-                    provider="test", model="test", fallback_used=False
-                ),
+                metadata=SimpleNamespace(provider="test", model="test", fallback_used=False),
             )
 
     monkeypatch.setattr(chat_service_module, "EmbeddingService", _Embedding)
@@ -4715,9 +4502,7 @@ def test_requires_connected_service_tool_ignores_generic_create_prompts() -> Non
     )
 
 
-def test_connected_service_routing_does_not_match_unrelated_rich_content_requests() -> (
-    None
-):
+def test_connected_service_routing_does_not_match_unrelated_rich_content_requests() -> None:
     gmail_server = SimpleNamespace(name="Gmail", provider_slug="composio:gmail")
     bindings = {"gmail_fetch": SimpleNamespace(server=gmail_server)}
 
@@ -4745,18 +4530,14 @@ Use only self-contained code; no external resources.""",
     )
 
 
-def test_connected_service_routing_matches_gmail_and_ignores_generic_connector_names() -> (
-    None
-):
+def test_connected_service_routing_matches_gmail_and_ignores_generic_connector_names() -> None:
     gmail_server = SimpleNamespace(name="Gmail MCP", provider_slug="composio:gmail")
     bindings = {"gmail_fetch": SimpleNamespace(server=gmail_server)}
     drive_binding = SimpleNamespace(
         server=SimpleNamespace(name="Google Drive", provider_slug="composio:drive")
     )
 
-    assert DeepSpaceChatService._requires_connected_service_tool(
-        "Read my latest emails", bindings
-    )
+    assert DeepSpaceChatService._requires_connected_service_tool("Read my latest emails", bindings)
     assert DeepSpaceChatService._requires_connected_service_tool(
         "Check my inbox for the latest messages", bindings
     )
@@ -4778,9 +4559,7 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
     tool_ref = f"mcp_{server_id.hex[:10]}_send_email"
     binding = DeepSpaceMCPTool(
         exposed_name=tool_ref,
-        server=SimpleNamespace(
-            id=server_id, name="Gmail", provider_slug="composio:gmail"
-        ),
+        server=SimpleNamespace(id=server_id, name="Gmail", provider_slug="composio:gmail"),
         raw_name="send_email",
         catalog={
             "name": "send_email",
@@ -4889,9 +4668,7 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
             return lambda **_kwargs: None
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(chat_service_module, "DeepSpaceMCPBridge", _Bridge)
@@ -4961,9 +4738,7 @@ def test_connected_service_routing_ignores_generic_messages_and_ui_events() -> N
             server=SimpleNamespace(name="Gmail", provider_slug="composio:gmail")
         ),
         "calendar_create": SimpleNamespace(
-            server=SimpleNamespace(
-                name="Google Calendar", provider_slug="composio:googlecalendar"
-            )
+            server=SimpleNamespace(name="Google Calendar", provider_slug="composio:googlecalendar")
         ),
         "custom_notes": SimpleNamespace(
             server=SimpleNamespace(name="Notes", provider_slug="custom:notes")
@@ -4998,9 +4773,7 @@ async def test_non_service_prompt_with_gmail_connected_finishes_without_mcp_brok
     tool_ref = f"mcp_{server_id.hex[:10]}_send_email"
     binding = DeepSpaceMCPTool(
         exposed_name=tool_ref,
-        server=SimpleNamespace(
-            id=server_id, name="Gmail", provider_slug="composio:gmail"
-        ),
+        server=SimpleNamespace(id=server_id, name="Gmail", provider_slug="composio:gmail"),
         raw_name="GMAIL_SEND_EMAIL",
         catalog={
             "name": "GMAIL_SEND_EMAIL",
@@ -5081,9 +4854,7 @@ async def test_non_service_prompt_with_gmail_connected_finishes_without_mcp_brok
             return lambda **_kwargs: None
 
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
-    monkeypatch.setattr(
-        chat_service_module, "ProviderSelectionService", _FakeSelectionService
-    )
+    monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _FakeSelectionService)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(chat_service_module, "DeepSpaceMCPBridge", _Bridge)

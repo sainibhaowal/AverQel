@@ -59,9 +59,7 @@ def test_citation_source_type_propagation(client: TestClient, seed_user):
                     "app.query.services.service.RetrievalService.get_document_references",
                     return_value=[],
                 ):
-                    with patch(
-                        "app.query.services.service.AnswerService.synthesize"
-                    ) as mock_synth:
+                    with patch("app.query.services.service.AnswerService.synthesize") as mock_synth:
                         from app.query.services.answer_service import AnswerCitation
 
                         mock_synth.return_value = AnswerResult(

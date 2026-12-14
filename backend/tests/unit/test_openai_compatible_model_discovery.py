@@ -37,12 +37,8 @@ def test_disabled_custom_model_route_preserves_cached_models_without_network_cal
     registry = MagicMock()
     registry.get_model_discovery_provider_from_config.return_value = discovery
     service = ProviderModelsService(db=MagicMock(), registry=registry)
-    monkeypatch.setattr(
-        ProviderModelsService, "_get_provider", lambda self, **kwargs: provider
-    )
-    monkeypatch.setattr(
-        ProviderModelsService, "_resolve_api_key", lambda self, **kwargs: None
-    )
+    monkeypatch.setattr(ProviderModelsService, "_get_provider", lambda self, **kwargs: provider)
+    monkeypatch.setattr(ProviderModelsService, "_resolve_api_key", lambda self, **kwargs: None)
     monkeypatch.setattr(
         ProviderModelCacheRepository,
         "list_models",
@@ -102,21 +98,16 @@ def test_refresh_discovers_models_for_legacy_cline_config_with_listing_disabled(
     registry.get_model_discovery_provider_from_config.return_value = FakeDiscovery()
     service = ProviderModelsService(db=MagicMock(), registry=registry)
     captured_models = []
-    monkeypatch.setattr(
-        ProviderModelsService, "_get_provider", lambda self, **kwargs: provider
-    )
+    monkeypatch.setattr(ProviderModelsService, "_get_provider", lambda self, **kwargs: provider)
     monkeypatch.setattr(
         ProviderModelsService,
         "_resolve_api_key",
-        lambda self, **kwargs: pytest.fail(
-            "Cline catalog refresh must not read the API key"
-        ),
+        lambda self, **kwargs: pytest.fail("Cline catalog refresh must not read the API key"),
     )
     monkeypatch.setattr(
         ProviderModelCacheRepository,
         "upsert_models",
-        lambda self, **kwargs: captured_models.extend(kwargs["models"])
-        or captured_models,
+        lambda self, **kwargs: captured_models.extend(kwargs["models"]) or captured_models,
     )
     monkeypatch.setattr(
         ProviderModelCacheRepository,
@@ -192,15 +183,11 @@ def test_cline_health_test_does_not_read_key_for_public_model_catalog(
     registry = MagicMock()
     registry.get_model_discovery_provider_from_config.return_value = FakeDiscovery()
     service = ProviderModelsService(db=MagicMock(), registry=registry)
-    monkeypatch.setattr(
-        ProviderModelsService, "_get_provider", lambda self, **kwargs: provider
-    )
+    monkeypatch.setattr(ProviderModelsService, "_get_provider", lambda self, **kwargs: provider)
     monkeypatch.setattr(
         ProviderModelsService,
         "_resolve_api_key",
-        lambda self, **kwargs: pytest.fail(
-            "Cline catalog health test must not read the API key"
-        ),
+        lambda self, **kwargs: pytest.fail("Cline catalog health test must not read the API key"),
     )
     monkeypatch.setattr(
         ProviderHealthChecksRepository,

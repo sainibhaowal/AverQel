@@ -13,9 +13,9 @@ import { cn } from "@/lib/utils";
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const PRODUCT_SUMMARY =
-  "AI workspace for documents, grounded answers, voice, and everyday productivity";
+  "AI workspace for documents, grounded answers, agent workflows, and team messaging";
 const PRODUCT_DESCRIPTION =
-  "AverQel is an AI workspace for document management and multilingual search, source-grounded questions with rich cited answers, DeepSpace conversations and agent workflows, the Aevora voice assistant, and workspace productivity — persistent todos, daily briefings, explicit memory, mail and calendar triage, personas, and pins. It also includes configurable local and hosted model providers, approved connected apps, Qel Connect shared spaces and messaging, feedback and support, and tenant-aware security and administration. Provider and app integrations require configuration; Qel Connect is experimental beta.";
+  "AverQel is an AI workspace for document management and search, source-grounded questions, DeepSpace conversations and agent workflows, configurable model providers, approved connected apps, Qel Connect shared spaces and messaging, feedback and support, and tenant-aware security and administration. Provider and app integrations require configuration; Qel Connect is experimental beta.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://averqel.com"),

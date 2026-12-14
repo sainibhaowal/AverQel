@@ -203,9 +203,7 @@ def synthesize_voice_reply(
 
     try:
         provider_id = (
-            uuid.UUID(str(payload.provider_id))
-            if payload.provider_id is not None
-            else None
+            uuid.UUID(str(payload.provider_id)) if payload.provider_id is not None else None
         )
     except ValueError as exc:
         raise ApiError(
@@ -233,8 +231,7 @@ def synthesize_voice_reply(
         )
 
     base_url = (
-        provider.api_base_url
-        or VOICE_PROVIDER_DEFAULT_URLS.get(provider.provider_type, "")
+        provider.api_base_url or VOICE_PROVIDER_DEFAULT_URLS.get(provider.provider_type, "")
     ).rstrip("/")
     configured_model = (payload.model or "").strip() or str(
         dict(provider.metadata_json or {}).get("default_voice_model") or ""
@@ -293,21 +290,15 @@ def synthesize_voice_reply(
                     speech_url,
                     headers=headers,
                     json={
-                        "model": configured_model
-                        or provider.default_chat_model
-                        or "tts-1",
+                        "model": configured_model or provider.default_chat_model or "tts-1",
                         "voice": (payload.voice_name or "alloy").strip() or "alloy",
                         "input": text,
                         "response_format": "mp3",
                     },
                 )
                 resp.raise_for_status()
-                media_type = (
-                    resp.headers.get("content-type", "audio/mpeg").split(";")[0].strip()
-                )
-                return Response(
-                    content=resp.content, media_type=media_type or "audio/mpeg"
-                )
+                media_type = resp.headers.get("content-type", "audio/mpeg").split(";")[0].strip()
+                return Response(content=resp.content, media_type=media_type or "audio/mpeg")
 
             if provider.provider_type == "elevenlabs":
                 metadata = dict(provider.metadata_json or {})
@@ -375,14 +366,8 @@ def synthesize_voice_reply(
                         or DEFAULT_DEEPGRAM_VOICE_MODEL
                     )
                 )
-                dg_base = (base_url or VOICE_PROVIDER_DEFAULT_URLS["deepgram"]).rstrip(
-                    "/"
-                )
-                speak_url = (
-                    f"{dg_base}/speak"
-                    if dg_base.endswith("/v1")
-                    else f"{dg_base}/v1/speak"
-                )
+                dg_base = (base_url or VOICE_PROVIDER_DEFAULT_URLS["deepgram"]).rstrip("/")
+                speak_url = f"{dg_base}/speak" if dg_base.endswith("/v1") else f"{dg_base}/v1/speak"
                 resp = client.post(
                     speak_url,
                     params={"model": deepgram_model},
@@ -393,12 +378,8 @@ def synthesize_voice_reply(
                     json={"text": text},
                 )
                 resp.raise_for_status()
-                media_type = (
-                    resp.headers.get("content-type", "audio/mpeg").split(";")[0].strip()
-                )
-                return Response(
-                    content=resp.content, media_type=media_type or "audio/mpeg"
-                )
+                media_type = resp.headers.get("content-type", "audio/mpeg").split(";")[0].strip()
+                return Response(content=resp.content, media_type=media_type or "audio/mpeg")
 
             if provider.provider_type == "groq":
                 groq_base = (base_url or "https://api.groq.com/openai/v1").rstrip("/")
@@ -483,18 +464,14 @@ def synthesize_voice_reply(
                         "generationConfig": {
                             "responseModalities": ["AUDIO"],
                             "speechConfig": {
-                                "voiceConfig": {
-                                    "prebuiltVoiceConfig": {"voiceName": gemini_voice}
-                                }
+                                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": gemini_voice}}
                             },
                         },
                     },
                 )
                 resp.raise_for_status()
                 data = resp.json()
-                parts = (
-                    data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                )
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
                 inline = next(
                     (
                         part.get("inlineData")
@@ -570,41 +547,27 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
         raw_provider_id = str(websocket.query_params.get("provider_id") or "").strip()
         provider_uuid = uuid.UUID(raw_provider_id) if raw_provider_id else None
         requested_voice = str(websocket.query_params.get("voice_name") or "").strip()
-        requested_assistant_name = str(
-            websocket.query_params.get("assistant_name") or ""
-        ).strip()
+        requested_assistant_name = str(websocket.query_params.get("assistant_name") or "").strip()
         requested_model = str(websocket.query_params.get("model") or "").strip()
         voice_mode = str(websocket.query_params.get("mode") or "native").strip().lower()
-        stt_provider_id = str(
-            websocket.query_params.get("stt_provider_id") or ""
-        ).strip()
+        stt_provider_id = str(websocket.query_params.get("stt_provider_id") or "").strip()
         stt_model = str(websocket.query_params.get("stt_model") or "").strip()
-        llm_provider_id = str(
-            websocket.query_params.get("llm_provider_id") or ""
-        ).strip()
+        llm_provider_id = str(websocket.query_params.get("llm_provider_id") or "").strip()
         llm_model = str(websocket.query_params.get("llm_model") or "").strip()
-        tts_provider_id = str(
-            websocket.query_params.get("tts_provider_id") or ""
-        ).strip()
+        tts_provider_id = str(websocket.query_params.get("tts_provider_id") or "").strip()
         tts_model = str(websocket.query_params.get("tts_model") or "").strip()
         backup_stt_provider_id = str(
             websocket.query_params.get("backup_stt_provider_id") or ""
         ).strip()
-        backup_stt_model = str(
-            websocket.query_params.get("backup_stt_model") or ""
-        ).strip()
+        backup_stt_model = str(websocket.query_params.get("backup_stt_model") or "").strip()
         backup_llm_provider_id = str(
             websocket.query_params.get("backup_llm_provider_id") or ""
         ).strip()
-        backup_llm_model = str(
-            websocket.query_params.get("backup_llm_model") or ""
-        ).strip()
+        backup_llm_model = str(websocket.query_params.get("backup_llm_model") or "").strip()
         backup_tts_provider_id = str(
             websocket.query_params.get("backup_tts_provider_id") or ""
         ).strip()
-        backup_tts_model = str(
-            websocket.query_params.get("backup_tts_model") or ""
-        ).strip()
+        backup_tts_model = str(websocket.query_params.get("backup_tts_model") or "").strip()
         try:
             turn_pause_ms = max(
                 250,
@@ -613,9 +576,7 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
         except ValueError:
             turn_pause_ms = 650
         raw_barge_in = (
-            str(websocket.query_params.get("barge_in_sensitivity") or "balanced")
-            .strip()
-            .lower()
+            str(websocket.query_params.get("barge_in_sensitivity") or "balanced").strip().lower()
         )
         barge_in_sensitivity = (
             raw_barge_in if raw_barge_in in {"high", "balanced", "low"} else "balanced"
@@ -637,9 +598,7 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
             session_store = aevora_api.AevoraSessionStore(
                 db, settings, tenant_id=auth.tenant_id, user_id=auth.user_id
             )
-            session_context_prompt = await session_store.build_voice_context_prompt(
-                session_id
-            )
+            session_context_prompt = await session_store.build_voice_context_prompt(session_id)
             from app.workspace.services.service import format_active_persona_instruction
 
             active_persona_prompt = format_active_persona_instruction(
@@ -704,11 +663,7 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                         provider_config_id=cfg.id,
                         secret_type="api_key",
                     )
-                    if (
-                        required
-                        and getattr(cfg, "auth_mode", "api_key") == "api_key"
-                        and not key
-                    ):
+                    if required and getattr(cfg, "auth_mode", "api_key") == "api_key" and not key:
                         raise ApiError(
                             code="VOICE_PROVIDER_AUTH_MISSING",
                             message=f"The selected Pipeline {stage} provider has no API key. Add or reconnect its credential in Settings → Providers, then try again.",
@@ -723,9 +678,7 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                     stage="STT",
                     required=True,
                 )
-                llm_cfg, llm_key = _resolve_stage(
-                    llm_provider_id, stage="LLM", required=True
-                )
+                llm_cfg, llm_key = _resolve_stage(llm_provider_id, stage="LLM", required=True)
                 tts_cfg, tts_key = _resolve_stage(
                     tts_provider_id,
                     BUILTIN_LOCAL_TTS_PROVIDER_ID,
@@ -790,14 +743,12 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                 )
                 provider_type = provider.provider_type
                 base_url = (
-                    provider.api_base_url
-                    or VOICE_PROVIDER_DEFAULT_URLS.get(provider_type, "")
+                    provider.api_base_url or VOICE_PROVIDER_DEFAULT_URLS.get(provider_type, "")
                 ).rstrip("/")
                 configured_model = (
                     requested_model
                     or str(
-                        dict(provider.metadata_json or {}).get("default_voice_model")
-                        or ""
+                        dict(provider.metadata_json or {}).get("default_voice_model") or ""
                     ).strip()
                 )
         effective_system_instruction = (
@@ -930,9 +881,7 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
             stage=exc.stage,
         )
     except Exception as exc:  # noqa: BLE001
-        error_detail = (
-            _safe_pipeline_error_detail(exc) if voice_mode == "pipeline" else str(exc)
-        )
+        error_detail = _safe_pipeline_error_detail(exc) if voice_mode == "pipeline" else str(exc)
         if voice_mode == "pipeline":
             logger.warning("Live voice Pipeline connection failed: %s", error_detail)
         else:

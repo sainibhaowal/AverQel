@@ -92,9 +92,7 @@ def _parse_uuid(
         return uuid.UUID(str(value))
     except (TypeError, ValueError) as exc:
         raise ApiError(
-            code=(
-                "INVALID_ACCESS_TOKEN" if invalid_token_status else "INVALID_TENANT_ID"
-            ),
+            code=("INVALID_ACCESS_TOKEN" if invalid_token_status else "INVALID_TENANT_ID"),
             message=f"{field_name} must be a valid UUID.",
             status_code=401 if invalid_token_status else 400,
         ) from exc
@@ -121,9 +119,7 @@ def _normalize_roles(raw_roles: Any) -> frozenset[str]:
             status_code=401,
         )
 
-    normalized = {
-        canonicalize_role_name(str(role)) for role in raw_roles if str(role).strip()
-    }
+    normalized = {canonicalize_role_name(str(role)) for role in raw_roles if str(role).strip()}
     return frozenset(normalized)
 
 
@@ -323,9 +319,7 @@ def _validate_live_user_and_tenant(
         )
 
     tenant = cast(TenantRecord | None, tenant_repo.get_by_id(tenant_id=tenant_id))
-    tenant_is_active = (
-        bool(getattr(tenant, "is_active", True)) if tenant is not None else False
-    )
+    tenant_is_active = bool(getattr(tenant, "is_active", True)) if tenant is not None else False
     if tenant is None or not tenant_is_active:
         raise ApiError(
             code="TENANT_DISABLED",
@@ -352,9 +346,7 @@ def _load_live_role_names(
     from app.auth.repositories.roles import RolesRepository
 
     role_names = RolesRepository(db).get_role_names_for_user(tenant_id, user_id)
-    return frozenset(
-        canonicalize_role_name(str(role)) for role in role_names if str(role).strip()
-    )
+    return frozenset(canonicalize_role_name(str(role)) for role in role_names if str(role).strip())
 
 
 def _enforce_platform_admin_allowlist(
@@ -375,9 +367,7 @@ def _check_jwt_not_revoked(*, db: Session, tenant_id: uuid.UUID, token_id: str) 
         rc = get_redis_client()
         revoked = bool(rc.exists(f"jwt:deny:{token_id}"))
     except Exception:  # noqa: BLE001
-        logger.warning(
-            "JWT denylist cache check failed; falling back to database.", exc_info=True
-        )
+        logger.warning("JWT denylist cache check failed; falling back to database.", exc_info=True)
 
     if not revoked:
         from app.auth.repositories.revoked_access_tokens import (
@@ -413,9 +403,7 @@ def build_auth_context_from_jwt(
         tenant_id = _parse_uuid(claims["tenant_id"], field_name="tenant_id")
         token_id = str(claims["jti"]).strip()
         token_version = int(claims.get("ver", 0))
-        session_id = (
-            _parse_uuid(claims["sid"], field_name="sid") if claims.get("sid") else None
-        )
+        session_id = _parse_uuid(claims["sid"], field_name="sid") if claims.get("sid") else None
         if not token_id:
             raise ValueError("Missing jti")
     except (KeyError, TypeError, ValueError) as exc:
@@ -687,11 +675,7 @@ def require_user_mfa_for_support_feedback(
 ) -> AuthContext:
     """Require enrolled TOTP and a current session verified with its code."""
     set_db_tenant_context(db, auth.tenant_id)
-    user = (
-        db.query(User)
-        .filter(User.id == auth.user_id, User.tenant_id == auth.tenant_id)
-        .first()
-    )
+    user = db.query(User).filter(User.id == auth.user_id, User.tenant_id == auth.tenant_id).first()
     if user is None or not user.totp_enabled:
         raise ApiError(
             code="USER_MFA_SETUP_REQUIRED",
@@ -701,11 +685,7 @@ def require_user_mfa_for_support_feedback(
             ),
             status_code=403,
         )
-    if (
-        auth.auth_type != "jwt"
-        or auth.session_id is None
-        or auth.mfa_verified_at is None
-    ):
+    if auth.auth_type != "jwt" or auth.session_id is None or auth.mfa_verified_at is None:
         raise ApiError(
             code="USER_MFA_REQUIRED",
             message=(

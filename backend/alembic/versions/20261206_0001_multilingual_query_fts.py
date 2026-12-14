@@ -32,9 +32,7 @@ def _index_action(index_name: str, column_name: str) -> tuple[bool, bool]:
     expected = f"using gin ({column_name})"
     if row is None:
         return False, True
-    valid_definition = (
-        bool(row["indisvalid"]) and expected in str(row["definition"]).lower()
-    )
+    valid_definition = bool(row["indisvalid"]) and expected in str(row["definition"]).lower()
     return not valid_definition, not valid_definition
 
 
@@ -42,8 +40,7 @@ def upgrade() -> None:
     # Keep DDL retryable: concurrent index creation runs outside Alembic's
     # transaction and may fail after the column/function have committed.
     op.execute(
-        "ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS "
-        "search_vector_simple tsvector"
+        "ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS " "search_vector_simple tsvector"
     )
     op.execute("""
         CREATE OR REPLACE FUNCTION document_chunks_fts_trigger() RETURNS trigger AS $$

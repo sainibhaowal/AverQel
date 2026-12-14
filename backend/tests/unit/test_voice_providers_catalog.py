@@ -223,12 +223,8 @@ def test_voice_api_provider_list_voice_models(monkeypatch: pytest.MonkeyPatch) -
             ]
         ),
     )
-    gemini_models = VoiceApiProvider(
-        "gemini_live", api_key="gem-key"
-    ).list_voice_models()
-    assert [m.name for m in gemini_models] == [
-        "gemini-2.5-flash-native-audio-preview-12-2025"
-    ]
+    gemini_models = VoiceApiProvider("gemini_live", api_key="gem-key").list_voice_models()
+    assert [m.name for m in gemini_models] == ["gemini-2.5-flash-native-audio-preview-12-2025"]
     assert gemini_models[0].kind == "voice"
     assert gemini_models[0].context_window == 131072
 
@@ -250,9 +246,7 @@ def test_voice_api_provider_list_voice_models(monkeypatch: pytest.MonkeyPatch) -
             ]
         ),
     )
-    openai_models = VoiceApiProvider(
-        "openai_live", api_key="sk-test"
-    ).list_voice_models()
+    openai_models = VoiceApiProvider("openai_live", api_key="sk-test").list_voice_models()
     assert [m.name for m in openai_models] == [
         "gpt-4o-realtime-preview",
         "gpt-realtime",
@@ -276,13 +270,9 @@ def test_voice_api_provider_list_voice_models(monkeypatch: pytest.MonkeyPatch) -
             ]
         ),
     )
-    cartesia_models = VoiceApiProvider(
-        "cartesia", api_key="cart-key"
-    ).list_voice_models()
+    cartesia_models = VoiceApiProvider("cartesia", api_key="cart-key").list_voice_models()
     assert [m.name for m in cartesia_models] == ["sonic-3.6", "sonic-3"]
-    assert all(
-        model.capabilities["live_realtime"] is False for model in cartesia_models
-    )
+    assert all(model.capabilities["live_realtime"] is False for model in cartesia_models)
 
     monkeypatch.setattr(
         httpx,
@@ -305,10 +295,7 @@ def test_select_voice_provider_uses_real_repository_signatures() -> None:
         "owner_user_id"
         in inspect.signature(ProviderConfigsRepository.get_accessible_by_id).parameters
     )
-    assert (
-        "owner_user_id"
-        in inspect.signature(ProviderConfigsRepository.list_by_tenant).parameters
-    )
+    assert "owner_user_id" in inspect.signature(ProviderConfigsRepository.list_by_tenant).parameters
     assert hasattr(ProviderSecretService, "get_secret_value")
 
     provider_id = uuid.uuid4()
@@ -408,9 +395,7 @@ def test_cartesia_model_preview_returns_discovered_sonic_models(
     from app.providers.services.types import ProviderModelInfo
 
     monkeypatch.setattr(providers_api, "ProviderRegistry", lambda _settings: object())
-    monkeypatch.setattr(
-        providers_api, "acquire_model_discovery_slot", lambda _kind: None
-    )
+    monkeypatch.setattr(providers_api, "acquire_model_discovery_slot", lambda _kind: None)
     monkeypatch.setattr(providers_api, "release_model_discovery_slot", lambda: None)
     monkeypatch.setattr(
         VoiceApiProvider,
@@ -487,9 +472,7 @@ def test_cartesia_synthesis_uses_selected_sonic_model_and_ga_request(
         metadata_json={"default_voice_id": "custom-voice-id"},
         timeout_seconds=30,
     )
-    monkeypatch.setattr(
-        aevora_api, "_select_voice_provider", lambda *args, **kwargs: provider
-    )
+    monkeypatch.setattr(aevora_api, "_select_voice_provider", lambda *args, **kwargs: provider)
     monkeypatch.setattr(
         aevora_api.ProviderSecretService,
         "get_secret_value",
@@ -603,9 +586,7 @@ def test_cartesia_voice_catalog_paginates_and_uses_current_auth_contract(
             if len(calls) == 1:
                 return _Response(
                     {
-                        "data": [
-                            {"id": "voice-1", "name": "Skylar", "status": "active"}
-                        ],
+                        "data": [{"id": "voice-1", "name": "Skylar", "status": "active"}],
                         "has_more": True,
                         "next_page": "voice-1",
                     }
@@ -619,9 +600,7 @@ def test_cartesia_voice_catalog_paginates_and_uses_current_auth_contract(
             )
 
     monkeypatch.setattr(httpx, "Client", _Client)
-    voices = VoiceApiProvider("cartesia", api_key="test-key").list_voice_personas(
-        model="sonic-3.6"
-    )
+    voices = VoiceApiProvider("cartesia", api_key="test-key").list_voice_personas(model="sonic-3.6")
 
     assert voices == [
         {"id": "voice-1", "label": "Skylar"},
@@ -639,12 +618,12 @@ def test_provider_voice_personas_are_model_specific() -> None:
     gemini = VoiceApiProvider("gemini_live", api_key="test-key").list_voice_personas(
         model="gemini-3.8-live"
     )
-    openai_realtime = VoiceApiProvider(
-        "openai_live", api_key="test-key"
-    ).list_voice_personas(model="gpt-realtime-2.1")
-    openai_tts = VoiceApiProvider(
-        "openai_live", api_key="test-key"
-    ).list_voice_personas(model="gpt-4o-mini-tts")
+    openai_realtime = VoiceApiProvider("openai_live", api_key="test-key").list_voice_personas(
+        model="gpt-realtime-2.1"
+    )
+    openai_tts = VoiceApiProvider("openai_live", api_key="test-key").list_voice_personas(
+        model="gpt-4o-mini-tts"
+    )
 
     assert "Aoede" in {voice["id"] for voice in gemini}
     assert {"marin", "cedar"}.issubset({voice["id"] for voice in openai_realtime})
@@ -733,9 +712,7 @@ def test_local_lmstudio_and_ollama_support_voice_catalog_and_tts(
         default_chat_model="kokoro-tts",
         timeout_seconds=15,
     )
-    monkeypatch.setattr(
-        aevora_api, "_select_voice_provider", lambda *args, **kwargs: provider
-    )
+    monkeypatch.setattr(aevora_api, "_select_voice_provider", lambda *args, **kwargs: provider)
     monkeypatch.setattr(
         aevora_api.ProviderSecretService,
         "get_secret_value",
@@ -793,9 +770,7 @@ def test_elevenlabs_catalog_models_voices_and_synthesis(
     from app.auth.dependencies import AuthContext
 
     assert SUPPORTED_PROVIDER_CATALOG["elevenlabs"]["supports_voice"] is True
-    assert (
-        SUPPORTED_PROVIDER_CATALOG["elevenlabs"]["display_name"] == "ElevenLabs Voice"
-    )
+    assert SUPPORTED_PROVIDER_CATALOG["elevenlabs"]["display_name"] == "ElevenLabs Voice"
 
     calls: list[dict[str, object]] = []
 
@@ -860,9 +835,7 @@ def test_elevenlabs_catalog_models_voices_and_synthesis(
         metadata_json={"default_voice_id": "voice-abc"},
         timeout_seconds=20,
     )
-    monkeypatch.setattr(
-        aevora_api, "_select_voice_provider", lambda *args, **kwargs: provider
-    )
+    monkeypatch.setattr(aevora_api, "_select_voice_provider", lambda *args, **kwargs: provider)
     monkeypatch.setattr(
         aevora_api.ProviderSecretService,
         "get_secret_value",
@@ -962,9 +935,7 @@ def test_deepgram_and_groq_voice_catalog_personas_and_synthesis(
         metadata_json={},
         timeout_seconds=15,
     )
-    monkeypatch.setattr(
-        aevora_api, "_select_voice_provider", lambda *args, **kwargs: dg_provider
-    )
+    monkeypatch.setattr(aevora_api, "_select_voice_provider", lambda *args, **kwargs: dg_provider)
     monkeypatch.setattr(
         aevora_api.ProviderSecretService,
         "get_secret_value",
@@ -991,9 +962,7 @@ def test_deepgram_and_groq_voice_catalog_personas_and_synthesis(
         metadata_json={},
         timeout_seconds=15,
     )
-    monkeypatch.setattr(
-        aevora_api, "_select_voice_provider", lambda *args, **kwargs: groq_provider
-    )
+    monkeypatch.setattr(aevora_api, "_select_voice_provider", lambda *args, **kwargs: groq_provider)
     monkeypatch.setattr(
         aevora_api.ProviderSecretService,
         "get_secret_value",
@@ -1050,9 +1019,7 @@ async def test_groq_duplex_turn_chains_whisper_stt_chat_and_orpheus_wav_tts(
             if url.endswith("/chat/completions"):
                 return SimpleNamespace(
                     json=lambda: {
-                        "choices": [
-                            {"message": {"content": "You are using PostgreSQL."}}
-                        ]
+                        "choices": [{"message": {"content": "You are using PostgreSQL."}}]
                     },
                     raise_for_status=lambda: None,
                 )
@@ -1062,17 +1029,15 @@ async def test_groq_duplex_turn_chains_whisper_stt_chat_and_orpheus_wav_tts(
             )
 
     monkeypatch.setattr(httpx, "AsyncClient", _AsyncClient)
-    user_text, assistant_text, pcm_out, sample_rate = (
-        await aevora_api._groq_duplex_turn(
-            api_key="groq-key",
-            base_url="https://api.groq.com/openai/v1",
-            chat_model="llama-3.3-70b-versatile",
-            tts_model="canopylabs/orpheus-v1-english",
-            voice_name="troy",
-            system_instruction="You are Aevora.",
-            history=[],
-            audio_pcm=b"\x00\x01" * 100,
-        )
+    user_text, assistant_text, pcm_out, sample_rate = await aevora_api._groq_duplex_turn(
+        api_key="groq-key",
+        base_url="https://api.groq.com/openai/v1",
+        chat_model="llama-3.3-70b-versatile",
+        tts_model="canopylabs/orpheus-v1-english",
+        voice_name="troy",
+        system_instruction="You are Aevora.",
+        history=[],
+        audio_pcm=b"\x00\x01" * 100,
     )
 
     assert user_text == "What is my database?"
@@ -1117,9 +1082,7 @@ async def test_transcribe_pipeline_audio_supports_cartesia_and_deepgram(
             return SimpleNamespace(
                 json=lambda: {
                     "results": {
-                        "channels": [
-                            {"alternatives": [{"transcript": "Hello from Deepgram"}]}
-                        ]
+                        "channels": [{"alternatives": [{"transcript": "Hello from Deepgram"}]}]
                     }
                 },
                 raise_for_status=lambda: None,
@@ -1278,17 +1241,11 @@ def test_local_tts_service_discovers_kokoro_piper_and_supertonic(tmp_path) -> No
         "piper": "vits-piper-en_US-lessac-medium",
         "supertonic": "sherpa-onnx-supertonic-tts-int8-2026-03-06",
     }
+    assert resolve_local_tts_model(model_id="piper", models_root=tmp_path).engine == "piper"
     assert (
-        resolve_local_tts_model(model_id="piper", models_root=tmp_path).engine
-        == "piper"
+        resolve_local_tts_model(model_id="supertonic", models_root=tmp_path).engine == "supertonic"
     )
-    assert (
-        resolve_local_tts_model(model_id="supertonic", models_root=tmp_path).engine
-        == "supertonic"
-    )
-    assert (
-        resolve_local_tts_model(model_id=None, models_root=tmp_path).engine == "kokoro"
-    )
+    assert resolve_local_tts_model(model_id=None, models_root=tmp_path).engine == "kokoro"
 
 
 @pytest.mark.unit_no_db
@@ -1306,9 +1263,7 @@ def test_local_stt_service_discovers_streaming_zipformer(tmp_path) -> None:
         (stt_dir / fname).write_bytes(b"data")
 
     nemo_dir = (
-        tmp_path
-        / "stt"
-        / "sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8"
+        tmp_path / "stt" / "sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8"
     )
     nemo_dir.mkdir(parents=True)
     for fname in (

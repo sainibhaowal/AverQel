@@ -154,9 +154,7 @@ def test_login_unknown_user_raises_invalid_credentials(
         svc.login(tenant_id=uuid4(), email="x@example.com", password="pw")
 
 
-def test_login_bad_password_records_failure(
-    settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_login_bad_password_records_failure(settings, monkeypatch: pytest.MonkeyPatch) -> None:
     svc = _service(settings)
     user = _user()
     users = _Users(user)
@@ -205,9 +203,7 @@ def test_refresh_inactive_user_revokes_family(settings) -> None:
     tenant_id = uuid4()
     user_id = uuid4()
     svc = _service(settings)
-    svc.refresh_tokens = _RefreshTokens(
-        _token_row(user_id=user_id, tenant_id=tenant_id)
-    )
+    svc.refresh_tokens = _RefreshTokens(_token_row(user_id=user_id, tenant_id=tenant_id))
     svc.users = _Users(_user(active=False))
 
     with pytest.raises(ApiError) as exc:
@@ -220,9 +216,7 @@ def test_refresh_user_without_roles_raises(settings) -> None:
     tenant_id = uuid4()
     user_id = uuid4()
     svc = _service(settings)
-    svc.refresh_tokens = _RefreshTokens(
-        _token_row(user_id=user_id, tenant_id=tenant_id)
-    )
+    svc.refresh_tokens = _RefreshTokens(_token_row(user_id=user_id, tenant_id=tenant_id))
     svc.users = _Users(_user(active=True))
     svc.roles = _Roles([])
 

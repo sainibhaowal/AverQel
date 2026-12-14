@@ -49,8 +49,6 @@ def test_document_formats_are_dispatched_to_the_expected_ingestion_queue(
 
 
 def test_ingestion_task_is_routed_to_the_heavy_queue() -> None:
-    route = celery_app.amqp.router.route(
-        {}, "ingestion.process_job", args=(), kwargs={}
-    )
+    route = celery_app.amqp.router.route({}, "ingestion.process_job", args=(), kwargs={})
 
     assert route["queue"].name == "ingestion_heavy"

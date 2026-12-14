@@ -10,8 +10,7 @@ from app.inference.runtime import LocalInferenceRuntime
 class _Tokenizer:
     def encode_batch(self, prompts, *, add_special_tokens):  # type: ignore[no-untyped-def]
         return [
-            SimpleNamespace(ids=[1, 2], attention_mask=[1, 1], type_ids=[0, 0])
-            for _ in prompts
+            SimpleNamespace(ids=[1, 2], attention_mask=[1, 1], type_ids=[0, 0]) for _ in prompts
         ]
 
     def encode(self, text, *, add_special_tokens):  # type: ignore[no-untyped-def]

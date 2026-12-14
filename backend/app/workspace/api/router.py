@@ -67,9 +67,7 @@ def update_workspace_todo(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_todo(
-        todo_id, payload
-    )
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_todo(todo_id, payload)
 
 
 @router.delete("/todos/{todo_id}")
@@ -172,9 +170,7 @@ async def update_user_memory(
         memory_id=memory_id,
     )
     if existing is None:
-        raise ApiError(
-            code="NOT_FOUND", message="Memory item not found", status_code=404
-        )
+        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
     updated = await service.update_memory(
         tenant_id=str(auth.tenant_id),
         user_id=str(auth.user_id),
@@ -189,9 +185,7 @@ async def update_user_memory(
         ),
     )
     if updated is None:
-        raise ApiError(
-            code="NOT_FOUND", message="Memory item not found", status_code=404
-        )
+        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
     return updated
 
 
@@ -208,18 +202,14 @@ async def delete_user_memory(
         memory_id=memory_id,
     )
     if existing is None:
-        raise ApiError(
-            code="NOT_FOUND", message="Memory item not found", status_code=404
-        )
+        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
     deleted = await service.forget_memory(
         tenant_id=str(auth.tenant_id),
         user_id=str(auth.user_id),
         key=existing["key"],
     )
     if not deleted:
-        raise ApiError(
-            code="NOT_FOUND", message="Memory item not found", status_code=404
-        )
+        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
     return {"deleted": True, "id": memory_id}
 
 
@@ -318,9 +308,7 @@ def update_workspace_persona(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_persona(
-        persona_id, payload
-    )
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_persona(persona_id, payload)
 
 
 @router.post("/personas/{persona_id}/activate")
@@ -329,9 +317,7 @@ def activate_workspace_persona(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).activate_persona(
-        persona_id
-    )
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).activate_persona(persona_id)
 
 
 @router.delete("/personas/{persona_id}")

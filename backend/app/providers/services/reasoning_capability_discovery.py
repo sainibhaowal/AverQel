@@ -150,26 +150,18 @@ class _OpenAICompatibleProbe(_ReasoningProbe):
                     # probe inspect providers that omit catalog capabilities.
                     return None
                 return {
-                    "efforts": list(
-                        capabilities.get("supported_reasoning_efforts") or []
-                    ),
+                    "efforts": list(capabilities.get("supported_reasoning_efforts") or []),
                     "values": dict(capabilities.get("reasoning_effort_values") or {}),
                     "toggle": bool(capabilities.get("supports_thinking_toggle")),
                     "controls_on": list(capabilities.get("request_controls_on") or []),
-                    "controls_off": list(
-                        capabilities.get("request_controls_off") or []
-                    ),
+                    "controls_off": list(capabilities.get("request_controls_off") or []),
                     "default": capabilities.get("default_reasoning_effort"),
                 }
         except Exception:
-            logger.debug(
-                "OpenAI catalog inspection failed for %s", model_name, exc_info=True
-            )
+            logger.debug("OpenAI catalog inspection failed for %s", model_name, exc_info=True)
         return None
 
-    def _probe_completion(
-        self, model_name: str
-    ) -> DiscoveredReasoningCapability | None:
+    def _probe_completion(self, model_name: str) -> DiscoveredReasoningCapability | None:
         try:
             payload = {
                 "model": model_name,
@@ -225,9 +217,7 @@ class _OpenAICompatibleProbe(_ReasoningProbe):
                     discovery_method="openai_probe_positive",
                 )
         except Exception:
-            logger.debug(
-                "OpenAI completion probe failed for %s", model_name, exc_info=True
-            )
+            logger.debug("OpenAI completion probe failed for %s", model_name, exc_info=True)
         return None
 
     def _auth_headers(self) -> dict[str, str]:
@@ -251,9 +241,7 @@ class _OllamaProbe(_ReasoningProbe):
             data = response.json()
             thinking_catalog = data.get("thinking") if isinstance(data, dict) else None
             thinking_values = (
-                thinking_catalog.get("values")
-                if isinstance(thinking_catalog, dict)
-                else None
+                thinking_catalog.get("values") if isinstance(thinking_catalog, dict) else None
             )
             if isinstance(thinking_values, list):
                 efforts: list[str] = []
@@ -290,9 +278,7 @@ class _OllamaProbe(_ReasoningProbe):
                         supports_reasoning=bool(efforts),
                         supports_thinking_toggle=has_off,
                         request_controls_on=["reasoning_effort"] if efforts else [],
-                        request_controls_off=(
-                            ["reasoning_effort_none"] if has_off else []
-                        ),
+                        request_controls_off=(["reasoning_effort_none"] if has_off else []),
                         default_reasoning_effort=efforts[0] if efforts else None,
                         reasoning_visibility="provider_exposed",
                         discovery_method="ollama_thinking_catalog",
@@ -385,20 +371,12 @@ class _LMStudioProbe(_ReasoningProbe):
                         model_name=model_name,
                         model_kind="chat",
                         reasoning_capabilities_known=True,
-                        supported_reasoning_efforts=[
-                            e for e in efforts if isinstance(e, str)
-                        ],
-                        reasoning_effort_values={
-                            str(k): str(v) for k, v in values.items()
-                        },
+                        supported_reasoning_efforts=[e for e in efforts if isinstance(e, str)],
+                        reasoning_effort_values={str(k): str(v) for k, v in values.items()},
                         supports_reasoning=True,
                         supports_thinking_toggle=bool(reasoning.get("toggle")),
-                        request_controls_on=list(
-                            reasoning.get("controls_on", []) or []
-                        ),
-                        request_controls_off=list(
-                            reasoning.get("controls_off", []) or []
-                        ),
+                        request_controls_on=list(reasoning.get("controls_on", []) or []),
+                        request_controls_off=list(reasoning.get("controls_off", []) or []),
                         default_reasoning_effort=reasoning.get("default"),
                         reasoning_visibility="provider_exposed",
                         discovery_method="lmstudio_catalog",
@@ -499,12 +477,8 @@ def _build_probe(
     if provider_type == "ollama":
         return _OllamaProbe(provider=provider, api_key=api_key, http_client=http_client)
     if provider_type == "lmstudio":
-        return _LMStudioProbe(
-            provider=provider, api_key=api_key, http_client=http_client
-        )
-    return _OpenAICompatibleProbe(
-        provider=provider, api_key=api_key, http_client=http_client
-    )
+        return _LMStudioProbe(provider=provider, api_key=api_key, http_client=http_client)
+    return _OpenAICompatibleProbe(provider=provider, api_key=api_key, http_client=http_client)
 
 
 @dataclass(slots=True)

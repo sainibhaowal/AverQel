@@ -134,11 +134,7 @@ def _platform_admin_access_denial(
                 "ADMIN_MFA_SETUP_REQUIRED",
                 "Set up an authenticator app in account security before using platform administration.",
             )
-        if (
-            auth.auth_type != "jwt"
-            or auth.session_id is None
-            or auth.mfa_verified_at is None
-        ):
+        if auth.auth_type != "jwt" or auth.session_id is None or auth.mfa_verified_at is None:
             return (
                 "ADMIN_MFA_REQUIRED",
                 "Sign in again and complete the authenticator challenge to use platform administration.",
@@ -386,10 +382,7 @@ def retry_storage_cleanup(
 ) -> StorageCleanupRetryResponse:
     set_db_tenant_context(db, "bypass")
     job = (
-        db.query(StorageCleanupJob)
-        .filter(StorageCleanupJob.id == job_id)
-        .with_for_update()
-        .first()
+        db.query(StorageCleanupJob).filter(StorageCleanupJob.id == job_id).with_for_update().first()
     )
     if job is None:
         raise ApiError(
@@ -450,9 +443,7 @@ def list_admin_document_summary(
         items.append(
             AdminDocumentTenantSummaryResponse(
                 tenant_id=tenant_id,
-                quarantined_count=document_repo.count_quarantined_by_tenant(
-                    tenant_id=tenant_id
-                ),
+                quarantined_count=document_repo.count_quarantined_by_tenant(tenant_id=tenant_id),
                 error_count=document_repo.count_error_by_tenant(tenant_id=tenant_id),
             )
         )
@@ -480,8 +471,7 @@ def list_document_recovery_history(
         db.query(IngestionJob)
         .filter(
             IngestionJob.tenant_id == tenant_context.tenant_id,
-            (IngestionJob.resume_count > 0)
-            | (IngestionJob.checkpoint_updated_at.is_not(None)),
+            (IngestionJob.resume_count > 0) | (IngestionJob.checkpoint_updated_at.is_not(None)),
         )
         .order_by(IngestionJob.updated_at.desc())
         .limit(limit)
@@ -580,9 +570,7 @@ def revoke_break_glass_grant(
             status_code=404,
         )
     db.execute(
-        update(BreakGlassGrant)
-        .where(BreakGlassGrant.id == grant_id)
-        .values(status="revoked")
+        update(BreakGlassGrant).where(BreakGlassGrant.id == grant_id).values(status="revoked")
     )
     AuditService(db).write_event(
         tenant_id=grant.tenant_id,
@@ -691,9 +679,7 @@ def approve_data_deletion(
             status_code=503,
         ) from exc
 
-    return DataDeletionRequestResponse(
-        deletion_id=result.deletion_id, status=result.status
-    )
+    return DataDeletionRequestResponse(deletion_id=result.deletion_id, status=result.status)
 
 
 @router.post(
@@ -744,9 +730,7 @@ def self_approve_data_deletion(
             message="The approved deletion could not be queued. It is marked failed; create a new request when the service is available.",
             status_code=503,
         ) from exc
-    return DataDeletionRequestResponse(
-        deletion_id=result.deletion_id, status=result.status
-    )
+    return DataDeletionRequestResponse(deletion_id=result.deletion_id, status=result.status)
 
 
 @router.post(
@@ -775,9 +759,7 @@ def cancel_data_deletion(
         deletion_id=deletion_id,
         actor_user_id=auth.user_id,
     )
-    return DataDeletionRequestResponse(
-        deletion_id=result.deletion_id, status=result.status
-    )
+    return DataDeletionRequestResponse(deletion_id=result.deletion_id, status=result.status)
 
 
 @router.get(
@@ -916,9 +898,7 @@ def list_admin_users(
         action="admin.users.list.read",
         resource_type="admin_users",
     )
-    return AdminUserListResponse(
-        items=[_to_admin_user_response(item) for item in items]
-    )
+    return AdminUserListResponse(items=[_to_admin_user_response(item) for item in items])
 
 
 @router.get(
@@ -1088,6 +1068,4 @@ def list_admin_tenants(
         action="admin.workspaces.list.read",
         resource_type="workspaces",
     )
-    return AdminTenantListResponse(
-        items=[_to_admin_tenant_response(item) for item in items]
-    )
+    return AdminTenantListResponse(items=[_to_admin_tenant_response(item) for item in items])

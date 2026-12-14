@@ -104,9 +104,7 @@ def test_admin_can_list_and_disable_users(
     assert list_response.status_code == 200
     payload = list_response.json()
     assert len(payload["items"]) == 2
-    account = next(
-        item for item in payload["items"] if item["user_id"] == target_user_id
-    )
+    account = next(item for item in payload["items"] if item["user_id"] == target_user_id)
     assert set(account) == {
         "user_id",
         "tenant_id",
@@ -193,8 +191,7 @@ def test_admin_can_list_and_disable_users(
     )
     assert account_history.status_code == 200
     assert any(
-        item["action"] == "admin.user.disabled"
-        and item["resource_id"] == target_user_id
+        item["action"] == "admin.user.disabled" and item["resource_id"] == target_user_id
         for item in account_history.json()["items"]
     )
 
@@ -228,8 +225,7 @@ def test_admin_can_list_and_disable_users(
         },
     )
     assert any(
-        item["action"] == "admin.user.reactivated"
-        and item["resource_id"] == target_user_id
+        item["action"] == "admin.user.reactivated" and item["resource_id"] == target_user_id
         for item in reactivated_history.json()["items"]
     )
 
@@ -385,9 +381,7 @@ def test_admin_user_deletion_queues_document_cleanup_without_retaining_account_i
         "Authorization": f"Bearer {access_token}",
         "X-Tenant-Id": str(owner.tenant_id),
     }
-    cleanup_response = client.get(
-        "/api/v1/admin/storage-cleanup?limit=20", headers=headers
-    )
+    cleanup_response = client.get("/api/v1/admin/storage-cleanup?limit=20", headers=headers)
     assert cleanup_response.status_code == 200
     cleanup_item = next(
         item for item in cleanup_response.json()["items"] if item["id"] == str(job.id)
@@ -582,21 +576,14 @@ def test_admin_account_erasure_removes_owned_restrict_rows_and_preserves_shared_
         set_db_tenant_context(session, owner.tenant_id)
         assert session.get(User, target_uuid) is None
         assert session.get(Document, document_id) is None
+        assert session.execute(select(Query).where(Query.user_id == target_uuid)).first() is None
         assert (
-            session.execute(select(Query).where(Query.user_id == target_uuid)).first()
+            session.execute(select(UsageRecord).where(UsageRecord.user_id == target_uuid)).first()
             is None
         )
         assert (
             session.execute(
-                select(UsageRecord).where(UsageRecord.user_id == target_uuid)
-            ).first()
-            is None
-        )
-        assert (
-            session.execute(
-                select(DataDeletion).where(
-                    DataDeletion.requested_by_user_id == target_uuid
-                )
+                select(DataDeletion).where(DataDeletion.requested_by_user_id == target_uuid)
             ).first()
             is None
         )
@@ -610,17 +597,13 @@ def test_admin_account_erasure_removes_owned_restrict_rows_and_preserves_shared_
         )
         assert (
             session.execute(
-                select(DocumentShare).where(
-                    DocumentShare.created_by_user_id == target_uuid
-                )
+                select(DocumentShare).where(DocumentShare.created_by_user_id == target_uuid)
             ).first()
             is None
         )
         assert (
             session.execute(
-                select(DocumentShareLink).where(
-                    DocumentShareLink.created_by_user_id == target_uuid
-                )
+                select(DocumentShareLink).where(DocumentShareLink.created_by_user_id == target_uuid)
             ).first()
             is None
         )
@@ -654,9 +637,7 @@ def test_admin_account_erasure_removes_owned_restrict_rows_and_preserves_shared_
         retained_notification = session.get(CollectionNotification, notification_id)
         assert retained_notification is not None
         assert retained_notification.actor_user_id is None
-        assert (
-            retained_notification.message == "A workspace member updated a shared item."
-        )
+        assert retained_notification.message == "A workspace member updated a shared item."
         assert (
             session.execute(
                 select(AuditLog).where(
@@ -833,9 +814,7 @@ def test_admin_workspace_list_exposes_seat_and_status_metadata_only(
 
     assert response.status_code == 200
     workspace = next(
-        item
-        for item in response.json()["items"]
-        if item["tenant_id"] == str(owner.tenant_id)
+        item for item in response.json()["items"] if item["tenant_id"] == str(owner.tenant_id)
     )
     assert workspace["seats_used"] == 1
     assert workspace["status"] == "active"

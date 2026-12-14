@@ -139,14 +139,8 @@ def _validate_deepspace_visual(source: str) -> dict[str, Any]:
                 or not math.isfinite(float(value))
                 or abs(value) > 4_800
             ):
-                raise ValueError(
-                    f"DeepSpace visual element {key} exceeds the drawing surface"
-                )
-            if (
-                key in {"width", "height"}
-                and value is not None
-                and (value <= 0 or value > 2_400)
-            ):
+                raise ValueError(f"DeepSpace visual element {key} exceeds the drawing surface")
+            if key in {"width", "height"} and value is not None and (value <= 0 or value > 2_400):
                 raise ValueError(
                     f"DeepSpace visual element {key} must be between 1 and 2,400 pixels"
                 )
@@ -156,18 +150,17 @@ def _validate_deepspace_visual(source: str) -> dict[str, Any]:
             data = element.get("data")
             if not isinstance(data, list) or not 1 <= len(data) <= 100:
                 raise ValueError("native charts need between 1 and 100 inline points")
-            if any(
-                not isinstance(point, dict)
-                or isinstance(point.get("value"), bool)
-                or not isinstance(point.get("value"), int | float)
-                or not math.isfinite(float(point.get("value")))
-                for point in data
-            ):
-                raise ValueError("each native chart point needs a finite numeric value")
-        if (
-            element.get("type") == "shape"
-            and element.get("shape", "roundRect") not in shape_types
-        ):
+            for point in data:
+                if not isinstance(point, dict):
+                    raise ValueError("each native chart point needs a finite numeric value")
+                value = point.get("value")
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, int | float)
+                    or not math.isfinite(value)
+                ):
+                    raise ValueError("each native chart point needs a finite numeric value")
+        if element.get("type") == "shape" and element.get("shape", "roundRect") not in shape_types:
             raise ValueError("DeepSpace visual contains an unsupported shape")
         if (
             element.get("type") == "shape"
@@ -190,9 +183,7 @@ def _validate_deepspace_visual(source: str) -> dict[str, Any]:
         if not isinstance(node, dict):
             return
         if node.get("type") == "image" or "href" in node:
-            raise ValueError(
-                "external images and links are not allowed in DeepSpace visuals"
-            )
+            raise ValueError("external images and links are not allowed in DeepSpace visuals")
         data = node.get("data")
         if isinstance(data, list) and len(data) > 100:
             raise ValueError("a DeepSpace chart can contain at most 100 data points")
@@ -210,32 +201,22 @@ def validate_visual_block_payload(payload: dict[str, Any]) -> None:
     """Validate a block before it is persisted from an interactive client."""
 
     kind = str(payload.get("type") or payload.get("kind") or "").lower()
-    clean_payload = {
-        key: value for key, value in payload.items() if key not in {"type", "kind"}
-    }
+    clean_payload = {key: value for key, value in payload.items() if key not in {"type", "kind"}}
     if kind == "chart":
-        chart = StreamChartPayload.model_validate(
-            {"id": "persisted-chart", **clean_payload}
-        )
+        chart = StreamChartPayload.model_validate({"id": "persisted-chart", **clean_payload})
         if len(chart.series) < 2 and not chart.series_groups:
             raise ValueError("chart requires at least two points or one named series")
         return
     if kind == "card":
-        card = StreamCardPayload.model_validate(
-            {"id": "persisted-card", **clean_payload}
-        )
+        card = StreamCardPayload.model_validate({"id": "persisted-card", **clean_payload})
         if not card.content.strip() and card.layout not in {"evaluation", "referral"}:
             raise ValueError("card content must not be empty")
         return
     if kind == "infographic":
-        StreamInfographicPayload.model_validate(
-            {"id": "persisted-infographic", **clean_payload}
-        )
+        StreamInfographicPayload.model_validate({"id": "persisted-infographic", **clean_payload})
         return
     if kind == "diagram":
-        diagram = StreamDiagramPayload.model_validate(
-            {"id": "persisted-diagram", **clean_payload}
-        )
+        diagram = StreamDiagramPayload.model_validate({"id": "persisted-diagram", **clean_payload})
         if diagram.source == "deepvisual_json":
             _validate_deepspace_visual(diagram.syntax)
         return
@@ -272,9 +253,7 @@ def validate_visual_fence(kind: str, body: str) -> None:
         if not card.content.strip() and card.layout not in {"evaluation", "referral"}:
             raise ValueError("card content must not be empty")
     elif normalized == "infographic":
-        StreamInfographicPayload.model_validate(
-            {"id": "markdown-infographic", **payload}
-        )
+        StreamInfographicPayload.model_validate({"id": "markdown-infographic", **payload})
     elif normalized == "graph":
         graph = payload.get("graph", payload)
         StreamDiagramPayload.model_validate(
@@ -322,19 +301,14 @@ def _normalize_visual_fence_body(kind: str, body: str) -> str:
                     normalized_details.append(detail)
                     continue
                 match = re.match(
-                    r"^\s*\*\*([^:*]{1,80}):\*\*\s*(.+?)\s*$|"
-                    r"^\s*([^:*]{1,80}):\s*(.+?)\s*$",
+                    r"^\s*\*\*([^:*]{1,80}):\*\*\s*(.+?)\s*$|" r"^\s*([^:*]{1,80}):\s*(.+?)\s*$",
                     detail,
                 )
                 if match is None:
                     normalized_details.append(detail)
                     continue
-                label, value = match.group(1) or match.group(3), match.group(
-                    2
-                ) or match.group(4)
-                normalized_details.append(
-                    {"label": label.strip(), "value": value.strip()}
-                )
+                label, value = match.group(1) or match.group(3), match.group(2) or match.group(4)
+                normalized_details.append({"label": label.strip(), "value": value.strip()})
                 changed = True
             if normalized_details != details:
                 payload["details"] = normalized_details
@@ -376,9 +350,7 @@ def _normalize_visual_fence_body(kind: str, body: str) -> str:
             if isinstance(source, str):
                 match = re.fullmatch(r"\s*\[([^\]]+)\]\((https?://[^)]+)\)\s*", source)
                 if match is not None:
-                    normalized_sources.append(
-                        {"title": match.group(1), "url": match.group(2)}
-                    )
+                    normalized_sources.append({"title": match.group(1), "url": match.group(2)})
                     changed = True
                     continue
             if isinstance(source, dict) and ("label" in source or "href" in source):
@@ -406,9 +378,7 @@ def _infer_visual_json_kind(language: str, body: str) -> str | None:
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("format") == "deepspace.visual.v1" and isinstance(
-        payload.get("elements"), list
-    ):
+    if payload.get("format") == "deepspace.visual.v1" and isinstance(payload.get("elements"), list):
         return "visual"
     if normalized_language in visual_languages:
         return normalized_language
@@ -419,9 +389,7 @@ def _infer_visual_json_kind(language: str, body: str) -> str | None:
         and isinstance(graph.get("edges"), list)
     ):
         return "graph"
-    if isinstance(payload.get("nodes"), list) and isinstance(
-        payload.get("edges"), list
-    ):
+    if isinstance(payload.get("nodes"), list) and isinstance(payload.get("edges"), list):
         return "graph"
     items = payload.get("items")
     if isinstance(items, list) and any(
@@ -436,14 +404,10 @@ def _infer_visual_json_kind(language: str, body: str) -> str | None:
     )
     if (
         isinstance(payload.get("title"), str)
-        and canonical_layout
-        in {"steps", "timeline", "comparison", "feature_grid", "stats"}
+        and canonical_layout in {"steps", "timeline", "comparison", "feature_grid", "stats"}
         and isinstance(items, list)
         and len(items) >= 2
-        and all(
-            isinstance(item, dict) and isinstance(item.get("title"), str)
-            for item in items
-        )
+        and all(isinstance(item, dict) and isinstance(item.get("title"), str) for item in items)
     ):
         return "infographic"
     if (
@@ -533,11 +497,7 @@ def _repair_mismatched_visual_fences(text: str) -> str:
                 if tail_lines and tail_lines[0] == "":
                     tail_lines.pop(0)
                 first_content_line = next(
-                    (
-                        position
-                        for position, value in enumerate(tail_lines)
-                        if value.strip()
-                    ),
+                    (position for position, value in enumerate(tail_lines) if value.strip()),
                     None,
                 )
                 if first_content_line is not None and re.fullmatch(
@@ -557,9 +517,7 @@ def _repair_mismatched_visual_fences(text: str) -> str:
                         r"[`~]{3,}", tail_lines[last_content_line].strip()
                     ):
                         tail_lines.pop(last_content_line)
-                output.extend(
-                    [f"```{kind}", *normalized_body.split("\n"), "```", *tail_lines]
-                )
+                output.extend([f"```{kind}", *normalized_body.split("\n"), "```", *tail_lines])
                 if proper_close is not None:
                     output.extend(lines[proper_close + 1 :])
                     index = len(lines)
@@ -580,14 +538,10 @@ def _repair_mismatched_visual_fences(text: str) -> str:
 def _unwrap_outer_markdown_fence(text: str) -> str:
     lines = text.split("\n")
     first = next((index for index, value in enumerate(lines) if value.strip()), None)
-    last = next(
-        (index for index in range(len(lines) - 1, -1, -1) if lines[index].strip()), None
-    )
+    last = next((index for index in range(len(lines) - 1, -1, -1) if lines[index].strip()), None)
     if first is None or last is None:
         return text
-    opening = re.match(
-        r"^\s*(`{3,}|~{3,})\s*(?:markdown|md)\s*$", lines[first], re.IGNORECASE
-    )
+    opening = re.match(r"^\s*(`{3,}|~{3,})\s*(?:markdown|md)\s*$", lines[first], re.IGNORECASE)
     closing = re.match(r"^\s*(`{3,}|~{3,})\s*$", lines[last])
     if (
         opening is None

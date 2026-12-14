@@ -123,9 +123,7 @@ class StorageMetric:
 class StorageQuotaExceededError(ValueError):
     """Raised before a new durable tenant-owned object would exceed its plan."""
 
-    def __init__(
-        self, *, plan: StoragePlan, usage_bytes: int, requested_bytes: int
-    ) -> None:
+    def __init__(self, *, plan: StoragePlan, usage_bytes: int, requested_bytes: int) -> None:
         self.plan = plan
         self.usage_bytes = max(0, usage_bytes)
         self.requested_bytes = max(0, requested_bytes)
@@ -216,9 +214,9 @@ class StorageQuotaService:
                 total += len(value.encode("utf-8"))
                 continue
             total += len(
-                json.dumps(
-                    value, ensure_ascii=False, separators=(",", ":"), default=str
-                ).encode("utf-8")
+                json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str).encode(
+                    "utf-8"
+                )
             )
         return total
 
@@ -241,9 +239,7 @@ class StorageQuotaService:
             )
         )
         pending_upload_bytes = self._sum(
-            select(
-                func.coalesce(func.sum(DeepSpaceLibraryUpload.expected_size), 0)
-            ).where(
+            select(func.coalesce(func.sum(DeepSpaceLibraryUpload.expected_size), 0)).where(
                 DeepSpaceLibraryUpload.tenant_id == tenant_id,
                 DeepSpaceLibraryUpload.status.in_(ACTIVE_UPLOAD_STATUSES),
             )
@@ -388,9 +384,7 @@ class StorageQuotaService:
                         DeepSpaceConversationContextSummary,
                         (
                             DeepSpaceConversationContextSummary.summary_text,
-                            cast(
-                                DeepSpaceConversationContextSummary.summary_json, Text
-                            ),
+                            cast(DeepSpaceConversationContextSummary.summary_json, Text),
                         ),
                     ),
                     (
@@ -523,9 +517,7 @@ class StorageQuotaService:
                 record_count=self._count(UsageRecord, tenant_id),
                 included_in_quota=False,
                 measurement="Token count, not storage bytes",
-                tokens=self._sum_column(
-                    UsageRecord, UsageRecord.total_tokens, tenant_id
-                ),
+                tokens=self._sum_column(UsageRecord, UsageRecord.total_tokens, tenant_id),
             ),
             StorageMetric(
                 key="support_attachments",
@@ -568,13 +560,9 @@ class StorageQuotaService:
             else self.plan_for_user(tenant_id=tenant_id, user_id=user_id)
         )
         prior_allocation = self.db.execute(
-            select(TenantStorageAllocation).where(
-                TenantStorageAllocation.tenant_id == tenant_id
-            )
+            select(TenantStorageAllocation).where(TenantStorageAllocation.tenant_id == tenant_id)
         ).scalar_one_or_none()
-        prior_plan_id = (
-            prior_allocation.plan_id if prior_allocation is not None else None
-        )
+        prior_plan_id = prior_allocation.plan_id if prior_allocation is not None else None
         allocation = self.ensure_allocation(tenant_id=tenant_id, requested_plan=plan)
         usage = self.usage(tenant_id=tenant_id)
         effective_usage = max(0, usage.total_bytes - safe_replacing)
@@ -667,11 +655,7 @@ class StorageQuotaService:
             )
             .with_for_update()
         ).scalar_one_or_none()
-        if (
-            existing is not None
-            and existing.status == "active"
-            and existing.expires_at > now
-        ):
+        if existing is not None and existing.status == "active" and existing.expires_at > now:
             return existing
         if existing is not None and existing.status == "active":
             existing.status = "expired"
@@ -687,9 +671,7 @@ class StorageQuotaService:
             .values(status="expired", released_at=now)
         )
         reserved = self.db.execute(
-            select(
-                func.coalesce(func.sum(StorageQuotaReservation.reserved_bytes), 0)
-            ).where(
+            select(func.coalesce(func.sum(StorageQuotaReservation.reserved_bytes), 0)).where(
                 StorageQuotaReservation.tenant_id == tenant_id,
                 StorageQuotaReservation.status == "active",
                 StorageQuotaReservation.expires_at > now,
@@ -728,9 +710,7 @@ class StorageQuotaService:
     ) -> bool:
         """Release or commit a reservation idempotently inside the caller transaction."""
         if status not in {"released", "committed"}:
-            raise StorageReservationError(
-                "Reservation status must be released or committed."
-            )
+            raise StorageReservationError("Reservation status must be released or committed.")
         set_db_tenant_context(self.db, tenant_id)
         reservation = self.db.execute(
             select(StorageQuotaReservation)
@@ -785,9 +765,7 @@ class StorageQuotaService:
             allocation.plan_id = requested_plan.id
         return allocation
 
-    def plan_for_user(
-        self, *, tenant_id: uuid.UUID, user_id: uuid.UUID | None
-    ) -> StoragePlan:
+    def plan_for_user(self, *, tenant_id: uuid.UUID, user_id: uuid.UUID | None) -> StoragePlan:
         if user_id is None:
             return PLANS["free"]
         roles = self.db.execute(
@@ -833,9 +811,7 @@ class StorageQuotaService:
         measurement: str,
         extra_models: tuple[tuple[object, tuple], ...] = (),
     ) -> StorageMetric:
-        byte_expression = sum(
-            func.coalesce(func.length(column), 0) for column in columns
-        )
+        byte_expression = sum(func.coalesce(func.length(column), 0) for column in columns)
         bytes_used = self._sum(
             select(func.coalesce(func.sum(byte_expression), 0)).where(
                 model.tenant_id == self._tenant_value(model, tenant_id)
@@ -960,9 +936,7 @@ class StorageQuotaService:
             label=base.label,
             description=base.description,
             bytes=base.bytes + embedding_bytes + chat_bytes,
-            record_count=base.record_count
-            + self._count(ChunkEmbedding, tenant_id)
-            + chat_count,
+            record_count=base.record_count + self._count(ChunkEmbedding, tenant_id) + chat_count,
             included_in_quota=True,
             measurement=base.measurement,
         )
@@ -1001,9 +975,7 @@ class StorageQuotaService:
         join_target_condition=None,
         tenant_model=None,
     ) -> int:
-        statement = (
-            select(func.count()).select_from(model).join(join_model, join_condition)
-        )
+        statement = select(func.count()).select_from(model).join(join_model, join_condition)
         if join_target is not None:
             statement = statement.join(join_target, join_target_condition)
         owner_model = tenant_model or Conversation
@@ -1016,9 +988,7 @@ class StorageQuotaService:
     @staticmethod
     def _tenant_value(model, tenant_id: uuid.UUID) -> uuid.UUID | str:
         """Support legacy DeepSpace tables whose tenant key is textual."""
-        return (
-            str(tenant_id) if isinstance(model.tenant_id.type, SqlString) else tenant_id
-        )
+        return str(tenant_id) if isinstance(model.tenant_id.type, SqlString) else tenant_id
 
 
 def ensure_capacity_if_supported(
@@ -1033,10 +1003,7 @@ def ensure_capacity_if_supported(
     if not isinstance(db, Session):
         return None
     set_db_tenant_context(db, tenant_id)
-    if (
-        db.execute(select(Tenant.id).where(Tenant.id == tenant_id)).scalar_one_or_none()
-        is None
-    ):
+    if db.execute(select(Tenant.id).where(Tenant.id == tenant_id)).scalar_one_or_none() is None:
         return None
     return StorageQuotaService(db).ensure_capacity(
         tenant_id=tenant_id,

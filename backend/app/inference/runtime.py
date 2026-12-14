@@ -21,9 +21,7 @@ class LocalInferenceRuntime:
     _reranker_models: dict[str, tuple[Any, Any]] = {}
     _lock = Lock()
 
-    def __init__(
-        self, settings: Settings, *, intra_op_num_threads: int | None = None
-    ) -> None:
+    def __init__(self, settings: Settings, *, intra_op_num_threads: int | None = None) -> None:
         if intra_op_num_threads is not None and intra_op_num_threads < 1:
             raise ValueError("intra_op_num_threads must be positive when provided")
         self.settings = settings
@@ -31,9 +29,7 @@ class LocalInferenceRuntime:
 
     @staticmethod
     def _runtime_modules() -> tuple[Any, Any]:
-        return importlib.import_module("onnxruntime"), importlib.import_module(
-            "tokenizers"
-        )
+        return importlib.import_module("onnxruntime"), importlib.import_module("tokenizers")
 
     @staticmethod
     def _model_file(model_dir: Path, preferred: str) -> Path:
@@ -81,11 +77,7 @@ class LocalInferenceRuntime:
         tokenizer.enable_truncation(max_length=8192)
         vocabulary = tokenizer.get_vocab(with_added_tokens=True)
         pad_token = next(
-            (
-                token
-                for token in ("<|endoftext|>", "[PAD]", "<pad>")
-                if token in vocabulary
-            ),
+            (token for token in ("<|endoftext|>", "[PAD]", "<pad>") if token in vocabulary),
             None,
         )
         tokenizer.enable_padding(
@@ -103,18 +95,10 @@ class LocalInferenceRuntime:
             existing = self._embedding_models.get(model_name)
             if existing is not None:
                 return existing
-            model_dir = get_builtin_embedding_path(
-                self.settings.local_models_root, model_name
-            )
+            model_dir = get_builtin_embedding_path(self.settings.local_models_root, model_name)
             if model_dir is None:
-                raise RuntimeError(
-                    f"Unsupported built-in embedding model: {model_name}"
-                )
-            model_file = (
-                "model.onnx"
-                if "granite" in model_name.lower()
-                else "model_quantized.onnx"
-            )
+                raise RuntimeError(f"Unsupported built-in embedding model: {model_name}")
+            model_file = "model.onnx" if "granite" in model_name.lower() else "model_quantized.onnx"
             loaded = self._load_model(model_dir, model_file)
             self._embedding_models[model_name] = loaded
             return loaded
@@ -127,9 +111,7 @@ class LocalInferenceRuntime:
             existing = self._reranker_models.get(model_name)
             if existing is not None:
                 return existing
-            model_dir = get_builtin_reranker_path(
-                self.settings.local_models_root, model_name
-            )
+            model_dir = get_builtin_reranker_path(self.settings.local_models_root, model_name)
             if model_dir is None:
                 raise RuntimeError(f"Unsupported built-in reranker model: {model_name}")
             loaded = self._load_model(model_dir, "model_q4.onnx", padding_side="left")
@@ -139,9 +121,7 @@ class LocalInferenceRuntime:
     @staticmethod
     def _input_feed(session: Any, encodings: list[Any]) -> dict[str, np.ndarray]:
         values = {
-            "input_ids": np.asarray(
-                [encoding.ids for encoding in encodings], dtype=np.int64
-            ),
+            "input_ids": np.asarray([encoding.ids for encoding in encodings], dtype=np.int64),
             "attention_mask": np.asarray(
                 [encoding.attention_mask for encoding in encodings], dtype=np.int64
             ),
@@ -177,9 +157,7 @@ class LocalInferenceRuntime:
                 ]
             encodings = tokenizer.encode_batch(batch, add_special_tokens=True)
             output = session.run(None, self._input_feed(session, encodings))[0]
-            attention = np.asarray(
-                [item.attention_mask for item in encodings], dtype=np.float32
-            )
+            attention = np.asarray([item.attention_mask for item in encodings], dtype=np.float32)
             if output.ndim != 3:
                 raise RuntimeError(
                     "Embedding ONNX output must have batch, sequence, and hidden axes"
@@ -188,9 +166,7 @@ class LocalInferenceRuntime:
             if "granite" in model_name.lower():
                 pooled = output[:, 0, :]
             else:
-                last_token_indices = np.maximum(
-                    attention.sum(axis=1).astype(np.int64) - 1, 0
-                )
+                last_token_indices = np.maximum(attention.sum(axis=1).astype(np.int64) - 1, 0)
                 pooled = output[np.arange(output.shape[0]), last_token_indices, :]
                 # Qwen3 uses Matryoshka embeddings; the service's established
                 # pgvector contract is 384 dimensions. Truncate and renormalize.
@@ -216,13 +192,9 @@ class LocalInferenceRuntime:
             "Judge whether the Document meets the requirements based on the Query and the "
             'Instruct provided. Note that the answer can only be "yes" or "no".'
         )
-        prefix = (
-            "<|im_start|>system\n" + system_prompt + "<|im_end|>\n<|im_start|>user\n"
-        )
+        prefix = "<|im_start|>system\n" + system_prompt + "<|im_end|>\n<|im_start|>user\n"
         suffix = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
-        instruction = (
-            "Given a web search query, retrieve relevant passages that answer the query"
-        )
+        instruction = "Given a web search query, retrieve relevant passages that answer the query"
         prompts = [
             f"{prefix}<Instruct>: {instruction}\n\n<Query>: {query}\n\n<Document>: {document}{suffix}"
             for document in documents

@@ -144,9 +144,7 @@ def test_infographic_fence_preserves_supported_layouts_and_source_links() -> Non
     assert normalized == content
     assert errors == []
 
-    invalid, invalid_errors = normalize_visual_markdown(
-        content.replace('"zap"', '"rocket"')
-    )
+    invalid, invalid_errors = normalize_visual_markdown(content.replace('"zap"', '"rocket"'))
     assert invalid.startswith("```text\n")
     assert invalid_errors
 
@@ -177,9 +175,7 @@ def test_mismatched_generic_json_fence_does_not_promote_unrelated_json() -> None
     assert errors == []
 
 
-def test_mismatched_place_card_fence_normalizes_common_source_and_detail_shapes() -> (
-    None
-):
+def test_mismatched_place_card_fence_normalizes_common_source_and_detail_shapes() -> None:
     content = (
         '````json\n{"title":"Berlin Welcome Center",'
         '"content":"Visitor information at the airport.","layout":"place",'
@@ -193,8 +189,7 @@ def test_mismatched_place_card_fence_normalizes_common_source_and_detail_shapes(
     assert errors == []
     assert normalized.startswith("```card\n")
     assert (
-        '"details": [\n    {\n      "label": "Hours",\n      "value": "08:00–20:00"'
-        in normalized
+        '"details": [\n    {\n      "label": "Hours",\n      "value": "08:00–20:00"' in normalized
     )
     assert (
         '"sources": [\n    {\n      "title": "Official visitor page",\n      "url": "https://example.com/visit"'
@@ -310,9 +305,7 @@ def test_place_cards_require_sources_and_accept_structured_details() -> None:
         "layout": "place",
         "image_url": "https://example.com/museum.jpg",
         "details": [{"label": "Hours", "value": "10:00–18:00", "icon": "clock"}],
-        "sources": [
-            {"title": "Official visitor page", "url": "https://example.com/visit"}
-        ],
+        "sources": [{"title": "Official visitor page", "url": "https://example.com/visit"}],
     }
     validate_visual_block_payload(card)
 
@@ -372,9 +365,7 @@ def test_infographic_normalizes_grid_layout_and_item_content_alias() -> None:
         ],
     }
     for lang in ("infographic", "json"):
-        markdown = (
-            f"```{lang}\n" + __import__("json").dumps(payload, indent=2) + "\n```"
-        )
+        markdown = f"```{lang}\n" + __import__("json").dumps(payload, indent=2) + "\n```"
         normalized, errors = normalize_visual_markdown(markdown)
         assert errors == []
         assert "```infographic\n" in normalized

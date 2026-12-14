@@ -52,9 +52,7 @@ def main() -> None:
         ],
     )
     if not reranking or reranking[0][0] != 0:
-        raise RuntimeError(
-            "Reranker smoke check did not rank the relevant passage first"
-        )
+        raise RuntimeError("Reranker smoke check did not rank the relevant passage first")
 
     image = Image.new("RGB", (900, 180), "white")
     ImageDraw.Draw(image).text((24, 55), "Referenznummer AB-2048", fill="black")
@@ -65,9 +63,7 @@ def main() -> None:
     ocr_settings.ocr_languages = ["de"]
     ocr = OcrService(ocr_settings).extract_image_text(buffer.getvalue(), "smoke.png")
     if "AB-2048" not in ocr.text:
-        raise RuntimeError(
-            "OCR smoke check did not recognize the synthetic reference number"
-        )
+        raise RuntimeError("OCR smoke check did not recognize the synthetic reference number")
 
     print(
         json.dumps(

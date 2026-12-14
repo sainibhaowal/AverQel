@@ -61,35 +61,21 @@ def resolve_stt_model_files(
         raise SttUnavailableError(f"STT models directory does not exist: {stt_root}")
 
     eligible = [
-        spec
-        for spec in list_local_stt_models(models_root)
-        if spec.engine == "streaming_zipformer"
+        spec for spec in list_local_stt_models(models_root) if spec.engine == "streaming_zipformer"
     ]
     if not eligible:
-        raise SttUnavailableError(
-            f"No streaming Zipformer ONNX model found under {stt_root}."
-        )
+        raise SttUnavailableError(f"No streaming Zipformer ONNX model found under {stt_root}.")
 
     target = (model_id or "").strip().lower()
     if target:
-        selected = next(
-            (spec for spec in eligible if spec.model_id.lower() == target), None
-        )
+        selected = next((spec for spec in eligible if spec.model_id.lower() == target), None)
         if selected is None:
-            search_term = (
-                "zipformer"
-                if target in {"zipformer", "sherpa-zipformer-en"}
-                else target
-            )
-            partial = [
-                spec for spec in eligible if search_term in spec.model_id.lower()
-            ]
+            search_term = "zipformer" if target in {"zipformer", "sherpa-zipformer-en"} else target
+            partial = [spec for spec in eligible if search_term in spec.model_id.lower()]
             if len(partial) == 1:
                 selected = partial[0]
         if selected is None:
-            available = (
-                ", ".join(spec.model_id for spec in eligible) or "none installed"
-            )
+            available = ", ".join(spec.model_id for spec in eligible) or "none installed"
             raise SttUnavailableError(
                 f"Selected streaming STT model '{model_id}' is not installed or is ambiguous. "
                 f"Available models: {available}."
@@ -169,13 +155,9 @@ def get_offline_nemo_recognizer(
     models_root: str | Path | None = None,
 ) -> Any:
     """Return a cached thread-safe OfflineRecognizer for multilingual NeMo FastConformer."""
-    specs = [
-        s for s in list_local_stt_models(models_root) if s.engine == "nemo_transducer"
-    ]
+    specs = [s for s in list_local_stt_models(models_root) if s.engine == "nemo_transducer"]
     if not specs:
-        raise SttUnavailableError(
-            "No multilingual NeMo FastConformer STT model installed."
-        )
+        raise SttUnavailableError("No multilingual NeMo FastConformer STT model installed.")
 
     target = (model_id or "").strip().lower()
     chosen = next(
@@ -214,9 +196,7 @@ def get_offline_nemo_recognizer(
             provider="cpu",
         )
         _OFFLINE_STT_CACHE[chosen.model_dir] = recognizer
-        logger.info(
-            "Loaded multilingual NeMo FastConformer STT from %s", chosen.model_dir
-        )
+        logger.info("Loaded multilingual NeMo FastConformer STT from %s", chosen.model_dir)
         return recognizer
 
 
@@ -252,10 +232,7 @@ def get_online_recognizer(
 
     files = resolve_stt_model_files(models_root, model_id=model_id)
     with _RECOGNIZER_LOCK:
-        if (
-            _RECOGNIZER_INSTANCE is not None
-            and _RECOGNIZER_MODEL_DIR == files.model_dir
-        ):
+        if _RECOGNIZER_INSTANCE is not None and _RECOGNIZER_MODEL_DIR == files.model_dir:
             return _RECOGNIZER_INSTANCE
 
         try:
@@ -305,10 +282,7 @@ def pcm16_bytes_to_float32(pcm_bytes: bytes) -> list[float] | Any:
     try:
         import numpy as np
 
-        return (
-            np.frombuffer(pcm_bytes[:usable_len], dtype="<i2").astype(np.float32)
-            / 32768.0
-        )
+        return np.frombuffer(pcm_bytes[:usable_len], dtype="<i2").astype(np.float32) / 32768.0
     except ImportError:
         import array
 
@@ -321,9 +295,7 @@ class StreamingSttSession:
     """Per-WebSocket streaming recognition session."""
 
     def __init__(self, recognizer: Any | None = None) -> None:
-        self._recognizer = (
-            recognizer if recognizer is not None else get_online_recognizer()
-        )
+        self._recognizer = recognizer if recognizer is not None else get_online_recognizer()
         self._stream = self._recognizer.create_stream()
         self._last_text = ""
 

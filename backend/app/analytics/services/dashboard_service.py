@@ -56,9 +56,7 @@ class DashboardService:
         self.jobs = IngestionJobsRepository(db)
         self.provider_configs = ProviderConfigsRepository(db)
         self.provider_health = ProviderHealthChecksRepository(db)
-        self.provider_selection = ProviderSelectionService(
-            db=db, settings=get_settings()
-        )
+        self.provider_selection = ProviderSelectionService(db=db, settings=get_settings())
 
     def get_stats(self, *, tenant_id: uuid.UUID) -> DashboardStatsResponse:
         total_docs = self.documents.count_by_tenant(tenant_id=tenant_id)
@@ -103,9 +101,7 @@ class DashboardService:
                 for document in recent_documents
             ],
             provider_runtimes=self._get_provider_runtimes(tenant_id=tenant_id),
-            collections=self._get_collection_summaries(
-                tenant_id=tenant_id, user_id=user_id
-            ),
+            collections=self._get_collection_summaries(tenant_id=tenant_id, user_id=user_id),
             recent_activity=self._get_recent_activity(tenant_id=tenant_id),
             activity_trend=self._get_activity_trend(tenant_id=tenant_id),
             provider_trend=self._get_provider_trend(tenant_id=tenant_id),
@@ -126,15 +122,11 @@ class DashboardService:
     def _last_seven_dates() -> list[datetime]:
         today = datetime.now(UTC).date()
         return [
-            datetime.combine(
-                today - timedelta(days=offset), datetime.min.time(), tzinfo=UTC
-            )
+            datetime.combine(today - timedelta(days=offset), datetime.min.time(), tzinfo=UTC)
             for offset in range(6, -1, -1)
         ]
 
-    def _get_activity_trend(
-        self, *, tenant_id: uuid.UUID
-    ) -> list[DashboardTrendPointResponse]:
+    def _get_activity_trend(self, *, tenant_id: uuid.UUID) -> list[DashboardTrendPointResponse]:
         dates = self._last_seven_dates()
         start = dates[0]
         document_day = func.date_trunc("day", Document.created_at)
@@ -167,9 +159,7 @@ class DashboardService:
         def index(rows: Sequence[Any]) -> dict[str, int]:
             return {row[0].date().isoformat(): int(row[1] or 0) for row in rows}
 
-        documents, queries, failures = map(
-            index, (document_rows, query_rows, failure_rows)
-        )
+        documents, queries, failures = map(index, (document_rows, query_rows, failure_rows))
         return [
             DashboardTrendPointResponse(
                 date=day.date().isoformat(),
@@ -200,8 +190,7 @@ class DashboardService:
             .group_by(provider_day)
         ).all()
         grouped = {
-            row[0].date().isoformat(): (int(row[1] or 0), int(row[2] or 0), row[3])
-            for row in rows
+            row[0].date().isoformat(): (int(row[1] or 0), int(row[2] or 0), row[3]) for row in rows
         }
         return [
             DashboardProviderTrendPointResponse(
@@ -349,9 +338,7 @@ class DashboardService:
         tenant_id: uuid.UUID,
         user_id: uuid.UUID,
     ) -> list[DashboardCollectionSummaryResponse]:
-        collections = self.collections.list_accessible_for_user_global(user_id=user_id)[
-            :4
-        ]
+        collections = self.collections.list_accessible_for_user_global(user_id=user_id)[:4]
         collection_ids = [collection.id for collection in collections]
         doc_counts = self.collections.get_collection_document_counts(
             collection_ids=collection_ids,
@@ -370,9 +357,7 @@ class DashboardService:
             )
         return summaries
 
-    def _get_recent_activity(
-        self, *, tenant_id: uuid.UUID
-    ) -> list[DashboardActivityItemResponse]:
+    def _get_recent_activity(self, *, tenant_id: uuid.UUID) -> list[DashboardActivityItemResponse]:
         with observe_db_query("dashboard.recent_activity"):
             rows = (
                 self.db.execute(

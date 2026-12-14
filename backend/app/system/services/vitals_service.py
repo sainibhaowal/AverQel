@@ -103,9 +103,7 @@ class VitalsService:
                 stmt_search_cfg = select(ProviderConfig).where(
                     ProviderConfig.tenant_id == tenant_id,
                     ProviderConfig.enabled,
-                    ProviderConfig.provider_type.in_(
-                        ["tavily", "perplexity", "google-search"]
-                    ),
+                    ProviderConfig.provider_type.in_(["tavily", "perplexity", "google-search"]),
                 )
                 if db.execute(stmt_search_cfg).scalars().first():
                     vitals["web_search"] = "available"

@@ -145,9 +145,7 @@ class OAuthLoginService:
             actual = base64.urlsafe_b64decode(signed + "=" * (-len(signed) % 4))
             if not hmac.compare_digest(expected, actual):
                 raise ValueError("signature")
-            payload = json.loads(
-                base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
-            )
+            payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
             if not isinstance(payload, dict) or payload.get("provider") != provider:
                 raise ValueError("provider")
             if int(payload.get("expires_at") or 0) < int(time.time()):
@@ -187,9 +185,7 @@ class OAuthLoginService:
             )
         safe_return_to = (
             "/auth/login"
-            if not return_to
-            or not return_to.startswith("/")
-            or return_to.startswith("//")
+            if not return_to or not return_to.startswith("/") or return_to.startswith("//")
             else return_to
         )
         verifier = self._pkce_verifier()
@@ -269,9 +265,7 @@ class OAuthLoginService:
                 message="OAuth provider returned an invalid response.",
                 status_code=502,
             ) from exc
-        access_token = (
-            payload.get("access_token") if isinstance(payload, dict) else None
-        )
+        access_token = payload.get("access_token") if isinstance(payload, dict) else None
         if not isinstance(access_token, str) or not access_token:
             raise ApiError(
                 code="OAUTH_TOKEN_EXCHANGE_FAILED",
@@ -327,11 +321,7 @@ class OAuthLoginService:
                     message="A verified email is required for login.",
                     status_code=403,
                 )
-            avatar = (
-                profile.get("picture")
-                if isinstance(profile.get("picture"), str)
-                else None
-            )
+            avatar = profile.get("picture") if isinstance(profile.get("picture"), str) else None
             return subject, email, avatar
 
         subject = str(profile.get("id") or "").strip()
@@ -396,9 +386,7 @@ class OAuthLoginService:
                 else None
             )
         email = (
-            str(verified.get("email") or "").strip().lower()
-            if isinstance(verified, dict)
-            else ""
+            str(verified.get("email") or "").strip().lower() if isinstance(verified, dict) else ""
         )
         if not email:
             raise ApiError(
@@ -406,11 +394,7 @@ class OAuthLoginService:
                 message="A verified GitHub email is required for login.",
                 status_code=403,
             )
-        avatar = (
-            profile.get("avatar_url")
-            if isinstance(profile.get("avatar_url"), str)
-            else None
-        )
+        avatar = profile.get("avatar_url") if isinstance(profile.get("avatar_url"), str) else None
         return subject, email, avatar
 
     def authenticate_callback(
@@ -500,9 +484,7 @@ class OAuthLoginService:
         return auth.complete_external_login(
             user=user,
             device_id=(
-                payload.get("device_id")
-                if isinstance(payload.get("device_id"), str)
-                else None
+                payload.get("device_id") if isinstance(payload.get("device_id"), str) else None
             ),
             user_agent=user_agent,
         )

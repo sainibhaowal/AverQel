@@ -86,9 +86,7 @@ def test_deepseek_protocol_detection_covers_direct_and_gateway_routes() -> None:
 
 def test_nvidia_nim_nemotron_profiles_expose_only_documented_levels() -> None:
     ultra = resolve_reasoning_profile("nvidia-nim", "nvidia/nemotron-3-ultra-550b-a55b")
-    super_model = resolve_reasoning_profile(
-        "nvidia-nim", "nvidia/nemotron-3-super-120b-a12b"
-    )
+    super_model = resolve_reasoning_profile("nvidia-nim", "nvidia/nemotron-3-super-120b-a12b")
     nano = resolve_reasoning_profile("nvidia-nim", "nvidia/nemotron-3-nano-30b-a3b")
 
     assert ultra.to_dict()["reasoning_capabilities_known"] is True
@@ -293,9 +291,7 @@ def test_larprouter_cached_model_response_includes_verified_effort_defaults() ->
         "extreme_high",
     ]
     assert response.capabilities_json["default_reasoning_effort"] == "extreme_high"
-    assert (
-        response.capabilities_json["reasoning_effort_values"]["extreme_high"] == "max"
-    )
+    assert response.capabilities_json["reasoning_effort_values"]["extreme_high"] == "max"
     assert response.capabilities_json["request_controls_off"] == []
 
 
@@ -318,9 +314,7 @@ def test_provider_model_response_includes_uncached_default_model_profile() -> No
     ]
 
 
-def test_provider_model_response_includes_assigned_model_without_a_cached_catalog_row() -> (
-    None
-):
+def test_provider_model_response_includes_assigned_model_without_a_cached_catalog_row() -> None:
     provider = SimpleNamespace(
         id=UUID("1a779c6b-b408-4f66-9c12-df47877ac86a"),
         provider_type="zai",
@@ -894,9 +888,7 @@ def test_followup_generation_uses_static_fallback_without_extra_llm_call(
     def fail_call(**kwargs: Any) -> tuple[str, dict[str, int]]:
         nonlocal called
         called = True
-        raise AssertionError(
-            "follow-up generation should not trigger a second LLM call"
-        )
+        raise AssertionError("follow-up generation should not trigger a second LLM call")
 
     monkeypatch.setattr(service, "_call_llm_with_retry", fail_call)
 

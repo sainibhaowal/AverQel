@@ -84,31 +84,27 @@ def _extract_record_list(
 
 
 def _normalize_email_record(raw: dict[str, Any], idx: int) -> dict[str, Any]:
-    headers = raw.get("headers") if isinstance(raw.get("headers"), dict) else {}
-    payload_headers = (
-        raw.get("payload", {}).get("headers")
-        if isinstance(raw.get("payload"), dict)
-        and isinstance(raw.get("payload", {}).get("headers"), list)
-        else []
-    )
+    headers_obj = raw.get("headers")
+    headers: dict[str, Any] = headers_obj if isinstance(headers_obj, dict) else {}
+    payload_obj = raw.get("payload")
+    payload_headers: list[Any] = []
+    if isinstance(payload_obj, dict):
+        candidate_headers = payload_obj.get("headers")
+        if isinstance(candidate_headers, list):
+            payload_headers = candidate_headers
     header_map: dict[str, str] = {str(k).lower(): str(v) for k, v in headers.items()}
     for h in payload_headers:
         if isinstance(h, dict) and h.get("name"):
             header_map[str(h["name"]).lower()] = str(h.get("value") or "")
 
     subject = (
-        raw.get("subject")
-        or header_map.get("subject")
-        or raw.get("title")
-        or "Untitled message"
+        raw.get("subject") or header_map.get("subject") or raw.get("title") or "Untitled message"
     )
     sender = raw.get("from") or raw.get("sender") or header_map.get("from") or ""
     snippet = raw.get("snippet") or raw.get("preview") or raw.get("body_preview") or ""
     date_val = raw.get("date") or raw.get("received_at") or header_map.get("date") or ""
     return {
-        "id": str(
-            raw.get("id") or raw.get("messageId") or raw.get("threadId") or f"msg-{idx}"
-        ),
+        "id": str(raw.get("id") or raw.get("messageId") or raw.get("threadId") or f"msg-{idx}"),
         "subject": str(subject),
         "from": str(sender),
         "snippet": str(snippet),
@@ -124,16 +120,10 @@ def _normalize_calendar_record(raw: dict[str, Any], idx: int) -> dict[str, Any]:
         if isinstance(start_raw, dict)
         else start_raw
     )
-    end = (
-        end_raw.get("dateTime") or end_raw.get("date")
-        if isinstance(end_raw, dict)
-        else end_raw
-    )
+    end = end_raw.get("dateTime") or end_raw.get("date") if isinstance(end_raw, dict) else end_raw
     return {
         "id": str(raw.get("id") or raw.get("eventId") or f"evt-{idx}"),
-        "summary": str(
-            raw.get("summary") or raw.get("title") or raw.get("subject") or "Event"
-        ),
+        "summary": str(raw.get("summary") or raw.get("title") or raw.get("subject") or "Event"),
         "start": str(start or ""),
         "end": str(end or ""),
         "location": str(raw.get("location") or ""),
@@ -141,12 +131,10 @@ def _normalize_calendar_record(raw: dict[str, Any], idx: int) -> dict[str, Any]:
 
 
 def _build_limit_args(tool: dict[str, Any], limit: int) -> dict[str, Any]:
-    schema = (
-        tool.get("inputSchema") if isinstance(tool.get("inputSchema"), dict) else {}
-    )
-    props = (
-        schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
-    )
+    schema_obj = tool.get("inputSchema")
+    schema: dict[str, Any] = schema_obj if isinstance(schema_obj, dict) else {}
+    props_obj = schema.get("properties")
+    props: dict[str, Any] = props_obj if isinstance(props_obj, dict) else {}
     clamped = max(1, min(limit, 50))
     for candidate in (
         "max_results",
@@ -289,8 +277,7 @@ class InboxCalendarService:
                 ),
             )
             messages = [
-                _normalize_email_record(item, i)
-                for i, item in enumerate(extracted[:limit])
+                _normalize_email_record(item, i) for i, item in enumerate(extracted[:limit])
             ]
             return {
                 "connected": True,
@@ -385,8 +372,7 @@ class InboxCalendarService:
                 preferred_keys=("events", "items", "results", "data"),
             )
             events = [
-                _normalize_calendar_record(item, i)
-                for i, item in enumerate(extracted[:limit])
+                _normalize_calendar_record(item, i) for i, item in enumerate(extracted[:limit])
             ]
             return {
                 "connected": True,
@@ -439,6 +425,8 @@ async def build_live_daily_briefing(db: Session, auth: AuthContext) -> dict[str,
 
     base = WorkspaceService(db, auth.tenant_id, auth.user_id).build_daily_briefing()
     svc = InboxCalendarService(db, auth)
+    inbox_res: Any
+    cal_res: Any
     inbox_res, cal_res = await asyncio.gather(
         svc.list_inbox(limit=6),
         svc.list_calendar_events(limit=6),

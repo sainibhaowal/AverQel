@@ -196,9 +196,7 @@ def test_workspace_http_endpoints_end_to_end(monkeypatch):
 
         # Cleanup
         assert client.delete(f"/api/v1/workspace/pins/{pin_id}").status_code == 200
-        assert (
-            client.delete(f"/api/v1/workspace/personas/{persona_id}").status_code == 200
-        )
+        assert client.delete(f"/api/v1/workspace/personas/{persona_id}").status_code == 200
         assert client.delete(f"/api/v1/workspace/todos/{todo_id}").status_code == 200
     finally:
         app.dependency_overrides.clear()
@@ -211,15 +209,11 @@ def test_workspace_end_to_end_benchmark():
 
     client, db, current_auth = _build_client()
     try:
-        svc = WorkspaceService(
-            db, current_auth["ctx"].tenant_id, current_auth["ctx"].user_id
-        )
+        svc = WorkspaceService(db, current_auth["ctx"].tenant_id, current_auth["ctx"].user_id)
 
         t0 = time.perf_counter()
         for idx in range(100):
-            svc.create_todo(
-                WorkspaceTodoCreate(title=f"Benchmark Task {idx}", priority="medium")
-            )
+            svc.create_todo(WorkspaceTodoCreate(title=f"Benchmark Task {idx}", priority="medium"))
         create_ms = (time.perf_counter() - t0) * 1000.0
 
         t1 = time.perf_counter()

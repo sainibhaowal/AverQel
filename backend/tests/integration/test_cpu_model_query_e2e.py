@@ -98,9 +98,7 @@ def _synthetic_scan_image() -> bytes:
     return buffer.getvalue()
 
 
-def test_cpu_onnx_index_and_query_path(
-    seed_user, settings, monkeypatch, record_property
-) -> None:
+def test_cpu_onnx_index_and_query_path(seed_user, settings, monkeypatch, record_property) -> None:
     """Exercise OCR, model-backed indexing, PostgreSQL, Query retrieval, and citations."""
     seeded = seed_user(
         "CPU Model E2E Tenant",
@@ -141,9 +139,7 @@ def test_cpu_onnx_index_and_query_path(
         "_dockerize_url",
         lambda _self, url: url,
     )
-    monkeypatch.setattr(
-        provider_registry, "resolve_provider_base_url", lambda url, **_kwargs: url
-    )
+    monkeypatch.setattr(provider_registry, "resolve_provider_base_url", lambda url, **_kwargs: url)
     inference_server, inference_thread, inference_url = _start_inference_server(
         models_root=models_root,
         port=port,
@@ -287,9 +283,7 @@ def test_cpu_onnx_index_and_query_path(
                     trace=trace,
                 )
                 elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
-                citations = QueryService(session, settings)._build_citation_dicts(
-                    retrieved
-                )
+                citations = QueryService(session, settings)._build_citation_dicts(retrieved)
                 assert retrieved and "AB-2048" in retrieved[0].content
                 assert citations and citations[0]["document_id"] == str(document_id)
                 assert trace.metadata.get("reranking_applied") is True

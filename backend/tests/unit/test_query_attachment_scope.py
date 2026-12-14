@@ -24,9 +24,7 @@ class _AccessibleDocuments:
         self.last_scope = scope
         return self.accessible_ids
 
-    def list_by_ids(
-        self, *, document_ids: list[UUID], **_scope: object
-    ) -> list[object]:
+    def list_by_ids(self, *, document_ids: list[UUID], **_scope: object) -> list[object]:
         return [
             SimpleNamespace(id=document_id, **vars(self.documents[document_id]))
             for document_id in document_ids
@@ -81,9 +79,7 @@ def test_attached_documents_preserve_unrestricted_query_scope() -> None:
     assert resolved is None
 
 
-def test_inaccessible_or_quarantined_attachment_is_rejected_without_disclosing_ids() -> (
-    None
-):
+def test_inaccessible_or_quarantined_attachment_is_rejected_without_disclosing_ids() -> None:
     inaccessible = uuid4()
     service = _service(set())
 
