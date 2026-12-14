@@ -5,12 +5,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.ingestion.services.ingestion_service import IngestionService
+from app.ingestion.services.service import IngestionService
 from app.platform.worker.celery_app import celery_app
 
 
 @pytest.mark.parametrize("filename", ["docker-compose.yml", "docker-compose.prod.yml"])
-def test_compose_keeps_light_and_heavy_ingestion_on_bounded_workers(filename: str) -> None:
+def test_compose_keeps_light_and_heavy_ingestion_on_bounded_workers(
+    filename: str,
+) -> None:
     compose_path = Path(__file__).resolve().parents[2] / filename
     with compose_path.open(encoding="utf-8") as compose_file:
         services = yaml.safe_load(compose_file)["services"]
@@ -47,6 +49,8 @@ def test_document_formats_are_dispatched_to_the_expected_ingestion_queue(
 
 
 def test_ingestion_task_is_routed_to_the_heavy_queue() -> None:
-    route = celery_app.amqp.router.route({}, "ingestion.process_job", args=(), kwargs={})
+    route = celery_app.amqp.router.route(
+        {}, "ingestion.process_job", args=(), kwargs={}
+    )
 
     assert route["queue"].name == "ingestion_heavy"

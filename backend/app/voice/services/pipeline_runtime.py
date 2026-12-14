@@ -49,7 +49,9 @@ def split_sentences(text: str, min_sentence_len: int = _MIN_SENTENCE_LEN) -> lis
         work = work.replace("Ph.D.", "Ph<prd>D<prd>")
     work = re.sub(rf"\s{alphabets}[.] ", r" \1<prd> ", work)
     work = re.sub(f"{acronyms} {starters}", r"\1<stop> \2", work)
-    work = re.sub(rf"{alphabets}[.]{alphabets}[.]{alphabets}[.]", r"\1<prd>\2<prd>\3<prd>", work)
+    work = re.sub(
+        rf"{alphabets}[.]{alphabets}[.]{alphabets}[.]", r"\1<prd>\2<prd>\3<prd>", work
+    )
     work = re.sub(rf"{alphabets}[.]{alphabets}[.]", r"\1<prd>\2<prd>", work)
     work = re.sub(rf" {suffixes}[.] {starters}", r" \1<stop> \2", work)
     work = re.sub(rf" {suffixes}[.]", r" \1<prd>", work)
@@ -136,7 +138,9 @@ class SentenceStreamChunker:
                 if start_idx < 0:
                     # Retain partial '<think' prefix if present at the very end.
                     partial = self._raw_buffer.rfind("<")
-                    if partial >= 0 and "<think>".startswith(self._raw_buffer[partial:]):
+                    if partial >= 0 and "<think>".startswith(
+                        self._raw_buffer[partial:]
+                    ):
                         out.append(self._raw_buffer[:partial])
                         self._raw_buffer = self._raw_buffer[partial:]
                     else:
@@ -150,7 +154,9 @@ class SentenceStreamChunker:
 
     def _pop_completed_sentences(self) -> list[str]:
         # Only split once we see a boundary punctuation followed by whitespace/newline.
-        sentences = split_sentences(self._speak_buffer, min_sentence_len=self._min_sentence_len)
+        sentences = split_sentences(
+            self._speak_buffer, min_sentence_len=self._min_sentence_len
+        )
         if len(sentences) <= 1:
             return []
         ready = sentences[:-1]
@@ -160,6 +166,8 @@ class SentenceStreamChunker:
 
 PIPELINE_NARRATION_INSTRUCTION = (
     "\n\nDYNAMIC VOICE NARRATION & MULTI-STEP TIMELINE (Pipeline Mode):\n"
+    "ALWAYS wrap your spoken words in <speak>...</speak> tags at the very start of your reply "
+    "(never write labels like 'Quick spoken take:' outside <speak>). Put each Markdown table row on its own line.\n"
     "Adapt your depth and steps dynamically to the user's request:\n"
     "- Simple/brief queries (greetings, quick lookups): reply directly in 1-2 concise spoken sentences.\n"
     "- Deep, multi-part, research, or workspace tasks: work in a dynamic multi-step interleaved flow:\n"
@@ -206,7 +214,9 @@ class DualOutputStreamChunker:
             rem_no_think = self._raw_buffer.split("<think>", 1)[0]
         self._raw_buffer = ""
         narration_delta, display_delta, tts_sentences = (
-            self._route_speak_and_display(rem_no_think) if rem_no_think else ("", "", [])
+            self._route_speak_and_display(rem_no_think)
+            if rem_no_think
+            else ("", "", [])
         )
         if self._tag_buffer:
             if self._in_speak:
@@ -232,16 +242,20 @@ class DualOutputStreamChunker:
         cleaned_prose = clean_text_for_tts(fallback_text)
         if not cleaned_prose:
             return narration_delta, display_delta, []
-        prose_sentences = split_sentences(cleaned_prose, min_sentence_len=self._min_sentence_len)
+        prose_sentences = split_sentences(
+            cleaned_prose, min_sentence_len=self._min_sentence_len
+        )
         has_rich_structure = any(
-            marker in fallback_text for marker in ("\n|", "```", "\n# ", "\n## ", "\n> [!")
+            marker in fallback_text
+            for marker in ("\n|", "```", "\n# ", "\n## ", "\n> [!")
         )
         if has_rich_structure or len(prose_sentences) > 3:
             summary_parts = prose_sentences[:2]
             summary = " ".join(summary_parts).strip()
             if summary and not summary.endswith((".", "!", "?")):
                 summary += "."
-            summary = f"{summary} I've put the full details on your screen.".strip()
+            if has_rich_structure:
+                summary = f"{summary} I've put the full details on your screen.".strip()
             return narration_delta, display_delta, [summary]
         return narration_delta, display_delta, prose_sentences
 
@@ -269,7 +283,9 @@ class DualOutputStreamChunker:
                 start_idx = self._raw_buffer.find("<think>")
                 if start_idx < 0:
                     partial = self._raw_buffer.rfind("<")
-                    if partial >= 0 and "<think>".startswith(self._raw_buffer[partial:]):
+                    if partial >= 0 and "<think>".startswith(
+                        self._raw_buffer[partial:]
+                    ):
                         out.append(self._raw_buffer[:partial])
                         self._raw_buffer = self._raw_buffer[partial:]
                     else:
@@ -292,7 +308,9 @@ class DualOutputStreamChunker:
                 end_idx = self._tag_buffer.find("</speak>")
                 if end_idx < 0:
                     partial = self._tag_buffer.rfind("<")
-                    if partial >= 0 and "</speak>".startswith(self._tag_buffer[partial:]):
+                    if partial >= 0 and "</speak>".startswith(
+                        self._tag_buffer[partial:]
+                    ):
                         chunk = self._tag_buffer[:partial]
                         self._tag_buffer = self._tag_buffer[partial:]
                     else:
@@ -308,13 +326,17 @@ class DualOutputStreamChunker:
                     narration_parts.append(chunk)
                     self._speak_sentence_buf += chunk
                     tts_sentences.extend(self._pop_speak_sentences())
-                self._tag_buffer = self._tag_buffer[end_idx + len("</speak>") :].lstrip("\r\n")
+                self._tag_buffer = self._tag_buffer[end_idx + len("</speak>") :].lstrip(
+                    "\r\n"
+                )
                 self._in_speak = False
             else:
                 start_idx = self._tag_buffer.find("<speak>")
                 if start_idx < 0:
                     partial = self._tag_buffer.rfind("<")
-                    if partial >= 0 and "<speak>".startswith(self._tag_buffer[partial:]):
+                    if partial >= 0 and "<speak>".startswith(
+                        self._tag_buffer[partial:]
+                    ):
                         chunk = self._tag_buffer[:partial]
                         self._tag_buffer = self._tag_buffer[partial:]
                     else:
@@ -363,7 +385,9 @@ class AdaptiveEndpointing:
         if self._last_ended_at is not None:
             pause = max(0.0, now - self._last_ended_at)
             if 0.05 <= pause <= self._max_delay:
-                self._ema_delay = self._alpha * self._ema_delay + (1.0 - self._alpha) * pause
+                self._ema_delay = (
+                    self._alpha * self._ema_delay + (1.0 - self._alpha) * pause
+                )
         self._last_ended_at = None
 
     def on_speech_end(self, now: float) -> None:
@@ -375,7 +399,9 @@ class AdaptiveEndpointing:
         if stripped and stripped[-1] in ".?!":
             return max(0.32, base * 0.8)
         lowered = stripped.lower()
-        if any(lowered.endswith(w) for w in (" and", " or", " but", " so", " und", " oder")):
+        if any(
+            lowered.endswith(w) for w in (" and", " or", " but", " so", " und", " oder")
+        ):
             return min(self._max_delay, base + 0.35)
         return base
 
@@ -400,13 +426,18 @@ def _pcm16_to_float32_list(pcm_bytes: bytes) -> list[float]:
 
 
 def _float32_to_pcm16_bytes(samples: Any) -> bytes:
-    arr = array("h", (max(-32768, min(32767, int(float(s) * 32767.0))) for s in samples))
+    arr = array(
+        "h", (max(-32768, min(32767, int(float(s) * 32767.0))) for s in samples)
+    )
     return arr.tobytes()
 
 
 def resolve_silero_vad_path(models_root: str | Path | None = None) -> Path | None:
     root = Path(models_root or get_settings().local_models_root)
-    for candidate in (root / "vad" / "silero_vad.int8.onnx", root / "vad" / "silero_vad.onnx"):
+    for candidate in (
+        root / "vad" / "silero_vad.int8.onnx",
+        root / "vad" / "silero_vad.onnx",
+    ):
         if candidate.is_file():
             return candidate
     return None
@@ -483,7 +514,20 @@ _INCOMPLETE_TRAILING_WORDS = frozenset(
     }
 )
 _COMPLETE_SHORT_REPLIES = frozenset(
-    {"yes", "no", "yeah", "yep", "nope", "ok", "okay", "sure", "thanks", "stop", "hello", "hi"}
+    {
+        "yes",
+        "no",
+        "yeah",
+        "yep",
+        "nope",
+        "ok",
+        "okay",
+        "sure",
+        "thanks",
+        "stop",
+        "hello",
+        "hi",
+    }
 )
 
 
@@ -502,7 +546,9 @@ def _score_acoustic_tail(pcm_tail: bytes) -> tuple[float, str]:
     if len(pcm_tail) < 3_840:  # < 120ms at 16kHz mono PCM16
         return 0.0, ""
     tail_bytes = pcm_tail[-3_840:]
-    prev_bytes = pcm_tail[-11_520:-3_840] if len(pcm_tail) >= 11_520 else pcm_tail[:-3_840]
+    prev_bytes = (
+        pcm_tail[-11_520:-3_840] if len(pcm_tail) >= 11_520 else pcm_tail[:-3_840]
+    )
     if len(prev_bytes) < 1_920:
         return 0.0, ""
     tail_rms = _pcm16_rms(tail_bytes)
@@ -589,6 +635,105 @@ _BARGE_IN_PROFILES: dict[str, tuple[float, int, float]] = {
 _BARGE_IN_MIN_RMS_FLOOR = 400.0
 
 
+class PcmNoiseSuppressor:
+    """Lightweight server-side high-pass (85 Hz) + adaptive noise-floor suppressor for 16 kHz PCM16."""
+
+    def __init__(
+        self, *, hp_alpha: float = 0.967, initial_floor_rms: float = 95.0
+    ) -> None:
+        self._hp_alpha = hp_alpha
+        self._prev_x = 0.0
+        self._prev_y = 0.0
+        self._noise_floor_rms = initial_floor_rms
+
+    def process(self, pcm_bytes: bytes) -> bytes:
+        if len(pcm_bytes) < 2:
+            return pcm_bytes
+        usable = len(pcm_bytes) - (len(pcm_bytes) % 2)
+        samples = array("h")
+        samples.frombytes(pcm_bytes[:usable])
+        if not samples:
+            return pcm_bytes
+
+        # 1. 1st-order DC/hum high-pass filter (~85 Hz @ 16 kHz)
+        alpha = self._hp_alpha
+        prev_x = self._prev_x
+        prev_y = self._prev_y
+        filtered: list[float] = []
+        sq_sum = 0.0
+        for s in samples:
+            x = float(s)
+            y = alpha * (prev_y + x - prev_x)
+            prev_x = x
+            prev_y = y
+            filtered.append(y)
+            sq_sum += y * y
+        self._prev_x = prev_x
+        self._prev_y = prev_y
+
+        rms = (sq_sum / len(filtered)) ** 0.5
+        # Track stationary background floor slowly when energy is low
+        if rms < self._noise_floor_rms * 1.8:
+            self._noise_floor_rms = 0.92 * self._noise_floor_rms + 0.08 * rms
+            self._noise_floor_rms = max(40.0, min(350.0, self._noise_floor_rms))
+
+        # 2. Smooth soft-gate attenuation for sub-floor stationary noise
+        gate_thresh = self._noise_floor_rms * 1.35
+        gain = (
+            1.0
+            if rms >= gate_thresh
+            else max(0.25, (rms / max(1.0, gate_thresh)) ** 1.5)
+        )
+        out = array(
+            "h",
+            (max(-32768, min(32767, int(v * gain))) for v in filtered),
+        )
+        return out.tobytes()
+
+
+class TurnCompletionClassifier:
+    """Acoustic + semantic turn-completion classifier (inspired by Pipecat Smart-Turn)."""
+
+    _HESITATION_WORDS = frozenset(
+        {"um", "uh", "uhh", "umm", "hmm", "er", "ah", "like", "wait"}
+    )
+
+    @classmethod
+    def score_completeness(cls, partial_text: str) -> float:
+        """Return 0.0..1.0 estimate that the user finished their thought."""
+        stripped = (partial_text or "").strip()
+        if not stripped:
+            return 0.55
+        if stripped[-1] in ".?!":
+            return 0.95
+        if stripped.count('"') % 2 == 1 or stripped.count("(") > stripped.count(")"):
+            return 0.15
+        words = stripped.lower().rstrip(",;:").split()
+        if not words:
+            return 0.55
+        last_word = words[-1]
+        if (
+            last_word in cls._HESITATION_WORDS
+            or last_word in _INCOMPLETE_TRAILING_WORDS
+        ):
+            return 0.15
+        if len(words) <= 2:
+            return 0.45
+        return 0.72
+
+    @classmethod
+    def recommended_delay(
+        cls, endpointing: AdaptiveEndpointing, partial_text: str = ""
+    ) -> float:
+        base = endpointing.current_delay(partial_text)
+        score = cls.score_completeness(partial_text)
+        if score <= 0.25:
+            return min(endpointing._max_delay + 0.35, max(base, 1.15))
+        if score >= 0.9:
+            return max(0.28, base * 0.85)
+        return base
+
+
 class NeuralVadSession:
     """Silero VAD via ``sherpa_onnx.VoiceActivityDetector`` with adaptive RMS fallback."""
 
@@ -623,6 +768,7 @@ class NeuralVadSession:
         self._rms_buf = bytearray()
         self._rms_preroll: deque[bytes] = deque(maxlen=4)
         self._rms_last_speech = 0.0
+        self._noise_suppressor = PcmNoiseSuppressor()
 
         vad_path = resolve_silero_vad_path(models_root)
         if vad_path is not None:
@@ -643,7 +789,9 @@ class NeuralVadSession:
                     provider="cpu",
                     debug=False,
                 )
-                self._vad = sherpa_onnx.VoiceActivityDetector(cfg, buffer_size_in_seconds=30)
+                self._vad = sherpa_onnx.VoiceActivityDetector(
+                    cfg, buffer_size_in_seconds=30
+                )
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Silero VAD init failed, using RMS fallback: %s", exc)
                 self._vad = None
@@ -654,8 +802,9 @@ class NeuralVadSession:
 
     def accept_pcm16(self, pcm_bytes: bytes, *, now: float) -> list[bytes]:
         """Feed 16 kHz mono PCM16 bytes and return completed speech segments."""
+        cleaned_pcm = self._noise_suppressor.process(pcm_bytes)
         if self._vad is not None:
-            self._float_buf.extend(_pcm16_to_float32_list(pcm_bytes))
+            self._float_buf.extend(_pcm16_to_float32_list(cleaned_pcm))
             while len(self._float_buf) >= self._window_size:
                 chunk = self._float_buf[: self._window_size]
                 del self._float_buf[: self._window_size]
@@ -672,7 +821,7 @@ class NeuralVadSession:
             return segments
 
         # RMS fallback
-        rms = _pcm16_rms(pcm_bytes)
+        rms = _pcm16_rms(cleaned_pcm)
         if rms >= 160.0:
             if not self._rms_active:
                 self._endpointing.on_speech_start(now)
@@ -682,12 +831,12 @@ class NeuralVadSession:
             self._rms_active = True
             self._rms_last_speech = now
         elif not self._rms_active:
-            self._rms_preroll.append(pcm_bytes)
+            self._rms_preroll.append(cleaned_pcm)
         else:
             self._endpointing.on_speech_end(now)
 
         if self._rms_active:
-            self._rms_buf.extend(pcm_bytes)
+            self._rms_buf.extend(cleaned_pcm)
             if len(self._rms_buf) >= 384_000:
                 out = bytes(self._rms_buf)
                 self._rms_buf.clear()
@@ -695,13 +844,16 @@ class NeuralVadSession:
                 return [out]
         return []
 
-    def flush_if_silent(self, *, now: float) -> bytes | None:
+    def flush_if_silent(self, *, now: float, partial_text: str = "") -> bytes | None:
         if self._vad is not None:
             return None
+        delay = TurnCompletionClassifier.recommended_delay(
+            self._endpointing, partial_text
+        )
         if (
             self._rms_active
             and self._rms_buf
-            and (now - self._rms_last_speech) >= self._endpointing.current_delay()
+            and (now - self._rms_last_speech) >= delay
         ):
             out = bytes(self._rms_buf)
             self._rms_buf.clear()
@@ -723,7 +875,9 @@ class NeuralVadSession:
                 chunk = self._barge_float_buf[: self._window_size]
                 del self._barge_float_buf[: self._window_size]
                 self._vad.accept_waveform(chunk)
-            neural_hit = bool(self._vad.is_speech_detected()) and rms >= _BARGE_IN_MIN_RMS_FLOOR
+            neural_hit = (
+                bool(self._vad.is_speech_detected()) and rms >= _BARGE_IN_MIN_RMS_FLOOR
+            )
             while not self._vad.empty():
                 self._vad.pop()
 
@@ -776,7 +930,9 @@ _KNOWN_STT_HALLUCINATIONS = frozenset(
 )
 
 
-_STT_SOUND_TAG_RE = re.compile(r"(?:\[[^\]]{1,32}\]|\([^)]{1,32}\)|\*[A-Za-z\s]{1,24}\*)")
+_STT_SOUND_TAG_RE = re.compile(
+    r"(?:\[[^\]]{1,32}\]|\([^)]{1,32}\)|\*[A-Za-z\s]{1,24}\*)"
+)
 
 
 def sanitize_stt_transcript(text: str) -> str:
@@ -799,7 +955,9 @@ def is_whisper_silence_hallucination(payload: dict[str, Any]) -> bool:
     if not isinstance(segments, list) or not segments:
         return False
     non_empty = [
-        seg for seg in segments if isinstance(seg, dict) and str(seg.get("text") or "").strip()
+        seg
+        for seg in segments
+        if isinstance(seg, dict) and str(seg.get("text") or "").strip()
     ]
     if not non_empty:
         return True
@@ -808,11 +966,72 @@ def is_whisper_silence_hallucination(payload: dict[str, Any]) -> bool:
         avg_logprob = seg.get("avg_logprob")
         compression = seg.get("compression_ratio")
         high_no_speech = isinstance(no_speech, int | float) and float(no_speech) >= 0.60
-        very_low_conf = isinstance(avg_logprob, int | float) and float(avg_logprob) <= -1.0
+        very_low_conf = (
+            isinstance(avg_logprob, int | float) and float(avg_logprob) <= -1.0
+        )
         repetitive = isinstance(compression, int | float) and float(compression) >= 2.4
         if not (high_no_speech or very_low_conf or repetitive):
             return False
     return True
+
+
+_WAKE_WORD_PHRASES: tuple[str, ...] = (
+    "hey aevora",
+    "hi aevora",
+    "hello aevora",
+    "ok aevora",
+    "okay aevora",
+    "yo aevora",
+    "aevora",
+    "hey avora",
+    "hi avora",
+    "ok avora",
+    "okay avora",
+    "avora",
+    "hey evora",
+    "hi evora",
+    "evora",
+    "hey ayvora",
+    "ayvora",
+    "hey aivora",
+    "aivora",
+    "ai vora",
+    "a vora",
+    "hey avera",
+    "avera",
+    "hey evera",
+    "evera",
+)
+
+
+def matches_aevora_wake_word(
+    transcript: str, custom_names: list[str] | None = None
+) -> tuple[bool, str]:
+    """Return (matched, trailing_command) when transcript addresses Aevora."""
+    cleaned = re.sub(r"[^a-z0-9\s]", " ", (transcript or "").lower())
+    normalized = re.sub(r"\s+", " ", cleaned).strip()
+    if not normalized:
+        return False, ""
+    phrases = list(_WAKE_WORD_PHRASES)
+    for raw_name in custom_names or []:
+        name = re.sub(
+            r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", raw_name.lower())
+        ).strip()
+        if len(name) >= 2:
+            phrases.extend(
+                [f"hey {name}", f"hi {name}", f"ok {name}", f"okay {name}", name]
+            )
+    phrases = sorted(set(phrases), key=len, reverse=True)
+    for phrase in phrases:
+        if normalized == phrase:
+            return True, ""
+        if normalized.startswith(f"{phrase} "):
+            return True, normalized[len(phrase) :].strip()
+        marker = f" {phrase} "
+        idx = normalized.find(marker)
+        if idx >= 0:
+            return True, normalized[idx + len(marker) :].strip()
+    return False, ""
 
 
 def is_self_echo_transcript(

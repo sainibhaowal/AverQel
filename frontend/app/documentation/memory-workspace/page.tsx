@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { DocsCards, DocsSection, DocsShell } from "../_components/DocsShell";
 
 export default function MemoryWorkspaceDocsPage() {
   return (
     <DocsShell
       title="DeepSpace memory"
-      intro="DeepSpace includes controls for saved memory associated with your account and conversations. Use them to inspect and manage stored context; memory behavior can depend on deployment and model configuration."
+      intro="DeepSpace includes controls for saved memory associated with your account and conversations. Use them to inspect and manage stored context; memory behavior can depend on deployment and model configuration. The Workspace Productivity suite also provides a dedicated memory manager at /dashboard/memory for explicit CRUD and preference controls."
     >
       <DocsCards
         items={[
@@ -73,6 +74,28 @@ export default function MemoryWorkspaceDocsPage() {
           asking the system to save credentials or highly sensitive personal data. Account export,
           retention, and deletion behavior is described separately under Trust &amp; Privacy and
           depends on the current deployment policy.
+        </p>
+      </DocsSection>
+      <DocsSection title="Workspace memory manager">
+        <p>
+          The{" "}
+          <Link className="text-primary underline" href="/dashboard/memory">
+            Workspace memory manager
+          </Link>{" "}
+          at <code>/dashboard/memory</code> provides explicit CRUD controls for saved memories:
+          list, search, create, update, and delete individual memory items, plus toggle
+          preferences for automatic capture, review of inferred memories, and memory retrieval.
+          It uses the same underlying memory store as DeepSpace but exposes a dedicated interface
+          for direct management. DeepSpace and Aevora can also access memory through their
+          workspace tools.
+        </p>
+        <p>
+          See the{" "}
+          <Link className="text-primary underline" href="/documentation/workspace-productivity">
+            Workspace Productivity guide
+          </Link>{" "}
+          for the full feature set, including todos, daily briefing, unified mail &amp; calendar,
+          personas &amp; playbooks, pins, desktop spotlight, and Aevora wake word.
         </p>
       </DocsSection>
     </DocsShell>

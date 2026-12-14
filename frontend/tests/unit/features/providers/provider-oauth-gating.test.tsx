@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderOAuthPanel from "@/components/providers/ProviderOAuthPanel";
+import OAuthPanel from "@/components/providers/OAuthPanel";
 
 describe("provider oauth gating", () => {
   it("hides usable account-link actions when oauth support is unavailable", () => {
@@ -9,7 +9,7 @@ describe("provider oauth gating", () => {
     const onDisconnect = vi.fn();
 
     render(
-      <ProviderOAuthPanel
+      <OAuthPanel
         status={{
           available: false,
           connected: false,

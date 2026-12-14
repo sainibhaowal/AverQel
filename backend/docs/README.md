@@ -35,6 +35,7 @@ and must be checked against their target and date before release decisions.
 - [Scheduled jobs](capabilities/05-scheduled-jobs.md)
 - [Workspace productivity, briefing, and desktop controls](capabilities/13-workspace-productivity-and-desktop.md)
 - [MCP connections](capabilities/06-mcp-connections.md)
+- [MCP documentation index](capabilities/mcp/README.md)
 - [MCP current release status](capabilities/mcp/01-current-release-status.md)
 - [Composio hosted MCP apps](capabilities/mcp/03-composio-hosted-mcp.md)
 - [OCR, RAG, Library, sandbox, and artifacts](capabilities/07-ocr-rag-library-sandbox-artifacts.md)
@@ -69,6 +70,7 @@ and must be checked against their target and date before release decisions.
 - [Documents Hub workflows](library/07-documents-hub-workflows.md)
 - [Ingestion recovery, security, and observability](library/08-ingestion-recovery-security-observability.md)
 - [Documents Hub user guide](library/09-documents-hub-user-guide.md)
+- [Documents Hub production capabilities](library/documents-hub-production-capabilities.md)
 - [Collection chat encryption and custody boundaries](library/10-collection-chat-encryption.md)
 - [Collection chat contract](library/11-collection-chat.md)
 - [Collection rooms: connect, chat, and share](library/12-collection-rooms.md)
@@ -86,6 +88,7 @@ and must be checked against their target and date before release decisions.
 - [Historical Documents Hub end-to-end verification (2026-09-27)](platform/04-end-to-end-verification.md)
 - [Realtime websocket events](platform/04-realtime-events.md)
 - [Feedback, support, and durable notifications](platform/05-feedback-support-notifications.md)
+- [Notification preferences production plan](platform/notification-preferences-production-plan.md)
 - [Platform administration: access, audit, and operational modules](platform/06-platform-administration.md)
 
 ### 06. Storage and recovery
@@ -104,8 +107,15 @@ and must be checked against their target and date before release decisions.
   upload, scan, extraction, OCR, indexing, permissions, organization, events,
   previews, deletion, route map, tests, and operations.
 
+### Workspace backend engineering
+
+- [Workspace documentation index](workspace/README.md) — architecture and API
+  reference, data model and migrations, service layer, DeepSpace/Aevora tool
+  integration, frontend surfaces, testing, and tenant isolation.
+
 ### Roadmap
 
+- [Roadmap documents index](roadmap/README.md)
 - [DeepSpace document attachments and conversion](roadmap/01-deepspace-document-attachments-and-conversion.md)
 
 ## Product-area orientation
@@ -118,6 +128,22 @@ and must be checked against their target and date before release decisions.
 - **DeepSpace** is the broader conversational work area. Its workspace Library
   contains files associated with DeepSpace work and is distinct from Documents
   Hub.
+- **Aevora** is the real-time voice assistant and workspace agent. It runs
+  natively in the FastAPI backend and Next.js/Electron frontend over WebSocket
+  PCM16 streaming with no external LiveKit SFU server. It supports native Live
+  mode (Gemini Live, OpenAI Realtime, Groq) and cross-platform pipeline mode
+  (any STT + any LLM + any TTS), with built-in local CPU ONNX models for offline
+  dictation and speech synthesis. See
+  [`aevora/README.md`](aevora/README.md) for the complete architecture.
+- **Workspace productivity** provides persistent todos, proactive daily
+  briefing, explicit user memory manager, unified mail and calendar triage,
+  custom personas and playbooks, pinned bookmarks, desktop quick spotlight,
+  and hands-free Aevora wake word. All workspace endpoints enforce tenant and
+  user isolation. See
+  [`workspace/README.md`](workspace/README.md) for the complete technical
+  documentation and
+  [`capabilities/13-workspace-productivity-and-desktop.md`](capabilities/13-workspace-productivity-and-desktop.md)
+  for the product overview.
 - **Qel Connect** shares selected content with explicitly invited members; it
   is currently experimental beta. Qel Connect chat must not be described as
   zero-knowledge or server-blind end-to-end encryption.

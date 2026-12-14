@@ -17,6 +17,7 @@ concurrency:
 jobs:
   workflow-validation:
     name: Workflow and deployment validation
+    if: "${{ !startsWith(github.head_ref, 'release-please--branches--') || !startsWith(github.event.pull_request.title, 'chore(main): release') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -35,6 +36,7 @@ jobs:
 
   backend-quality:
     name: Backend ${{ matrix.gate }}
+    if: "${{ !startsWith(github.head_ref, 'release-please--branches--') || !startsWith(github.event.pull_request.title, 'chore(main): release') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -73,6 +75,7 @@ jobs:
 
   backend-tests:
     name: Backend tests with isolated services
+    if: "${{ !startsWith(github.head_ref, 'release-please--branches--') || !startsWith(github.event.pull_request.title, 'chore(main): release') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -84,6 +87,7 @@ jobs:
 
   frontend:
     name: Frontend ${{ matrix.gate }}
+    if: "${{ !startsWith(github.head_ref, 'release-please--branches--') || !startsWith(github.event.pull_request.title, 'chore(main): release') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -116,6 +120,7 @@ jobs:
 
   browser:
     name: Isolated browser tests
+    if: "${{ !startsWith(github.head_ref, 'release-please--branches--') || !startsWith(github.event.pull_request.title, 'chore(main): release') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -149,6 +154,7 @@ jobs:
 
   desktop:
     name: Desktop tests
+    if: "${{ !startsWith(github.head_ref, 'release-please--branches--') || !startsWith(github.event.pull_request.title, 'chore(main): release') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -167,16 +173,34 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm test
 
+  release-metadata:
+    name: Release metadata validation
+    if: "${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--branches--') && startsWith(github.event.pull_request.title, 'chore(main): release') }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate release-only changes
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          python3 .github/scripts/validate-release-metadata.py --base-ref "${BASE_REF}"
+
   ci-passed:
     name: CI Passed
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [workflow-validation, backend-quality, backend-tests, frontend, browser, desktop]
+    needs: [workflow-validation, backend-quality, backend-tests, frontend, browser, desktop, release-metadata]
     steps:
-      - name: Require every gate to succeed
+      - name: Require code gates or release metadata validation to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
+          RELEASE_METADATA_ONLY: "${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--branches--') && startsWith(github.event.pull_request.title, 'chore(main): release') }}"
         run: |
           python3 - <<'PY'
           import json
@@ -186,6 +210,8 @@ jobs:
           results = json.loads(os.environ['RESULTS'])
           for name, job in results.items():
               print(f"{name}: {job['result']}")
-          if not results or any(job['result'] != 'success' for job in results.values()):
+          release_metadata_only = os.environ['RELEASE_METADATA_ONLY'].lower() == 'true'
+          required = {'release-metadata'} if release_metadata_only else set(results) - {'release-metadata'}
+          if not required or any(results[name]['result'] != 'success' for name in required):
               sys.exit('One or more required CI jobs did not succeed')
           PY

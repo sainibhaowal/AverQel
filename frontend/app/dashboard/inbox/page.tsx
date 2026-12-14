@@ -30,9 +30,31 @@ export default function WorkspaceInboxCalendarPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [inb, cal] = await Promise.all([workspaceApi.getInbox(), workspaceApi.getCalendar()]);
-      setInbox(inb);
-      setCalendar(cal);
+      const [inbRes, calRes] = await Promise.allSettled([
+        workspaceApi.getInbox(),
+        workspaceApi.getCalendar(),
+      ]);
+      if (inbRes.status === "fulfilled") {
+        setInbox(inbRes.value);
+      } else {
+        setInbox({
+          connected: false,
+          servers: [],
+          messages: [],
+          error: inbRes.reason instanceof Error ? inbRes.reason.message : "Failed to load inbox.",
+        });
+      }
+      if (calRes.status === "fulfilled") {
+        setCalendar(calRes.value);
+      } else {
+        setCalendar({
+          connected: false,
+          servers: [],
+          events: [],
+          error:
+            calRes.reason instanceof Error ? calRes.reason.message : "Failed to load calendar.",
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -87,7 +109,7 @@ export default function WorkspaceInboxCalendarPage() {
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setTab("mail")}
@@ -110,6 +132,14 @@ export default function WorkspaceInboxCalendarPage() {
         >
           <Calendar size={14} /> Calendar
         </button>
+        {(tab === "mail" ? inbox?.servers : calendar?.servers)?.map((srv) => (
+          <span
+            key={srv.id}
+            className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-300"
+          >
+            Connected: {srv.name}
+          </span>
+        ))}
       </div>
 
       {draftStatus && (

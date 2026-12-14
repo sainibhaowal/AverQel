@@ -5,9 +5,9 @@ from app.auth.models.user import User
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.services.provider_management_service import ProviderManagementService
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.services.management_service import ProviderManagementService
 from tests.conftest import _generate_test_collection_code
 
 
@@ -188,17 +188,23 @@ def test_enabling_managed_server_embeddings_clears_lmstudio_embedding_default() 
         )
         session.commit()
 
-        refreshed = service.get_provider(tenant_id=tenant.id, provider_config_id=lmstudio.id)
+        refreshed = service.get_provider(
+            tenant_id=tenant.id, provider_config_id=lmstudio.id
+        )
         assert refreshed.default_embedding_model is None
     finally:
         session.rollback()
         session.close()
 
 
-def test_updating_lmstudio_while_managed_embeddings_enabled_clears_embedding_default() -> None:
+def test_updating_lmstudio_while_managed_embeddings_enabled_clears_embedding_default() -> (
+    None
+):
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Provider Update Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Provider Update Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -273,10 +279,14 @@ def test_updating_lmstudio_while_managed_embeddings_enabled_clears_embedding_def
         session.close()
 
 
-def test_delete_provider_removes_active_assignments_when_no_replacement_exists() -> None:
+def test_delete_provider_removes_active_assignments_when_no_replacement_exists() -> (
+    None
+):
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Provider Delete Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Provider Delete Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -339,20 +349,30 @@ def test_delete_provider_removes_active_assignments_when_no_replacement_exists()
 
         assert status == "deleted"
         assert (
-            service.configs.get_by_id(tenant_id=tenant.id, provider_config_id=provider.id) is None
+            service.configs.get_by_id(
+                tenant_id=tenant.id, provider_config_id=provider.id
+            )
+            is None
         )
         assert (
-            service.assignments.get_by_id(tenant_id=tenant.id, assignment_id=assignment.id) is None
+            service.assignments.get_by_id(
+                tenant_id=tenant.id, assignment_id=assignment.id
+            )
+            is None
         )
     finally:
         session.rollback()
         session.close()
 
 
-def test_delete_managed_sentence_transformer_provider_disables_instead_of_recreating() -> None:
+def test_delete_managed_sentence_transformer_provider_disables_instead_of_recreating() -> (
+    None
+):
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Managed Provider Delete Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Managed Provider Delete Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -416,16 +436,26 @@ def test_delete_managed_sentence_transformer_provider_disables_instead_of_recrea
         session.commit()
 
         assert status == "disabled"
-        refreshed = service.get_provider(tenant_id=tenant.id, provider_config_id=provider.id)
+        refreshed = service.get_provider(
+            tenant_id=tenant.id, provider_config_id=provider.id
+        )
         assert refreshed.enabled is False
         assert (
-            service.assignments.get_by_id(tenant_id=tenant.id, assignment_id=assignment.id) is None
+            service.assignments.get_by_id(
+                tenant_id=tenant.id, assignment_id=assignment.id
+            )
+            is None
         )
 
         listed = service.list_providers(tenant_id=tenant.id)
-        assert sum(1 for row in listed if row.display_name == "AverQel Server Embeddings") == 1
         assert (
-            next(row for row in listed if row.display_name == "AverQel Server Embeddings").enabled
+            sum(1 for row in listed if row.display_name == "AverQel Server Embeddings")
+            == 1
+        )
+        assert (
+            next(
+                row for row in listed if row.display_name == "AverQel Server Embeddings"
+            ).enabled
             is False
         )
     finally:
@@ -436,7 +466,9 @@ def test_delete_managed_sentence_transformer_provider_disables_instead_of_recrea
 def test_disconnect_provider_disables_runtime_and_revokes_tokens() -> None:
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Disconnect Provider Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Disconnect Provider Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -517,7 +549,9 @@ def test_disconnect_provider_disables_runtime_and_revokes_tokens() -> None:
 def test_list_providers_collapses_duplicate_managed_sentence_transformer_rows() -> None:
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Managed Provider Dedupe Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Managed Provider Dedupe Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -615,18 +649,30 @@ def test_list_providers_collapses_duplicate_managed_sentence_transformer_rows() 
         service = ProviderManagementService(session)
         rows = service.list_providers(tenant_id=tenant.id)
 
-        assert len([row for row in rows if row.display_name == "AverQel Server Embeddings"]) == 1
-        assert len([row for row in rows if row.display_name == "AverQel Server ReRanker"]) == 1
+        assert (
+            len(
+                [row for row in rows if row.display_name == "AverQel Server Embeddings"]
+            )
+            == 1
+        )
+        assert (
+            len([row for row in rows if row.display_name == "AverQel Server ReRanker"])
+            == 1
+        )
         assert len(rows) == 2
     finally:
         session.rollback()
         session.close()
 
 
-def test_update_split_sentence_transformer_provider_allows_default_model_changes() -> None:
+def test_update_split_sentence_transformer_provider_allows_default_model_changes() -> (
+    None
+):
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Managed Provider Update Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Managed Provider Update Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -704,8 +750,14 @@ def test_update_split_sentence_transformer_provider_allows_default_model_changes
             values={"default_reranker_model": "cross-encoder/ms-marco-MiniLM-L-12-v2"},
         )
 
-        assert updated_embeddings.default_embedding_model == "intfloat/multilingual-e5-small"
-        assert updated_reranker.default_reranker_model == "cross-encoder/ms-marco-MiniLM-L-12-v2"
+        assert (
+            updated_embeddings.default_embedding_model
+            == "intfloat/multilingual-e5-small"
+        )
+        assert (
+            updated_reranker.default_reranker_model
+            == "cross-encoder/ms-marco-MiniLM-L-12-v2"
+        )
     finally:
         session.rollback()
         session.close()
@@ -716,7 +768,9 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
 ) -> None:
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Provider Assignment Tenant")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Provider Assignment Tenant"
+        )
         session.add(tenant)
         session.flush()
         set_db_tenant_context(session, tenant.id)
@@ -748,7 +802,7 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
             supports_model_listing=True,
             supports_model_install=False,
             default_chat_model=None,
-            default_embedding_model="BAAI/bge-small-en-v1.5",
+            default_embedding_model="Qwen/Qwen3-Embedding-0.6B",
             timeout_seconds=30,
             priority=10,
             metadata_json={},
@@ -771,12 +825,12 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
             workspace_id=None,
             feature_scope="embeddings",
             provider_config_id=provider.id,
-            model_name="BAAI/bge-small-en-v1.5",
+            model_name="Qwen/Qwen3-Embedding-0.6B",
             enabled=True,
             priority=100,
         )
 
-        assert assignment.model_name == "BAAI/bge-small-en-v1.5"
+        assert assignment.model_name == "Qwen/Qwen3-Embedding-0.6B"
     finally:
         session.rollback()
         session.close()

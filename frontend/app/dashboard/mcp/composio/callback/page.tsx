@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-import ComposioCallbackClient from "./ComposioCallbackClient";
+import CallbackClient from "./CallbackClient";
 
 export const metadata: Metadata = { referrer: "no-referrer" };
 
@@ -14,7 +14,7 @@ export default function ComposioCallbackPage() {
         </main>
       }
     >
-      <ComposioCallbackClient />
+      <CallbackClient />
     </Suspense>
   );
 }

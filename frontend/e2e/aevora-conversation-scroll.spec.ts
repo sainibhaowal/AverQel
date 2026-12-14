@@ -69,7 +69,7 @@ test("Aevora pins the conversation without scrolling the page wrapper", async ({
     });
 
   await page.goto("/dashboard/aevora");
-  await expect(page.locator("[data-message-id]")).toHaveCount(session.messages.length);
+  await expect(page.locator("[data-message-id]")).toHaveCount(14);
   await expect
     .poll(async () => {
       const scroll = await readScroll();
@@ -82,6 +82,7 @@ test("Aevora pins the conversation without scrolling the page wrapper", async ({
   expect(initialScroll.outerTop).toBe(0);
 
   await page.locator("[data-tracker-message-id]").first().click();
+  await expect(page.locator("[data-message-id]")).toHaveCount(session.messages.length);
   await expect
     .poll(() =>
       page.evaluate(() => {

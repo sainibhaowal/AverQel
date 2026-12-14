@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, LoaderCircle, Upload } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
-import { getQueryUploadsSnapshot, subscribeQueryUploads } from "../../query/_lib/query-uploads";
+import { getQueryUploadsSnapshot, subscribeQueryUploads } from "../../query/_lib/uploads";
 
 export default function QueryUploadActivity({
   ownerId,

@@ -6,8 +6,8 @@ import pytest
 from app.core.config import Settings
 from app.query.schemas.structured_response import StructuredAnswerResponse
 from app.query.services.answer_service import AnswerService
-from app.query.services.query_classifier import QueryClassifier, QueryType
-from app.query.services.query_service import QueryService
+from app.query.services.classifier import QueryClassifier, QueryType
+from app.query.services.service import QueryService
 from app.query.services.retrieval_service import RetrievedChunk
 
 

@@ -46,14 +46,6 @@ it("uses the supplied AverQel text logo throughout the shared wordmark component
     "utf8",
   );
   const titleBar = readFileSync(resolve(process.cwd(), "components/layout/TitleBar.tsx"), "utf8");
-  const heroSection = readFileSync(
-    resolve(process.cwd(), "components/marketing/HeroSection.tsx"),
-    "utf8",
-  );
-  const mobileNav = readFileSync(
-    resolve(process.cwd(), "components/marketing/MobileNav.tsx"),
-    "utf8",
-  );
   const docsShell = readFileSync(
     resolve(process.cwd(), "app/documentation/_components/DocsShell.tsx"),
     "utf8",
@@ -87,12 +79,6 @@ it("uses the supplied AverQel text logo throughout the shared wordmark component
   expect(titleBar).toContain('import AverQelWordmark from "@/components/ui/AverQelWordmark"');
   expect(titleBar).toContain('src="/AverQel%20Logo/AverQel_Icon.svg"');
   expect(titleBar).toContain('<AverQelWordmark size="footer" />');
-  expect(heroSection).toContain(
-    '<AverQelLogo size="nav" animateMark showWordmark={false} />',
-  );
-  expect(mobileNav).toContain(
-    '<AverQelLogo size="nav" animateMark showWordmark={false} />',
-  );
   expect(docsShell).toContain('import AverQelLogo from "@/components/ui/AverQelLogo"');
   expect(docsShell).not.toContain("AverQel OS");
   expect(deepSpaceMark).toContain(

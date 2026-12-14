@@ -1,0 +1,73 @@
+.workspace {
+  min-width: 0;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.workspace :global(button),
+.workspace :global(a) {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.workspace :global(button:active:not(:disabled)),
+.workspace :global(a:active) {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace :global(*),
+  .workspace :global(*::before),
+  .workspace :global(*::after) {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:global(html:not(.dark)) .workspace {
+  --background: #ece6da;
+  --foreground: #12241d;
+
+  --primary: 153, 78%, 27%;
+  --primary-foreground: 0, 0%, 100%;
+  --accent: 174, 84%, 28%;
+
+  --surface-0: #f4efe4;
+  --surface-1: #eae4d7;
+  --surface-2: #dfd8c9;
+  --surface-3: #d3cbb9;
+
+  --glass-bg: rgba(244, 239, 228, 0.78);
+  --glass-border: rgba(24, 52, 42, 0.22);
+  --border-subtle: rgba(24, 52, 42, 0.14);
+  --border-strong: rgba(24, 52, 42, 0.38);
+
+  --text-title: #112a20;
+  --text-strong: #112a20;
+  --text-body: #243b2f;
+  --text-muted: #3c5346;
+  --accent-cyan: #087c5a;
+  --accent-blue: #0e7490;
+  --focus-ring: #087c5a;
+  --light-cool-ink: #075d42;
+  --light-cool-soft: rgba(16, 185, 129, 0.16);
+  --light-cool-border: rgba(8, 124, 90, 0.38);
+}
+
+:global(html:not(.dark)) .workspace :global(.text-emerald-500) {
+  color: #087c5a;
+}
+
+:global(html:not(.dark)) .workspace :global(.text-cyan-500) {
+  color: #0e7490;
+}
+
+:global(html:not(.dark)) .workspace :global(button:focus-visible),
+:global(html:not(.dark)) .workspace :global(input:focus-visible),
+:global(html:not(.dark)) .workspace :global(select:focus-visible) {
+  outline: 2px solid #087c5a;
+  outline-offset: 2px;
+}

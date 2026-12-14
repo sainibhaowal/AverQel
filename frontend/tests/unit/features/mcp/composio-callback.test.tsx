@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
-import ComposioCallbackClient from "@/app/dashboard/mcp/composio/callback/ComposioCallbackClient";
+import CallbackClient from "@/app/dashboard/mcp/composio/callback/CallbackClient";
 
 describe("Composio OAuth callback", () => {
   beforeEach(() => {
@@ -29,7 +29,7 @@ describe("Composio OAuth callback", () => {
   });
 
   it("sends the returned app and account to AverQel for owner verification", async () => {
-    render(<ComposioCallbackClient />);
+    render(<CallbackClient />);
 
     await waitFor(() =>
       expect(callbackMocks.completeComposioOAuth).toHaveBeenCalledWith({
@@ -51,7 +51,7 @@ describe("Composio OAuth callback", () => {
       status: "failed",
       server_id: "server-123",
     });
-    render(<ComposioCallbackClient />);
+    render(<CallbackClient />);
 
     expect(
       await screen.findByText(/authorization was canceled or did not complete/i),

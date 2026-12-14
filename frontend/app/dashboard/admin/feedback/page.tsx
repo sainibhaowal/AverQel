@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import Avatar from "@/components/profile/Avatar";
 import RoundedSelect from "@/components/ui/RoundedSelect";
 import { fetchWithAuth } from "@/lib/api";
 
@@ -527,7 +527,7 @@ export default function AdminFeedbackPage() {
                       </h2>
                       {selectedSubmission && (
                         <div className="text-muted-foreground mt-3 flex items-center gap-2 text-xs">
-                          <ProfileAvatar
+                          <Avatar
                             avatar={selectedSubmission.participants?.[0]?.avatar}
                             displayName={selectedSubmission.participants?.[0]?.display_name}
                             fallbackLabel="Feedback submitter"
@@ -598,7 +598,7 @@ export default function AdminFeedbackPage() {
                           className={`min-w-0 rounded-xl border p-4 ${message.is_internal ? "border-amber-500/35 bg-amber-50 text-amber-950 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-100" : "border-border bg-surface-1 text-foreground"}`}
                         >
                           <div className="mb-2 flex items-start gap-3">
-                            <ProfileAvatar
+                            <Avatar
                               avatar={participant?.avatar}
                               displayName={participant?.display_name}
                               fallbackLabel={authorLabel}

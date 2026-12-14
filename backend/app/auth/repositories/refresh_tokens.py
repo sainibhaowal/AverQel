@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 
-from app.auth.models.auth_session import AuthSession
+from app.auth.models.session import AuthSession
 from app.auth.models.refresh_token import RefreshToken
 from app.auth.security import hash_refresh_token
 from app.system.repositories.base import BaseRepository

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_health_check import ProviderHealthCheck
-from app.providers.models.provider_model_cache import ProviderModelCache
-from app.providers.models.provider_secret import ProviderSecret
-from app.providers.models.provider_usage_record import ProviderUsageRecord
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.models.health_check import ProviderHealthCheck
+from app.providers.models.model_cache import ProviderModelCache
+from app.providers.models.secret import ProviderSecret
+from app.providers.models.usage_record import ProviderUsageRecord
 
 
 def test_provider_secret_schema_has_no_plaintext_column() -> None:

@@ -11,7 +11,7 @@ import pytest
 from app.providers.services.base import ProviderCapabilityError, ProviderRequestError
 from app.providers.services.manus_agent_provider import ManusAgentProvider
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.provider_management_service import SUPPORTED_PROVIDER_CATALOG
+from app.providers.services.management_service import SUPPORTED_PROVIDER_CATALOG
 from app.providers.services.reasoning_capabilities import supports_required_tool_choice
 from app.providers.services.registry import (
     OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES,
@@ -65,8 +65,12 @@ def test_provider_catalog_routes_and_capabilities_are_wired() -> None:
         OPENAI_COMPATIBLE_PROVIDER_TYPES
     )
     assert "nvidia-nim" in OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES
-    assert {"larprouter", "moonshot", "zai"}.isdisjoint(OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES)
-    assert {provider: PROVIDER_DEFAULT_BASE_URLS[provider] for provider in expected} == {
+    assert {"larprouter", "moonshot", "zai"}.isdisjoint(
+        OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES
+    )
+    assert {
+        provider: PROVIDER_DEFAULT_BASE_URLS[provider] for provider in expected
+    } == {
         "larprouter": "https://larprouter.com/v1",
         "moonshot": "https://api.moonshot.ai/v1",
         "zai": "https://api.z.ai/api/paas/v4",
@@ -86,7 +90,9 @@ def test_registry_uses_vendor_defaults_and_the_task_api_for_manus() -> None:
         assert provider.base_url == PROVIDER_DEFAULT_BASE_URLS[provider_type]
         assert provider.provider_name == provider_type
 
-    manus = ProviderRegistry._bind_chat_provider("manus", base_url=None, api_key="test-key")
+    manus = ProviderRegistry._bind_chat_provider(
+        "manus", base_url=None, api_key="test-key"
+    )
     assert isinstance(manus, ManusAgentProvider)
     assert manus.base_url == PROVIDER_DEFAULT_BASE_URLS["manus"]
 
@@ -96,7 +102,9 @@ def test_openai_compatible_route_defaults_match_documented_provider_surfaces() -
         provider_name="moonshot", base_url=PROVIDER_DEFAULT_BASE_URLS["moonshot"]
     )
     zai = OpenAICompatibleProvider(provider_name="zai")
-    nvidia = OpenAICompatibleProvider(provider_name="nvidia-nim", supports_embeddings=True)
+    nvidia = OpenAICompatibleProvider(
+        provider_name="nvidia-nim", supports_embeddings=True
+    )
     larprouter = OpenAICompatibleProvider(
         provider_name="larprouter", base_url=PROVIDER_DEFAULT_BASE_URLS["larprouter"]
     )
@@ -145,7 +153,9 @@ def test_kimi_and_glm_reasoning_requests_use_their_native_fields() -> None:
 
     zai = OpenAICompatibleProvider(provider_name="zai")
     payload = {"model": "glm-5.2", "messages": []}
-    zai._apply_reasoning_request_settings(payload, _chat_request("zai", "glm-5.2", enabled=False))
+    zai._apply_reasoning_request_settings(
+        payload, _chat_request("zai", "glm-5.2", enabled=False)
+    )
     assert payload["thinking"] == {"type": "disabled"}
     assert payload["reasoning_effort"] == "none"
     assert "enable_thinking" not in payload
@@ -167,7 +177,9 @@ def test_nvidia_reasoning_does_not_guess_fields_and_model_metadata_is_retained(
     payload: dict[str, Any] = {"model": "deepseek-ai/deepseek-v4-pro", "messages": []}
     provider._apply_reasoning_request_settings(
         payload,
-        _chat_request("nvidia-nim", "deepseek-ai/deepseek-v4-pro", enabled=True, effort="high"),
+        _chat_request(
+            "nvidia-nim", "deepseek-ai/deepseek-v4-pro", enabled=True, effort="high"
+        ),
     )
     assert set(payload) == {"model", "messages"}
 
@@ -229,7 +241,10 @@ def test_nvidia_embedding_requests_include_input_type_for_documented_families(
             dimension=2,
             timeout_seconds=5,
             provider_name="nvidia-nim",
-            metadata={"base_url": "https://integrate.api.nvidia.com/v1", "api_key": "test-key"},
+            metadata={
+                "base_url": "https://integrate.api.nvidia.com/v1",
+                "api_key": "test-key",
+            },
             input_type="query",
         )
     )
@@ -245,7 +260,10 @@ def test_nvidia_embedding_requests_include_input_type_for_documented_families(
         dimension=2,
         timeout_seconds=5,
         provider_name="nvidia-nim",
-        metadata={"base_url": "https://integrate.api.nvidia.com/v1", "api_key": "test-key"},
+        metadata={
+            "base_url": "https://integrate.api.nvidia.com/v1",
+            "api_key": "test-key",
+        },
     )
     provider.embed_many(request)
     assert "input_type" not in sent
@@ -315,7 +333,9 @@ def test_manus_creates_private_task_waits_for_completion_and_returns_result(
                 }
             )
 
-    monkeypatch.setattr("app.providers.services.manus_agent_provider.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        "app.providers.services.manus_agent_provider.time.sleep", lambda _s: None
+    )
     provider = ManusAgentProvider(api_key="manus-test-secret")
     monkeypatch.setattr(provider, "_httpx", lambda *_args: HTTP)
     response = provider.generate(
@@ -358,7 +378,9 @@ def test_manus_rejects_required_averqel_tools_and_lists_agent_profiles() -> None
         "max-ultra",
     ]
     assert supports_required_tool_choice("manus", "standard") is False
-    with pytest.raises(ProviderCapabilityError, match="cannot return an AverQel function call"):
+    with pytest.raises(
+        ProviderCapabilityError, match="cannot return an AverQel function call"
+    ):
         provider.generate(
             ChatGenerateRequest(
                 model="standard",
@@ -390,7 +412,11 @@ def test_manus_uploads_images_without_forwarding_api_key_to_presigned_storage(
                     }
                 )
             return _Response(
-                {"ok": True, "task_id": "task-image", "task_url": "https://manus.im/app/task-image"}
+                {
+                    "ok": True,
+                    "task_id": "task-image",
+                    "task_url": "https://manus.im/app/task-image",
+                }
             )
 
         @staticmethod
@@ -401,12 +427,17 @@ def test_manus_uploads_images_without_forwarding_api_key_to_presigned_storage(
         @staticmethod
         def get(url: str, **kwargs: Any) -> _Response:
             if url.endswith("file.detail"):
-                return _Response({"ok": True, "file": {"id": "file-123", "status": "uploaded"}})
+                return _Response(
+                    {"ok": True, "file": {"id": "file-123", "status": "uploaded"}}
+                )
             if url.endswith("task.detail"):
                 return _Response(
                     {
                         "ok": True,
-                        "task": {"status": "stopped", "has_running_background_jobs": False},
+                        "task": {
+                            "status": "stopped",
+                            "has_running_background_jobs": False,
+                        },
                     }
                 )
             return _Response(
@@ -424,7 +455,9 @@ def test_manus_uploads_images_without_forwarding_api_key_to_presigned_storage(
                 }
             )
 
-    monkeypatch.setattr("app.providers.services.manus_agent_provider.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        "app.providers.services.manus_agent_provider.time.sleep", lambda _s: None
+    )
     provider = ManusAgentProvider(api_key="manus-test-secret")
     monkeypatch.setattr(provider, "_httpx", lambda *_args: HTTP)
     image = base64.b64encode(b"small test image").decode("ascii")
@@ -489,7 +522,9 @@ def test_manus_waiting_task_is_reported_without_automatic_action_approval(
     assert created == 1
 
 
-def test_manus_task_timeout_is_not_retried_as_a_new_task(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_manus_task_timeout_is_not_retried_as_a_new_task(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     created = 0
 
     class HTTP:

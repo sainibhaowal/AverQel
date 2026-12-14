@@ -3,16 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 
 _BUILTIN_EMBEDDING_MODELS: dict[str, tuple[str, int]] = {
-    "BAAI/bge-small-en-v1.5": ("embeddings/BAAI-bge-small-en-v1.5", 384),
-    "intfloat/multilingual-e5-small": (
-        "embeddings/intfloat-multilingual-e5-small",
+    "ibm-granite/granite-embedding-97m-multilingual-r2": (
+        "embeddings/granite-embedding-97m-multilingual-r2",
         384,
     ),
+    "Qwen/Qwen3-Embedding-0.6B": ("embeddings/Qwen3-Embedding-0.6B", 384),
 }
 
 _BUILTIN_RERANKER_MODELS: dict[str, str] = {
-    "BAAI/bge-reranker-v2-m3": "rerankers/BAAI-bge-reranker-v2-m3",
-    "cross-encoder/ms-marco-MiniLM-L-12-v2": ("rerankers/cross-encoder-ms-marco-MiniLM-L-12-v2"),
+    "Qwen/Qwen3-Reranker-0.6B": "rerankers/Qwen3-Reranker-0.6B",
 }
 
 

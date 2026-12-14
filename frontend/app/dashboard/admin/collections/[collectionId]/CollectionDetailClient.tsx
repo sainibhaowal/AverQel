@@ -28,6 +28,9 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import AverQelLoading from "@/components/ui/AverQelLoading";
+import { FilePreview } from "@/components/ui/file-preview";
+import { LinkPreview, isValidHttpUrl } from "@/components/ui/link-preview";
+import { MessageBubble } from "@/components/ui/message-bubble";
 import RoundedSelect from "@/components/ui/RoundedSelect";
 const DEFAULT_AVATAR_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23f59e0b"/><stop offset="100%" stop-color="%2310b981"/></linearGradient></defs><circle cx="50" cy="50" r="50" fill="url(%23g)"/><path d="M50 30a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM50 67c-18 0-32 10-32 20v3h64v-3c0-10-14-20-32-20z" fill="%230f172a"/></svg>`;
 import { fetchWithAuth } from "@/lib/api";
@@ -813,6 +816,32 @@ export default function AdminCollectionDetailPage({
           ),
         )}
       </span>
+    );
+  }
+
+  function renderMessageWithLinks(text: string, search: string, isSelf: boolean) {
+    const urlParts = text.split(/(https?:\/\/[^\s<>()]+)/g);
+    return (
+      <>
+        {urlParts.map((part, index) => {
+          if (isValidHttpUrl(part)) {
+            return (
+              <LinkPreview
+                key={`${index}-${part}`}
+                href={part}
+                className={
+                  isSelf
+                    ? "underline decoration-slate-900/50 underline-offset-2 font-semibold text-slate-950 hover:opacity-80"
+                    : "underline decoration-sky-500/50 underline-offset-2 font-semibold text-sky-600 dark:text-sky-400 hover:opacity-80"
+                }
+              >
+                {highlightText(part, search)}
+              </LinkPreview>
+            );
+          }
+          return <span key={index}>{highlightText(part, search)}</span>;
+        })}
+      </>
     );
   }
 
@@ -1643,8 +1672,19 @@ export default function AdminCollectionDetailPage({
           )}
 
           {filteredChats.length > 0
-            ? filteredChats.map((msg) => {
+            ? filteredChats.map((msg, idx) => {
                 const isSelf = msg.user_id === user?.id;
+                const prevSame = filteredChats[idx - 1]?.user_id === msg.user_id;
+                const nextSame = filteredChats[idx + 1]?.user_id === msg.user_id;
+                const grouped: "first" | "middle" | "last" | "none" =
+                  prevSame && nextSame
+                    ? "middle"
+                    : !prevSame && nextSame
+                      ? "first"
+                      : prevSame && !nextSame
+                        ? "last"
+                        : "none";
+                const showSenderHeader = grouped === "none" || grouped === "first";
                 const date = new Date(msg.created_at);
                 const formattedTime = date.toLocaleTimeString([], {
                   hour: "2-digit",
@@ -1747,32 +1787,32 @@ export default function AdminCollectionDetailPage({
                       </div>
                     )}
 
-                    <div className="mb-1 flex items-center gap-1.5 px-1">
-                      <img
-                        src={
-                          msg.user_avatar ||
-                          permissions.find((p) => p.user_id === msg.user_id)?.user_avatar ||
-                          DEFAULT_AVATAR_SVG
-                        }
-                        alt="avatar"
-                        className="border-foreground/10 h-4 w-4 shrink-0 rounded-full border object-cover select-none"
-                      />
-                      <span className="text-[9px] font-bold tracking-wider text-slate-500">
-                        {isSelf ? "You" : msg.user_email ? msg.user_email.split("@")[0] : "Partner"}
-                      </span>
-                    </div>
+                    {showSenderHeader && (
+                      <div className="mb-1 flex items-center gap-1.5 px-1">
+                        <img
+                          src={
+                            msg.user_avatar ||
+                            permissions.find((p) => p.user_id === msg.user_id)?.user_avatar ||
+                            DEFAULT_AVATAR_SVG
+                          }
+                          alt="avatar"
+                          className="border-foreground/10 h-4 w-4 shrink-0 rounded-full border object-cover select-none"
+                        />
+                        <span className="text-[9px] font-bold tracking-wider text-slate-500">
+                          {isSelf ? "You" : msg.user_email ? msg.user_email.split("@")[0] : "Partner"}
+                        </span>
+                      </div>
+                    )}
                     <div
                       className={`flex w-full items-center gap-2 ${isSelf ? "flex-row-reverse" : "flex-row"}`}
                     >
-                      <div
-                        className={`rounded-[1.2rem] border px-4 py-2.5 text-xs leading-relaxed font-semibold transition-all ${
-                          isSelf
-                            ? "text-foreground rounded-tr-none border-emerald-500/20 bg-emerald-500/10 dark:bg-emerald-800/15 dark:text-emerald-100"
-                            : "bg-foreground/5 border-foreground/5 text-foreground rounded-tl-none dark:border-white/5 dark:bg-slate-900 dark:text-slate-200"
-                        }`}
+                      <MessageBubble
+                        message={msg.message}
+                        variant={isSelf ? "sent" : "received"}
+                        grouped={grouped}
                       >
                         {isMsgDeleted ? (
-                          <p className="flex items-center gap-1.5 font-normal text-slate-500 italic select-none dark:text-slate-400">
+                          <p className="flex items-center gap-1.5 font-normal italic opacity-75 select-none">
                             <span className="text-xs">🚫</span> This message was deleted
                           </p>
                         ) : msg.is_media ? (
@@ -1785,29 +1825,31 @@ export default function AdminCollectionDetailPage({
                             }
                           />
                         ) : (
-                          <p className="white-space-pre-wrap break-words">
-                            {highlightText(msg.message, searchQueryText)}
+                          <p className="whitespace-pre-wrap break-words">
+                            {renderMessageWithLinks(msg.message, searchQueryText, isSelf)}
                           </p>
                         )}
-                        <div className="mt-1.5 flex items-center justify-end gap-1">
+                        <div className="mt-1 flex items-center justify-end gap-1">
                           <span
-                            className={`block text-[8px] font-bold ${isSelf ? "text-emerald-500/70" : "text-slate-500"}`}
+                            className={`block text-[9px] font-semibold ${
+                              isSelf ? "text-slate-900/70" : "text-slate-500 dark:text-zinc-400"
+                            }`}
                           >
                             {formattedTime}
                           </span>
                           {isSelf && !isMsgDeleted && (
                             <span className="ml-1 inline-flex items-center">
                               {msg.status === "read" ? (
-                                <CheckCheck size={11} className="text-emerald-500" />
+                                <CheckCheck size={11} className="text-slate-900" />
                               ) : msg.status === "delivered" ? (
-                                <CheckCheck size={11} className="text-slate-500" />
+                                <CheckCheck size={11} className="text-slate-900/65" />
                               ) : (
-                                <Check size={11} className="text-slate-500" />
+                                <Check size={11} className="text-slate-900/65" />
                               )}
                             </span>
                           )}
                         </div>
-                      </div>
+                      </MessageBubble>
                       {/* Tiny Options Button */}
                       {!isMsgDeleted && (
                         <button
@@ -1880,43 +1922,20 @@ export default function AdminCollectionDetailPage({
           <div className="border-foreground/10 bg-foreground/[0.01] flex shrink-0 flex-col border-t dark:border-white/5">
             {/* Staged Files Preview Row */}
             {stagedFiles.length > 0 && (
-              <div className="border-foreground/5 flex max-h-[7rem] items-center gap-3 overflow-x-auto border-b bg-slate-950/20 px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {stagedFiles.map((file, idx) => {
-                  const isStagedImg = file.type.startsWith("image/");
-                  return (
-                    <div
-                      key={idx}
-                      className="bg-foreground/5 border-foreground/10 group relative flex max-w-[12rem] shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 dark:border-white/5"
-                    >
-                      {isStagedImg ? (
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt="preview"
-                          className="h-8 w-8 shrink-0 rounded-lg border border-white/10 object-cover"
-                        />
-                      ) : (
-                        <div className="text-amber-550 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10">
-                          <FileIcon size={14} />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-foreground truncate text-[10px] leading-snug font-bold">
-                          {file.name}
-                        </p>
-                        <p className="mt-0.5 text-[8px] font-bold tracking-widest text-slate-500 uppercase">
-                          {(file.size / (1024 * 1024)).toFixed(2)} MB
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setStagedFiles((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-slate-900 text-[9px] font-bold text-slate-400 shadow-lg transition hover:text-white"
-                      >
-                        <X size={10} />
-                      </button>
-                    </div>
-                  );
-                })}
+              <div className="border-foreground/5 border-b bg-slate-950/10 px-4 py-2.5 dark:bg-slate-950/25">
+                <FilePreview
+                  files={stagedFiles.map((file, idx) => ({
+                    id: String(idx),
+                    url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "#",
+                    name: file.name,
+                    type: file.type || "application/octet-stream",
+                    isUploading: sendingChat,
+                  }))}
+                  onRemove={(id) => {
+                    const removeIdx = Number.parseInt(id, 10);
+                    setStagedFiles((prev) => prev.filter((_, i) => i !== removeIdx));
+                  }}
+                />
               </div>
             )}
 

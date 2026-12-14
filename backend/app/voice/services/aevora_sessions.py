@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.message import Message
 from app.platform.database.session import set_db_tenant_context
@@ -95,7 +95,9 @@ class AevoraSessionStore:
                     "id": str(raw_meta.get("client_id") or row.id),
                     "role": row.role,
                     "text": row.content,
-                    "ts": int(raw_meta.get("ts") or (row.created_at.timestamp() * 1000)),
+                    "ts": int(
+                        raw_meta.get("ts") or (row.created_at.timestamp() * 1000)
+                    ),
                     "toolEvents": raw_meta.get("toolEvents") or [],
                 }
             )
@@ -137,15 +139,20 @@ class AevoraSessionStore:
             (
                 r
                 for r in rows
-                if isinstance(r.metadata_json, dict) and r.metadata_json.get(_AEVORA_META_FLAG)
+                if isinstance(r.metadata_json, dict)
+                and r.metadata_json.get(_AEVORA_META_FLAG)
             ),
             None,
         )
         existing = dict(meta_row.metadata_json or {}) if meta_row is not None else {}
         next_meta = {
             _AEVORA_META_FLAG: True,
-            "pinned": bool(existing.get("pinned", False)) if pinned is None else bool(pinned),
-            "provider_id": existing.get("provider_id") if provider_id is None else provider_id,
+            "pinned": (
+                bool(existing.get("pinned", False)) if pinned is None else bool(pinned)
+            ),
+            "provider_id": (
+                existing.get("provider_id") if provider_id is None else provider_id
+            ),
             "model": existing.get("model") if model is None else model,
         }
         if meta_row is not None:
@@ -161,7 +168,9 @@ class AevoraSessionStore:
             )
 
     def _import_legacy_file_sessions(self) -> None:
-        ws = AevoraWorkspaceService(self.settings, tenant_id=self.tenant_id, user_id=self.user_id)
+        ws = AevoraWorkspaceService(
+            self.settings, tenant_id=self.tenant_id, user_id=self.user_id
+        )
         legacy = ws.list_sessions()
         if not legacy:
             return
@@ -261,10 +270,14 @@ class AevoraSessionStore:
         if title is not None and title.strip():
             conv.title = title.strip()[:120]
         if pinned is not None or provider_id is not None or model is not None:
-            self._upsert_meta(conv.id, pinned=pinned, provider_id=provider_id, model=model)
+            self._upsert_meta(
+                conv.id, pinned=pinned, provider_id=provider_id, model=model
+            )
         if messages is not None:
             existing_rows = list(
-                self.db.scalars(select(Message).where(Message.conversation_id == conv.id))
+                self.db.scalars(
+                    select(Message).where(Message.conversation_id == conv.id)
+                )
             )
             for row in existing_rows:
                 raw_meta = dict(row.metadata_json or {})
@@ -297,7 +310,9 @@ class AevoraSessionStore:
         self.db.commit()
         return True
 
-    async def build_voice_context_prompt(self, session_id: str | uuid.UUID | None) -> str:
+    async def build_voice_context_prompt(
+        self, session_id: str | uuid.UUID | None
+    ) -> str:
         """Load recent session transcript + persistent user/session memory for live voice."""
         sections: list[str] = []
         conv = self._get_conversation(session_id) if session_id is not None else None
@@ -310,7 +325,8 @@ class AevoraSessionStore:
                     for m in recent
                 ]
                 sections.append(
-                    f"Active session ({conv.id}, title: {conv.title}):\n" + "\n".join(lines)
+                    f"Active session ({conv.id}, title: {conv.title}):\n"
+                    + "\n".join(lines)
                 )
 
         try:
@@ -329,7 +345,9 @@ class AevoraSessionStore:
                 ]
                 if mem_lines:
                     sections.append("Remembered user facts:\n" + "\n".join(mem_lines))
-        except Exception:  # noqa: BLE001 - never block live voice if memory lookup fails
+        except (
+            Exception
+        ):  # noqa: BLE001 - never block live voice if memory lookup fails
             pass
 
         if not sections:

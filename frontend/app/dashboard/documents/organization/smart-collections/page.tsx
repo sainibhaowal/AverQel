@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function SmartCollectionsPage() {
-  return <OrganizationPageClient kind="smart-collections" />;
+  return <PageClient kind="smart-collections" />;
 }

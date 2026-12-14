@@ -31,10 +31,27 @@ export function normalizeMarkdown(content: string): string {
     compacted.push(line);
   }
 
+  for (let i = 1; i < compacted.length; i += 1) {
+    const cur = compacted[i]?.trim() ?? "";
+    if (/^\|(?:\s*:?-{2,}:?\s*\|)+$/.test(cur)) {
+      const headerCols = countPipeCells(compacted[i - 1] ?? "");
+      const sepCols = countPipeCells(cur);
+      if (headerCols > 1 && sepCols > 0 && sepCols < headerCols) {
+        compacted[i] = `|${Array.from({ length: headerCols }, () => " --- ").join("|")}|`;
+      }
+    }
+  }
+
   return compacted
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+function countPipeCells(line: string): number {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) return 0;
+  return trimmed.slice(1, -1).split("|").length;
 }
 
 function normalizeMarkdownText(content: string): string {
@@ -55,7 +72,10 @@ function normalizeMarkdownText(content: string): string {
         const trimmed = line.trim();
         if (!trimmed.startsWith("|")) return [line];
 
-        // Repair compact tables such as `| A | B | | --- | --- |`.
+        // Repair compact tables such as `| A | B | | --- | --- | | 1 | 2 |`.
+        if (/\|\s*\|\s*:?-{2,}:?\s*\|/.test(line)) {
+          return line.replace(/\|\s*\|/g, "|\n|").split("\n");
+        }
         return [line.replace(/\|\|/g, "|\n|").replace(/\|\s+\|(?=\s*:?-{2,})/g, "|\n|")];
       })
       .join("\n")

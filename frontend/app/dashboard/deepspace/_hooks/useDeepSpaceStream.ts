@@ -10,7 +10,7 @@ import {
 } from "@/lib/streaming/sseTransport";
 
 import { retryAfterDelayMs } from "../_lib/queue-api";
-import { parseSseFrames, type DeepSpaceStreamEvent } from "../_lib/deepspace-stream";
+import { parseSseFrames, type DeepSpaceStreamEvent } from "../_lib/stream";
 
 interface StartStreamArgs {
   endpoint?: string;

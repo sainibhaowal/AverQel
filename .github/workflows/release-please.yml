@@ -1,81 +1,88 @@
-name: Release - Manual source release
+name: release-please
 
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Optional vX.Y.Z version; leave blank to calculate the next version
-        required: false
-        type: string
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
-  pull-requests: read
-  checks: read
+  issues: write
+  pull-requests: write
 
 concurrency:
-  group: manual-release
+  group: release-please-main
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish reviewed merged changes
+  release-please:
+    name: Open or update the release PR
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Run the official Release Please action
+        uses: googleapis/release-please-action@v5
         with:
-          fetch-depth: 0
-          ref: main
-      - uses: actions/setup-python@v5
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  per-version-changelog:
+    name: Add per-version changelog notes to the release PR
+    needs: release-please
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Locate the open release PR
+        id: release-pr
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --repo "${{ github.repository }}" --state open \
+            --json number,headRefName \
+            --jq '[.[] | select(.headRefName | startswith("release-please--branches--"))][0] // empty')
+          if [ -z "$pr" ] || [ "$pr" = "null" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "found=true"
+            echo "number=$(jq -r '.number' <<<"$pr")"
+            echo "branch=$(jq -r '.headRefName' <<<"$pr")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the release PR branch
+        if: steps.release-pr.outputs.found == 'true'
+        uses: actions/checkout@v4
         with:
-          python-version: '3.12'
-      - name: Require protected main and green CI Passed
+          ref: ${{ steps.release-pr.outputs.branch }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      - name: Write VERSION/v<version>.md
+        if: steps.release-pr.outputs.found == 'true'
+        run: python3 .github/scripts/write-version-changelog.py
+
+      - name: Commit notes to the release PR
+        if: steps.release-pr.outputs.found == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.release-pr.outputs.branch }}
         run: |
           set -euo pipefail
-          test "${GITHUB_REF_NAME}" = main
-          sha="$(git rev-parse main)"
-          conclusion="$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "CI Passed")] | sort_by(.completed_at // .started_at) | last | .conclusion // ""')"
-          test "${conclusion}" = success
-      - name: Collect merged pull requests since the previous tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api --paginate "/repos/${GITHUB_REPOSITORY}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" \
-            --jq '.[] | select(.merged_at != null) | {number,title,body,merged_at,merge_commit_sha}' > merged-prs.jsonl
-          test -s merged-prs.jsonl
-      - name: Generate changelog and release notes from merged PRs
-        id: generate
-        run: |
-          set -euo pipefail
-          version_args=()
-          if [[ -n "${{ inputs.version }}" ]]; then version_args+=(--version "${{ inputs.version }}"); fi
-          version="$(python3 .github/scripts/manual-release.py "${version_args[@]}" --pr-data-file merged-prs.jsonl)"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          test -s "CHANGELOGS/${version}.md"
-          test -s CHANGELOGS/CHANGELOG.md
-          python3 -m unittest discover -s .github/tests -p 'test_*.py'
-      - name: Create immutable tag and GitHub source release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.generate.outputs.version }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          version="${VERSION}"
-          test "${SOURCE_SHA}" = "$(git rev-parse main)"
-          if git show-ref --tags --verify --quiet "refs/tags/${version}"; then
-            echo "Tag already exists: ${version}" >&2
-            exit 1
+          git add VERSION/
+          if git diff --cached --quiet; then
+            echo "Per-version changelog is already up to date."
+            exit 0
           fi
-          if gh release view "${version}" >/dev/null 2>&1; then
-            echo "GitHub release already exists: ${version}" >&2
-            exit 1
-          fi
-          git tag -a "${version}" -m "AverQel ${version}" "${SOURCE_SHA}"
-          git push origin "${version}"
-          sha256sum "CHANGELOGS/${version}.md" CHANGELOGS/CHANGELOG.md > "SHA256SUMS-${version}.txt"
-          printf '{"version":"%s","source_sha":"%s","changelog":"CHANGELOGS/%s.md"}\n' "${version}" "${SOURCE_SHA}" "${version}" > release-manifest.json
-          gh release create "${version}" "CHANGELOGS/${version}.md" CHANGELOGS/CHANGELOG.md "SHA256SUMS-${version}.txt" release-manifest.json --title "AverQel ${version}" --notes-file "CHANGELOGS/${version}.md"
+          version=$(python3 -c 'import json; print(json.load(open(".release-please-manifest.json"))["."])')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(release): add per-version changelog notes for ${version}"
+          for attempt in 1 2; do
+            git pull --rebase "origin" "${BRANCH}" || true
+            if git push origin "HEAD:${BRANCH}"; then
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed; retrying."
+          done
+          exit 1

@@ -1,4 +1,4 @@
-import type { TimelineStep } from "./deepspace-stream";
+import type { TimelineStep } from "./stream";
 
 export type PersistedTask = {
   id: string;

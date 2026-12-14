@@ -267,12 +267,26 @@ export function getProviderHealth(id: string): Promise<ProviderHealth> {
   return request<ProviderHealth>(`/providers/${id}/health`);
 }
 
-export async function refreshProviderModels(id: string): Promise<ProviderModel[]> {
-  const data = await request<{ items: ProviderModel[] }>(`/providers/${id}/models/refresh`, {
+const inFlightProviderModelRefreshes = new Map<string, Promise<ProviderModel[]>>();
+
+export function refreshProviderModels(id: string): Promise<ProviderModel[]> {
+  const existing = inFlightProviderModelRefreshes.get(id);
+  if (existing) return existing;
+
+  const requestPromise = request<{ items: ProviderModel[] }>(`/providers/${id}/models/refresh`, {
     method: "POST",
+  }).then(({ items }) => {
+    dispatchProviderChange(PROVIDER_MODELS_CHANGED_EVENT, { providerId: id });
+    return items;
   });
-  dispatchProviderChange(PROVIDER_MODELS_CHANGED_EVENT, { providerId: id });
-  return data.items;
+  const promise = requestPromise.finally(() => {
+    if (inFlightProviderModelRefreshes.get(id) === promise) {
+      inFlightProviderModelRefreshes.delete(id);
+    }
+  });
+
+  inFlightProviderModelRefreshes.set(id, promise);
+  return promise;
 }
 
 export type ReasoningDiscoveryItem = {

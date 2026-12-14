@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function WebhooksPage() {
-  return <OrganizationPageClient kind="webhooks" />;
+  return <PageClient kind="webhooks" />;
 }

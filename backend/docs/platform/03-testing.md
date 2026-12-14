@@ -184,6 +184,35 @@ anything:
 bash backend/scripts/validate_deployment_config.sh
 ```
 
+## Query retrieval and answer benchmarks
+
+The optional Hugging Face benchmark environment and commands are documented
+in the repository-level [`benchmarks/` guide](../../../benchmarks/README.md).
+They stream a pinned public SciFact corpus/query pack and write JSON/Markdown
+results to a new output directory. They do not connect to application services
+or use tenant data. The optional evaluator dependencies are not production
+runtime dependencies; audit them separately when upgrading:
+
+```bash
+python -m pip install -r benchmarks/requirements.txt
+python -m pip_audit -r benchmarks/requirements.txt
+./backend/scripts/test-isolated.sh -c ../benchmarks/pytest.ini \
+  -m unit_no_db ../benchmarks/tests/unit
+```
+
+Database-backed real-ONNX Query integration still uses the disposable runner
+and requires explicit opt-in:
+
+```bash
+AKS_RUN_CPU_MODEL_E2E=1 ./backend/scripts/test-isolated.sh \
+  tests/integration/test_cpu_model_query_e2e.py
+```
+
+Do not point benchmark or test commands at active databases or publish
+per-query answers/citations. Retrieval-only scores do not prove answer
+correctness, citation support, authorization, OCR quality, or production
+latency.
+
 The dedicated workflow file covers quarantine review, webhook delivery
 history, expiring share links, citation page preview, and zoom. The full
 local run also covers DeepSpace runtime, budget metrics, Library layout,

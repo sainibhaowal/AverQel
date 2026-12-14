@@ -64,9 +64,9 @@ import {
   type VoiceOrbSettings,
   type VoiceOrbThemeId,
 } from "../_lib/settings";
-import AevoraSourcesPanel from "./AevoraSourcesPanel";
-import AevoraDiagnosticsPanel from "./AevoraDiagnosticsPanel";
-import AevoraPipelinePicker from "./AevoraPipelinePicker";
+import SourcesPanel from "./SourcesPanel";
+import DiagnosticsPanel from "./DiagnosticsPanel";
+import PipelinePicker from "./PipelinePicker";
 import VoicePersonaDropdown from "./VoicePersonaDropdown";
 import RoundedSelect from "@/components/ui/RoundedSelect";
 import VoiceOrbView, { type VoiceOrbState } from "./OrbView";
@@ -825,7 +825,7 @@ export default function AevoraRightWorkspacePane({
             transition={contentTransition}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <AevoraSourcesPanel collection={sources} selectedSourceId={selectedSourceId} />
+            <SourcesPanel collection={sources} selectedSourceId={selectedSourceId} />
           </motion.div>
         ) : null}
         {/* Tab 1: Aevora Workspace Explorer */}
@@ -1651,7 +1651,7 @@ export default function AevoraRightWorkspacePane({
             transition={contentTransition}
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <AevoraDiagnosticsPanel />
+            <DiagnosticsPanel />
           </motion.div>
         ) : null}
 
@@ -1679,7 +1679,7 @@ export default function AevoraRightWorkspacePane({
               </button>
             </div>
 
-            <AevoraPipelinePicker variant="stacked" />
+            <PipelinePicker variant="stacked" />
 
             {/* Unified Global Settings (shared across Native Live & Pipeline) */}
             <div className="border-border/70 border-t pt-3">

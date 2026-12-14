@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.core.config import Settings
-from app.providers.models.provider_config import ProviderConfig
+from app.providers.models.config import ProviderConfig
 from app.providers.services.anthropic_provider import AnthropicProvider
 from app.providers.services.base import (
     ChatProvider,
@@ -85,7 +85,8 @@ class ProviderRegistry:
         if provider == "manus":
             return ManusAgentProvider(
                 base_url=resolve_provider_base_url(
-                    base_url or PROVIDER_DEFAULT_BASE_URLS[provider], provider_type=provider
+                    base_url or PROVIDER_DEFAULT_BASE_URLS[provider],
+                    provider_type=provider,
                 ),
                 api_key=api_key,
             )
@@ -157,11 +158,14 @@ class ProviderRegistry:
         resolved = provider_type or self.settings.llm_provider
         return self._bind_chat_provider(
             resolved,
-            base_url=self.settings.llm_api_base_url or PROVIDER_DEFAULT_BASE_URLS.get(resolved),
+            base_url=self.settings.llm_api_base_url
+            or PROVIDER_DEFAULT_BASE_URLS.get(resolved),
             api_key=self.settings.llm_api_key,
         )
 
-    def get_embedding_provider(self, provider_type: str | None = None) -> EmbeddingProvider:
+    def get_embedding_provider(
+        self, provider_type: str | None = None
+    ) -> EmbeddingProvider:
         resolved = provider_type or self.settings.embedding_provider
         return self._bind_embedding_provider(
             resolved,
@@ -185,7 +189,10 @@ class ProviderRegistry:
     def get_chat_provider_from_selection(
         self, selection: ProviderSelectionCandidate
     ) -> ChatProvider:
-        if selection.provider_type == "openai" and selection.auth_mode == "codex_desktop":
+        if (
+            selection.provider_type == "openai"
+            and selection.auth_mode == "codex_desktop"
+        ):
             return OpenAICodexProvider(
                 metadata=dict(selection.metadata),
                 tenant_id=str(selection.tenant_id) if selection.tenant_id else None,
@@ -294,11 +301,14 @@ class ProviderRegistry:
             metadata=dict(provider_config.metadata_json or {}),
         )
 
-    def get_model_discovery_provider(self, provider_type: str) -> ModelDiscoveryProvider:
+    def get_model_discovery_provider(
+        self, provider_type: str
+    ) -> ModelDiscoveryProvider:
         if provider_type == "manus":
             return ManusAgentProvider(
                 base_url=resolve_provider_base_url(
-                    self.settings.llm_api_base_url or PROVIDER_DEFAULT_BASE_URLS[provider_type],
+                    self.settings.llm_api_base_url
+                    or PROVIDER_DEFAULT_BASE_URLS[provider_type],
                     provider_type=provider_type,
                 ),
                 api_key=self.settings.llm_api_key,
@@ -308,11 +318,14 @@ class ProviderRegistry:
                 base_url=self.settings.local_inference_base_url
             )
         if provider_type == "cohere":
-            return CohereProvider().bind(self.settings.llm_api_base_url, self.settings.llm_api_key)
+            return CohereProvider().bind(
+                self.settings.llm_api_base_url, self.settings.llm_api_key
+            )
         if provider_type == "openrouter":
             return OpenRouterProvider(
                 supports_embeddings=True,
-                base_url=self.settings.llm_api_base_url or "https://openrouter.ai/api/v1",
+                base_url=self.settings.llm_api_base_url
+                or "https://openrouter.ai/api/v1",
                 api_key=self.settings.llm_api_key,
             )
         if provider_type == "ollama":
@@ -328,9 +341,12 @@ class ProviderRegistry:
             )
         if provider_type in OPENAI_COMPATIBLE_PROVIDER_TYPES:
             return OpenAICompatibleProvider(
-                supports_embeddings=(provider_type in OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES),
+                supports_embeddings=(
+                    provider_type in OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES
+                ),
                 base_url=(
-                    self.settings.llm_api_base_url or PROVIDER_DEFAULT_BASE_URLS.get(provider_type)
+                    self.settings.llm_api_base_url
+                    or PROVIDER_DEFAULT_BASE_URLS.get(provider_type)
                 ),
                 api_key=self.settings.llm_api_key,
                 provider_name=provider_type,
@@ -364,18 +380,23 @@ class ProviderRegistry:
                 metadata=dict(provider_config.metadata_json or {}),
                 tenant_id=str(provider_config.tenant_id),
                 owner_user_id=(
-                    str(provider_config.owner_user_id) if provider_config.owner_user_id else None
+                    str(provider_config.owner_user_id)
+                    if provider_config.owner_user_id
+                    else None
                 ),
             )
         if (
             provider_config.provider_type in {"ollama", "lmstudio"}
-            and dict(provider_config.metadata_json or {}).get("runtime_target") == "desktop"
+            and dict(provider_config.metadata_json or {}).get("runtime_target")
+            == "desktop"
         ):
             return LocalDesktopRuntimeProvider(
                 provider_type=provider_config.provider_type,
                 tenant_id=str(provider_config.tenant_id),
                 owner_user_id=(
-                    str(provider_config.owner_user_id) if provider_config.owner_user_id else None
+                    str(provider_config.owner_user_id)
+                    if provider_config.owner_user_id
+                    else None
                 ),
                 base_url=provider_config.api_base_url,
             )
@@ -426,7 +447,9 @@ class ProviderRegistry:
                 provider_config.api_base_url or self.settings.llm_api_base_url,
                 api_key,
             )
-        raise ValueError(f"Unsupported discovery provider: {provider_config.provider_type}")
+        raise ValueError(
+            f"Unsupported discovery provider: {provider_config.provider_type}"
+        )
 
     def get_install_provider_from_config(
         self,
@@ -436,16 +459,21 @@ class ProviderRegistry:
     ) -> ModelInstallProvider:
         if (
             provider_config.provider_type in {"ollama", "lmstudio"}
-            and dict(provider_config.metadata_json or {}).get("runtime_target") == "desktop"
+            and dict(provider_config.metadata_json or {}).get("runtime_target")
+            == "desktop"
         ):
             return LocalDesktopRuntimeProvider(
                 provider_type=provider_config.provider_type,
                 tenant_id=str(provider_config.tenant_id),
                 owner_user_id=(
-                    str(provider_config.owner_user_id) if provider_config.owner_user_id else None
+                    str(provider_config.owner_user_id)
+                    if provider_config.owner_user_id
+                    else None
                 ),
                 base_url=provider_config.api_base_url,
             )
         if provider_config.provider_type == "ollama":
             return OllamaProvider().bind(provider_config.api_base_url or "")
-        raise ValueError(f"Unsupported install provider: {provider_config.provider_type}")
+        raise ValueError(
+            f"Unsupported install provider: {provider_config.provider_type}"
+        )

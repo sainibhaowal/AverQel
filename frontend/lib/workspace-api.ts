@@ -92,6 +92,8 @@ export interface DailyBriefingResponse {
     unread_notifications: number;
     active_schedules: number;
     pinned_items: number;
+    recent_emails?: number;
+    upcoming_events?: number;
   };
   overdue_todos: WorkspaceTodoItem[];
   due_today_todos: WorkspaceTodoItem[];
@@ -101,6 +103,7 @@ export interface DailyBriefingResponse {
     title: string;
     message: string;
     event_domain: string;
+    count?: number;
     created_at?: string | null;
   }>;
   active_schedules: Array<{
@@ -109,6 +112,20 @@ export interface DailyBriefingResponse {
     next_run_at?: string | null;
   }>;
   recent_pins: WorkspacePinItem[];
+  recent_emails?: Array<{
+    id: string;
+    subject: string;
+    from: string;
+    snippet: string;
+    date: string;
+  }>;
+  upcoming_events?: Array<{
+    id: string;
+    summary: string;
+    start: string;
+    end: string;
+    location: string;
+  }>;
   connected_sources: string[];
   active_persona?: WorkspacePersonaItem | null;
 }

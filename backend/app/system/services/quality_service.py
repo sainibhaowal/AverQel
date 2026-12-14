@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.query.models.query import Query
-from app.query.models.query_citation import QueryCitation
+from app.query.models.citation import QueryCitation
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
@@ -56,7 +56,9 @@ class QualityService:
         self._recompute_chunk_quality(tenant_id=tenant_id, chunk_id=chunk_id)
         return citation
 
-    def _recompute_chunk_quality(self, *, tenant_id: uuid.UUID, chunk_id: uuid.UUID) -> None:
+    def _recompute_chunk_quality(
+        self, *, tenant_id: uuid.UUID, chunk_id: uuid.UUID
+    ) -> None:
         """Recompute average feedback score for a chunk and trigger re-ingestion if needed."""
         avg_score = self.db.execute(
             select(func.avg(QueryCitation.feedback_score)).where(

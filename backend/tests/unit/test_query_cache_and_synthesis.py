@@ -3,7 +3,7 @@ from uuid import uuid4
 import pytest
 
 from app.query.services.chunk_cache import ChunkMetadataCache
-from app.query.services.query_service import QueryService
+from app.query.services.service import QueryService
 from app.query.services.retrieval_service import RetrievedChunk
 from app.query.services.synthesis_service import (
     MatrixCell,
@@ -26,14 +26,19 @@ def test_synthesis_helpers_and_matrix_statuses() -> None:
 
     document_id, chunk_id = uuid4(), uuid4()
     chunks = [
-        RetrievedChunk(document_id, chunk_id, "b.md", "Alpha beta evidence", 0.9, page_number=2),
+        RetrievedChunk(
+            document_id, chunk_id, "b.md", "Alpha beta evidence", 0.9, page_number=2
+        ),
         RetrievedChunk(document_id, uuid4(), "a.md", "Unrelated text", 0.5),
     ]
     result = build_synthesis_matrix(chunks, ["Alpha beta", "  "])
     assert result.documents == ["a.md", "b.md"]
     assert len(result.cells) == 2
     assert all(isinstance(cell, MatrixCell) for cell in result.cells)
-    assert next(cell for cell in result.cells if cell.document == "b.md").status == "supported"
+    assert (
+        next(cell for cell in result.cells if cell.document == "b.md").status
+        == "supported"
+    )
 
 
 def test_query_cache_identity_is_user_scope_and_provider_bound() -> None:

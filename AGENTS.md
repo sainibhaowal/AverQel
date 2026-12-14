@@ -40,8 +40,9 @@ the working directory.
 - NeoSIS is a separately maintained repository and is not part of AverQel
   Desktop. Do not add its source, runtime, or independent Electron application
   to AverQel packages or release workflows.
-- The manual desktop release builds Linux `.deb` and Windows `.exe` packages.
-  It does not deploy the VPS. VPS deployment is a separate manual workflow for
+- The manual desktop release builds Linux AppImage, `.deb`, and `.rpm` packages
+  for x64 and ARM64, plus Windows `.exe` installers for x64 and ARM64. It does
+  not deploy the VPS. VPS deployment is a separate manual workflow for
   AverQel's server services.
 - Preserve tenant isolation, authentication and authorization boundaries,
   encrypted credentials, API compatibility, and existing security controls.

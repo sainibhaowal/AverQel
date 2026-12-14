@@ -245,7 +245,8 @@ export default function DeepSpaceDocsPage() {
           keyboard keycaps, diff/patch previews, and compact ASCII diagrams are supported here as
           well as in Grounded Query and Aevora. Widget, UI, generative-UI, SVG, and SVG-rooted XML
           fences use a script-only iframe and provide Preview/Code, download, workspace save,
-          fullscreen, and copy actions. A failed workspace save is reported inline so it can be
+          fullscreen, and copy actions. The Preview/Code selector slides between modes and follows
+          your reduced-motion preference. A failed workspace save is reported inline so it can be
           retried. Other raw HTML remains inert, while a plain <code>&lt;details&gt;</code> /{" "}
           <code>&lt;summary&gt;</code> wrapper is converted to the supported collapsible Markdown
           section. A completed visual keeps its rendered output while later response text streams
@@ -276,6 +277,16 @@ export default function DeepSpaceDocsPage() {
           If you delete the selected conversation, DeepSpace clears that selection and returns to a
           new conversation. A background request for the deleted conversation is treated as an
           expected result, so it does not show a distracting error toast.
+        </p>
+        <p>
+          For a custom composition beyond the built-in chart, infographic, and diagram presets, ask
+          DeepSpace to create a designed visual. It arranges charts, metrics, text, panels, shapes,
+          vector paths, and connectors on a responsive canvas, then renders them in the app&apos;s visual
+          style with restrained entrance motion. Open <strong>Customize</strong> to inspect or edit
+          the scene. DeepSpace can save that edit to the current conversation and Library and export
+          the rendered result as SVG or PNG. The scene uses inline data; external resources and
+          executable code are not loaded. Reduce motion in your operating system to disable entrance
+          animation.
         </p>
         <p>
           Use Mermaid for flowcharts, sequence diagrams, UML, architecture, business models, and
@@ -567,7 +578,55 @@ export default function DeepSpaceDocsPage() {
               Voice
             </Link>
           </li>
+          <li>
+            <Link className="text-primary underline" href="/documentation/workspace-productivity">
+              Workspace Productivity
+            </Link>
+          </li>
         </ul>
+      </DocsSection>
+      <DocsSection title="Workspace tools">
+        <p>
+          DeepSpace can call six workspace tools to manage persistent todos, generate daily
+          briefings, access user memory, triage mail &amp; calendar, manage personas &amp;
+          playbooks, and pin messages across conversations. These tools are tenant- and
+          user-scoped and execute with the same authentication and authorization as the REST API.
+        </p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <code>workspace_todos</code> — create, update, complete, or delete persistent tasks
+            with priorities, due dates, projects, and subtasks.
+          </li>
+          <li>
+            <code>workspace_briefing</code> — generate a daily briefing with overdue tasks, due-today
+            items, unread notifications, active schedules, and connected mail/calendar status.
+          </li>
+          <li>
+            <code>workspace_memory</code> — list, search, remember, update, or forget explicit user
+            memories (facts, preferences, ongoing projects).
+          </li>
+          <li>
+            <code>workspace_inbox_calendar</code> — list emails, draft replies, view calendar events,
+            or convert an email into a persistent todo via connected MCP accounts.
+          </li>
+          <li>
+            <code>workspace_personas</code> — list, create, activate, or run custom personas and
+            reusable playbooks. Active personas automatically shape DeepSpace responses.
+          </li>
+          <li>
+            <code>workspace_pins</code> — list, create, or remove pinned messages and bookmarks
+            across DeepSpace, Grounded Query, and Aevora.
+          </li>
+        </ul>
+        <p>
+          When a user activates a persona with <code>default_mode</code> set to{" "}
+          <code>deepspace</code> or <code>both</code>, its system instructions are injected into the
+          DeepSpace prompt automatically. See the{" "}
+          <Link className="text-primary underline" href="/documentation/workspace-productivity">
+            Workspace Productivity guide
+          </Link>{" "}
+          for the full feature set and dashboard pages.
+        </p>
       </DocsSection>
       <DocsSection title="Availability and limits">
         <p>

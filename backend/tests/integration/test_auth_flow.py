@@ -6,7 +6,7 @@ import pyotp
 from fastapi.testclient import TestClient
 
 from app.auth.dependencies import AuthContext
-from app.auth.services.auth_service import AuthService
+from app.auth.services.service import AuthService
 from app.core.config import Settings
 from app.platform.database.session import set_db_tenant_context
 from app.system.models.audit_log import AuditLog
@@ -342,7 +342,9 @@ def test_unknown_account_login_failure_is_anonymous_and_visible_platform_wide(
         set_db_tenant_context(session, "bypass")
         event = (
             session.query(AuditLog)
-            .filter(AuditLog.tenant_id.is_(None), AuditLog.action == "auth.login.failed")
+            .filter(
+                AuditLog.tenant_id.is_(None), AuditLog.action == "auth.login.failed"
+            )
             .order_by(AuditLog.created_at.desc())
             .first()
         )

@@ -8,9 +8,9 @@ from app.auth.models.tenant import Tenant
 from app.core.config import Settings
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.services.provider_secret_crypto import ProviderSecretCrypto
-from app.providers.services.provider_secret_service import ProviderSecretService
+from app.providers.models.config import ProviderConfig
+from app.providers.services.secret_crypto import ProviderSecretCrypto
+from app.providers.services.secret_service import ProviderSecretService
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 
@@ -28,7 +28,9 @@ def _crypto() -> ProviderSecretCrypto:
 def test_provider_secret_service_encrypts_masks_rotates_and_revokes() -> None:
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Tenant Provider Secret Service")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Tenant Provider Secret Service"
+        )
         session.add(tenant)
         session.flush()
 
@@ -131,7 +133,9 @@ def test_provider_secret_service_encrypts_masks_rotates_and_revokes() -> None:
 def test_provider_secret_service_disconnects_all_provider_tokens() -> None:
     session = get_session_factory()()
     try:
-        tenant = Tenant(id=generate_uuid7_with_fallback(), name="Tenant OAuth Secret Service")
+        tenant = Tenant(
+            id=generate_uuid7_with_fallback(), name="Tenant OAuth Secret Service"
+        )
         session.add(tenant)
         session.flush()
 

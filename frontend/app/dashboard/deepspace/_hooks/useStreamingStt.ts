@@ -108,44 +108,95 @@ export function useStreamingStt(callbacks: StreamingSttCallbacks) {
     let socket: WebSocket | null = null;
 
     try {
-      const ticketRes = await fetchWithAuth("/deepspace/stt/ticket", { method: "POST" });
-      if (!ticketRes.ok) {
-        throw new Error("Could not authorize voice dictation session.");
-      }
-      const ticketData = (await ticketRes.json()) as { ticket?: unknown };
-      if (typeof ticketData.ticket !== "string" || !ticketData.ticket) {
-        throw new Error("Invalid STT ticket response.");
-      }
-      const wsUrl = buildSttWebSocketUrl(ticketData.ticket);
-      if (!wsUrl) {
-        throw new Error("WebSocket is not supported in this browser.");
-      }
+      // Start ticket authorization and mic/AudioWorklet capture in parallel so
+      // zero opening words are lost while the WebSocket handshake completes.
+      const ticketPromise = (async () => {
+        const ticketRes = await fetchWithAuth("/deepspace/stt/ticket", { method: "POST" });
+        if (!ticketRes.ok) {
+          throw new Error("Could not authorize voice dictation session.");
+        }
+        const ticketData = (await ticketRes.json()) as { ticket?: unknown };
+        if (typeof ticketData.ticket !== "string" || !ticketData.ticket) {
+          throw new Error("Invalid STT ticket response.");
+        }
+        const wsUrl = buildSttWebSocketUrl(ticketData.ticket);
+        if (!wsUrl) {
+          throw new Error("WebSocket is not supported in this browser.");
+        }
+        return wsUrl;
+      })();
 
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: true,
-        },
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+
+      const micPromise = (async () => {
+        const micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+        mediaStreamRef.current = micStream;
+
+        let ctx: AudioContext;
+        try {
+          ctx = new AudioCtx({ sampleRate: 16000 });
+        } catch {
+          ctx = new AudioCtx();
+        }
+        audioContextRef.current = ctx;
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+        if (!ctx.audioWorklet) {
+          throw new Error("AudioWorklet is not supported in this browser.");
+        }
+        await ctx.audioWorklet.addModule("/worklets/stt-pcm-processor.js");
+        return { micStream, ctx };
+      })();
+
+      const { micStream, ctx } = await micPromise;
+      stream = micStream;
+      audioContext = ctx;
+
+      const source = audioContext.createMediaStreamSource(stream);
+      const workletNode = new AudioWorkletNode(audioContext, "stt-pcm-processor", {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        channelCount: 1,
       });
-      mediaStreamRef.current = stream;
+      const silentGain = audioContext.createGain();
+      silentGain.gain.value = 0;
+      workletNodeRef.current = workletNode;
+      pausedRef.current = false;
+      activeRef.current = true;
 
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      try {
-        audioContext = new AudioCtx({ sampleRate: 16000 });
-      } catch {
-        audioContext = new AudioCtx();
-      }
-      audioContextRef.current = audioContext;
-      if (audioContext.state === "suspended") {
-        await audioContext.resume();
-      }
-      if (!audioContext.audioWorklet) {
-        throw new Error("AudioWorklet is not supported in this browser.");
-      }
-      await audioContext.audioWorklet.addModule("/worklets/stt-pcm-processor.js");
+      let socketReady = false;
+      const preReadyChunks: ArrayBuffer[] = [];
 
+      workletNode.port.onmessage = (event) => {
+        const payload = event.data as { pcmBuffer?: ArrayBuffer; level?: number } | undefined;
+        if (!payload || pausedRef.current || !activeRef.current) return;
+        if (typeof payload.level === "number") {
+          callbacksRef.current.onLevel?.(payload.level);
+        }
+        if (payload.pcmBuffer) {
+          if (socketReady && socketRef.current?.readyState === WebSocket.OPEN) {
+            socketRef.current.send(payload.pcmBuffer);
+          } else if (preReadyChunks.length < 100) {
+            preReadyChunks.push(payload.pcmBuffer);
+          }
+        }
+      };
+
+      source.connect(workletNode);
+      workletNode.connect(silentGain);
+      silentGain.connect(audioContext.destination);
+
+      const wsUrl = await ticketPromise;
       socket = new WebSocket(wsUrl);
       socket.binaryType = "arraybuffer";
       socketRef.current = socket;
@@ -167,6 +218,11 @@ export function useStreamingStt(callbacks: StreamingSttCallbacks) {
               message?: string;
             };
             if (msg.type === "ready") {
+              socketReady = true;
+              while (preReadyChunks.length > 0 && socket?.readyState === WebSocket.OPEN) {
+                const buffered = preReadyChunks.shift();
+                if (buffered) socket.send(buffered);
+              }
               if (!settled) {
                 settled = true;
                 window.clearTimeout(timeout);
@@ -218,32 +274,6 @@ export function useStreamingStt(callbacks: StreamingSttCallbacks) {
         };
       });
 
-      const source = audioContext.createMediaStreamSource(stream);
-      const workletNode = new AudioWorkletNode(audioContext, "stt-pcm-processor", {
-        numberOfInputs: 1,
-        numberOfOutputs: 1,
-        channelCount: 1,
-      });
-      const silentGain = audioContext.createGain();
-      silentGain.gain.value = 0;
-      workletNodeRef.current = workletNode;
-      pausedRef.current = false;
-      activeRef.current = true;
-
-      workletNode.port.onmessage = (event) => {
-        const payload = event.data as { pcmBuffer?: ArrayBuffer; level?: number } | undefined;
-        if (!payload || pausedRef.current || !activeRef.current) return;
-        if (typeof payload.level === "number") {
-          callbacksRef.current.onLevel?.(payload.level);
-        }
-        if (payload.pcmBuffer && socketRef.current?.readyState === WebSocket.OPEN) {
-          socketRef.current.send(payload.pcmBuffer);
-        }
-      };
-
-      source.connect(workletNode);
-      workletNode.connect(silentGain);
-      silentGain.connect(audioContext.destination);
       return true;
     } catch (err) {
       await cleanupResources(false);

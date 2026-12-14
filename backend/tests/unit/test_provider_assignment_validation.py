@@ -5,8 +5,8 @@ import uuid
 import pytest
 
 from app.core.errors import ApiError
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.services.provider_management_service import ProviderManagementService
+from app.providers.models.config import ProviderConfig
+from app.providers.services.management_service import ProviderManagementService
 
 
 def _provider(**overrides: object) -> ProviderConfig:
@@ -38,6 +38,8 @@ def test_validate_assignment_rejects_disabled_provider() -> None:
     provider = _provider(enabled=False)
 
     with pytest.raises(ApiError) as exc:
-        ProviderManagementService._validate_assignment(feature_scope="chat", provider=provider)
+        ProviderManagementService._validate_assignment(
+            feature_scope="chat", provider=provider
+        )
 
     assert exc.value.code == "PROVIDER_ASSIGNMENT_INVALID"

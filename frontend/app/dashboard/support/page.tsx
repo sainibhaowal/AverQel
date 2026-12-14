@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
-import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import Avatar from "@/components/profile/Avatar";
 import RoundedSelect from "@/components/ui/RoundedSelect";
 import SupportFeedbackMfaGate from "@/components/auth/SupportFeedbackMfaGate";
 import { fetchWithAuth } from "@/lib/api";
@@ -572,7 +572,7 @@ function SupportContent() {
                                   key={message.id}
                                   className="border-border bg-surface-1 text-foreground flex items-start gap-3 rounded-xl border p-3 shadow-sm"
                                 >
-                                  <ProfileAvatar
+                                  <Avatar
                                     avatar={
                                       participant?.avatar ??
                                       (message.author_role === "user" ? user?.avatar : null)

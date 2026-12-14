@@ -8,15 +8,15 @@ from app.auth.models.user import User
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_health_check import ProviderHealthCheck
-from app.providers.models.provider_model_cache import ProviderModelCache
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.models.health_check import ProviderHealthCheck
+from app.providers.models.model_cache import ProviderModelCache
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
-from app.providers.repositories.provider_health_checks import (
+from app.providers.repositories.configs import ProviderConfigsRepository
+from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
 from app.providers.services.selection_service import ProviderSelectionService
@@ -343,7 +343,9 @@ def test_context_window_uses_verified_docs_when_live_discovery_is_missing(
         session.close()
 
 
-def test_context_window_can_skip_live_discovery_for_request_path(settings, monkeypatch) -> None:
+def test_context_window_can_skip_live_discovery_for_request_path(
+    settings, monkeypatch
+) -> None:
     session = get_session_factory()()
     try:
         tenant = _tenant("Context Window Request Safety Tenant")
@@ -364,7 +366,9 @@ def test_context_window_can_skip_live_discovery_for_request_path(settings, monke
 
         class _FailingDiscovery:
             def list_models(self) -> list[ProviderModelInfo]:
-                raise AssertionError("request-path selection must not perform live discovery")
+                raise AssertionError(
+                    "request-path selection must not perform live discovery"
+                )
 
         monkeypatch.setattr(
             service.registry,
@@ -693,7 +697,9 @@ def test_embeddings_auto_fall_back_to_lmstudio_when_managed_provider_disabled(
         )
         assert selection.candidates[0].provider_config_id == lmstudio.id
         assert selection.candidates[0].provider_type == "lmstudio"
-        assert selection.candidates[0].model_name == "text-embedding-nomic-embed-text-v1.5"
+        assert (
+            selection.candidates[0].model_name == "text-embedding-nomic-embed-text-v1.5"
+        )
     finally:
         session.rollback()
         session.close()
@@ -738,7 +744,9 @@ def test_missing_capability_is_ignored_without_env_fallback(settings) -> None:
             actor_user_id=user.id,
         )
         assert selection.candidates == []
-        assert any("missing-embedding-capability" in note for note in selection.selection_notes)
+        assert any(
+            "missing-embedding-capability" in note for note in selection.selection_notes
+        )
     finally:
         session.rollback()
         session.close()

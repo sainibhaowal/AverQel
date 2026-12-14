@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
-import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import Avatar from "@/components/profile/Avatar";
 import RoundedSelect from "@/components/ui/RoundedSelect";
 import { fetchWithAuth } from "@/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
@@ -545,7 +545,7 @@ function SupportContent() {
                       : "border border-transparent hover:bg-primary/5"
                   }`}
                 >
-                  <ProfileAvatar
+                  <Avatar
                     avatar={u.avatar}
                     displayName={u.display_name}
                     fallbackLabel={u.email}
@@ -771,7 +771,7 @@ function SupportContent() {
                                       className={`rounded-xl border p-3 ${message.is_internal ? "border-amber-500/35 bg-amber-50 text-amber-950 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-100" : "border-border bg-surface-1 text-foreground"}`}
                                     >
                                       <div className="flex items-start gap-3">
-                                        <ProfileAvatar
+                                        <Avatar
                                           avatar={participant?.avatar}
                                           displayName={participant?.display_name}
                                           fallbackLabel={authorLabel}

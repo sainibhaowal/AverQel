@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Download, Save } from "lucide-react";
 
 import {
@@ -11,7 +11,7 @@ import {
   safeExportName,
 } from "@/lib/client-export";
 import { fetchWithAuth } from "@/lib/api";
-import type { StructuredBlock } from "../_lib/deepspace-stream";
+import type { StructuredBlock } from "../_lib/stream";
 
 function xml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
@@ -181,14 +181,15 @@ export default function VisualBlockExport({
   onSaveArtifact,
   className,
   contentClassName,
+  hideExportControls = false,
 }: {
   block: StructuredBlock;
   children: ReactNode;
   onSaveArtifact?: (block: StructuredBlock) => void | Promise<void>;
   className?: string;
   contentClassName?: string;
+  hideExportControls?: boolean;
 }) {
-  const contentRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [savedRevision, setSavedRevision] = useState<number | null>(null);
@@ -198,24 +199,24 @@ export default function VisualBlockExport({
     "title" in block ? String(block.title ?? "visual") : block.type,
     "visual",
   );
-  const source = async () => {
+  const source = async (content: HTMLDivElement | null) => {
     if (block.type === "gallery") return gallerySvg(block);
     if (block.type === "card" || block.type === "infographic" || block.type === "table") {
       return fallbackSvg(block);
     }
     const svg =
-      contentRef.current?.querySelector<SVGSVGElement>(
+      content?.querySelector<SVGSVGElement>(
         '[data-visual-export-source="diagram"] svg',
       ) ??
-      contentRef.current?.querySelector<SVGSVGElement>('svg[role="img"]') ??
-      contentRef.current?.querySelector<SVGSVGElement>("svg");
+      content?.querySelector<SVGSVGElement>('svg[role="img"]') ??
+      content?.querySelector<SVGSVGElement>("svg");
     return svg ? new XMLSerializer().serializeToString(svg) : fallbackSvg(block);
   };
-  const exportAs = async (format: "svg" | "png" | "pdf") => {
+  const exportAs = async (format: "svg" | "png" | "pdf", content: HTMLDivElement | null) => {
     setError(null);
     setBusy(format);
     try {
-      const svg = await source();
+      const svg = await source(content);
       if (format === "svg") exportDiagramSvg(svg, `${filename}.svg`);
       else if (format === "png") await exportDiagramPng(svg, `${filename}.png`);
       else await exportDiagramPdf(svg, `${filename}.pdf`);
@@ -270,15 +271,15 @@ export default function VisualBlockExport({
             {busy === "save" ? "Saving…" : saved ? "Saved" : "Save artifact"}
           </button>
         ) : null}
-        <button
+        {!hideExportControls ? <button
           type="button"
           onClick={downloadJson}
           aria-label={`Export ${block.type} source as JSON`}
           className="visual-block-action visual-export-action inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] uppercase"
         >
           JSON
-        </button>
-        {block.type === "diagram" && block.source === "mermaid" ? (
+        </button> : null}
+        {!hideExportControls && block.type === "diagram" && block.source === "mermaid" ? (
           <button
             type="button"
             onClick={downloadMermaid}
@@ -288,20 +289,25 @@ export default function VisualBlockExport({
             MMD
           </button>
         ) : null}
-        {(["svg", "png", "pdf"] as const).map((format) => (
+        {!hideExportControls ? (["svg", "png", "pdf"] as const).map((format) => (
           <button
             key={format}
             type="button"
             disabled={busy !== null}
-            onClick={() => void exportAs(format)}
+            onClick={(event) => {
+              const content = event.currentTarget
+                .closest<HTMLElement>("[data-visual-block-id]")
+                ?.querySelector<HTMLDivElement>("[data-visual-export-content]");
+              void exportAs(format, content ?? null);
+            }}
             aria-label={`Export ${block.type} as ${format.toUpperCase()}`}
             className="visual-block-action visual-export-action inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] uppercase disabled:opacity-50"
           >
             <Download size={11} /> {busy === format ? "…" : format}
           </button>
-        ))}
+        )) : null}
       </div>
-      <div ref={contentRef} className={contentClassName}>
+      <div data-visual-export-content className={contentClassName}>
         {children}
       </div>
       {error ? (

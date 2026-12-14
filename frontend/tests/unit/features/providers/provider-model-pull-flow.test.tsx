@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import ProviderModelsPanel from "@/components/providers/ProviderModelsPanel";
+import ModelsPanel from "@/components/providers/ModelsPanel";
 import type { ProviderConfig } from "@/lib/providers-api";
 
 const ollamaProvider: ProviderConfig = {
@@ -41,7 +41,7 @@ const lmStudioProvider: ProviderConfig = {
 describe("provider model pull flow", () => {
   it("shows pull controls only for runtimes that officially support install", () => {
     const { rerender } = render(
-      <ProviderModelsPanel
+      <ModelsPanel
         activeServiceKind="chat"
         provider={ollamaProvider}
         models={[]}
@@ -58,7 +58,7 @@ describe("provider model pull flow", () => {
     expect(screen.getByText(/runtime pull/i)).toBeInTheDocument();
 
     rerender(
-      <ProviderModelsPanel
+      <ModelsPanel
         activeServiceKind="chat"
         provider={lmStudioProvider}
         models={[]}

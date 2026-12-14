@@ -1,0 +1,4 @@
+# Optional public-corpus evaluation dependencies; not part of the production image.
+datasets==5.2.0
+huggingface-hub==2.4.0
+threadpoolctl==3.6.0

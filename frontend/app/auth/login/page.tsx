@@ -6,6 +6,7 @@ import { Github } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
+import AuthVideoBackground from "@/components/auth/AuthVideoBackground";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import { useAuth } from "../../context/AuthContext";
 import { getApiBaseUrl, isDesktopEnvironment } from "../../../lib/api";
@@ -425,6 +426,7 @@ export default function LoginPage() {
 
   return (
     <div className="mesh-bg relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 sm:px-6">
+      <AuthVideoBackground />
       <div className="pointer-events-none absolute inset-0">
         <div className="bg-primary/10 absolute top-[20%] right-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />
         <div className="bg-accent/10 absolute bottom-[20%] left-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />

@@ -177,7 +177,9 @@ class StreamCardPayload(BaseModel):
     title: str
     content: str = ""
     tone: Literal["info", "success", "warning", "error", "neutral"] = "neutral"
-    layout: Literal["standard", "feature", "place", "evaluation", "referral"] = "standard"
+    layout: Literal["standard", "feature", "place", "evaluation", "referral"] = (
+        "standard"
+    )
     subtitle: str | None = None
     image_url: str | None = None
     image_alt: str | None = Field(default=None, max_length=300)
@@ -210,7 +212,9 @@ class StreamCardPayload(BaseModel):
             if self.score is None:
                 raise ValueError("evaluation cards require a score")
             if not self.metrics:
-                raise ValueError("evaluation cards require at least one supporting metric")
+                raise ValueError(
+                    "evaluation cards require at least one supporting metric"
+                )
         if self.layout == "referral":
             if self.primary_metric is None:
                 raise ValueError("referral cards require a primary metric")
@@ -323,9 +327,10 @@ class StreamDiagramPayload(BaseModel):
         "mermaid_packet",
         "mermaid_kanban",
         "graph_canvas",
+        "native_visual",
     ] = "mermaid_flowchart"
-    source: Literal["mermaid", "graph_json"] = "mermaid"
-    syntax: str = ""
+    source: Literal["mermaid", "graph_json", "deepvisual_json"] = "mermaid"
+    syntax: str = Field(default="", max_length=500_000)
     description: str = ""
     incomplete: bool = False
     graph: GraphPayload | None = None

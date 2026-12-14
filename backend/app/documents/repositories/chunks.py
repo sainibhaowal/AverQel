@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy import and_, delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
 
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.document import Document
@@ -13,7 +13,10 @@ from app.documents.models.document_chunk import DocumentChunk
 from app.platform.database.session import set_db_tenant_context
 from app.system.repositories.base import BaseRepository
 from app.system.services.metrics_service import observe_db_query
-from app.system.services.storage_quota import EMBEDDING_BYTES_PER_VECTOR, StorageQuotaService
+from app.system.services.storage_quota import (
+    EMBEDDING_BYTES_PER_VECTOR,
+    StorageQuotaService,
+)
 
 
 @dataclass(slots=True)
@@ -119,7 +122,10 @@ class ChunksRepository(BaseRepository):
                 )
             )
             for embedding in embeddings:
-                if embedding.tenant_id != tenant_id or embedding.document_id != document_id:
+                if (
+                    embedding.tenant_id != tenant_id
+                    or embedding.document_id != document_id
+                ):
                     raise ValueError("Embedding tenant_id/document_id mismatch")
                 self.db.add(embedding)
             self.db.flush()
@@ -314,8 +320,16 @@ class ChunksRepository(BaseRepository):
     ) -> list[RetrievedChunkRow]:
         self.apply_tenant_scope(tenant_id)
 
-        ts_query = sa.func.websearch_to_tsquery("english", query)
-        rank = sa.func.ts_rank_cd(DocumentChunk.search_vector, ts_query)
+        ts_query = sa.func.websearch_to_tsquery("simple", query)
+        legacy_ts_query = sa.func.websearch_to_tsquery("english", query)
+        rank = func.greatest(
+            func.coalesce(
+                func.ts_rank_cd(DocumentChunk.search_vector_simple, ts_query), 0.0
+            ),
+            func.coalesce(
+                func.ts_rank_cd(DocumentChunk.search_vector, legacy_ts_query), 0.0
+            ),
+        )
 
         statement = (
             select(
@@ -340,7 +354,10 @@ class ChunksRepository(BaseRepository):
             )
             .where(
                 DocumentChunk.tenant_id == tenant_id,
-                DocumentChunk.search_vector.op("@@")(ts_query),
+                or_(
+                    DocumentChunk.search_vector_simple.op("@@")(ts_query),
+                    DocumentChunk.search_vector.op("@@")(legacy_ts_query),
+                ),
             )
             .order_by(rank.desc(), DocumentChunk.chunk_index.asc())
             .limit(top_k)
@@ -402,8 +419,16 @@ class ChunksRepository(BaseRepository):
         max_extraction_coverage: float | None,
     ) -> list[RetrievedChunkRow]:
         self._apply_bypass_scope()
-        ts_query = sa.func.websearch_to_tsquery("english", query)
-        rank = sa.func.ts_rank_cd(DocumentChunk.search_vector, ts_query)
+        ts_query = sa.func.websearch_to_tsquery("simple", query)
+        legacy_ts_query = sa.func.websearch_to_tsquery("english", query)
+        rank = func.greatest(
+            func.coalesce(
+                func.ts_rank_cd(DocumentChunk.search_vector_simple, ts_query), 0.0
+            ),
+            func.coalesce(
+                func.ts_rank_cd(DocumentChunk.search_vector, legacy_ts_query), 0.0
+            ),
+        )
         statement = (
             select(
                 DocumentChunk.document_id,
@@ -424,7 +449,12 @@ class ChunksRepository(BaseRepository):
                     Document.quarantined.is_(False),
                 ),
             )
-            .where(DocumentChunk.search_vector.op("@@")(ts_query))
+            .where(
+                or_(
+                    DocumentChunk.search_vector_simple.op("@@")(ts_query),
+                    DocumentChunk.search_vector.op("@@")(legacy_ts_query),
+                )
+            )
             .order_by(rank.desc(), DocumentChunk.chunk_index.asc())
             .limit(top_k)
         )
@@ -524,7 +554,9 @@ class ChunksRepository(BaseRepository):
     ) -> int:
         """Insert only missing vectors; safe to call again after a worker crash."""
         self.apply_tenant_scope(tenant_id)
-        existing = self.get_embedded_chunk_ids(tenant_id=tenant_id, document_id=document_id)
+        existing = self.get_embedded_chunk_ids(
+            tenant_id=tenant_id, document_id=document_id
+        )
         pending = []
         for embedding in embeddings:
             if embedding.tenant_id != tenant_id or embedding.document_id != document_id:
@@ -535,7 +567,9 @@ class ChunksRepository(BaseRepository):
             return 0
         StorageQuotaService(self.db).ensure_capacity(
             tenant_id=tenant_id,
-            additional_bytes=sum(len(list(item.embedding or [])) * 4 for item in pending),
+            additional_bytes=sum(
+                len(list(item.embedding or [])) * 4 for item in pending
+            ),
             replacing_bytes=0,
         )
         for embedding in pending:
@@ -880,7 +914,9 @@ class ChunksRepository(BaseRepository):
             row.document_id: DocumentChunkStats(
                 chunk_count=int(row.chunk_count or 0),
                 avg_quality_score=(
-                    float(row.avg_quality_score) if row.avg_quality_score is not None else None
+                    float(row.avg_quality_score)
+                    if row.avg_quality_score is not None
+                    else None
                 ),
             )
             for row in rows

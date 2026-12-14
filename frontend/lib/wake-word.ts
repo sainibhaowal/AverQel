@@ -12,26 +12,83 @@ export const AEVORA_WAKE_WORD_EVENT = "averqel:aevora-wake-word";
 export const WAKE_WORD_PHRASES = [
   "hey aevora",
   "hi aevora",
+  "hello aevora",
+  "ok aevora",
+  "okay aevora",
+  "yo aevora",
   "aevora",
   "hey avora",
   "hi avora",
+  "ok avora",
+  "okay avora",
   "avora",
+  "hey evora",
+  "hi evora",
+  "evora",
+  "hey ayvora",
+  "ayvora",
+  "hey aivora",
+  "aivora",
+  "ai vora",
+  "a vora",
+  "hey avera",
+  "avera",
+  "hey evera",
+  "evera",
 ] as const;
 
-export function matchesAevoraWakeWord(transcript: string): boolean {
-  const normalized = transcript
+function normalizeWakeText(text: string): string {
+  return text
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function buildWakePhraseList(customNames?: readonly string[]): string[] {
+  const base: string[] = [...WAKE_WORD_PHRASES];
+  for (const raw of customNames ?? []) {
+    const clean = normalizeWakeText(raw);
+    if (!clean || clean.length < 2) continue;
+    base.push(`hey ${clean}`, `hi ${clean}`, `ok ${clean}`, `okay ${clean}`, clean);
+  }
+  // Match longer phrases first so "hey aevora" is stripped before "aevora".
+  return Array.from(new Set(base)).sort((a, b) => b.length - a.length);
+}
+
+export function matchesAevoraWakeWord(
+  transcript: string,
+  customNames?: readonly string[],
+): boolean {
+  const normalized = normalizeWakeText(transcript);
   if (!normalized) return false;
-  return WAKE_WORD_PHRASES.some(
+  return buildWakePhraseList(customNames).some(
     (phrase) =>
       normalized === phrase ||
       normalized.startsWith(`${phrase} `) ||
       normalized.endsWith(` ${phrase}`) ||
       normalized.includes(` ${phrase} `),
   );
+}
+
+export function extractCommandAfterWakeWord(
+  transcript: string,
+  customNames?: readonly string[],
+): string {
+  const normalized = normalizeWakeText(transcript);
+  if (!normalized) return "";
+  for (const phrase of buildWakePhraseList(customNames)) {
+    if (normalized === phrase) return "";
+    if (normalized.startsWith(`${phrase} `)) {
+      return normalized.slice(phrase.length).trim();
+    }
+    const marker = ` ${phrase} `;
+    const idx = normalized.indexOf(marker);
+    if (idx >= 0) {
+      return normalized.slice(idx + marker.length).trim();
+    }
+  }
+  return "";
 }
 
 export function isWakeWordSupported(): boolean {
@@ -84,12 +141,36 @@ interface SpeechRecognitionLike {
   stop: () => void;
 }
 
+export interface WakeWordListenerOptions {
+  onWake: (phrase: string, trailingCommand: string) => void;
+  onError?: (error: string) => void;
+  customNames?: readonly string[];
+  cooldownMs?: number;
+}
+
 export class AevoraWakeWordListener {
   private recognition: SpeechRecognitionLike | null = null;
   private active = false;
   private lastTriggerAt = 0;
+  private restartTimer: ReturnType<typeof setTimeout> | null = null;
+  private consecutiveEmptyRestarts = 0;
+  private readonly onWakeHandler: (phrase: string, trailingCommand: string) => void;
+  private readonly onErrorHandler?: (error: string) => void;
+  private readonly customNames: readonly string[];
+  private readonly cooldownMs: number;
 
-  constructor(private readonly onWake: (phrase: string) => void) {}
+  constructor(onWakeOrOptions: ((phrase: string) => void) | WakeWordListenerOptions) {
+    if (typeof onWakeOrOptions === "function") {
+      this.onWakeHandler = (phrase) => onWakeOrOptions(phrase);
+      this.customNames = [];
+      this.cooldownMs = 1500;
+    } else {
+      this.onWakeHandler = onWakeOrOptions.onWake;
+      this.onErrorHandler = onWakeOrOptions.onError;
+      this.customNames = onWakeOrOptions.customNames ?? [];
+      this.cooldownMs = onWakeOrOptions.cooldownMs ?? 1500;
+    }
+  }
 
   start(): boolean {
     if (this.active || !isWakeWordSupported()) return false;
@@ -104,37 +185,60 @@ export class AevoraWakeWordListener {
       const rec = new Ctor();
       rec.continuous = true;
       rec.interimResults = true;
-      rec.lang = "en-US";
+      rec.lang =
+        (typeof navigator !== "undefined" && navigator.language) || "en-US";
       rec.onresult = (event) => {
+        this.consecutiveEmptyRestarts = 0;
         const now = Date.now();
-        if (now - this.lastTriggerAt < 2500) return;
+        if (now - this.lastTriggerAt < this.cooldownMs) return;
         for (let i = event.resultIndex; i < event.results.length; i += 1) {
           const transcript = event.results[i]?.[0]?.transcript || "";
-          if (matchesAevoraWakeWord(transcript)) {
+          if (matchesAevoraWakeWord(transcript, this.customNames)) {
             this.lastTriggerAt = now;
-            this.onWake(transcript.trim());
+            const trailing = extractCommandAfterWakeWord(transcript, this.customNames);
+            this.onWakeHandler(transcript.trim(), trailing);
             break;
           }
         }
       };
       rec.onerror = (err) => {
-        if (err?.error === "not-allowed" || err?.error === "service-not-allowed") {
+        const code = String(err?.error || "");
+        if (code) {
+          this.onErrorHandler?.(code);
+        }
+        // Stop immediately on fatal/environment errors so Chromium/Linux does not
+        // acquire and release the OS microphone in a tight restart loop.
+        if (
+          code === "not-allowed" ||
+          code === "service-not-allowed" ||
+          code === "audio-capture" ||
+          code === "network"
+        ) {
           this.stop();
         }
       };
       rec.onend = () => {
-        if (this.active) {
-          setTimeout(() => {
-            if (this.active && this.recognition) {
-              try {
-                this.recognition.start();
-              } catch {
-                // Already started or blocked
-              }
-            }
-          }, 400);
+        if (!this.active) return;
+        this.consecutiveEmptyRestarts += 1;
+        if (this.consecutiveEmptyRestarts > 5) {
+          this.stop();
+          return;
         }
+        if (this.restartTimer !== null) {
+          clearTimeout(this.restartTimer);
+        }
+        this.restartTimer = setTimeout(() => {
+          this.restartTimer = null;
+          if (this.active && this.recognition) {
+            try {
+              this.recognition.start();
+            } catch {
+              this.stop();
+            }
+          }
+        }, 800);
       };
+      this.consecutiveEmptyRestarts = 0;
       this.recognition = rec;
       this.active = true;
       rec.start();
@@ -148,8 +252,14 @@ export class AevoraWakeWordListener {
 
   stop(): void {
     this.active = false;
+    if (this.restartTimer !== null) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
     if (this.recognition) {
       try {
+        this.recognition.onerror = null;
+        this.recognition.onresult = null;
         this.recognition.onend = null;
         this.recognition.stop();
       } catch {

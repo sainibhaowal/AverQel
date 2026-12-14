@@ -124,7 +124,9 @@ class VoiceApiProvider:
     def list_voice_models(self) -> list[ProviderModelInfo]:
         """Discover live/voice models directly from the configured provider API."""
         if not self.api_key:
-            raise ProviderCapabilityError("API key is required to discover voice models.")
+            raise ProviderCapabilityError(
+                "API key is required to discover voice models."
+            )
         effective_base = self._effective_base()
         if not effective_base:
             raise ProviderCapabilityError("Voice provider API base URL is missing.")
@@ -147,11 +149,16 @@ class VoiceApiProvider:
 
     def list_voice_personas(self, *, model: str | None = None) -> list[dict[str, str]]:
         """Return voices supported by the selected provider/model."""
-        if self.provider_type == "gemini_live":
-            return [{"id": voice_id, "label": label} for voice_id, label in GEMINI_LIVE_VOICES]
-        if self.provider_type == "openai_live":
+        if self.provider_type in {"gemini_live", "gemini"}:
+            return [
+                {"id": voice_id, "label": label}
+                for voice_id, label in GEMINI_LIVE_VOICES
+            ]
+        if self.provider_type in {"openai_live", "openai"}:
             catalog = (
-                OPENAI_REALTIME_VOICES if "realtime" in (model or "").lower() else OPENAI_TTS_VOICES
+                OPENAI_REALTIME_VOICES
+                if "realtime" in (model or "").lower()
+                else OPENAI_TTS_VOICES
             )
             return [{"id": voice_id, "label": label} for voice_id, label in catalog]
         if self.provider_type == "cartesia":
@@ -193,7 +200,10 @@ class VoiceApiProvider:
                     message="Cartesia returned an invalid voice catalog.",
                 )
             for item in rows:
-                if not isinstance(item, dict) or item.get("status", "active") != "active":
+                if (
+                    not isinstance(item, dict)
+                    or item.get("status", "active") != "active"
+                ):
                     continue
                 voice_id = item.get("id")
                 name = item.get("name")
@@ -204,9 +214,17 @@ class VoiceApiProvider:
                 ):
                     continue
                 personas.append({"id": voice_id, "label": name.strip()})
-            next_cursor = payload.get("next_page") if isinstance(payload, dict) else None
-            has_more = bool(payload.get("has_more")) if isinstance(payload, dict) else False
-            if not has_more or not isinstance(next_cursor, str) or not next_cursor.strip():
+            next_cursor = (
+                payload.get("next_page") if isinstance(payload, dict) else None
+            )
+            has_more = (
+                bool(payload.get("has_more")) if isinstance(payload, dict) else False
+            )
+            if (
+                not has_more
+                or not isinstance(next_cursor, str)
+                or not next_cursor.strip()
+            ):
                 break
             if next_cursor in seen_cursors:
                 raise ProviderRequestError(
@@ -288,7 +306,9 @@ class VoiceApiProvider:
                 else model_id
             )
             methods = [
-                m for m in (item.get("supportedGenerationMethods") or []) if isinstance(m, str)
+                m
+                for m in (item.get("supportedGenerationMethods") or [])
+                if isinstance(m, str)
             ]
             lowered = model_id.lower()
             is_bidi = "bidiGenerateContent" in methods
@@ -374,7 +394,9 @@ class VoiceApiProvider:
             headers=headers,
             params={"capability": "tts"},
         )
-        raw_models = models_payload.get("data") if isinstance(models_payload, dict) else None
+        raw_models = (
+            models_payload.get("data") if isinstance(models_payload, dict) else None
+        )
         discovered: list[ProviderModelInfo] = []
         if isinstance(raw_models, list):
             for item in raw_models:
@@ -397,7 +419,9 @@ class VoiceApiProvider:
         return discovered
 
     def _list_elevenlabs_voices(self) -> list[dict[str, str]]:
-        effective_base = (self.base_url or VOICE_PROVIDER_DEFAULT_URLS["elevenlabs"]).rstrip("/")
+        effective_base = (
+            self.base_url or VOICE_PROVIDER_DEFAULT_URLS["elevenlabs"]
+        ).rstrip("/")
         payload = self._get_json(
             f"{effective_base}/voices",
             headers={"xi-api-key": self.api_key or ""},
@@ -506,7 +530,15 @@ class VoiceApiProvider:
             lowered = model_id.lower()
             if not any(
                 token in lowered
-                for token in ("whisper", "orpheus", "tts", "audio", "speech", "playai", "stt")
+                for token in (
+                    "whisper",
+                    "orpheus",
+                    "tts",
+                    "audio",
+                    "speech",
+                    "playai",
+                    "stt",
+                )
             ):
                 continue
             is_stt = "whisper" in lowered or "stt" in lowered

@@ -10,7 +10,7 @@ export default function GroundedQueryDocsPage() {
         items={[
           {
             title: "Question and retrieval",
-            body: "The query service searches the accessible indexed material and supplies relevant context to the configured answer provider.",
+            body: "The query service searches accessible indexed material with semantic, keyword, or hybrid retrieval. Keyword matching uses language-neutral terms so German and other languages are not forced through English stemming.",
           },
           {
             title: "Sources and citations",
@@ -54,6 +54,7 @@ export default function GroundedQueryDocsPage() {
           diff or compact ASCII previews. <code>widget</code>, <code>ui</code>,
           <code>generative-ui</code>, <code>svg</code>, and SVG-rooted <code>xml</code> fences open
           in a script-only sandbox with Preview/Code, download, fullscreen, copy, and save controls.
+          The Preview/Code selector slides between modes and follows your reduced-motion preference.
           Widgets save to Aevora&apos;s Files workspace. If a save fails, Query shows an error so you
           can retry.
         </p>

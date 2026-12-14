@@ -1,10 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Sparkles, Plus, Check, Trash2, Play } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Sparkles, Plus, Check, Trash2, Play, ArrowRight } from "lucide-react";
 import { workspaceApi, type WorkspacePersonaItem } from "@/lib/workspace-api";
+import { RoundedSelect } from "@/components/ui/rounded-select";
+
+const PERSONA_KIND_OPTIONS = [
+  { value: "persona" as const, label: "Custom Persona", dotClassName: "bg-primary" },
+  { value: "playbook" as const, label: "Reusable Playbook", dotClassName: "bg-emerald-400" },
+];
 
 export default function WorkspacePersonasPage() {
+  const router = useRouter();
   const [items, setItems] = useState<WorkspacePersonaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [kind, setKind] = useState<"persona" | "playbook">("persona");
@@ -67,14 +75,12 @@ export default function WorkspacePersonasPage() {
 
       <form onSubmit={handleCreate} className="space-y-3 rounded-xl border border-border bg-card/60 p-4">
         <div className="flex flex-wrap gap-3">
-          <select
+          <RoundedSelect
+            ariaLabel="Persona or playbook type"
             value={kind}
-            onChange={(e) => setKind(e.target.value as "persona" | "playbook")}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          >
-            <option value="persona">Custom Persona</option>
-            <option value="playbook">Reusable Playbook</option>
-          </select>
+            onChange={setKind}
+            options={PERSONA_KIND_OPTIONS}
+          />
           <input
             type="text"
             value={name}
@@ -170,7 +176,7 @@ export default function WorkspacePersonasPage() {
                 </ol>
               )}
 
-              <div className="pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => void workspaceApi.activatePersona(item.id).then(load)}
@@ -190,6 +196,26 @@ export default function WorkspacePersonasPage() {
                     </>
                   )}
                 </button>
+                {item.kind === "playbook" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prompt = [
+                        `Run playbook "${item.name}": ${item.system_instructions}`,
+                        ...(item.steps || []).map((s, idx) => `${idx + 1}. ${s}`),
+                      ].join("\n");
+                      try {
+                        window.localStorage.setItem("averqel_deepspace_draft", prompt);
+                      } catch {
+                        // Ignore storage errors
+                      }
+                      router.push(`/dashboard/deepspace?prompt=${encodeURIComponent(prompt)}`);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20"
+                  >
+                    Run in DeepSpace <ArrowRight size={13} />
+                  </button>
+                )}
               </div>
             </div>
           ))}

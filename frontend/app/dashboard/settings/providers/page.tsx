@@ -19,17 +19,17 @@ import {
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 
-import ProviderDeleteDialog from "@/components/providers/ProviderDeleteDialog";
-import ProviderDisableDialog from "@/components/providers/ProviderDisableDialog";
-import ProviderForm from "@/components/providers/ProviderForm";
-import ProviderListTable from "@/components/providers/ProviderListTable";
-import ProviderLogo from "@/components/providers/ProviderLogo";
-import ProviderRuntimeCard from "@/components/providers/ProviderRuntimeCard";
+import DeleteDialog from "@/components/providers/DeleteDialog";
+import DisableDialog from "@/components/providers/DisableDialog";
+import Form from "@/components/providers/Form";
+import Table from "@/components/providers/Table";
+import Logo from "@/components/providers/Logo";
+import RuntimeCard from "@/components/providers/RuntimeCard";
 import ComposioCredentialCard from "./_components/ComposioCredentialCard";
 import {
   providerHasConfiguredRuntime,
   providerMatchesInventoryTab,
-} from "@/components/providers/provider-visibility";
+} from "@/components/providers/visibility";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import type {
@@ -565,7 +565,7 @@ export default function ProvidersSettingsPage() {
               className={`col-span-12 ${isNarrowViewport ? "space-y-4" : "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"}`}
             >
               {runtimeCards.map((card) => (
-                <ProviderRuntimeCard
+                <RuntimeCard
                   key={card.key}
                   title={card.title}
                   provider={card.provider}
@@ -851,7 +851,7 @@ export default function ProvidersSettingsPage() {
                                       } ${unavailable ? "cursor-not-allowed border-glass-border bg-surface-2 hover:border-glass-border hover:bg-surface-2" : ""}`}
                                     >
                                       <div className="flex h-8 w-8 items-center justify-center">
-                                        <ProviderLogo
+                                        <Logo
                                           providerType={entry.provider_type}
                                           size={26}
                                         />
@@ -878,7 +878,7 @@ export default function ProvidersSettingsPage() {
                               exit={{ opacity: 0, x: 20 }}
                               className="flex w-full flex-col"
                             >
-                              <ProviderListTable
+                              <Table
                                 activeServiceKind={activeTab}
                                 providers={providers}
                                 selectedProviderId={selectedProviderId}
@@ -923,7 +923,7 @@ export default function ProvidersSettingsPage() {
                     {activeTab === "mcp" && selectedMcpProvider ? (
                       <ComposioCredentialCard />
                     ) : selectedProvider || showCreateFlow ? (
-                      <ProviderForm
+                      <Form
                         // A catalog family is a different configuration
                         // boundary. Remount a new-family form so URLs,
                         // credentials, selected models, and discovery state
@@ -1010,7 +1010,7 @@ export default function ProvidersSettingsPage() {
         </div>
       </div>
 
-      <ProviderDeleteDialog
+      <DeleteDialog
         open={!!deleteTarget}
         title="Delete Connection"
         body={`Are you sure you want to delete the ${deleteTarget?.display_name} connection? This cannot be undone.`}
@@ -1019,7 +1019,7 @@ export default function ProvidersSettingsPage() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
       />
-      <ProviderDisableDialog
+      <DisableDialog
         open={!!disconnectTarget}
         title="Terminate Connection"
         body={`Terminate connectivity to ${disconnectTarget?.display_name}? The provider will be disabled and can be resumed later.`}

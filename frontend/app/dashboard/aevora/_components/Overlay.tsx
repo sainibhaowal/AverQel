@@ -15,8 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ProviderLogo from "@/components/providers/ProviderLogo";
-import { providerMatchesInventoryTab } from "@/components/providers/provider-visibility";
+import Logo from "@/components/providers/Logo";
+import { providerMatchesInventoryTab } from "@/components/providers/visibility";
 import { AEVORA_IDENTITY_NAME, useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
 import { listProviders, type ProviderConfig } from "@/lib/providers-api";
 import {
@@ -81,16 +81,42 @@ export function AevoraGlobalFloatingPill({ isAevoraRoute }: { isAevoraRoute: boo
         className={styles.pillExpandBtn}
       >
         <span>{AEVORA_IDENTITY_NAME}</span>
-        <span className={styles.pillState}>· {ctx.orbState}</span>
+        <span className={styles.pillState}>
+          ·{" "}
+          {ctx.micEnabled && ctx.micMuted
+            ? "mic muted"
+            : ctx.liveTranscript
+              ? ctx.liveTranscript.slice(0, 36)
+              : ctx.orbState}
+        </span>
         <Maximize2 size={12} className={styles.identityIcon} />
       </button>
       <button
         type="button"
-        onClick={() => void ctx.toggleMic()}
-        aria-label={ctx.micEnabled ? "Mute Aevora" : "Unmute Aevora"}
-        className={`${styles.pillActionBtn} ${ctx.micEnabled ? styles.circleBtnActive : ""}`}
+        onClick={() => {
+          if (ctx.micEnabled && ctx.toggleMicMute) {
+            ctx.toggleMicMute();
+          } else {
+            void ctx.toggleMic();
+          }
+        }}
+        aria-label={
+          ctx.micEnabled
+            ? ctx.micMuted
+              ? "Unmute Aevora microphone"
+              : "Mute Aevora microphone"
+            : "Start Aevora live voice"
+        }
+        title={
+          ctx.micEnabled
+            ? ctx.micMuted
+              ? "Unmute your microphone"
+              : "Mute your microphone (Aevora keeps speaking)"
+            : "Start live voice"
+        }
+        className={`${styles.pillActionBtn} ${ctx.micEnabled && !ctx.micMuted ? styles.circleBtnActive : ""}`}
       >
-        {ctx.micEnabled ? <Mic size={13} /> : <MicOff size={13} />}
+        {ctx.micEnabled && !ctx.micMuted ? <Mic size={13} /> : <MicOff size={13} />}
       </button>
       <button
         type="button"
@@ -372,7 +398,7 @@ export default function DeepSpaceVoiceAssistantOverlay({
                 <span className={styles.loadingText}>Loading voice providers…</span>
               ) : voiceProviders.length > 0 && activeProvider ? (
                 <div className={styles.providerSelector}>
-                  <ProviderLogo providerType={activeProvider.provider_type} size={18} />
+                  <Logo providerType={activeProvider.provider_type} size={18} />
                   <select
                     aria-label="Select voice provider"
                     value={activeProvider.id}

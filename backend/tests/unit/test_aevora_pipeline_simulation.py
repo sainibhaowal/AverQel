@@ -32,7 +32,9 @@ def _build_simulated_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
         return fake_auth
 
     monkeypatch.setattr(aevora_api, "_authenticate_voice_live_ticket", _fake_auth)
-    monkeypatch.setattr(aevora_api, "_require_websocket_permissions", lambda _auth: None)
+    monkeypatch.setattr(
+        aevora_api, "_require_websocket_permissions", lambda _auth: None
+    )
 
     async def _noop_aclose() -> None:
         return None
@@ -77,7 +79,9 @@ def _build_simulated_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
         def __init__(self, _db: Any) -> None:
             pass
 
-        def get_accessible_by_id(self, *, provider_config_id: uuid.UUID, **_kw: Any) -> Any:
+        def get_accessible_by_id(
+            self, *, provider_config_id: uuid.UUID, **_kw: Any
+        ) -> Any:
             return configs.get(provider_config_id)
 
     class _FakeSecrets:
@@ -91,17 +95,24 @@ def _build_simulated_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
     monkeypatch.setattr(aevora_api, "AevoraSessionStore", _FakeSessionStore)
     monkeypatch.setattr(aevora_api, "ProviderConfigsRepository", _FakeRepo)
     monkeypatch.setattr(aevora_api, "ProviderSecretService", _FakeSecrets)
-    monkeypatch.setattr(app, "state", SimpleNamespace(stt_id=str(stt_id), llm_id=str(llm_id)))
+    monkeypatch.setattr(
+        app, "state", SimpleNamespace(stt_id=str(stt_id), llm_id=str(llm_id))
+    )
     return app
 
 
 def test_gemini_live_uses_current_fallback_model_and_normalizes_model_prefix() -> None:
     assert aevora_api._normalize_gemini_live_model(None) == "models/gemini-4-live"
     assert (
-        aevora_api._normalize_gemini_live_model("gemini-2.5-flash-native-audio-preview-12-2025")
+        aevora_api._normalize_gemini_live_model(
+            "gemini-2.5-flash-native-audio-preview-12-2025"
+        )
         == "models/gemini-2.5-flash-native-audio-preview-12-2025"
     )
-    assert aevora_api._normalize_gemini_live_model("models/gemini-4-live") == "models/gemini-4-live"
+    assert (
+        aevora_api._normalize_gemini_live_model("models/gemini-4-live")
+        == "models/gemini-4-live"
+    )
 
 
 @pytest.mark.unit_no_db
@@ -125,15 +136,23 @@ def test_aevora_pipeline_simulation_full_turn_with_tools_audio_and_metrics(
                         {
                             "index": 0,
                             "id": "sim_call_1",
-                            "function": {"name": "aevora_remember", "arguments": '{"key":"city"}'},
+                            "function": {
+                                "name": "aevora_remember",
+                                "arguments": '{"key":"city"}',
+                            },
                         }
                     ],
                 }
             else:
                 yield {"type": "delta", "text": "**Got it**, I saved `Berlin`. "}
-                yield {"type": "delta", "text": "See [forecast](https://example.com) next."}
+                yield {
+                    "type": "delta",
+                    "text": "See [forecast](https://example.com) next.",
+                }
 
-    async def _fake_exec_tool(name: str, args: dict[str, Any], **_kw: Any) -> dict[str, Any]:
+    async def _fake_exec_tool(
+        name: str, args: dict[str, Any], **_kw: Any
+    ) -> dict[str, Any]:
         return {"ok": True, "name": name, "args": args}
 
     spoken_texts: list[str] = []
@@ -151,7 +170,9 @@ def test_aevora_pipeline_simulation_full_turn_with_tools_audio_and_metrics(
     )
     monkeypatch.setattr(aevora_api, "execute_aevora_tool", _fake_exec_tool)
     monkeypatch.setattr(aevora_api, "stream_local_tts", _fake_stream_local_tts)
-    monkeypatch.setattr(aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None))
+    monkeypatch.setattr(
+        aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None)
+    )
 
     client = TestClient(app)
     ws_url = (
@@ -185,7 +206,9 @@ def test_aevora_pipeline_simulation_full_turn_with_tools_audio_and_metrics(
 
     normalized_tools = unique_tool_definitions(tool_schemas)
     assert len(normalized_tools) == len(tool_schemas)
-    assert any(tool["function"].get("name") == "web_search" for tool in normalized_tools)
+    assert any(
+        tool["function"].get("name") == "web_search" for tool in normalized_tools
+    )
     assert "interaction_status" in event_types
     assert "tool_call" in event_types
     assert "tool_result" in event_types
@@ -200,7 +223,9 @@ def test_aevora_pipeline_simulation_full_turn_with_tools_audio_and_metrics(
 
     output_texts = [e["text"] for e in events if e["type"] == "output_transcript"]
     assert any("**Got it**" in t for t in output_texts)
-    assert all("**" not in s and "`" not in s and "https://" not in s for s in spoken_texts)
+    assert all(
+        "**" not in s and "`" not in s and "https://" not in s for s in spoken_texts
+    )
     assert any("Got it, I saved Berlin." in s for s in spoken_texts)
     assert any("See forecast next." in s for s in spoken_texts)
 
@@ -218,7 +243,10 @@ def test_clean_text_for_tts_strips_markdown_and_code_blocks() -> None:
         "```python\nprint('ignore me')\n```"
     )
     cleaned = clean_text_for_tts(raw)
-    assert cleaned == "Status Update Berlin is 20C for my_var_name. Check the docs or try again."
+    assert (
+        cleaned
+        == "Status Update Berlin is 20C for my_var_name. Check the docs or try again."
+    )
     assert clean_text_for_tts("```json\n{}\n```") == ""
 
 
@@ -263,12 +291,16 @@ def test_aevora_pipeline_streaming_local_stt_initializes_recognizer_and_barges_i
 
     fake_recognizer = _FakeOnlineRecognizer()
 
-    def _get_selected_recognizer(*, model_id: str | None = None) -> _FakeOnlineRecognizer:
+    def _get_selected_recognizer(
+        *, model_id: str | None = None
+    ) -> _FakeOnlineRecognizer:
         assert model_id == "sherpa-zipformer-en"
         return fake_recognizer
 
     monkeypatch.setattr(aevora_api, "get_online_recognizer", _get_selected_recognizer)
-    monkeypatch.setattr(aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None))
+    monkeypatch.setattr(
+        aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None)
+    )
 
     client = TestClient(app)
     ws_url = (
@@ -339,7 +371,9 @@ def test_aevora_pipeline_backup_failover_and_trajectory(
         await kwargs["on_pcm_chunk"](b"\x01\x00\x02\x00" * 10, 24000)
 
     monkeypatch.setattr(
-        registry_mod.ProviderRegistry, "get_chat_provider_from_selection", _select_provider
+        registry_mod.ProviderRegistry,
+        "get_chat_provider_from_selection",
+        _select_provider,
     )
     monkeypatch.setattr(aevora_api, "_stream_hosted_tts_audio", _fake_stream_tts)
 
@@ -416,20 +450,29 @@ def test_pipeline_stage_failure_is_reported_and_redacts_provider_secret(
     error = next(event for event in events if event["type"] == "error")
     trajectories = [event for event in events if event["type"] == "trajectory"]
     failure = next(
-        event for event in trajectories if event["stage"] == "llm" and event["event"] == "failed"
+        event
+        for event in trajectories
+        if event["stage"] == "llm" and event["event"] == "failed"
     )
     assert error["stage"] == "llm"
     assert error["provider"] == "lmstudio"
     assert "key-super-secret-value" not in error["message"]
     assert "key-super-secret-value" not in failure["detail"]
-    assert any(event["stage"] == "stt" and event["event"] == "ready" for event in trajectories)
-    assert any(event["stage"] == "llm" and event["event"] == "started" for event in trajectories)
+    assert any(
+        event["stage"] == "stt" and event["event"] == "ready" for event in trajectories
+    )
+    assert any(
+        event["stage"] == "llm" and event["event"] == "started"
+        for event in trajectories
+    )
 
 
 @pytest.mark.unit_no_db
 def test_safe_pipeline_error_detail_redacts_auth_header_and_limits_length() -> None:
     detail = aevora_api._safe_pipeline_error_detail(
-        RuntimeError("Authorization: Bearer abcdefghijklmnop https://host/path?token=secrettoken")
+        RuntimeError(
+            "Authorization: Bearer abcdefghijklmnop https://host/path?token=secrettoken"
+        )
     )
     assert "abcdefghijklmnop" not in detail
     assert "secrettoken" not in detail
@@ -510,8 +553,12 @@ def test_pipeline_runtime_pause_and_barge_in_sensitivity_tuning() -> None:
     """turn_grace_delay scales with pause_ms and low sensitivity requires sustained speech."""
     from app.voice.services.pipeline_runtime import NeuralVadSession, turn_grace_delay
 
-    assert turn_grace_delay("hello", pause_ms=1300) > turn_grace_delay("hello", pause_ms=650)
-    assert turn_grace_delay("hello", pause_ms=325) < turn_grace_delay("hello", pause_ms=650)
+    assert turn_grace_delay("hello", pause_ms=1300) > turn_grace_delay(
+        "hello", pause_ms=650
+    )
+    assert turn_grace_delay("hello", pause_ms=325) < turn_grace_delay(
+        "hello", pause_ms=650
+    )
 
     # Low sensitivity requires 3 consecutive frames >= 1100 RMS; high triggers on 2 frames >= 650.
     loud_frame = (900).to_bytes(2, "little", signed=True) * 160
@@ -550,7 +597,9 @@ def test_pipeline_runtime_pause_and_barge_in_sensitivity_tuning() -> None:
             self.accepted_samples = 0
             self.detected = False
 
-    neural_vad = NeuralVadSession(models_root="/nonexistent", barge_in_sensitivity="balanced")
+    neural_vad = NeuralVadSession(
+        models_root="/nonexistent", barge_in_sensitivity="balanced"
+    )
     fake_vad = _FakeVAD()
     neural_vad._vad = fake_vad
     # Faint echo (RMS=300 < 400 floor) must not trigger barge-in even if Silero fires.
@@ -585,7 +634,9 @@ def test_build_aevora_system_identity_and_pipeline_assistant_name_override(
     class _PromptCaptureChatProvider:
         async def stream_generate_events(self, req: Any):
             msgs = getattr(req, "messages", None) or []
-            seen_system_prompts.append(str((msgs[0] or {}).get("content", "") if msgs else ""))
+            seen_system_prompts.append(
+                str((msgs[0] or {}).get("content", "") if msgs else "")
+            )
             yield {"type": "delta", "text": "Hi, I am Charon."}
 
     monkeypatch.setattr(
@@ -594,7 +645,9 @@ def test_build_aevora_system_identity_and_pipeline_assistant_name_override(
         lambda _self, _cand: _PromptCaptureChatProvider(),
     )
     monkeypatch.setattr(aevora_api, "stream_local_tts", lambda **_kw: 24000)
-    monkeypatch.setattr(aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None))
+    monkeypatch.setattr(
+        aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None)
+    )
 
     client = TestClient(app)
     ws_url = (
@@ -631,7 +684,9 @@ def test_smart_turn_linguistic_and_acoustic_prediction() -> None:
 
     loud_prev = (1200).to_bytes(2, "little", signed=True) * 3840
     quiet_tail = (150).to_bytes(2, "little", signed=True) * 1920
-    decaying = predict_end_of_turn("checking Berlin", pcm_tail=loud_prev + quiet_tail, pause_ms=650)
+    decaying = predict_end_of_turn(
+        "checking Berlin", pcm_tail=loud_prev + quiet_tail, pause_ms=650
+    )
     sustained = predict_end_of_turn(
         "checking Berlin", pcm_tail=loud_prev + loud_prev[:3840], pause_ms=650
     )
@@ -724,7 +779,9 @@ async def test_stream_hosted_tts_audio_uses_gemini_tts_api(
                                 {
                                     "inlineData": {
                                         "mimeType": "audio/L16;rate=24000",
-                                        "data": base64.b64encode(b"\x01\x00\x02\x00").decode(),
+                                        "data": base64.b64encode(
+                                            b"\x01\x00\x02\x00"
+                                        ).decode(),
                                     }
                                 }
                             ]
@@ -764,7 +821,9 @@ async def test_stream_hosted_tts_audio_uses_gemini_tts_api(
         on_pcm_chunk=_on_chunk,
     )
 
-    assert request["url"].endswith("/models/gemini-2.5-flash-preview-tts:generateContent")
+    assert request["url"].endswith(
+        "/models/gemini-2.5-flash-preview-tts:generateContent"
+    )
     assert request["params"] == {"key": "gemini-test-key"}
     assert request["json"]["generationConfig"]["responseModalities"] == ["AUDIO"]
     assert received == [(b"\x01\x00\x02\x00", 24000)]
@@ -823,7 +882,10 @@ def test_hosted_streaming_stt_parsing_and_pipeline_integration(
     assert parse_hosted_stt_message(
         "deepgram",
         json.dumps(
-            {"channel": {"alternatives": [{"transcript": "hello world"}]}, "is_final": True}
+            {
+                "channel": {"alternatives": [{"transcript": "hello world"}]},
+                "is_final": True,
+            }
         ),
     ) == [("final", "hello world")]
     assert parse_hosted_stt_message(
@@ -850,7 +912,9 @@ def test_hosted_streaming_stt_parsing_and_pipeline_integration(
             return None
 
     monkeypatch.setattr(aevora_api, "HostedStreamingSttSession", _FakeHostedSession)
-    monkeypatch.setattr(aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None))
+    monkeypatch.setattr(
+        aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None)
+    )
     # Override repo lookup for deepgram stt
     orig_build = app
 
@@ -873,7 +937,9 @@ def test_hosted_streaming_stt_parsing_and_pipeline_integration(
                     metadata_json={},
                     default_chat_model="",
                 )
-            return super().get_accessible_by_id(provider_config_id=provider_config_id, **_kw)
+            return super().get_accessible_by_id(
+                provider_config_id=provider_config_id, **_kw
+            )
 
     monkeypatch.setattr(aevora_api, "ProviderConfigsRepository", _DeepgramRepo)
 
@@ -894,7 +960,8 @@ def test_hosted_streaming_stt_parsing_and_pipeline_integration(
         for event in events
     )
     assert any(
-        event.get("type") == "trajectory" and event.get("event") == "smart_turn" for event in events
+        event.get("type") == "trajectory" and event.get("event") == "smart_turn"
+        for event in events
     )
     assert events[-1] == {"type": "live_interim", "text": "Hello from Deepgram?"}
 
@@ -911,7 +978,9 @@ def test_streaming_stt_commits_turn_even_under_continuous_silence_frames(
 
     class _CommitFakeRecognizer:
         def create_stream(self) -> object:
-            return SimpleNamespace(accept_waveform=lambda *_a: None, input_finished=lambda: None)
+            return SimpleNamespace(
+                accept_waveform=lambda *_a: None, input_finished=lambda: None
+            )
 
         def is_ready(self, _stream: object) -> bool:
             return False
@@ -939,7 +1008,9 @@ def test_streaming_stt_commits_turn_even_under_continuous_silence_frames(
     monkeypatch.setattr(
         aevora_api, "get_online_recognizer", lambda *_a, **_kw: _CommitFakeRecognizer()
     )
-    monkeypatch.setattr(aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None))
+    monkeypatch.setattr(
+        aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None)
+    )
     monkeypatch.setattr(aevora_api, "stream_local_tts", lambda **_kw: 24000)
     monkeypatch.setattr(
         registry_mod.ProviderRegistry,
@@ -970,8 +1041,12 @@ def test_streaming_stt_commits_turn_even_under_continuous_silence_frames(
             if evt["type"] == "turn_complete":
                 break
 
-    assert any(e["type"] == "input_transcript" and e["text"] == "Hello Aevora." for e in events)
-    assert any(e["type"] == "output_transcript" and "Hi there!" in e["text"] for e in events)
+    assert any(
+        e["type"] == "input_transcript" and e["text"] == "Hello Aevora." for e in events
+    )
+    assert any(
+        e["type"] == "output_transcript" and "Hi there!" in e["text"] for e in events
+    )
 
 
 @pytest.mark.unit_no_db
@@ -1050,7 +1125,10 @@ def test_openai_live_upstream_clean_end_closes_browser_with_error(
 
     monkeypatch.setattr(aevora_api.websockets, "connect", _connect_upstream)
     client = TestClient(app)
-    ws_url = f"/api/v1/voice/aevora/live?ticket=t1&provider_id={provider_id}" "&model=gpt-realtime"
+    ws_url = (
+        f"/api/v1/voice/aevora/live?ticket=t1&provider_id={provider_id}"
+        "&model=gpt-realtime"
+    )
 
     with client.websocket_connect(ws_url) as ws:
         ready = ws.receive_json()
@@ -1087,7 +1165,9 @@ def test_stt_hallucination_and_self_echo_guards() -> None:
         is_whisper_silence_hallucination(
             {
                 "text": "Thank you.",
-                "segments": [{"text": "Thank you.", "no_speech_prob": 0.85, "avg_logprob": -0.4}],
+                "segments": [
+                    {"text": "Thank you.", "no_speech_prob": 0.85, "avg_logprob": -0.4}
+                ],
             }
         )
         is True
@@ -1096,7 +1176,9 @@ def test_stt_hallucination_and_self_echo_guards() -> None:
         is_whisper_silence_hallucination(
             {
                 "text": "- Hi.",
-                "segments": [{"text": "- Hi.", "no_speech_prob": 0.20, "avg_logprob": -1.35}],
+                "segments": [
+                    {"text": "- Hi.", "no_speech_prob": 0.20, "avg_logprob": -1.35}
+                ],
             }
         )
         is True
@@ -1105,7 +1187,9 @@ def test_stt_hallucination_and_self_echo_guards() -> None:
         is_whisper_silence_hallucination(
             {
                 "text": "Thank you.",
-                "segments": [{"text": "Thank you.", "no_speech_prob": 0.05, "avg_logprob": -0.2}],
+                "segments": [
+                    {"text": "Thank you.", "no_speech_prob": 0.05, "avg_logprob": -0.2}
+                ],
             }
         )
         is False
@@ -1278,8 +1362,9 @@ async def test_dual_output_stream_separates_spoken_narration_from_rich_markdown(
     _, d1, s1 = fallback_chunker.push(
         "Here is the breakdown.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |"
     )
-    _, d2, s2 = fallback_chunker.flush()
+    n2, d2, s2 = fallback_chunker.flush()
     assert "| A | B |" in (d1 + d2)
+    assert n2 == ""
     assert s1 == []
     assert len(s2) == 1
     assert "full details on your screen" in s2[0]
@@ -1373,8 +1458,13 @@ async def test_multistep_interleaved_speak_tool_markdown_flow(
                     ),
                 }
 
-    async def _fake_exec_tool(name: str, _args: dict[str, Any], **_kw: Any) -> dict[str, Any]:
-        return {"tool": name, "results": [{"title": "Quantum", "url": "https://example.com"}]}
+    async def _fake_exec_tool(
+        name: str, _args: dict[str, Any], **_kw: Any
+    ) -> dict[str, Any]:
+        return {
+            "tool": name,
+            "results": [{"title": "Quantum", "url": "https://example.com"}],
+        }
 
     monkeypatch.setattr(
         ProviderRegistry,
@@ -1446,9 +1536,13 @@ def test_pipeline_llm_and_tts_not_cancelled_by_mic_audio_before_playback(
         tts_calls.append(kwargs["text"])
         kwargs["on_chunk"](b"\x01\x02" * 640, 24000)
 
-    monkeypatch.setattr(aevora_api, "_transcribe_pipeline_audio", lambda **_kw: "check status")
+    monkeypatch.setattr(
+        aevora_api, "_transcribe_pipeline_audio", lambda **_kw: "check status"
+    )
     monkeypatch.setattr(aevora_api, "_stream_pipeline_reply_sentences", _slow_llm)
-    monkeypatch.setattr(aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None))
+    monkeypatch.setattr(
+        aevora_api, "get_local_tts_engine", lambda *_a, **_kw: (None, None)
+    )
     monkeypatch.setattr(aevora_api, "stream_local_tts", _fake_local_tts)
 
     client = TestClient(app)
@@ -1479,3 +1573,98 @@ def test_pipeline_llm_and_tts_not_cancelled_by_mic_audio_before_playback(
     assert not any(e.get("type") == "interrupted" for e in events)
     assert any(e.get("type") == "output_transcript" for e in events)
     assert any(e.get("type") == "audio" for e in events)
+
+
+def test_noise_suppressor_and_turn_completion_classifier() -> None:
+    from array import array
+
+    from app.voice.services.pipeline_runtime import (
+        AdaptiveEndpointing,
+        PcmNoiseSuppressor,
+        TurnCompletionClassifier,
+        _pcm16_rms,
+    )
+
+    suppressor = PcmNoiseSuppressor(initial_floor_rms=150.0)
+    # Low-energy stationary hum should be attenuated
+    low_hum = array("h", [80, -80] * 160).tobytes()
+    cleaned_hum = suppressor.process(low_hum)
+    assert _pcm16_rms(cleaned_hum) < _pcm16_rms(low_hum)
+
+    # Loud speech frame should pass through cleanly
+    loud_speech = array("h", [3000, -3000] * 160).tobytes()
+    cleaned_speech = suppressor.process(loud_speech)
+    assert _pcm16_rms(cleaned_speech) > 2500.0
+
+    # TurnCompletionClassifier extends delay on incomplete trailing words/hesitations
+    ep = AdaptiveEndpointing()
+    incomplete_delay = TurnCompletionClassifier.recommended_delay(
+        ep, "I want to check my uh"
+    )
+    complete_delay = TurnCompletionClassifier.recommended_delay(
+        ep, "Check my schedule."
+    )
+    assert incomplete_delay > complete_delay
+    assert TurnCompletionClassifier.score_completeness("Check my schedule.") >= 0.9
+    assert TurnCompletionClassifier.score_completeness("Wait, and") <= 0.25
+
+    from app.voice.services.pipeline_runtime import matches_aevora_wake_word
+
+    assert matches_aevora_wake_word("Hey Aevora, what is on my calendar?") == (
+        True,
+        "what is on my calendar",
+    )
+    assert matches_aevora_wake_word("random background conversation") == (False, "")
+    assert matches_aevora_wake_word("hey Jarvis check todos", ["Jarvis"]) == (
+        True,
+        "check todos",
+    )
+
+
+@pytest.mark.asyncio
+async def test_native_wake_word_gate_blocks_non_wake_speech(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.voice.services.aevora import live_adapters
+
+    sent_events: list[dict[str, object]] = []
+
+    class FakeWs:
+        async def send_json(self, payload: dict[str, object]) -> None:
+            sent_events.append(payload)
+
+    class FakeVad:
+        def __init__(self, **_kwargs: object) -> None:
+            self.calls = 0
+
+        def accept_pcm16(self, pcm: bytes) -> tuple[bool, bytes | None]:
+            self.calls += 1
+            return True, pcm
+
+        def reset(self) -> None:
+            pass
+
+    transcripts = iter(["check the weather", "hey aevora check the weather"])
+    monkeypatch.setattr(live_adapters, "NeuralVadSession", FakeVad)
+    monkeypatch.setattr(
+        live_adapters,
+        "transcribe_local_offline_stt",
+        lambda **_kwargs: next(transcripts),
+    )
+
+    gate = live_adapters._NativeWakeWordGate(enabled=True)
+    ws = FakeWs()
+
+    # 1. Non-wake utterance is blocked (only digital-silence keepalive emitted)
+    out1 = await gate.filter_pcm(b"\x10\x00" * 512, ws)  # type: ignore[arg-type]
+    assert out1 == [b"\x00" * 2048]
+    assert sent_events == []
+
+    # 2. Wake-word utterance emits wake_triggered and forwards real PCM audio
+    out2 = await gate.filter_pcm(b"\x20\x00" * 512, ws)  # type: ignore[arg-type]
+    assert out2 == [b"\x20\x00" * 512]
+    assert sent_events == [{"type": "wake_triggered"}]
+
+    # 3. Follow-up speech within 14s window passes straight through
+    out3 = await gate.filter_pcm(b"\x30\x00" * 512, ws)  # type: ignore[arg-type]
+    assert out3 == [b"\x30\x00" * 512]

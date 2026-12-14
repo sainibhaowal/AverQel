@@ -67,8 +67,8 @@ Retention must remain additive around these existing contracts:
 | `backend/app/deepspace/api/chats.py` streaming path | Live chat/SSE behavior, reconnect, message ordering, and queue controls. Retention routes are separate handlers. |
 | `backend/app/deepspace/services/chat_service.py` | Provider/tool execution, model selection, prompt construction, and response behavior. |
 | `backend/app/deepspace/services/turn_queue.py` | Durable ordering, pause/resume, steering, retry, and crash recovery. Retention only reads protection state. |
-| `frontend/app/dashboard/deepspace/_components/DeepSpaceChatClient.tsx` | Runtime stream and reconnect state. Archived history is additive UI state. |
-| `frontend/app/dashboard/deepspace/_components/DeepSpaceComposer.tsx` | Sending, model search, queue, and steering. No retention action is mixed into submission. |
+| `frontend/app/dashboard/deepspace/_components/ChatClient.tsx` | Runtime stream and reconnect state. Archived history is additive UI state. |
+| `frontend/app/dashboard/deepspace/_components/Composer.tsx` | Sending, model search, queue, and steering. No retention action is mixed into submission. |
 | Provider, profile, authentication, RLS, encryption, and tenant helpers | Authorization and secret-handling boundaries. Retention reuses them and never bypasses them. |
 
 ## Go/no-go checklist

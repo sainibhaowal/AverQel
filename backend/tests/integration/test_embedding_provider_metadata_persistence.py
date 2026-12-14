@@ -6,12 +6,12 @@ from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.ingestion.services.embedding_service import EmbeddingService
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
+from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
 
 
@@ -98,7 +98,9 @@ def test_embed_many_with_metadata_returns_selected_provider_metadata(
         get_settings.cache_clear()
 
 
-def test_embedding_errors_surface_redacted_provider_failure_context(seed_user, monkeypatch) -> None:
+def test_embedding_errors_surface_redacted_provider_failure_context(
+    seed_user, monkeypatch
+) -> None:
     seeded = seed_user(
         "Phase7 Embed Error Tenant",
         "phase7-embed-error@example.com",

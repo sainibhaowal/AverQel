@@ -21,12 +21,19 @@ from app.providers.services.types import (
 class SentenceTransformersEmbeddingProvider:
     provider_name = "sentence-transformers"
     _SUPPORTED_EMBEDDING_MODELS: tuple[tuple[str, str, int], ...] = (
-        ("BAAI/bge-small-en-v1.5", "BGE Small English v1.5", 384),
-        ("intfloat/multilingual-e5-small", "Multilingual E5 Small", 384),
+        (
+            "ibm-granite/granite-embedding-97m-multilingual-r2",
+            "Granite Embedding 97M Multilingual R2 (ONNX Runtime CPU)",
+            384,
+        ),
+        (
+            "Qwen/Qwen3-Embedding-0.6B",
+            "Qwen3 Embedding 0.6B (ONNX Runtime CPU, 384 dimensions)",
+            384,
+        ),
     )
     _SUPPORTED_RERANKER_MODELS: tuple[tuple[str, str], ...] = (
-        ("BAAI/bge-reranker-v2-m3", "BGE Reranker v2 M3"),
-        ("cross-encoder/ms-marco-MiniLM-L-12-v2", "MS MARCO MiniLM L12 v2"),
+        ("Qwen/Qwen3-Reranker-0.6B", "Qwen3 Reranker 0.6B (ONNX Runtime CPU)"),
     )
 
     def __init__(self, *, base_url: str | None = None) -> None:
@@ -75,6 +82,7 @@ class SentenceTransformersEmbeddingProvider:
                 "texts": request.texts,
                 "batch_size": request.batch_size,
                 "normalize": request.normalize,
+                "input_type": request.input_type,
             },
         )
         vectors: list[list[float]] = []
@@ -96,9 +104,9 @@ class SentenceTransformersEmbeddingProvider:
                 name=model_name,
                 kind="embedding",
                 display_name=display_name,
-                context_window=512,
+                context_window=8192,
                 capabilities={
-                    "runtime": "sentence-transformers",
+                    "runtime": "onnxruntime-cpu",
                     "hosted_by": "averqel-backend",
                     "supports_chat": False,
                     "supports_embeddings": True,
@@ -117,9 +125,9 @@ class SentenceTransformersEmbeddingProvider:
                 name=model_name,
                 kind="reranker",
                 display_name=display_name,
-                context_window=512,
+                context_window=8192,
                 capabilities={
-                    "runtime": "sentence-transformers-cross-encoder",
+                    "runtime": "onnxruntime-cpu",
                     "hosted_by": "averqel-backend",
                     "supports_chat": False,
                     "supports_embeddings": False,
@@ -127,7 +135,7 @@ class SentenceTransformersEmbeddingProvider:
                     "install_supported": False,
                     "selection_only": False,
                     "preinstalled": True,
-                    "profile": ("fast_local" if "MiniLM" in model_name else "multilingual_local"),
+                    "profile": "multilingual_local",
                 },
             )
             for model_name, display_name in self._SUPPORTED_RERANKER_MODELS

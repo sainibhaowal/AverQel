@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderForm from "@/components/providers/ProviderForm";
+import Form from "@/components/providers/Form";
 import {
   previewProviderModels,
   type ProviderCatalogEntry,
@@ -45,7 +45,7 @@ describe("provider form validation", () => {
     };
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={catalogEntry}
         provider={null}
         models={[]}
@@ -110,7 +110,7 @@ describe("provider form validation", () => {
 
     await act(async () => {
       render(
-        <ProviderForm
+        <Form
           catalogEntry={catalogEntry}
           provider={null}
           models={[]}
@@ -159,7 +159,7 @@ describe("provider form validation", () => {
     };
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={catalogEntry}
         provider={null}
         models={[]}
@@ -204,7 +204,7 @@ describe("provider form validation", () => {
 
     await act(async () => {
       render(
-        <ProviderForm
+        <Form
           catalogEntry={catalogEntry}
           provider={null}
           models={[]}
@@ -300,7 +300,7 @@ describe("provider form validation", () => {
 
     await act(async () => {
       render(
-        <ProviderForm
+        <Form
           catalogEntry={null}
           provider={provider}
           models={[]}
@@ -391,7 +391,7 @@ describe("provider form validation", () => {
     });
 
     render(
-      <ProviderForm
+      <Form
         catalogEntry={null}
         provider={provider}
         models={[]}

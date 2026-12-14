@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.platform.database.session import get_db
 from app.workspace.schemas import (
     EmailDraftRequest,
@@ -24,8 +24,11 @@ from app.workspace.schemas import (
     WorkspaceTodoCreate,
     WorkspaceTodoUpdate,
 )
-from app.workspace.services.inbox_calendar_service import InboxCalendarService
-from app.workspace.services.workspace_service import WorkspaceService
+from app.workspace.services.inbox_calendar_service import (
+    InboxCalendarService,
+    build_live_daily_briefing,
+)
+from app.workspace.services.service import WorkspaceService
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 
@@ -64,7 +67,9 @@ def update_workspace_todo(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_todo(todo_id, payload)
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_todo(
+        todo_id, payload
+    )
 
 
 @router.delete("/todos/{todo_id}")
@@ -80,11 +85,11 @@ def delete_workspace_todo(
 # 2. Proactive Daily Briefing
 # ----------------------------------------------------------------------
 @router.get("/briefing")
-def get_daily_briefing(
+async def get_daily_briefing(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).build_daily_briefing()
+    return await build_live_daily_briefing(db, auth)
 
 
 # ----------------------------------------------------------------------
@@ -167,7 +172,9 @@ async def update_user_memory(
         memory_id=memory_id,
     )
     if existing is None:
-        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
+        raise ApiError(
+            code="NOT_FOUND", message="Memory item not found", status_code=404
+        )
     updated = await service.update_memory(
         tenant_id=str(auth.tenant_id),
         user_id=str(auth.user_id),
@@ -182,7 +189,9 @@ async def update_user_memory(
         ),
     )
     if updated is None:
-        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
+        raise ApiError(
+            code="NOT_FOUND", message="Memory item not found", status_code=404
+        )
     return updated
 
 
@@ -199,14 +208,18 @@ async def delete_user_memory(
         memory_id=memory_id,
     )
     if existing is None:
-        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
+        raise ApiError(
+            code="NOT_FOUND", message="Memory item not found", status_code=404
+        )
     deleted = await service.forget_memory(
         tenant_id=str(auth.tenant_id),
         user_id=str(auth.user_id),
         key=existing["key"],
     )
     if not deleted:
-        raise ApiError(code="NOT_FOUND", message="Memory item not found", status_code=404)
+        raise ApiError(
+            code="NOT_FOUND", message="Memory item not found", status_code=404
+        )
     return {"deleted": True, "id": memory_id}
 
 
@@ -305,7 +318,9 @@ def update_workspace_persona(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_persona(persona_id, payload)
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).update_persona(
+        persona_id, payload
+    )
 
 
 @router.post("/personas/{persona_id}/activate")
@@ -314,7 +329,9 @@ def activate_workspace_persona(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return WorkspaceService(db, auth.tenant_id, auth.user_id).activate_persona(persona_id)
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).activate_persona(
+        persona_id
+    )
 
 
 @router.delete("/personas/{persona_id}")

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DocsCards, DocsSection, DocsShell } from "../_components/DocsShell";
 
 export default function WhatIsAverQelPage() {
@@ -30,9 +31,18 @@ export default function WhatIsAverQelPage() {
         <p>
           Documents Hub is where source files are managed. Query is retrieval-first and centers its
           work on those sources. DeepSpace is a broader conversation workspace and has its own
-          Library for working attachments and outputs. Qel Connect provides explicit sharing with
-          invited members. Providers and MCP connections extend model and tool options when they are
-          configured and authorized.
+          Library for working attachments and outputs. Workspace productivity provides persistent
+          todos, daily briefings, a user memory manager, unified mail &amp; calendar triage, custom
+          personas &amp; playbooks, pinned bookmarks, desktop spotlight, and hands-free Aevora wake
+          word. Qel Connect provides explicit sharing with invited members. Providers and MCP
+          connections extend model and tool options when they are configured and authorized.
+        </p>
+        <p>
+          See the{" "}
+          <Link className="text-primary underline" href="/documentation/workspace-productivity">
+            Workspace Productivity guide
+          </Link>{" "}
+          for details on the workspace productivity features.
         </p>
       </DocsSection>
       <DocsSection title="Data and privacy model">

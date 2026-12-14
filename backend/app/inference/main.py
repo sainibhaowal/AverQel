@@ -47,6 +47,7 @@ async def embed(payload: EmbedRequest) -> EmbedResponse:
             texts=payload.texts,
             batch_size=payload.batch_size,
             normalize=payload.normalize,
+            input_type=payload.input_type,
         )
     return EmbedResponse(vectors=vectors)
 
@@ -61,5 +62,8 @@ async def rerank(payload: RerankRequestPayload) -> RerankResponsePayload:
             documents=payload.documents,
         )
     return RerankResponsePayload(
-        results=[RerankItem(index=index, score=score) for index, score in scored[: payload.top_n]]
+        results=[
+            RerankItem(index=index, score=score)
+            for index, score in scored[: payload.top_n]
+        ]
     )

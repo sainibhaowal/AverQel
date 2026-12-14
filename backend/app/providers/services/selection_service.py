@@ -8,18 +8,18 @@ from typing import Literal
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
-from app.providers.repositories.provider_health_checks import (
+from app.providers.repositories.configs import ProviderConfigsRepository
+from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
+from app.providers.repositories.model_cache import ProviderModelCacheRepository
 from app.providers.services.context_window import resolve_verified_context_window
-from app.providers.services.provider_secret_service import ProviderSecretService
+from app.providers.services.secret_service import ProviderSecretService
 from app.providers.services.registry import ProviderRegistry
 from app.providers.services.types import (
     ProviderSelectionCandidate,
@@ -61,7 +61,9 @@ class ProviderSelectionService:
     def __post_init__(self) -> None:
         object.__setattr__(self, "assignments", ProviderAssignmentsRepository(self.db))
         object.__setattr__(self, "configs", ProviderConfigsRepository(self.db))
-        object.__setattr__(self, "health_checks", ProviderHealthChecksRepository(self.db))
+        object.__setattr__(
+            self, "health_checks", ProviderHealthChecksRepository(self.db)
+        )
         object.__setattr__(self, "model_cache", ProviderModelCacheRepository(self.db))
         object.__setattr__(self, "registry", ProviderRegistry(self.settings))
         object.__setattr__(self, "secrets", ProviderSecretService(self.db))
@@ -279,7 +281,9 @@ class ProviderSelectionService:
                 actor_user_id=actor_user_id,
                 action="provider.selection.resolve",
                 resource_type="provider_selection",
-                resource_id=str(candidates[0].provider_config_id if candidates else "none"),
+                resource_id=str(
+                    candidates[0].provider_config_id if candidates else "none"
+                ),
                 details={
                     "feature_scope": feature_scope,
                     "workspace_id": str(workspace_id) if workspace_id else "",
@@ -287,7 +291,9 @@ class ProviderSelectionService:
                     "selected_provider_type": (
                         candidates[0].provider_type if candidates else "none"
                     ),
-                    "selected_model_name": candidates[0].model_name if candidates else "",
+                    "selected_model_name": (
+                        candidates[0].model_name if candidates else ""
+                    ),
                 },
             )
         return ProviderSelectionResult(
@@ -378,13 +384,19 @@ class ProviderSelectionService:
                     context_window_source=context_window_source,
                     max_output_tokens=max_output_tokens,
                     priority=provider.priority,
-                    health_status=(latest_health.status if latest_health is not None else None),
+                    health_status=(
+                        latest_health.status if latest_health is not None else None
+                    ),
                     metadata={
                         **dict(provider.metadata_json or {}),
                         "display_name": provider.display_name,
                         "auto_selected": True,
                         "is_local": bool(provider.is_local),
-                        **({"owner_user_id": str(owner_user_id)} if owner_user_id else {}),
+                        **(
+                            {"owner_user_id": str(owner_user_id)}
+                            if owner_user_id
+                            else {}
+                        ),
                     },
                 )
             )
@@ -494,7 +506,9 @@ class ProviderSelectionService:
                 or provider.id in seen_provider_configs
             ):
                 continue
-            model_name = provider.default_reranker_model or self.settings.reranking_model
+            model_name = (
+                provider.default_reranker_model or self.settings.reranking_model
+            )
             latest_health = self.health_checks.get_latest_check(
                 tenant_id=tenant_id,
                 provider_config_id=provider.id,
@@ -520,12 +534,18 @@ class ProviderSelectionService:
                     api_key=api_key,
                     auth_mode=provider.auth_mode,
                     priority=provider.priority,
-                    health_status=(latest_health.status if latest_health is not None else None),
+                    health_status=(
+                        latest_health.status if latest_health is not None else None
+                    ),
                     metadata={
                         "display_name": provider.display_name,
                         "auto_selected": True,
                         "is_local": bool(provider.is_local),
-                        **({"owner_user_id": str(owner_user_id)} if owner_user_id else {}),
+                        **(
+                            {"owner_user_id": str(owner_user_id)}
+                            if owner_user_id
+                            else {}
+                        ),
                     },
                 )
             )
@@ -586,7 +606,9 @@ class ProviderSelectionService:
                     api_key=api_key,
                     auth_mode=provider.auth_mode,
                     priority=provider.priority,
-                    health_status=(latest_health.status if latest_health is not None else None),
+                    health_status=(
+                        latest_health.status if latest_health is not None else None
+                    ),
                     metadata={
                         **dict(provider.metadata_json or {}),
                         "display_name": provider.display_name,
@@ -652,7 +674,9 @@ class ProviderSelectionService:
         )
         if owner_user_id is None:
             scoped = [
-                provider for provider in scoped if provider.visibility_scope in {"tenant", "system"}
+                provider
+                for provider in scoped
+                if provider.visibility_scope in {"tenant", "system"}
             ]
         return scoped
 
@@ -675,7 +699,9 @@ class ProviderSelectionService:
         return url
 
     def _provider_url(self, provider: ProviderConfig) -> str | None:
-        base_url = provider.api_base_url or DEFAULT_PROVIDER_BASE_URLS.get(provider.provider_type)
+        base_url = provider.api_base_url or DEFAULT_PROVIDER_BASE_URLS.get(
+            provider.provider_type
+        )
         if dict(provider.metadata_json or {}).get("runtime_target") == "desktop":
             return base_url
         return self._dockerize_url(base_url)
@@ -707,7 +733,9 @@ class ProviderSelectionService:
             model_name=model_name,
         )
 
-        base_url = provider.api_base_url or DEFAULT_PROVIDER_BASE_URLS.get(provider.provider_type)
+        base_url = provider.api_base_url or DEFAULT_PROVIDER_BASE_URLS.get(
+            provider.provider_type
+        )
         docker_url = (
             base_url
             if dict(provider.metadata_json or {}).get("runtime_target") == "desktop"
@@ -735,7 +763,9 @@ class ProviderSelectionService:
                 "auto_selected": True,
                 "is_local": bool(provider.is_local),
                 **(
-                    {"owner_user_id": str(provider.owner_user_id)} if provider.owner_user_id else {}
+                    {"owner_user_id": str(provider.owner_user_id)}
+                    if provider.owner_user_id
+                    else {}
                 ),
             },
         )
@@ -835,7 +865,9 @@ class ProviderSelectionService:
                 config.default_embedding_model
                 if feature_scope == "embeddings"
                 else (
-                    config.default_reranker_model if feature_scope == "reranking" else "web-search"
+                    config.default_reranker_model
+                    if feature_scope == "reranking"
+                    else "web-search"
                 )
             )
         )
@@ -850,7 +882,9 @@ class ProviderSelectionService:
                 fallback_model_name=config.default_chat_model,
             )
             if resolved_chat_model is None:
-                notes.append(f"{source}:unavailable-chat-model:{config.id}:{model_name}")
+                notes.append(
+                    f"{source}:unavailable-chat-model:{config.id}:{model_name}"
+                )
                 return None
             if resolved_chat_model != model_name:
                 notes.append(
@@ -984,7 +1018,9 @@ class ProviderSelectionService:
                     provider,
                     api_key=api_key,
                 )
-                model_infos = list(discovery.list_models()) if provider.supports_chat else []
+                model_infos = (
+                    list(discovery.list_models()) if provider.supports_chat else []
+                )
             except Exception:  # noqa: BLE001
                 model_infos = []
 

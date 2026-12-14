@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from app.query.services.answer_service import AnswerService
-from app.query.services.query_classifier import QueryType
+from app.query.services.classifier import QueryType
 
 
 def test_emit_post_stream_events_from_structured_json() -> None:
@@ -56,7 +56,10 @@ def test_emit_post_stream_events_from_structured_json() -> None:
 
     replace_event = events[0]
     assert replace_event.data["format"] == "structured"
-    assert replace_event.data["structured"]["diagram"]["diagram_type"] == "mermaid_flowchart"
+    assert (
+        replace_event.data["structured"]["diagram"]["diagram_type"]
+        == "mermaid_flowchart"
+    )
 
     diagram_event = next(event for event in events if event.event == "diagram")
     assert diagram_event.data["title"] == "Pipeline"

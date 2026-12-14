@@ -26,11 +26,11 @@ import AverQelLoading from "@/components/ui/AverQelLoading";
 import {
   libraryFileKind,
   libraryFileSupportsServerPagePreview,
-} from "@/app/dashboard/deepspace/_components/DeepSpaceLibraryFormats";
+} from "@/app/dashboard/deepspace/_components/LibraryFormats";
 
 const LibraryPreview = lazy(async () => {
   const libraryModule =
-    await import("@/app/dashboard/deepspace/_components/DeepSpaceLibraryPreview");
+    await import("@/app/dashboard/deepspace/_components/LibraryPreview");
   return { default: libraryModule.LibraryPreview };
 });
 

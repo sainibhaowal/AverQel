@@ -1,35 +1,10 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useEffect } from "react";
-import Footer from "@/components/layout/Footer";
-import HeroSection from "@/components/marketing/HeroSection";
-import CallToAction from "@/components/marketing/CallToAction";
-import ProductDomains from "@/components/marketing/ProductDomains";
-import AevoraVoiceShowcase from "@/components/marketing/AevoraVoiceShowcase";
-import ContactSection from "@/components/marketing/ContactSection";
-
+/**
+ * The public landing page lives in the standalone `web/` frontend.
+ * The main app root sends visitors into the workspace; the dashboard
+ * AuthGuard redirects logged-out users to /auth/login.
+ */
 export default function Home() {
-  useEffect(() => {
-    if ("scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "manual";
-    }
-    window.scrollTo(0, 0);
-  }, []);
-
-  return (
-    <main className="dark landing-cyber bg-background relative isolate min-h-[100svh] overflow-x-hidden transition-colors duration-500">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[#030508]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(0,255,163,0.2)_1px,transparent_1.35px),radial-gradient(circle_at_1px_1px,rgba(0,184,255,0.1)_1px,transparent_1.35px)] bg-[size:32px_32px,128px_128px] opacity-72" />
-      </div>
-      <div className="relative z-10">
-        <HeroSection />
-        <ProductDomains />
-        <AevoraVoiceShowcase />
-        <CallToAction />
-        <ContactSection />
-        <Footer />
-      </div>
-    </main>
-  );
+  redirect("/dashboard");
 }
