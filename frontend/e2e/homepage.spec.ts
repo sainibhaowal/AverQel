@@ -16,14 +16,18 @@ test("root redirects into the app (dashboard when signed in, login when not)", a
     }
   });
 
-  await page.setViewportSize({ width: 900, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/(dashboard|auth\/login)$/);
   if (page.url().endsWith("/dashboard")) {
-    await expect(page.getByRole("link", { name: "DeepSpace" }).first()).toBeVisible();
+    // Dashboard home heading (sidebar is hidden below the lg breakpoint,
+    // and cold CI starts can be slow — allow generous time to render).
+    await expect(page.getByRole("heading", { name: /Your work, in one place\./ })).toBeVisible({
+      timeout: 15000,
+    });
   } else {
-    await expect(page.getByText("Welcome Back")).toBeVisible();
+    await expect(page.getByText("Welcome Back")).toBeVisible({ timeout: 15000 });
   }
 
   await expect.poll(() => hydrationErrors).toEqual([]);

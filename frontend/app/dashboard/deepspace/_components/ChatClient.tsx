@@ -398,6 +398,13 @@ export default function ChatClient({
   const [loadingOlderHistory, setLoadingOlderHistory] = useState(false);
   const [completionPulse, setCompletionPulse] = useState(false);
   const completionPulseTimeoutRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const [localHistoryOpen, setLocalHistoryOpen] = useState(false);
   const mounted = useSyncExternalStore(
     subscribeToHydration,
@@ -2442,7 +2449,7 @@ export default function ChatClient({
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Unable to retry this prompt.");
       } finally {
-        setQueueAction(null);
+        if (isMountedRef.current) setQueueAction(null);
       }
     },
     [

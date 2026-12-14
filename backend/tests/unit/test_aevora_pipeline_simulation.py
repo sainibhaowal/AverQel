@@ -1554,12 +1554,9 @@ async def test_native_wake_word_gate_blocks_non_wake_speech(
         def __init__(self, **_kwargs: object) -> None:
             self.calls = 0
 
-        def accept_pcm16(self, pcm: bytes) -> tuple[bool, bytes | None]:
+        def accept_pcm16(self, pcm: bytes, *, now: float = 0.0) -> list[bytes]:
             self.calls += 1
-            return True, pcm
-
-        def reset(self) -> None:
-            pass
+            return [pcm]
 
     transcripts = iter(["check the weather", "hey aevora check the weather"])
     monkeypatch.setattr(live_adapters, "NeuralVadSession", FakeVad)
