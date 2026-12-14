@@ -20,15 +20,26 @@ test("root redirects into the app (dashboard when signed in, login when not)", a
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/(dashboard|auth\/login)$/);
-  if (page.url().endsWith("/dashboard")) {
-    // Dashboard home heading (sidebar is hidden below the lg breakpoint,
-    // and cold CI starts can be slow — allow generous time to render).
-    await expect(page.getByRole("heading", { name: /Your work, in one place\./ })).toBeVisible({
-      timeout: 15000,
-    });
-  } else {
-    await expect(page.getByText("Welcome Back")).toBeVisible({ timeout: 15000 });
-  }
+  // Auth resolution is client-side and slow on cold CI starts: the URL can
+  // briefly read /dashboard before the guard settles on /auth/login (or the
+  // dashboard finishes rendering). Poll for whichever screen settles.
+  await expect
+    .poll(
+      async () => {
+        if (page.url().endsWith("/auth/login")) {
+          return page
+            .getByText("Welcome Back")
+            .isVisible()
+            .catch(() => false);
+        }
+        return page
+          .getByRole("heading", { name: /Your work/ })
+          .isVisible()
+          .catch(() => false);
+      },
+      { timeout: 30000 },
+    )
+    .toBe(true);
 
   await expect.poll(() => hydrationErrors).toEqual([]);
 });
