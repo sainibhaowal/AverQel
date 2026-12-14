@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function TagsPage() {
-  return <OrganizationPageClient kind="tags" />;
+  return <PageClient kind="tags" />;
 }

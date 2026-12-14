@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
-from app.providers.models.provider_config import ProviderConfig
+from app.providers.models.config import ProviderConfig
 from tests.conftest import SeededUser
 
 

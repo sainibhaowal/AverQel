@@ -150,9 +150,18 @@ fenced blocks when the information benefits from a visual surface:
   `style`; optional `drawings` stores freehand SVG paths.
 - `gallery`: JSON with a `title` and at least one `{src, alt, caption, href}`
   item for a clickable, downloadable image sequence.
+- `visual`: JSON with `format: "deepspace.visual.v1"`, `title`, `width` (240–2400),
+  `height` (160–2400), and `elements` array (1–240 items). Each element has
+  `type` (`chart`, `text`, `metric`, `shape`, `connector`). Chart elements support
+  `chart` (`bar`, `bar3d`, `line`, `area`, `scatter`, `donut`, `pie`, `radar`, `gauge`),
+  `data` (1–100 points with `label`, `value`), and positioning. Shape elements support
+  `shape` (`rect`, `roundRect`, `circle`, `ellipse`, `line`, `path`, `cube`, `orb`, `sphere`).
+  Text/metric elements support `title`, `label`, `value`, `text`. Connector elements support
+  `x`, `y`, `x2`, `y2`, `text`. Total source must not exceed 500 KB. No external images,
+  links, scripts, or network calls allowed.
 
-The server validates every `chart`, `card`, `graph`, `gallery`, and
-`infographic` fence against bounded visual block schemas before it is sent to
+The server validates every `chart`, `card`, `graph`, `gallery`, `infographic`, and
+`visual` fence against bounded visual block schemas before it is sent to
 the client. Invalid visual JSON is demoted to a plain `text` fence. The browser
 renders valid blocks with React components and never executes raw HTML or scripts.
 If valid visual JSON is accidentally enclosed by a longer opening fence and a

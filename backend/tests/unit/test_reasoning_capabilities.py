@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 
-from app.providers.api.providers import (
+from app.providers.api.router import (
     _active_chat_model_for_provider,
     _model_response,
     _provider_model_responses,
@@ -189,7 +189,11 @@ def test_legacy_reasoning_options_and_variant_settings_are_merged() -> None:
     )
 
     assert capabilities["reasoning_capabilities_known"] is True
-    assert capabilities["supported_reasoning_efforts"] == ["low", "high", "extreme_high"]
+    assert capabilities["supported_reasoning_efforts"] == [
+        "low",
+        "high",
+        "extreme_high",
+    ]
     assert capabilities["reasoning_effort_values"]["extreme_high"] == "max"
     assert capabilities["supports_thinking_toggle"] is True
 
@@ -199,7 +203,12 @@ def test_advertised_reasoning_metadata_keeps_new_and_model_specific_efforts() ->
         "openai",
         "vendor/reasoner-v10",
         advertised={
-            "supported_reasoning_efforts": ["minimal", "ultra", "tier-5", "invalid/value"],
+            "supported_reasoning_efforts": [
+                "minimal",
+                "ultra",
+                "tier-5",
+                "invalid/value",
+            ],
             "reasoning_effort_values": {
                 "tier-5": "tier-five",
                 "invalid/value": "must-not-pass",
@@ -254,7 +263,10 @@ def test_provider_model_response_repairs_stale_cached_reasoning_profile() -> Non
     response = _model_response(row, provider_type="nvidia-nim")
 
     assert response.capabilities_json["reasoning_capabilities_known"] is True
-    assert response.capabilities_json["supported_reasoning_efforts"] == ["medium", "high"]
+    assert response.capabilities_json["supported_reasoning_efforts"] == [
+        "medium",
+        "high",
+    ]
 
 
 def test_larprouter_cached_model_response_includes_verified_effort_defaults() -> None:
@@ -296,7 +308,10 @@ def test_provider_model_response_includes_uncached_default_model_profile() -> No
 
     assert len(responses) == 1
     assert responses[0].model_name == provider.default_chat_model
-    assert responses[0].capabilities_json["supported_reasoning_efforts"] == ["low", "high"]
+    assert responses[0].capabilities_json["supported_reasoning_efforts"] == [
+        "low",
+        "high",
+    ]
 
 
 def test_provider_model_response_includes_assigned_model_without_a_cached_catalog_row() -> None:
@@ -345,7 +360,10 @@ def test_synthetic_custom_model_response_uses_configured_reasoning_levels() -> N
     responses = _provider_model_responses([], provider=provider)
 
     assert responses[0].capabilities_json["reasoning_capabilities_known"] is True
-    assert responses[0].capabilities_json["supported_reasoning_efforts"] == ["low", "high"]
+    assert responses[0].capabilities_json["supported_reasoning_efforts"] == [
+        "low",
+        "high",
+    ]
 
 
 def test_custom_provider_repairs_cached_unknown_reasoning_metadata() -> None:
@@ -379,7 +397,10 @@ def test_custom_provider_repairs_cached_unknown_reasoning_metadata() -> None:
     responses = _provider_model_responses([row], provider=provider)
 
     assert responses[0].capabilities_json["reasoning_capabilities_known"] is True
-    assert responses[0].capabilities_json["supported_reasoning_efforts"] == ["low", "high"]
+    assert responses[0].capabilities_json["supported_reasoning_efforts"] == [
+        "low",
+        "high",
+    ]
 
 
 def test_provider_model_response_uses_openai_compatible_endpoint_dialect() -> None:
@@ -404,11 +425,17 @@ def test_provider_model_response_uses_openai_compatible_endpoint_dialect() -> No
     response = _provider_model_responses([row], provider=provider)[0]
 
     assert response.capabilities_json["reasoning_capabilities_known"] is True
-    assert response.capabilities_json["supported_reasoning_efforts"] == ["low", "medium", "high"]
+    assert response.capabilities_json["supported_reasoning_efforts"] == [
+        "low",
+        "medium",
+        "high",
+    ]
     assert "include_reasoning" in response.capabilities_json["request_controls_on"]
 
 
-def test_active_chat_model_lookup_is_scoped_to_tenant_user_and_provider(monkeypatch) -> None:
+def test_active_chat_model_lookup_is_scoped_to_tenant_user_and_provider(
+    monkeypatch,
+) -> None:
     provider_id = UUID("8d224f0e-1150-4d57-8f84-80def800e041")
     tenant_id = UUID("9b96f146-c9ca-48e4-a287-ed8ad1152d6c")
     user_id = UUID("1a779c6b-b408-4f66-9c12-df47877ac86a")
@@ -432,7 +459,7 @@ def test_active_chat_model_lookup_is_scoped_to_tenant_user_and_provider(monkeypa
 
     database = object()
     monkeypatch.setattr(
-        "app.providers.api.providers.ProviderAssignmentsRepository",
+        "app.providers.api.router.ProviderAssignmentsRepository",
         FakeAssignmentsRepository,
     )
 
@@ -605,7 +632,9 @@ def test_anthropic_generate_exposes_thinking_only_when_enabled(monkeypatch) -> N
     assert off_result.thinking_content == "Plan first."
 
 
-def test_anthropic_uses_advertised_capabilities_for_unprofiled_models(monkeypatch) -> None:
+def test_anthropic_uses_advertised_capabilities_for_unprofiled_models(
+    monkeypatch,
+) -> None:
     captured: list[dict[str, Any]] = []
 
     class FakeResponse:
@@ -647,7 +676,9 @@ def test_anthropic_uses_advertised_capabilities_for_unprofiled_models(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_anthropic_stream_uses_the_selected_effort_for_thinking_budget(monkeypatch) -> None:
+async def test_anthropic_stream_uses_the_selected_effort_for_thinking_budget(
+    monkeypatch,
+) -> None:
     captured: list[dict[str, Any]] = []
 
     class FakeResponse:
@@ -674,7 +705,14 @@ async def test_anthropic_stream_uses_the_selected_effort_for_thinking_budget(mon
         async def __aexit__(self, *args: Any) -> None:
             return None
 
-        def stream(self, method: str, url: str, *, headers: dict[str, str], json: dict[str, Any]):
+        def stream(
+            self,
+            method: str,
+            url: str,
+            *,
+            headers: dict[str, str],
+            json: dict[str, Any],
+        ):
             captured.append(json)
             return FakeStream()
 

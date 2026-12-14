@@ -50,7 +50,7 @@ from app.core.errors import ApiError
 from app.documents.models.data_deletion import DataDeletion
 from app.documents.repositories.documents import DocumentsRepository
 from app.documents.services.deletion_service import DeletionService
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
 from app.platform.database.session import get_db, set_db_tenant_context
 from app.system.models.break_glass_grant import BreakGlassGrant
 from app.system.models.storage_cleanup import StorageCleanupJob
@@ -115,7 +115,10 @@ def _platform_admin_access_denial(
     settings: Settings,
 ) -> tuple[str, str] | None:
     if not _has_admin_access(auth):
-        return ("ADMIN_ROLE_REQUIRED", "An administrator role is required for this operation.")
+        return (
+            "ADMIN_ROLE_REQUIRED",
+            "An administrator role is required for this operation.",
+        )
     user = UsersRepository(db).get_by_id(auth.tenant_id, auth.user_id)
     if user is None or not is_platform_admin_email(
         user.email,
@@ -383,7 +386,9 @@ def retry_storage_cleanup(
     )
     if job is None:
         raise ApiError(
-            code="STORAGE_CLEANUP_NOT_FOUND", message="Cleanup job not found.", status_code=404
+            code="STORAGE_CLEANUP_NOT_FOUND",
+            message="Cleanup job not found.",
+            status_code=404,
         )
     if job.status != "failed":
         raise ApiError(

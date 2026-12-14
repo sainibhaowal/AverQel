@@ -71,6 +71,13 @@ export default function GettingStartedPage() {
             </Link>{" "}
             for broader work and its related tools.
           </li>
+          <li>
+            <Link className="text-primary underline" href="/documentation/workspace-productivity">
+              Workspace Productivity
+            </Link>{" "}
+            for persistent todos, daily briefings, memory management, mail &amp; calendar triage,
+            personas, pins, spotlight, and Aevora wake word.
+          </li>
         </ul>
       </DocsSection>
       <DocsSection title="Provider setup">

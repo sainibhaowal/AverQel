@@ -105,7 +105,9 @@ def resolve_stt_model_files(
     )
 
 
-def list_local_stt_models(models_root: str | Path | None = None) -> list[LocalSttModelSpec]:
+def list_local_stt_models(
+    models_root: str | Path | None = None,
+) -> list[LocalSttModelSpec]:
     """Discover installed streaming ONNX STT models under `<local_models_root>/stt`."""
     root = Path(models_root or get_settings().local_models_root)
     stt_root = root / "stt"

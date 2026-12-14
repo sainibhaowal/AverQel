@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import aevoraNavOrbStyles from "./AevoraNavOrb.module.css";
+import aevoraNavOrbStyles from "./NavOrb.module.css";
 import {
   Check,
   ChevronDown,
@@ -24,18 +24,18 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PinMessageButton } from "@/components/ui/pin-message-button";
-import ProviderLogo from "@/components/providers/ProviderLogo";
-import styles from "./AevoraPage.module.css";
+import Logo from "@/components/providers/Logo";
+import styles from "./Page.module.css";
 import {
   AEVORA_IDENTITY_NAME,
   useVoiceAssistant,
   type AevoraTranscriptEntry,
 } from "@/app/context/VoiceAssistantContext";
 import AevoraRightWorkspacePane, { type AevoraRightTab } from "./_components/Workspace";
-import AevoraPipelinePicker, { AevoraModeToggle } from "./_components/AevoraPipelinePicker";
-import AevoraRunActivity from "./_components/AevoraRunActivity";
-import AevoraMessageSources from "./_components/AevoraMessageSources";
-import AevoraConversationTracker from "./_components/AevoraConversationTracker";
+import PipelinePicker, { AevoraModeToggle } from "./_components/PipelinePicker";
+import RunActivity from "./_components/RunActivity";
+import MessageSources from "./_components/MessageSources";
+import ConversationTracker from "./_components/ConversationTracker";
 import AevoraSessionsSidebar from "./_components/Sessions";
 import VoiceOrbView, { type VoiceOrbState } from "./_components/OrbView";
 import {
@@ -72,7 +72,7 @@ const AEVORA_ACTIVE_SESSION_STORAGE_KEY = "averqel.aevora.active_session_id";
 const AEVORA_RECENT_WINDOW = 14;
 const AEVORA_HISTORY_REVEAL_BATCH = 20;
 
-export default function AevoraPage() {
+export default function Page() {
   const ctx = useVoiceAssistant();
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
@@ -483,6 +483,16 @@ export default function AevoraPage() {
     [revealedHistoryCount, transcriptLog],
   );
 
+  const revealTranscriptMessage = useCallback(
+    (messageId: string) => {
+      const messageIndex = transcriptLog.findIndex((entry) => entry.id === messageId);
+      if (messageIndex < 0) return;
+      const requiredCount = transcriptLog.length - messageIndex;
+      setRevealedHistoryCount((current) => Math.max(current, requiredCount));
+    },
+    [transcriptLog],
+  );
+
   const handleNewSession = useCallback(async () => {
     const created = await createAevoraSession({
       title: "New Aevora Session",
@@ -564,7 +574,7 @@ export default function AevoraPage() {
           </button>
           <div className="flex items-center gap-2">
             <Image
-              src="/Aevora/Aevora_Logo.png"
+              src="/aevora/logo.png"
               alt=""
               width={24}
               height={24}
@@ -702,7 +712,7 @@ export default function AevoraPage() {
                           <div className="w-full space-y-2">
                             <div className="flex items-center gap-2">
                               <Image
-                                src="/Aevora/Aevora_Logo.png"
+                                src="/aevora/logo.png"
                                 alt={AEVORA_IDENTITY_NAME}
                                 width={20}
                                 height={20}
@@ -716,7 +726,7 @@ export default function AevoraPage() {
                               </span>
                             </div>
 
-                            <AevoraRunActivity entry={entry} />
+                            <RunActivity entry={entry} />
 
                             {/* Per-Message Voice Metrics & Actions Bar */}
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pl-7">
@@ -758,7 +768,7 @@ export default function AevoraPage() {
                                       .join(" · ")}
                                   </span>
                                 ) : null}
-                                <AevoraMessageSources
+                                <MessageSources
                                   collection={sourceCollections.get(entry.id)}
                                   onOpen={(sourceId) => openSources(entry.id, sourceId)}
                                 />
@@ -849,9 +859,11 @@ export default function AevoraPage() {
                 </div>
               )}
             </div>
-            <AevoraConversationTracker
+            <ConversationTracker
               messages={transcriptLog}
               scrollContainerRef={conversationScrollRef}
+              renderedMessageCount={visibleTranscriptLog.length}
+              onRevealMessage={revealTranscriptMessage}
             />
           </div>
 
@@ -968,7 +980,7 @@ export default function AevoraPage() {
                       </button>
                     )}
                     {voiceMode === "pipeline" ? (
-                      <AevoraPipelinePicker variant="popover" />
+                      <PipelinePicker variant="popover" />
                     ) : voiceProviders.length > 0 && activeProvider ? (
                       <div ref={modelPickerRef} className="min-w-0 flex-1">
                         <button
@@ -1091,7 +1103,7 @@ export default function AevoraPage() {
                                             aria-hidden="true"
                                             className="deepspace-model-provider-mark flex h-7 w-7 shrink-0 items-center justify-center"
                                           >
-                                            <ProviderLogo
+                                            <Logo
                                               providerType={provider.provider_type}
                                               size={22}
                                             />

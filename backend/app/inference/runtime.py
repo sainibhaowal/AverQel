@@ -43,7 +43,10 @@ class LocalInferenceRuntime:
 
     @staticmethod
     def _tokenizer_file(model_dir: Path) -> Path:
-        for candidate in (model_dir / "tokenizer.json", model_dir / "onnx" / "tokenizer.json"):
+        for candidate in (
+            model_dir / "tokenizer.json",
+            model_dir / "onnx" / "tokenizer.json",
+        ):
             if candidate.is_file():
                 return candidate
         raise RuntimeError("Local model tokenizer.json is missing")

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.core.config import Settings
-from app.providers.models.provider_config import ProviderConfig
+from app.providers.models.config import ProviderConfig
 from app.providers.services.anthropic_provider import AnthropicProvider
 from app.providers.services.base import (
     ChatProvider,
@@ -85,7 +85,8 @@ class ProviderRegistry:
         if provider == "manus":
             return ManusAgentProvider(
                 base_url=resolve_provider_base_url(
-                    base_url or PROVIDER_DEFAULT_BASE_URLS[provider], provider_type=provider
+                    base_url or PROVIDER_DEFAULT_BASE_URLS[provider],
+                    provider_type=provider,
                 ),
                 api_key=api_key,
             )

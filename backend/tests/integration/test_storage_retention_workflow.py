@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from app.deepspace.memory.memory_service import MemoryService, TodoService
+from app.deepspace.memory.service import MemoryService, TodoService
 from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.services.task_loop import DeepSpaceTaskLoopStore
@@ -45,7 +45,10 @@ def test_reconciliation_is_read_only_for_source_data(
     token = _login(client, seeded)
     response = client.post(
         "/api/v1/storage/reconcile",
-        headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded.tenant_id)},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "X-Tenant-Id": str(seeded.tenant_id),
+        },
     )
     assert response.status_code == 200
     assert response.json()["status"] == "complete"
@@ -211,7 +214,10 @@ def test_deepspace_archived_conversation_is_hidden_and_restorable(
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
     seeded = seed_user(
-        "deepspace-archive-tenant", "deepspace-archive@example.com", "StrongPass!1234", ("user",)
+        "deepspace-archive-tenant",
+        "deepspace-archive@example.com",
+        "StrongPass!1234",
+        ("user",),
     )
     repo = DeepSpaceChatRepository(db_session)
     conversation = repo.create_conversation(
@@ -326,7 +332,10 @@ def test_deepspace_event_can_be_linked_to_its_agent_run(
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
     seeded = seed_user(
-        "event-run-link-tenant", "event-run-link@example.com", "StrongPass!1234", ("user",)
+        "event-run-link-tenant",
+        "event-run-link@example.com",
+        "StrongPass!1234",
+        ("user",),
     )
     conversation = DeepSpaceChatRepository(db_session).create_conversation(
         tenant_id=seeded.tenant_id,

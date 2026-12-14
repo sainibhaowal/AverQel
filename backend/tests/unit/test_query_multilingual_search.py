@@ -8,7 +8,9 @@ from sqlalchemy.dialects import postgresql
 
 from app.documents.repositories import chunks as chunks_module
 from app.documents.repositories.chunks import ChunksRepository
-from app.documents.services.query_search_index import backfill_query_search_vectors_batch
+from app.documents.services.query_search_index import (
+    backfill_query_search_vectors_batch,
+)
 from app.system.repositories import base as base_repository_module
 
 

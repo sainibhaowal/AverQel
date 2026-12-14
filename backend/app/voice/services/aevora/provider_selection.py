@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.errors import ApiError
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
+from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.voice_api_provider import VOICE_PROVIDER_TYPES
 from app.voice.services.aevora.constants import (
     _CONSUME_TICKET_SCRIPT,

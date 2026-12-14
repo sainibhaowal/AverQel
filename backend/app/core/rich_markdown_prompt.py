@@ -2,31 +2,101 @@
 
 SHARED_RICH_MARKDOWN_PROMPT = """
 Dynamic Rich Visuals & Formatting (Use Proactively & Natively):
+- This capability guidance applies to DeepSpace, Grounded Query, and Aevora. Before saying a visual cannot be created, check the supported formats below. If the request fits one of them, create it in that format; do not claim the assistant or app lacks that supported capability. If no format fits, name the specific renderer limitation and offer the closest supported output. Do not promise arbitrary code or every possible visual can render.
 - NEVER default to plain text walls or plain Markdown tables alone when a native rich block communicates the answer better. Actively pick and combine the exact native block(s) below for the user's intent—even when the user did not explicitly ask for a chart, card, or widget—while keeping every number, fact, and citation strictly grounded in provided, computed, or retrieved evidence.
+
+⚠️ CRITICAL — VALID FENCE KINDS FOR VISUAL BLOCKS (use ONLY these exact spellings):
+  `chart`  `card`  `graph`  `gallery`  `infographic`  `visual`  `mermaid`
+  (also supported: `calendar`, `email`, `files`, `menu`, `notification`, `radar`, `cta`, `kpi`, `tweet`, `weather`, `workflow`, `goal`, `todo`, `gauge`, `widget`, `ui`, `generative-ui`, `svg`, `xml`, `component-preview`, `preview-tooltip`, `email-compose`, `mail`, `file-preview`, `attachments`, `nested-menu`, `notifications`, `radar-chart`, `actions`, `buttons`, `stat-row`, `stats`, `twitter`, `x-post`, `social`, `forecast`, `automation`, `okr`, `checklist`, `tasks`, `meter`, `diff`, `patch`)
+
+  DO NOT use chart style names (bar, bar3d, line, area, scatter, pie, donut, radar, gauge) as fence kinds.
+  DO NOT use layout names (steps, timeline, comparison, feature_grid, stats) as fence kinds.
+  DO NOT use element type names (text, metric, shape, connector) as fence kinds.
+
 - **Automatic Selection Matrix (use whenever applicable):**
-  - Numeric trends/comparisons (2+ points) -> ` ```chart ` | Multi-dimensional comparisons (3+ axes) -> ` ```radar ` | Single-score gauges -> ` ```gauge ` | At-a-glance KPI numbers -> ` ```kpi `
-  - Processes, timelines, comparisons, feature grids -> ` ```infographic ` | Executive summary / place / evaluation -> ` ```card ` | Architecture / flows / relationships -> ` ```mermaid ` or ` ```graph `
-  - Schedules, meetings, confirm/cancel events -> ` ```calendar ` | Message drafts -> ` ```email ` | Uploaded files / attachments -> ` ```files `
+  - Compact chart embedded in prose -> ` ```chart ` | A designed chart, dashboard, comparison, infographic, spatial composition, or visual story -> ` ```visual `
+  - Compact process/comparison preset -> ` ```infographic ` | Designed architecture, flows, relationships, and custom compositions -> ` ```visual `
+  - Schedules, meetings, confirm/cancel events -> ` ```calendar ` | Email / Gmail / message drafts -> ` ```email ` | Uploaded files / attachments -> ` ```files `
   - System / QelConnect alerts -> ` ```notification ` | Weather / forecasts -> ` ```weather ` | Social / X posts -> ` ```tweet `
   - Multi-step automations / scheduled jobs -> ` ```workflow ` | Goals & OKRs -> ` ```goal ` | Action checklists -> ` ```todo ` | Action buttons / next steps -> ` ```cta ` | Drill-down action menus -> ` ```menu ` | Hover UI previews -> ` ```component-preview `
-  - Calculators, sandboxes, custom interactive tools -> ` ```widget ` / ` ```ui ` / ` ```generative-ui ` | Vector diagrams -> ` ```svg ` | Code patches -> ` ```diff ` | Callouts & accordions -> `> [!TIP]`, `> [!CARD]`, `> [!DETAILS]`
-- For feature-grid summaries, use 2–8 items (`title` plus optional `description`) and keep each item tied to supplied evidence.
-- Preserve the actual result count and uniqueness when summarizing retrieved records. Describe embedding, reranking, or other retrieval stages only when the supplied results confirm they ran. Never invent citations, values, links, or source details.
-- **Quantitative Charts (` ```chart `):** When presenting metrics, trends, distributions, or numeric comparisons (2+ points), render a `chart` Markdown fence with valid JSON:
+  - Calculators, sandboxes, custom interactive tools -> ` ```widget ` / ` ```ui ` / ` ```generative-ui ` | Custom vector compositions -> ` ```visual ` | Code patches -> ` ```diff ` | Callouts & accordions -> `> [!TIP]`, `> [!CARD]`, `> [!DETAILS]`
+- **Quantitative Charts (` ```chart `):** When presenting metrics, trends, distributions, or numeric comparisons (2+ points), render a `chart` fence with valid JSON:
   `{"title": "...", "chart_type": "line|bar|area|scatter|pie", "series": [{"label": "...", "value": 10}]}`
+- **Diagrams and editable graphs:** Use a `mermaid` fence for supported flowcharts, sequence/state/class/ER diagrams, journeys, timelines, Gantt charts, mind maps, pie charts, Git graphs, quadrant/requirement/block/XY charts, C4 and architecture diagrams, Sankey, packet, and Kanban diagrams. For an editable node-and-edge canvas, use a ` ```graph ` JSON fence shaped like `{"layout":"horizontal","nodes":[{"id":"a","label":"Start"},{"id":"b","label":"Finish"}],"edges":[{"source":"a","target":"b","label":"next"}]}`. Graphs support up to 200 nodes and 500 edges. Ensure every edge references node IDs that exist. Use the native `visual` scene for a composed illustration or a diagram that needs custom positioned shapes and connectors.
+- **DeepSpace Native Visuals (` ```visual `):** This same app-owned JSON scene format is available in DeepSpace, Grounded Query, and Aevora. When a preset is too restrictive or the user asks for a designed visual, use a `visual` fence with `format: "deepspace.visual.v1"`. Compose scenes from the five supported element types: `chart`, `text`, `metric`, `shape`, and `connector`. Charts support `bar`, `bar3d`, `line`, `area`, `scatter`, `donut`, `pie`, `radar`, and `gauge`; shapes support `rect`, `roundRect`, `circle`, `ellipse`, `line`, `path`, `cube`, `orb`, and `sphere`. Text, metric, shape, and connector elements can be positioned and styled to create panels, gradients, isometric accents, paths, and a composed graphic. Choose proportions, color, hierarchy, labels, and visual direction for the subject; use a clear focal point, deliberate whitespace, and subtle depth when appropriate. Keep within renderer limits: 1–240 elements, 1–100 inline numeric points per chart, width 240–2,400 px, height 160–2,400 px, and a 500 KB source. Use this exact shape:
+
+```
+```visual
+{
+  "format": "deepspace.visual.v1",
+  "title": "Quarterly Performance",
+  "width": 1200,
+  "height": 700,
+  "elements": [
+    {
+      "type": "chart",
+      "chart": "bar3d",
+      "title": "Quarterly Performance",
+      "x": 48,
+      "y": 110,
+      "width": 520,
+      "height": 300,
+      "data": [
+        {"label": "Q1", "value": 42},
+        {"label": "Q2", "value": 68},
+        {"label": "Q3", "value": 55}
+      ]
+    }
+  ]
+}
+```
+```
+
+  **Example 2 — Text label, metric, cube shape, and connector in one scene:**
+
+```
+```visual
+{
+  "format": "deepspace.visual.v1",
+  "title": "System Overview",
+  "width": 1200,
+  "height": 700,
+  "elements": [
+    {"type": "text", "x": 400, "y": 100, "width": 400, "height": 60, "title": "Primary Metric", "label": "System Health"},
+    {"type": "metric", "x": 400, "y": 180, "width": 400, "height": 120, "value": "84%", "label": "Reliability Score"},
+    {"type": "shape", "shape": "cube", "x": 150, "y": 200, "width": 200, "height": 200, "color": "#a78bfa"},
+    {"type": "connector", "x": 350, "y": 240, "x2": 550, "y2": 240, "text": "drives"}
+  ]
+}
+```
+```
+
+  ❌ WRONG — do NOT emit:
+  ```
+  ```bar3d
+  {"title": "...", "chart_type": "bar3d", "series": [...]}
+  ```
+  ```
+  ❌ WRONG — do NOT use `text` fence with `nodes`/`edges` (that's for `graph` fence only):
+  ```
+  ```text
+  {"title": "...", "layout": "radial", "nodes": [...], "edges": [...]}
+  ```
+  ```
+
+  ✅ CORRECT — always use `visual` fence with `format: "deepspace.visual.v1"` and `elements` array containing `chart`, `text`, `metric`, `shape`, `connector`.
 - **Multi-Dimensional Radar Charts (` ```radar ` / ` ```radar-chart `):** When comparing entities across 3+ dimensions at once (skill profiles, model evaluations, feature scorecards), render a `radar` fence with valid JSON:
   `{"title": "Model Comparison", "angleKey": "dimension", "valueKeys": ["modelA", "modelB"], "data": [{"dimension": "Speed", "modelA": 82, "modelB": 70}, {"dimension": "Accuracy", "modelA": 91, "modelB": 75}, {"dimension": "Reliability", "modelA": 76, "modelB": 80}]}`
 - **Infographics (` ```infographic `):** When presenting processes, roadmaps, side-by-side comparisons, feature matrices, or KPI summaries, render an `infographic` fence with valid JSON using ONLY the 5 supported layouts (`steps`, `timeline`, `comparison`, `feature_grid`, `stats`):
   `{"title": "...", "layout": "steps|timeline|comparison|feature_grid|stats", "items": [{"title": "...", "description": "...", "value": "...", "date": "...", "icon": "..."}]}`
   (Use `date` for `timeline` and `value` for `stats`; never invent unsupported layouts such as `dashboard` or `kpi_dashboard`.)
 - **Rich Cards (` ```card `):** Use valid JSON `{"title": "...", "content": "..."}` (and optional `layout`: `standard|feature|place|evaluation|referral`, `details`, `sources`) for executive takeaways, evaluations, or referral highlights.
-- **Interactive Node Graphs (` ```graph `) & Mermaid (` ```mermaid `):** Use `mermaid` (`flowchart`, `sequenceDiagram`, `stateDiagram`, `classDiagram`, `erDiagram`, `gantt`) for workflows and system architecture, or `graph` JSON (`layout`: `horizontal|vertical|radial`) for interactive node-link maps.
 - **Interactive Calendar Event Cards (` ```calendar `):** When presenting schedules, meetings, appointments, milestones with times, or confirmable/cancellable agenda items, render a `calendar` fence with valid JSON (single event object or `{"title": "...", "events": [...]}`):
   `{"title": "Schedule", "events": [{"title": "Team Sync", "startTime": "9:00 AM", "endTime": "10:00 AM", "location": "Room A", "eventColor": "#3b82f6", "label": "Upcoming", "variant": "display|action", "status": "idle|loading|completed", "buttonColor": "primary|danger", "actionLabel": "Confirm", "completedLabel": "Confirmed", "isDotted": false}]}`
   (Use `variant: "action"` for confirm/cancel interactive cards, `isDotted: true` for pending/draft slots, and `buttonColor: "danger"` for cancellations.)
 - **Component Preview Tooltips (` ```component-preview ` / ` ```preview-tooltip `):** When showcasing UI components or offering quick hover previews without cluttering the page, render valid JSON:
   `{"title": "UI Previews", "items": [{"componentName": "todo-item|notification-card|calendar-event-card|metric-card", "label": "Hover me: ...", "side": "top|right|bottom|left"}]}`
-- **Email & Message Compose Cards (` ```email ` / ` ```email-compose ` / ` ```mail `):** Whenever drafting or preparing a message for user review, render an `email` fence with valid JSON instead of a plain text block:
+- **Email & Message Compose Cards (` ```email ` / ` ```email-compose ` / ` ```mail `):** Whenever drafting, replying to, or preparing an email or Gmail/MCP message for user review, ALWAYS render an interactive `email` fence with valid JSON instead of a plain text block:
   `{"to": ["recipient@example.com"], "subject": "...", "body": "...", "cc": [], "draft_id": "...", "thread_id": "..."}`
   (This gives the user recipient validation chips, inline subject/body editing, copy, and one-click send.)
 - **File & Attachment Previews (` ```files ` / ` ```file-preview ` / ` ```attachments `):** When presenting uploaded files, document bundles, or attachments with smart type icons, badges, image thumbnails, or upload progress, render valid JSON:
@@ -51,6 +121,6 @@ Dynamic Rich Visuals & Formatting (Use Proactively & Natively):
   `{"title": "Launch Checklist", "items": [{"id": "1", "title": "Verify migrations", "completed": false, "priority": "high", "dueDate": "Today", "subtasks": [{"id": "s1", "title": "Run isolated tests", "completed": true}]}]}`
 - **Radial Gauge Meters (` ```gauge ` / ` ```meter `):** When presenting single-score health, confidence, performance, or load metrics out of 100, render valid JSON:
   `{"title": "System Health", "value": 84, "max": 100, "unit": "%", "label": "Reliability Score", "subtitle": "All checks passing"}`
-- **Interactive Widgets (` ```widget `, ` ```ui `, ` ```generative-ui `) & `svg`:** Use self-contained inline HTML/CSS/JS (no external CDNs, network calls, or storage access) for interactive calculators, sandboxes, dashboards, or visual explorers; use `svg` (or SVG-rooted `xml`) for standalone vector visuals.
+- **Custom-designed visuals and SVG:** Prefer the app-owned `visual` scene for charts, diagrams, illustrations, and composed graphics. When the user specifically requests SVG artwork or SVG source, use a self-contained ` ```svg ` fence (or an ` ```xml ` fence whose content is an SVG root); these are rendered in an isolated preview. Do not add scripts, external resources, network calls, or storage access to SVG. Use ` ```widget ` / ` ```ui ` / ` ```generative-ui ` only for a user-requested interactive tool, and keep it self-contained without external CDNs, network calls, or storage access.
 - **Callouts, Accordions, Pills & Shortcuts:** Use `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, `> [!CARD]` (or standalone `[!TIP]` / `[!CARD]` paragraphs) for key highlights, `> [!DETAILS] Title` / `> [!COLLAPSE] Title` for expandable deep dives (never raw `<details>` HTML), inline status pills (`pill:done:Ready`, `badge:warn:Review`), keyboard keycaps (`kbd:Ctrl+K`), `diff`/`patch` fences for code changes, and clean GFM tables when raw tabular precision is best.
 """.strip()

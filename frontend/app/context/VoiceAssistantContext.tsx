@@ -21,7 +21,7 @@ import {
   type ProviderVoiceOption,
   listProviderVoiceOptions,
 } from "@/lib/providers-api";
-import { providerMatchesInventoryTab } from "@/components/providers/provider-visibility";
+import { providerMatchesInventoryTab } from "@/components/providers/visibility";
 import {
   DEFAULT_VOICE_ORB_SETTINGS,
   getPipelineMicrophoneResumeDeadline,

@@ -90,9 +90,9 @@ failure reasons while redacting sensitive data.
 ## Source references
 
 - `backend/app/ingestion/workers/tasks.py`
-- `backend/app/ingestion/services/ingestion_service.py`
-- `backend/app/ingestion/models/ingestion_job.py`
-- `backend/app/ingestion/repositories/ingestion_jobs.py`
+- `backend/app/ingestion/services/service.py`
+- `backend/app/ingestion/models/job.py`
+- `backend/app/ingestion/repositories/jobs.py`
 - `backend/app/documents/api/documents.py`
 - [Recovery and observability runbook](../library/08-ingestion-recovery-security-observability.md)
 - [Heavy file processing](../library/01-heavy-file-processing-architecture.md)

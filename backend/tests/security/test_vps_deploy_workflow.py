@@ -32,7 +32,7 @@ def test_deploy_uses_only_the_latest_published_release_tag() -> None:
     )
 
     assert 'test "$GITHUB_REF" = "refs/heads/main"' in resolve[0]["run"]
-    assert '[[ "$RELEASE_TAG" =~ ^v1\\.[0-9]+\\.[0-9]+$ ]]' in resolve_script
+    assert '[[ "$RELEASE_TAG" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]' in resolve_script
     assert 'RELEASE_VERSION="$RELEASE_TAG"' in resolve_script
     assert 'SHA="$(git rev-parse "$RELEASE_VERSION^{commit}")"' in resolve_script
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in resolve_script
@@ -71,7 +71,9 @@ def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
     assert "org.opencontainers.image.revision" in workflow_text
     assert "/app/.next/server /app/.next/static" in workflow_text
     assert "docker inspect averqel-frontend --format" in workflow_text
-    assert 'grep -Fq "${SHA:0:7}" <<< "$PUBLIC_FRONTEND_RESPONSE"' in workflow_text
+    assert "PUBLIC_FRONTEND_STATUS=" in workflow_text
+    assert '"git_sha"' in workflow_text
+    assert "${SHA:0:7}" in workflow_text
 
 
 def test_production_frontend_has_a_compose_readiness_check() -> None:
@@ -93,7 +95,7 @@ def test_cleanup_waits_for_public_health_and_never_prunes_volumes_or_images() ->
     )
 
     assert (
-        deploy.index("PUBLIC_FRONTEND_RESPONSE=")
+        deploy.index("PUBLIC_FRONTEND_STATUS=")
         < deploy.index("--remove-orphans")
         < deploy.index("docker image rm")
     )

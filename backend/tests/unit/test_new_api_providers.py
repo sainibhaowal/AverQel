@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 
 from app.providers.services.base import ProviderCapabilityError, ProviderRequestError
+from app.providers.services.management_service import SUPPORTED_PROVIDER_CATALOG
 from app.providers.services.manus_agent_provider import ManusAgentProvider
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.provider_management_service import SUPPORTED_PROVIDER_CATALOG
 from app.providers.services.reasoning_capabilities import supports_required_tool_choice
 from app.providers.services.registry import (
     OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES,
@@ -229,7 +229,10 @@ def test_nvidia_embedding_requests_include_input_type_for_documented_families(
             dimension=2,
             timeout_seconds=5,
             provider_name="nvidia-nim",
-            metadata={"base_url": "https://integrate.api.nvidia.com/v1", "api_key": "test-key"},
+            metadata={
+                "base_url": "https://integrate.api.nvidia.com/v1",
+                "api_key": "test-key",
+            },
             input_type="query",
         )
     )
@@ -245,7 +248,10 @@ def test_nvidia_embedding_requests_include_input_type_for_documented_families(
         dimension=2,
         timeout_seconds=5,
         provider_name="nvidia-nim",
-        metadata={"base_url": "https://integrate.api.nvidia.com/v1", "api_key": "test-key"},
+        metadata={
+            "base_url": "https://integrate.api.nvidia.com/v1",
+            "api_key": "test-key",
+        },
     )
     provider.embed_many(request)
     assert "input_type" not in sent
@@ -390,7 +396,11 @@ def test_manus_uploads_images_without_forwarding_api_key_to_presigned_storage(
                     }
                 )
             return _Response(
-                {"ok": True, "task_id": "task-image", "task_url": "https://manus.im/app/task-image"}
+                {
+                    "ok": True,
+                    "task_id": "task-image",
+                    "task_url": "https://manus.im/app/task-image",
+                }
             )
 
         @staticmethod
@@ -406,7 +416,10 @@ def test_manus_uploads_images_without_forwarding_api_key_to_presigned_storage(
                 return _Response(
                     {
                         "ok": True,
-                        "task": {"status": "stopped", "has_running_background_jobs": False},
+                        "task": {
+                            "status": "stopped",
+                            "has_running_background_jobs": False,
+                        },
                     }
                 )
             return _Response(
@@ -489,7 +502,9 @@ def test_manus_waiting_task_is_reported_without_automatic_action_approval(
     assert created == 1
 
 
-def test_manus_task_timeout_is_not_retried_as_a_new_task(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_manus_task_timeout_is_not_retried_as_a_new_task(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     created = 0
 
     class HTTP:

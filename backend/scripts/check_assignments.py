@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.auth.models.tenant import Tenant
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_assignment import ProviderAssignment
+from app.providers.models.assignment import ProviderAssignment
 
 
 async def check_assignments():

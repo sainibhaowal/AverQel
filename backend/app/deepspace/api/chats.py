@@ -98,12 +98,24 @@ from app.deepspace.services.turn_queue import (
     QueueTurnEditConflictError,
     QueueTurnNotEditableError,
 )
-from app.deepspace.workers.tasks import dispatch_deepspace_turn_queue, run_deepspace_task
-from app.platform.database.session import get_db, managed_db_session, set_db_tenant_context
-from app.providers.services.reasoning_capabilities import normalize_reasoning_effort_value
+from app.deepspace.workers.tasks import (
+    dispatch_deepspace_turn_queue,
+    run_deepspace_task,
+)
+from app.platform.database.session import (
+    get_db,
+    managed_db_session,
+    set_db_tenant_context,
+)
+from app.providers.services.reasoning_capabilities import (
+    normalize_reasoning_effort_value,
+)
 from app.query.services.visual_blocks import validate_visual_block_payload
 from app.realtime.event_bus import publish_event
-from app.system.models.storage_lifecycle import StorageArchiveManifest, StorageLifecycleItem
+from app.system.models.storage_lifecycle import (
+    StorageArchiveManifest,
+    StorageLifecycleItem,
+)
 from app.system.services.cache_service import get_redis_client
 from app.system.services.rate_limit_service import RateLimitService
 from app.system.services.storage_lifecycle import StorageLifecycleService
@@ -373,7 +385,9 @@ def _regeneration_source_snapshot(
     )
     if assistant is None or assistant.role != "assistant":
         raise ApiError(
-            code="MESSAGE_NOT_FOUND", message="DeepSpace turn not found.", status_code=404
+            code="MESSAGE_NOT_FOUND",
+            message="DeepSpace turn not found.",
+            status_code=404,
         )
     messages = list(
         repo.get_messages(
@@ -389,7 +403,9 @@ def _regeneration_source_snapshot(
     )
     if assistant_index < 0:
         raise ApiError(
-            code="MESSAGE_NOT_FOUND", message="DeepSpace turn not found.", status_code=404
+            code="MESSAGE_NOT_FOUND",
+            message="DeepSpace turn not found.",
+            status_code=404,
         )
     source_user = next(
         (item for item in reversed(messages[:assistant_index]) if item.role == "user"),
@@ -431,7 +447,10 @@ def _dispatch_deepspace_queue(
     except Exception:  # noqa: BLE001
         logger.exception(
             "Failed to dispatch a DeepSpace queue; the durable queue will retry",
-            extra={"tenant_id": str(tenant_id), "conversation_id": str(conversation_id)},
+            extra={
+                "tenant_id": str(tenant_id),
+                "conversation_id": str(conversation_id),
+            },
         )
 
 
@@ -520,7 +539,7 @@ def _history_message_sort_key(message: MessageSchema) -> tuple[str, str]:
 
 
 _VISUAL_FENCE_CONTENT_RE = re.compile(
-    r"(?P<open>```(?P<kind>chart|card|graph|gallery|infographic|json)[^\r\n]*\r?\n)"
+    r"(?P<open>```(?P<kind>chart|card|graph|gallery|infographic|json|visual)[^\r\n]*\r?\n)"
     r"(?P<body>[\s\S]*?)(?P<close>\r?\n```)",
     re.IGNORECASE,
 )
@@ -559,8 +578,15 @@ def _source_visual_block_revision(content: str, metadata: dict[str, Any], block_
             continue
         if not isinstance(block, dict):
             continue
-        if block.get("id") == block_id or block.get("block_id") == block_id:
+        deep_space = block.get("_deepSpace")
+        if (
+            block.get("id") == block_id
+            or block.get("block_id") == block_id
+            or (isinstance(deep_space, dict) and deep_space.get("id") == block_id)
+        ):
             revisions.append(_nonnegative_revision(block.get("revision")))
+            if isinstance(deep_space, dict):
+                revisions.append(_nonnegative_revision(deep_space.get("revision")))
 
     return max(revisions, default=0)
 
@@ -612,6 +638,28 @@ def _format_updated_visual_fence(
     updated = dict(block)
     updated["id"] = block_id
     updated["block_id"] = block_id
+    if updated.get("source") == "deepvisual_json":
+        try:
+            specification = json.loads(str(updated.get("syntax") or ""))
+        except (TypeError, ValueError):
+            specification = None
+        if isinstance(specification, dict):
+            metadata = specification.get("_deepSpace")
+            deep_space = dict(metadata) if isinstance(metadata, dict) else {}
+            deep_space.update(
+                {
+                    "id": block_id,
+                    "block_id": block_id,
+                    "revision": _nonnegative_revision(updated.get("revision")),
+                    "schema_version": _nonnegative_revision(updated.get("schema_version")) or 1,
+                }
+            )
+            specification["_deepSpace"] = deep_space
+            return (
+                f"{match.group('open')}"
+                f"{json.dumps(specification, ensure_ascii=False, indent=2)}"
+                f"{match.group('close')}"
+            )
     # Once the canonical id is present, subsequent edits find the block by
     # id. Keeping the original source string would become stale.
     updated["source_markdown"] = None
@@ -679,12 +727,19 @@ def _replace_visual_fence_content(
         if not isinstance(parsed, dict):
             continue
 
-        id_matches = parsed.get("id") == block_id or parsed.get("block_id") == block_id
+        deep_space = parsed.get("_deepSpace")
+        id_matches = (
+            parsed.get("id") == block_id
+            or parsed.get("block_id") == block_id
+            or (isinstance(deep_space, dict) and deep_space.get("id") == block_id)
+        )
         source_matches = (
             isinstance(source_markdown, str) and body.strip() == source_markdown.strip()
         )
         stored_block_matches = _source_block_matches_fence(parsed, previous_block)
         prefixes = {f"deepspace-{kind}"}
+        if kind == "visual":
+            prefixes.add("deepspace-native-visual")
         if block_type:
             prefixes.add(f"deepspace-{block_type}")
         stable_id_matches = any(
@@ -1161,14 +1216,18 @@ async def get_conversation_retention(
         is None
     ):
         raise ApiError(
-            code="NOT_FOUND", message="DeepSpace conversation not found.", status_code=404
+            code="NOT_FOUND",
+            message="DeepSpace conversation not found.",
+            status_code=404,
         )
     item = _conversation_retention_item(
         db, tenant_id=auth.tenant_id, conversation_id=conversation_id
     )
     if item is None:
         raise ApiError(
-            code="NOT_FOUND", message="Retention state is not available.", status_code=404
+            code="NOT_FOUND",
+            message="Retention state is not available.",
+            status_code=404,
         )
     manifest = db.execute(
         select(StorageArchiveManifest).where(
@@ -1202,14 +1261,18 @@ async def restore_conversation(
         is None
     ):
         raise ApiError(
-            code="NOT_FOUND", message="DeepSpace conversation not found.", status_code=404
+            code="NOT_FOUND",
+            message="DeepSpace conversation not found.",
+            status_code=404,
         )
     item = _conversation_retention_item(
         db, tenant_id=auth.tenant_id, conversation_id=conversation_id
     )
     if item is None:
         raise ApiError(
-            code="NOT_FOUND", message="Archived conversation was not found.", status_code=404
+            code="NOT_FOUND",
+            message="Archived conversation was not found.",
+            status_code=404,
         )
     try:
         manifest = StorageLifecycleService(db).restore_item(
@@ -1247,7 +1310,9 @@ async def update_conversation_retention_protection(
         is None
     ):
         raise ApiError(
-            code="NOT_FOUND", message="DeepSpace conversation not found.", status_code=404
+            code="NOT_FOUND",
+            message="DeepSpace conversation not found.",
+            status_code=404,
         )
     if (payload.legal_hold is not None or payload.admin_exempt is not None) and not is_admin_role(
         auth.roles
@@ -1262,7 +1327,9 @@ async def update_conversation_retention_protection(
     )
     if item is None:
         raise ApiError(
-            code="NOT_FOUND", message="Retention state is not available.", status_code=404
+            code="NOT_FOUND",
+            message="Retention state is not available.",
+            status_code=404,
         )
     try:
         item = StorageLifecycleService(db).set_source_protection(
@@ -1329,7 +1396,9 @@ async def create_conversation(
             db.commit()
         result = ConversationSchema.model_validate(conversation)
         await _publish_conversation_event(
-            auth=auth, event_type="conversation.created", conversation_id=conversation_id
+            auth=auth,
+            event_type="conversation.created",
+            conversation_id=conversation_id,
         )
         return result
 
@@ -1382,7 +1451,7 @@ async def get_chat_history(
                     "conversation_id": str(conversation_id),
                     "user_id": str(auth.user_id),
                     "limit": limit,
-                    "before_message_id": str(before_message_id) if before_message_id else None,
+                    "before_message_id": (str(before_message_id) if before_message_id else None),
                 },
                 timeout=INTERACTIVE_STORAGE_RPC_TIMEOUT_SECONDS,
                 channel="storage",
@@ -1676,7 +1745,9 @@ async def update_conversation(
             )
         _sync_client_owned_note_mirror(db=db, auth=auth, conversation=conversation)
         await _publish_conversation_event(
-            auth=auth, event_type="conversation.updated", conversation_id=conversation_id
+            auth=auth,
+            event_type="conversation.updated",
+            conversation_id=conversation_id,
         )
         return conversation
 
@@ -1785,7 +1856,9 @@ async def append_conversation_content(
             )
         _sync_client_owned_note_mirror(db=db, auth=auth, conversation=conversation)
         await _publish_conversation_event(
-            auth=auth, event_type="conversation.updated", conversation_id=conversation_id
+            auth=auth,
+            event_type="conversation.updated",
+            conversation_id=conversation_id,
         )
         return conversation
 
@@ -2002,7 +2075,9 @@ def get_deepspace_queue_state(
         is None
     ):
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found",
+            status_code=404,
         )
     queue_store = DeepSpaceTurnQueueStore(db)
     recovered = queue_store.recover_stale_claims(
@@ -2171,7 +2246,9 @@ def list_deepspace_turn_queue(
         is None
     ):
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found",
+            status_code=404,
         )
     queue_store = DeepSpaceTurnQueueStore(db)
     recovered = queue_store.recover_stale_claims(
@@ -2232,7 +2309,9 @@ async def clear_deepspace_queue(
         is None
     ):
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found",
+            status_code=404,
         )
 
     queue_store = DeepSpaceTurnQueueStore(db)
@@ -2410,7 +2489,9 @@ def edit_deepspace_queued_turn(
         raise ApiError(code="CONVERSATION_NOT_FOUND", message=str(exc), status_code=404) from exc
     if turn is None:
         raise ApiError(
-            code="QUEUE_TURN_NOT_FOUND", message="Queued prompt not found.", status_code=404
+            code="QUEUE_TURN_NOT_FOUND",
+            message="Queued prompt not found.",
+            status_code=404,
         )
     return QueuedTurnSchema.model_validate(turn)
 
@@ -2593,7 +2674,9 @@ async def bulk_delete_conversations(
     db.commit()
     for conversation_id in payload.conversation_ids:
         await _publish_conversation_event(
-            auth=auth, event_type="conversation.deleted", conversation_id=conversation_id
+            auth=auth,
+            event_type="conversation.deleted",
+            conversation_id=conversation_id,
         )
     return Response(status_code=204, headers={"X-Deleted-Count": str(count)})
 
@@ -2736,7 +2819,9 @@ async def stream_deepspace_chat(
     raw_payload = await request.json()
     if not isinstance(raw_payload, dict):
         raise ApiError(
-            code="INVALID_CHAT_REQUEST", message="Invalid chat request.", status_code=400
+            code="INVALID_CHAT_REQUEST",
+            message="Invalid chat request.",
+            status_code=400,
         )
     return await _stream_deepspace_chat_payload(
         raw_payload=raw_payload, request=request, auth=auth, settings=settings
@@ -2744,7 +2829,11 @@ async def stream_deepspace_chat(
 
 
 async def _stream_deepspace_chat_payload(
-    *, raw_payload: dict[str, Any], request: Request, auth: AuthContext, settings: Settings
+    *,
+    raw_payload: dict[str, Any],
+    request: Request,
+    auth: AuthContext,
+    settings: Settings,
 ) -> StreamingResponse:
     prompt = str(raw_payload.get("message", ""))
     conversation_id_raw = raw_payload.get("conversation_id")
@@ -2757,7 +2846,9 @@ async def _stream_deepspace_chat_payload(
             regenerate_message_id = uuid.UUID(regenerate_message_id_raw)
         except ValueError:
             raise ApiError(
-                code="MESSAGE_NOT_FOUND", message="DeepSpace turn not found.", status_code=404
+                code="MESSAGE_NOT_FOUND",
+                message="DeepSpace turn not found.",
+                status_code=404,
             ) from None
         if conversation_id is None:
             raise ApiError(
@@ -3189,7 +3280,9 @@ async def edit_and_regenerate_stream(
     )
     if conversation is None:
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found.",
+            status_code=404,
         )
 
     latest_user, assistant = repo.get_latest_turn_pair(
@@ -3331,7 +3424,7 @@ async def search_memories(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     results = await MemoryService(db).search_memories(
         tenant_id=auth.tenant_id, user_id=auth.user_id, query=query
@@ -3344,7 +3437,7 @@ async def list_memories(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> Any:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     return await MemoryService(db).list_all_memories(tenant_id=auth.tenant_id, user_id=auth.user_id)
 
@@ -3355,7 +3448,7 @@ async def write_memory(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     memory_id = await MemoryService(db).store_fact(
         tenant_id=auth.tenant_id,
@@ -3386,7 +3479,7 @@ async def get_memory_preferences(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     return await MemoryService(db).get_preferences(tenant_id=auth.tenant_id, user_id=auth.user_id)
 
@@ -3397,7 +3490,7 @@ async def update_memory_preferences(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     return await MemoryService(db).update_preferences(
         tenant_id=auth.tenant_id,
@@ -3415,7 +3508,7 @@ async def update_memory(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     memory = await MemoryService(db).update_memory(
         tenant_id=auth.tenant_id,
@@ -3439,7 +3532,7 @@ async def approve_memory_candidate(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     memory = await MemoryService(db).approve_memory_candidate(
         tenant_id=auth.tenant_id, user_id=auth.user_id, memory_id=memory_id
@@ -3459,7 +3552,7 @@ async def reject_memory_candidate(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> Response:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     deleted = await MemoryService(db).reject_memory_candidate(
         tenant_id=auth.tenant_id, user_id=auth.user_id, memory_id=memory_id
@@ -3478,7 +3571,7 @@ async def clear_personal_memory(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> Response:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     await MemoryService(db).clear_personal_memories(tenant_id=auth.tenant_id, user_id=auth.user_id)
     return Response(status_code=204)
@@ -3490,7 +3583,7 @@ async def forget_memory(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> Response:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     success = await MemoryService(db).forget_memory(
         tenant_id=auth.tenant_id, user_id=auth.user_id, key=key
@@ -3509,7 +3602,7 @@ async def cleanup_memories(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> Any:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     return await MemoryService(db).cleanup_duplicate_memories(
         tenant_id=auth.tenant_id, user_id=auth.user_id
@@ -3522,7 +3615,7 @@ async def cleanup_stale_memories(
     db: Session = Depends(get_db),
     retention_days: Annotated[int, Query(ge=1, le=3650)] = 7,
 ) -> Any:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     return await MemoryService(db).cleanup_stale_memories(
         tenant_id=auth.tenant_id,
@@ -3537,7 +3630,7 @@ async def evaluate_memory_retention(
     db: Session = Depends(get_db),
     retention_days: Annotated[int, Query(ge=1, le=3650)] = 7,
 ) -> Any:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     return await MemoryService(db).evaluate_memory_retention(
         tenant_id=auth.tenant_id,
@@ -3552,7 +3645,7 @@ async def evaluate_memory_quality(
     db: Session = Depends(get_db),
     sample_queries: Annotated[list[str] | None, Query()] = None,
 ) -> MemoryRetentionReportSchema:
-    from app.deepspace.memory.memory_service import MemoryService
+    from app.deepspace.memory.service import MemoryService
 
     report = await MemoryService(db).evaluate_memory_quality(
         tenant_id=auth.tenant_id,
@@ -3587,7 +3680,9 @@ def fork_conversation(
     )
     if source is None:
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found.",
+            status_code=404,
         )
 
     messages = list(
@@ -3605,7 +3700,9 @@ def fork_conversation(
         )
         if cutoff_idx is None:
             raise ApiError(
-                code="MESSAGE_NOT_FOUND", message="Checkpoint message not found.", status_code=404
+                code="MESSAGE_NOT_FOUND",
+                message="Checkpoint message not found.",
+                status_code=404,
             )
         messages = messages[: cutoff_idx + 1]
 
@@ -3653,7 +3750,9 @@ def revert_conversation(
     )
     if conversation is None:
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found.",
+            status_code=404,
         )
 
     messages = list(
@@ -3670,7 +3769,9 @@ def revert_conversation(
     )
     if cutoff_idx is None:
         raise ApiError(
-            code="MESSAGE_NOT_FOUND", message="Target message not found.", status_code=404
+            code="MESSAGE_NOT_FOUND",
+            message="Target message not found.",
+            status_code=404,
         )
 
     for msg in messages[cutoff_idx + 1 :]:
@@ -3701,7 +3802,9 @@ def get_conversation_permissions(
     )
     if conversation is None:
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found.",
+            status_code=404,
         )
     meta = getattr(conversation, "metadata_json", None)
     rules = list(meta.get("permission_rules") or []) if isinstance(meta, dict) else []
@@ -3726,7 +3829,9 @@ def update_conversation_permissions(
     )
     if conversation is None:
         raise ApiError(
-            code="CONVERSATION_NOT_FOUND", message="Conversation not found.", status_code=404
+            code="CONVERSATION_NOT_FOUND",
+            message="Conversation not found.",
+            status_code=404,
         )
     serialized = [rule.model_dump() for rule in payload.rules]
     existing_meta = getattr(conversation, "metadata_json", None)
@@ -3745,7 +3850,9 @@ def get_workspace_instructions(
 ) -> dict[str, Any]:
     """Discover AGENTS.md / CLAUDE.md / GEMINI.md instruction files for the workspace."""
     _ = auth
-    from app.deepspace.services.instruction_discovery import discover_workspace_instructions
+    from app.deepspace.services.instruction_discovery import (
+        discover_workspace_instructions,
+    )
 
     root = workspace_path or "."
     return {"instructions": discover_workspace_instructions(root)}

@@ -9,12 +9,12 @@ from sqlalchemy import select, text
 from app.core.config import Settings
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
+from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
 from app.system.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser

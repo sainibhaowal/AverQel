@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.ids import generate_uuid7_with_fallback
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_runtime import (
     DeepSpaceAgentRun,
@@ -400,7 +400,10 @@ def test_api_bulk_delete_conversations_endpoint(client, db_session, seed_user):
     from app.core.config import get_settings
 
     seeded = seed_user(
-        "DeletionTenantBulkAPI", "delete_bulk_api@test.com", "SecurePassword123!", ("user",)
+        "DeletionTenantBulkAPI",
+        "delete_bulk_api@test.com",
+        "SecurePassword123!",
+        ("user",),
     )
     conv_id1 = _seed_deepspace_conversation_with_runtime(
         db_session, seeded.tenant_id, seeded.user_id
@@ -452,10 +455,15 @@ def test_delete_message_invalidates_context_cache(client, db_session, seed_user)
     seeded = seed_user("DelMsgTenant", "del_msg@test.com", "SecurePassword123!", ("user",))
     repo = DeepSpaceChatRepository(db_session)
     conversation = repo.create_conversation(
-        tenant_id=seeded.tenant_id, user_id=seeded.user_id, title="Msg Delete Cache Test"
+        tenant_id=seeded.tenant_id,
+        user_id=seeded.user_id,
+        title="Msg Delete Cache Test",
     )
     repo.add_message(
-        tenant_id=seeded.tenant_id, conversation_id=conversation.id, role="user", content="Hello"
+        tenant_id=seeded.tenant_id,
+        conversation_id=conversation.id,
+        role="user",
+        content="Hello",
     )
     assistant_msg = repo.add_message(
         tenant_id=seeded.tenant_id,
@@ -547,7 +555,9 @@ def test_storage_cleanup_job_created_on_storage_failure(db_session, seed_user):
     db_session.commit()
 
     with patch.object(
-        StorageService, "delete_object", side_effect=RuntimeError("MinIO connection timed out")
+        StorageService,
+        "delete_object",
+        side_effect=RuntimeError("MinIO connection timed out"),
     ):
         deleted = repo.delete_conversation(
             tenant_id=tenant_id, conversation_id=conv_id, user_id=user_id

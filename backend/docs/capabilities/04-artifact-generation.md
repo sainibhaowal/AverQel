@@ -42,8 +42,8 @@ flowchart LR
    `backend/app/deepspace/workers/tasks.py`.
 5. Export service: `backend/app/deepspace/integrations/export_service.py`.
 6. Export API: `GET /api/v1/deepspace/export/{conversation_id}?format=...`.
-7. Frontend export controls: `DeepSpaceEditor.tsx` and Library components.
-8. Artifact panel: `frontend/app/dashboard/deepspace/_components/DeepSpaceMediaArtifacts.tsx`.
+7. Frontend export controls: `Editor.tsx` and Library components.
+8. Artifact panel: `frontend/app/dashboard/deepspace/_components/MediaArtifacts.tsx`.
 
 ## 3. Execution flow
 

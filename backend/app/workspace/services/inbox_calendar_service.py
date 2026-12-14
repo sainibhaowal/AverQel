@@ -16,8 +16,12 @@ from app.deepspace.services.mcp_bridge import normalize_mcp_result_for_agent
 from app.integrations.models.mcp_connection_policy import MCPConnectionPolicy
 from app.integrations.models.mcp_server import MCPServer
 from app.integrations.services.mcp_runtime import execute_mcp_server_tool
-from app.workspace.schemas import EmailDraftRequest, EmailToTodoRequest, WorkspaceTodoCreate
-from app.workspace.services.workspace_service import WorkspaceService
+from app.workspace.schemas import (
+    EmailDraftRequest,
+    EmailToTodoRequest,
+    WorkspaceTodoCreate,
+)
+from app.workspace.services.service import WorkspaceService
 
 logger = logging.getLogger(__name__)
 
@@ -80,11 +84,14 @@ def _extract_record_list(
 
 
 def _normalize_email_record(raw: dict[str, Any], idx: int) -> dict[str, Any]:
-    raw_headers = raw.get("headers")
-    headers = raw_headers if isinstance(raw_headers, dict) else {}
-    payload = raw.get("payload")
-    raw_payload_headers = payload.get("headers") if isinstance(payload, dict) else None
-    payload_headers = raw_payload_headers if isinstance(raw_payload_headers, list) else []
+    headers_obj = raw.get("headers")
+    headers: dict[str, Any] = headers_obj if isinstance(headers_obj, dict) else {}
+    payload_obj = raw.get("payload")
+    payload_headers: list[Any] = []
+    if isinstance(payload_obj, dict):
+        candidate_headers = payload_obj.get("headers")
+        if isinstance(candidate_headers, list):
+            payload_headers = candidate_headers
     header_map: dict[str, str] = {str(k).lower(): str(v) for k, v in headers.items()}
     for h in payload_headers:
         if isinstance(h, dict) and h.get("name"):
@@ -124,12 +131,19 @@ def _normalize_calendar_record(raw: dict[str, Any], idx: int) -> dict[str, Any]:
 
 
 def _build_limit_args(tool: dict[str, Any], limit: int) -> dict[str, Any]:
-    raw_schema = tool.get("inputSchema")
-    schema = raw_schema if isinstance(raw_schema, dict) else {}
-    raw_props = schema.get("properties")
-    props = raw_props if isinstance(raw_props, dict) else {}
+    schema_obj = tool.get("inputSchema")
+    schema: dict[str, Any] = schema_obj if isinstance(schema_obj, dict) else {}
+    props_obj = schema.get("properties")
+    props: dict[str, Any] = props_obj if isinstance(props_obj, dict) else {}
     clamped = max(1, min(limit, 50))
-    for candidate in ("max_results", "maxResults", "limit", "page_size", "top", "count"):
+    for candidate in (
+        "max_results",
+        "maxResults",
+        "limit",
+        "page_size",
+        "top",
+        "count",
+    ):
         if candidate in props:
             return {candidate: clamped}
     return {}
@@ -221,7 +235,14 @@ class InboxCalendarService:
 
         candidates = self._find_matching_tools(
             _MAIL_KEYWORDS,
-            ("list_messages", "list_emails", "fetch_emails", "list_threads", "search", "list"),
+            (
+                "list_messages",
+                "list_emails",
+                "fetch_emails",
+                "list_threads",
+                "search",
+                "list",
+            ),
         )
         if not candidates:
             return {
@@ -246,7 +267,14 @@ class InboxCalendarService:
             normalized = normalize_mcp_result_for_agent(raw)
             extracted = _extract_record_list(
                 normalized,
-                preferred_keys=("messages", "emails", "threads", "items", "results", "data"),
+                preferred_keys=(
+                    "messages",
+                    "emails",
+                    "threads",
+                    "items",
+                    "results",
+                    "data",
+                ),
             )
             messages = [
                 _normalize_email_record(item, i) for i, item in enumerate(extracted[:limit])
@@ -291,7 +319,11 @@ class InboxCalendarService:
                 settings=self.settings,
                 server=server,
                 tool_name=str(tool.get("name")),
-                arguments={"to": payload.to, "subject": payload.subject, "body": payload.body},
+                arguments={
+                    "to": payload.to,
+                    "subject": payload.subject,
+                    "body": payload.body,
+                },
             )
             return {"created": True, "result": normalize_mcp_result_for_agent(raw)}
         except Exception as exc:  # noqa: BLE001
@@ -393,15 +425,13 @@ async def build_live_daily_briefing(db: Session, auth: AuthContext) -> dict[str,
 
     base = WorkspaceService(db, auth.tenant_id, auth.user_id).build_daily_briefing()
     svc = InboxCalendarService(db, auth)
-    live_results: tuple[
-        dict[str, Any] | BaseException,
-        dict[str, Any] | BaseException,
-    ] = await asyncio.gather(
+    inbox_res: Any
+    cal_res: Any
+    inbox_res, cal_res = await asyncio.gather(
         svc.list_inbox(limit=6),
         svc.list_calendar_events(limit=6),
         return_exceptions=True,
     )
-    inbox_res, cal_res = live_results
 
     recent_emails: list[dict[str, Any]] = []
     upcoming_events: list[dict[str, Any]] = []

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 from app.query.services.answer_service import AnswerService
-from app.query.services.query_classifier import QueryType
+from app.query.services.classifier import QueryType
 
 
 def test_graph_payload_routing_emits_diagram_event() -> None:

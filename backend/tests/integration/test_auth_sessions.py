@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.auth.models.auth_session import AuthSession
 from app.auth.models.refresh_token import RefreshToken
+from app.auth.models.session import AuthSession
 from app.auth.models.user import User
 from app.core.config import get_settings
 from app.platform.database.session import set_db_tenant_context
@@ -34,7 +34,10 @@ def _login(client: TestClient, user: SeededUser, device_id: str) -> tuple[str, s
     assert response.status_code == 200
     refresh_cookie = SimpleCookie()
     refresh_cookie.load(response.headers["set-cookie"])
-    return response.json()["access_token"], refresh_cookie[get_settings().refresh_cookie_name].value
+    return (
+        response.json()["access_token"],
+        refresh_cookie[get_settings().refresh_cookie_name].value,
+    )
 
 
 def test_user_can_revoke_another_session_but_not_the_current_one(

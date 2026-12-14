@@ -29,9 +29,9 @@ import { fetchWithAuth } from "@/lib/api";
 import { getRoleLabel } from "@/lib/roles";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import ProfileIdentityEditor, {
+import IdentityEditor, {
   type ProfileIdentityDraft,
-} from "@/components/profile/ProfileIdentityEditor";
+} from "@/components/profile/IdentityEditor";
 import { useAuth } from "@/app/context/AuthContext";
 
 interface ProfileData {
@@ -356,7 +356,7 @@ export default function ProfilePage() {
             permissions stay the same.
           </p>
         </div>
-        <ProfileIdentityEditor
+        <IdentityEditor
           displayName={profile.display_name}
           avatar={profile.avatar}
           onSave={saveIdentity}

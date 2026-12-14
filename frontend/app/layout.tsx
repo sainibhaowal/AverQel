@@ -18,12 +18,18 @@ const PRODUCT_DESCRIPTION =
   "AverQel is an AI workspace for document management and search, source-grounded questions, DeepSpace conversations and agent workflows, configurable model providers, approved connected apps, Qel Connect shared spaces and messaging, feedback and support, and tenant-aware security and administration. Provider and app integrations require configuration; Qel Connect is experimental beta.";
 
 export const metadata: Metadata = {
-  title: BRAND_NAME,
+  metadataBase: new URL("https://averqel.com"),
+  title: `${BRAND_NAME} — Intelligence. All you need.`,
   description: PRODUCT_DESCRIPTION,
   keywords: [
     "document management",
     "source-cited answers",
+    "multilingual document search",
     "AI conversations",
+    "AI voice assistant",
+    "workspace productivity",
+    "daily briefing",
+    "task management",
     "shared workspaces",
     "AI models",
     "connected tools",
@@ -32,7 +38,15 @@ export const metadata: Metadata = {
     title: `${BRAND_NAME} - ${PRODUCT_SUMMARY}`,
     description: PRODUCT_DESCRIPTION,
     type: "website",
+    url: "https://averqel.com",
     siteName: BRAND_NAME,
+    images: [{ url: "/AverQel%20Logo/AverQel_Icon.svg", alt: BRAND_NAME }],
+  },
+  twitter: {
+    card: "summary",
+    title: `${BRAND_NAME} - ${PRODUCT_SUMMARY}`,
+    description: PRODUCT_DESCRIPTION,
+    images: ["/AverQel%20Logo/AverQel_Icon.svg"],
   },
   icons: {
     icon: "/AverQel%20Logo/AverQel_Icon.svg",

@@ -23,11 +23,11 @@ from app.documents.repositories.chunks import ChunksRepository
 from app.ingestion.services.embedding_service import EmbeddingService
 from app.ingestion.services.ocr_service import OcrService
 from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.providers.models.provider_config import ProviderConfig
+from app.providers.models.config import ProviderConfig
 from app.providers.services import registry as provider_registry
 from app.providers.services.selection_service import ProviderSelectionService
-from app.query.services.query_service import QueryService
 from app.query.services.retrieval_service import RetrievalService
+from app.query.services.service import QueryService
 from app.query.services.trace_service import TraceCollector
 
 pytestmark = [

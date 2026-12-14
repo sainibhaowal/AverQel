@@ -8,7 +8,7 @@ from sqlalchemy import func, select, text
 from app.core.config import get_settings
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_assignment import ProviderAssignment
+from app.providers.models.assignment import ProviderAssignment
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class VitalsService:
             if assignment:
                 vitals["llm"] = "connected"
             else:
-                from app.providers.models.provider_config import ProviderConfig
+                from app.providers.models.config import ProviderConfig
 
                 stmt_cfg = select(ProviderConfig).where(
                     ProviderConfig.tenant_id == tenant_id,
@@ -98,7 +98,7 @@ class VitalsService:
             if search_assignment:
                 vitals["web_search"] = "available"
             else:
-                from app.providers.models.provider_config import ProviderConfig
+                from app.providers.models.config import ProviderConfig
 
                 stmt_search_cfg = select(ProviderConfig).where(
                     ProviderConfig.tenant_id == tenant_id,

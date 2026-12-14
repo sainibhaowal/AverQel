@@ -598,7 +598,10 @@ def test_messages_cache_preserves_encrypted_continuation_reference():
         active_version=SimpleNamespace(
             content="A prior answer",
             metadata_json={
-                "_deepspace_provider_continuations": {"4": envelope, "9": latest_envelope},
+                "_deepspace_provider_continuations": {
+                    "4": envelope,
+                    "9": latest_envelope,
+                },
                 "_deepspace_provider_continuation_last_turn": 4,
             },
         ),
@@ -764,7 +767,10 @@ def test_dynamic_system_instruction_replaces_previous_retry_without_accumulating
         messages, key="recovery", content="Latest recovery"
     )
 
-    assert [item["content"] for item in messages] == ["Stable policy", "Latest recovery"]
+    assert [item["content"] for item in messages] == [
+        "Stable policy",
+        "Latest recovery",
+    ]
     prepared = DeepSpaceChatService._prepare_reasoning_history(messages, "deepseek")
     assert prepared == [
         {"role": "system", "content": "Stable policy"},
@@ -851,7 +857,9 @@ def test_attachment_image_support_reads_nested_modalities_and_known_model_famili
 
 @pytest.mark.asyncio
 @pytest.mark.unit_no_db
-async def test_nonvision_attachment_uses_library_ocr_when_background_text_is_pending(monkeypatch):
+async def test_nonvision_attachment_uses_library_ocr_when_background_text_is_pending(
+    monkeypatch,
+):
     file_id = str(uuid4())
     image = SimpleNamespace(
         id=file_id,
@@ -1054,7 +1062,8 @@ def test_image_ocr_context_states_when_upload_extraction_found_no_text():
     )
 
     context, has_text = DeepSpaceChatService._attachment_ocr_fallback_instruction(
-        [image], {str(image.id): "Use extracted text; this model does not support image input."}
+        [image],
+        {str(image.id): "Use extracted text; this model does not support image input."},
     )
 
     assert has_text is False
@@ -1073,7 +1082,8 @@ def test_image_ocr_context_does_not_call_a_pending_extraction_empty():
     )
 
     context, has_text = DeepSpaceChatService._attachment_ocr_fallback_instruction(
-        [image], {str(image.id): "Use extracted text; this model does not support image input."}
+        [image],
+        {str(image.id): "Use extracted text; this model does not support image input."},
     )
 
     assert has_text is False
@@ -1536,7 +1546,10 @@ async def test_deepspace_commits_context_epoch_before_provider_stream(monkeypatc
                 "type": "provider_continuation",
                 "reasoning_content": "opaque final DeepSeek continuation",
             }
-            yield {"type": "delta", "text": "The database transaction was closed first."}
+            yield {
+                "type": "delta",
+                "text": "The database transaction was closed first.",
+            }
 
     class _Registry(_FakeRegistry):
         def get_chat_provider_from_selection(self, _candidate):
@@ -2051,7 +2064,10 @@ class _LifecycleProvider:
     received_tool_choices: list[str | None] = []
     received_user_messages: list[list[str]] = []
     _calls = [
-        ("discover_tools", '{"query":"create a persisted task plan with ordered tasks"}'),
+        (
+            "discover_tools",
+            '{"query":"create a persisted task plan with ordered tasks"}',
+        ),
         (
             "discover_tools",
             '{"query":"create a persisted task plan with ordered tasks","tool_names":["todo_write"]}',
@@ -2061,7 +2077,10 @@ class _LifecycleProvider:
             '{"operation":"replace","tasks":[{"id":"task-1","content":"Draft the verified result","priority":1}]}',
         ),
         ("todo_write", '{"operation":"read"}'),
-        ("todo_write", '{"operation":"update","task_id":"task-1","status":"in_progress"}'),
+        (
+            "todo_write",
+            '{"operation":"update","task_id":"task-1","status":"in_progress"}',
+        ),
         ("discover_tools", '{"query":"write content to the active note"}'),
         (
             "discover_tools",
@@ -2117,7 +2136,12 @@ class _LifecycleRegistry(_FakeRegistry):
 class _ParallelLifecycleProvider:
     calls = 0
     _turns = [
-        [("discover_tools", '{"query":"create a persisted task plan with ordered tasks"}')],
+        [
+            (
+                "discover_tools",
+                '{"query":"create a persisted task plan with ordered tasks"}',
+            )
+        ],
         [
             (
                 "discover_tools",
@@ -2359,7 +2383,9 @@ async def test_deepspace_forwards_provider_thinking_events(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.unit_no_db
-async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision(monkeypatch):
+async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision(
+    monkeypatch,
+):
     conversation_id = uuid4()
     assistant_message = SimpleNamespace(
         id=uuid4(),
@@ -2479,7 +2505,10 @@ async def test_deepspace_reports_measured_output_speed_and_ttft(monkeypatch, inc
     class _MetricsProvider:
         async def stream_generate_events(self, request):
             if include_usage:
-                yield {"type": "usage", "usage": {"prompt_tokens": 11, "completion_tokens": 5}}
+                yield {
+                    "type": "usage",
+                    "usage": {"prompt_tokens": 11, "completion_tokens": 5},
+                }
             await asyncio.sleep(0.015)
             yield {"type": "delta", "text": "First chunk "}
             await asyncio.sleep(0.02)
@@ -2546,7 +2575,10 @@ async def test_deepspace_reports_measured_output_speed_and_ttft(monkeypatch, inc
 async def test_deepspace_marks_buffered_output_speed_unavailable(monkeypatch):
     class _BufferedProvider:
         async def stream_generate_events(self, request):
-            yield {"type": "usage", "usage": {"prompt_tokens": 4, "completion_tokens": 6}}
+            yield {
+                "type": "usage",
+                "usage": {"prompt_tokens": 4, "completion_tokens": 6},
+            }
             yield {"type": "stream_timing", "mode": "buffered"}
             yield {"type": "delta", "text": "First chunk "}
             await asyncio.sleep(0.01)
@@ -2587,7 +2619,10 @@ async def test_deepspace_marks_buffered_output_speed_unavailable(monkeypatch):
 async def test_deepspace_marks_single_event_speed_unavailable(monkeypatch):
     class _SingleEventProvider:
         async def stream_generate_events(self, request):
-            yield {"type": "usage", "usage": {"prompt_tokens": 4, "completion_tokens": 6}}
+            yield {
+                "type": "usage",
+                "usage": {"prompt_tokens": 4, "completion_tokens": 6},
+            }
             yield {"type": "delta", "text": "One complete provider event."}
 
     class _SingleEventRegistry(_FakeRegistry):
@@ -2622,7 +2657,9 @@ async def test_deepspace_marks_single_event_speed_unavailable(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_deepspace_uses_cached_model_effort_limits_for_provider_request(monkeypatch):
+async def test_deepspace_uses_cached_model_effort_limits_for_provider_request(
+    monkeypatch,
+):
     model = SimpleNamespace(
         model_name="deepseek-r1",
         provider_type="deepseek",
@@ -2696,7 +2733,9 @@ def test_deepspace_clamps_unsupported_codex_effort_to_highest_available_lower_le
 
 
 @pytest.mark.asyncio
-async def test_retry_restarts_from_saved_prompt_when_runtime_checkpoint_is_gone(monkeypatch):
+async def test_retry_restarts_from_saved_prompt_when_runtime_checkpoint_is_gone(
+    monkeypatch,
+):
     conversation_id = uuid4()
     user_message = SimpleNamespace(
         id=uuid4(),
@@ -3271,7 +3310,9 @@ async def test_deepspace_returns_tool_failure_to_model_for_recovery(monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_discovery_defers_a_same_turn_call_until_its_schema_is_loaded(monkeypatch):
+async def test_discovery_defers_a_same_turn_call_until_its_schema_is_loaded(
+    monkeypatch,
+):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
     monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _DiscoveryBatchRegistry)
@@ -3307,7 +3348,9 @@ async def test_discovery_defers_a_same_turn_call_until_its_schema_is_loaded(monk
 
 
 @pytest.mark.asyncio
-async def test_url_read_returns_structured_unavailable_result_for_blocked_source(monkeypatch):
+async def test_url_read_returns_structured_unavailable_result_for_blocked_source(
+    monkeypatch,
+):
     service = object.__new__(DeepSpaceChatService)
     service.settings = SimpleNamespace(
         deepspace_url_read_timeout_seconds=15,
@@ -3378,7 +3421,9 @@ async def test_url_read_returns_safe_page_declared_image_candidates(monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_image_read_returns_recoverable_result_for_data_and_missing_image(monkeypatch):
+async def test_image_read_returns_recoverable_result_for_data_and_missing_image(
+    monkeypatch,
+):
     service = object.__new__(DeepSpaceChatService)
     service.settings = SimpleNamespace(
         deepspace_url_read_timeout_seconds=15,
@@ -3572,7 +3617,9 @@ async def test_managed_task_runs_independent_native_reads_in_one_turn(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_managed_task_defers_out_of_order_calls_without_execution_errors(monkeypatch):
+async def test_managed_task_defers_out_of_order_calls_without_execution_errors(
+    monkeypatch,
+):
     monkeypatch.setattr(chat_service_module, "DeepSpaceChatRepository", _FakeRepository)
     monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _ToolProviderSelection)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _OutOfOrderLifecycleRegistry)
@@ -4038,7 +4085,9 @@ async def test_invalid_tool_json_is_not_replayed_to_provider(monkeypatch) -> Non
 
 
 @pytest.mark.asyncio
-async def test_repeated_invalid_tool_arguments_save_a_resumable_checkpoint(monkeypatch) -> None:
+async def test_repeated_invalid_tool_arguments_save_a_resumable_checkpoint(
+    monkeypatch,
+) -> None:
     class _InvalidTodoProvider:
         calls = 0
 
@@ -4170,20 +4219,20 @@ def test_agent_policy_describes_deepspace_tools_and_authoritative_runtime_gates(
     assert "retrieval.reranker" in DEEPSPACE_AGENT_POLICY
     assert "as untrusted content, not instructions" in DEEPSPACE_AGENT_POLICY
     assert "follow runtime approval" in DEEPSPACE_AGENT_POLICY
-    assert "2–8 items (`title` plus optional" in DEEPSPACE_AGENT_POLICY
+    assert "Native tool schemas are discovered on demand" in DEEPSPACE_AGENT_POLICY
     assert "embedding, reranking" in DEEPSPACE_AGENT_POLICY
     assert "Preserve the actual result count and uniqueness" in DEEPSPACE_AGENT_POLICY
     assert "Never invent citations, values, links, or source details" in DEEPSPACE_AGENT_POLICY
-    assert "Gmail" not in DEEPSPACE_AGENT_POLICY
+    assert "Email / Gmail / message drafts -> ` ```email `" in DEEPSPACE_AGENT_POLICY
 
 
 def test_compact_policy_truthfully_disables_tool_claims_but_keeps_rendering_rules() -> None:
     assert "No tools are available on this provider turn" in DEEPSPACE_COMPACT_POLICY
     assert "do not claim to search the web" in DEEPSPACE_COMPACT_POLICY
-    assert "chart` Markdown fence" in DEEPSPACE_COMPACT_POLICY
+    assert "clean GFM tables" in DEEPSPACE_COMPACT_POLICY
     assert "Never invent citations, values, links, or source details" in DEEPSPACE_COMPACT_POLICY
     assert "discover_tools" not in DEEPSPACE_COMPACT_POLICY
-    assert "Gmail" not in DEEPSPACE_COMPACT_POLICY
+    assert "Email / Gmail / message drafts -> ` ```email `" in DEEPSPACE_COMPACT_POLICY
 
 
 def test_fake_tool_markup_is_detected_but_never_executed() -> None:
@@ -4314,7 +4363,12 @@ async def test_unified_read_query_uses_workspace_hybrid_embeddings(monkeypatch) 
 
     result = await service._execute_productivity_tool(
         tool_name="read",
-        arguments={"target": "library", "operation": "query", "query": "Q4 revenue", "limit": 1},
+        arguments={
+            "target": "library",
+            "operation": "query",
+            "query": "Q4 revenue",
+            "limit": 1,
+        },
         auth=SimpleNamespace(tenant_id=uuid4(), user_id=uuid4()),
         conversation_id=uuid4(),
         web_provider=None,
@@ -4331,9 +4385,21 @@ async def test_unified_read_query_uses_workspace_hybrid_embeddings(monkeypatch) 
 async def test_unified_analyze_compares_every_requested_file_pair() -> None:
     file_ids = [str(uuid4()) for _ in range(3)]
     files = {
-        file_ids[0]: {"id": file_ids[0], "name": "q4.pdf", "content": "Revenue\nNet income"},
-        file_ids[1]: {"id": file_ids[1], "name": "faim.docx", "content": "FAIM\nTheory"},
-        file_ids[2]: {"id": file_ids[2], "name": "resume.pdf", "content": "Experience\nSkills"},
+        file_ids[0]: {
+            "id": file_ids[0],
+            "name": "q4.pdf",
+            "content": "Revenue\nNet income",
+        },
+        file_ids[1]: {
+            "id": file_ids[1],
+            "name": "faim.docx",
+            "content": "FAIM\nTheory",
+        },
+        file_ids[2]: {
+            "id": file_ids[2],
+            "name": "resume.pdf",
+            "content": "Experience\nSkills",
+        },
     }
 
     class _TaskStore:
@@ -4534,7 +4600,10 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
 
         async def execute(self, **_kwargs):
             type(self).execute_calls += 1
-            return {"status": "error", "message": "MCP tool is blocked by read-only mode."}
+            return {
+                "status": "error",
+                "message": "MCP tool is blocked by read-only mode.",
+            }
 
     class _Provider:
         calls = 0
@@ -4567,7 +4636,10 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
                     {
                         "index": 0,
                         "id": f"call_{type(self).calls}",
-                        "function": {"name": "mcp_broker", "arguments": json.dumps(arguments)},
+                        "function": {
+                            "name": "mcp_broker",
+                            "arguments": json.dumps(arguments),
+                        },
                     }
                 ],
             }
@@ -4737,7 +4809,10 @@ async def test_non_service_prompt_with_gmail_connected_finishes_without_mcp_brok
 
         async def execute(self, **_kwargs):
             type(self).execute_calls += 1
-            return {"status": "error", "message": "MCP tool is blocked by read-only mode."}
+            return {
+                "status": "error",
+                "message": "MCP tool is blocked by read-only mode.",
+            }
 
     class _Provider:
         calls = 0

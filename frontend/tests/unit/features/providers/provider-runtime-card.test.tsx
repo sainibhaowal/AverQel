@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import ProviderRuntimeCard from "@/components/providers/ProviderRuntimeCard";
+import RuntimeCard from "@/components/providers/RuntimeCard";
 import type { ProviderConfig } from "@/lib/providers-api";
 
 const embeddingProvider: ProviderConfig = {
@@ -32,7 +32,7 @@ const embeddingProvider: ProviderConfig = {
 describe("provider runtime card", () => {
   it("stays compact while keeping its status and actions readable", () => {
     render(
-      <ProviderRuntimeCard
+      <RuntimeCard
         title="Embedding active"
         provider={embeddingProvider}
         onPing={vi.fn()}

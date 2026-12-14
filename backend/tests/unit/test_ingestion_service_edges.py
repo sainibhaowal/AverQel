@@ -9,7 +9,7 @@ import pytest
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.ingestion.services.ingestion_service import (
+from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
     make_storage_key,
@@ -276,10 +276,10 @@ def test_process_ingestion_job_empty_parse_marks_failed(
     )
     service = _service(settings)
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.add_user_notification", lambda *a, **kw: None
+        "app.ingestion.services.service.add_user_notification", lambda *a, **kw: None
     )
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.notify_platform_admins",
+        "app.ingestion.services.service.notify_platform_admins",
         lambda *a, **kw: None,
     )
     service.jobs = _Jobs(job)
@@ -306,10 +306,10 @@ def test_process_ingestion_job_no_parts_marks_failed(
     )
     service = _service(settings)
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.add_user_notification", lambda *a, **kw: None
+        "app.ingestion.services.service.add_user_notification", lambda *a, **kw: None
     )
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.notify_platform_admins",
+        "app.ingestion.services.service.notify_platform_admins",
         lambda *a, **kw: None,
     )
     service.jobs = _Jobs(job)
@@ -336,10 +336,10 @@ def test_process_ingestion_job_all_sanitized_out_marks_failed(
     )
     service = _service(settings)
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.add_user_notification", lambda *a, **kw: None
+        "app.ingestion.services.service.add_user_notification", lambda *a, **kw: None
     )
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.notify_platform_admins",
+        "app.ingestion.services.service.notify_platform_admins",
         lambda *a, **kw: None,
     )
     service.jobs = _Jobs(job)
@@ -368,10 +368,10 @@ def test_process_ingestion_job_storage_error_path(
     )
     service = _service(settings)
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.add_user_notification", lambda *a, **kw: None
+        "app.ingestion.services.service.add_user_notification", lambda *a, **kw: None
     )
     monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.notify_platform_admins",
+        "app.ingestion.services.service.notify_platform_admins",
         lambda *a, **kw: None,
     )
     service.jobs = _Jobs(job)
@@ -618,8 +618,6 @@ def test_compute_retry_delay_uses_backoff_and_jitter(
 ) -> None:
     service = _service(settings)
     settings.ingestion_retry_backoff_seconds = 5
-    monkeypatch.setattr(
-        "app.ingestion.services.ingestion_service.secrets.randbelow", lambda n: n - 1
-    )
+    monkeypatch.setattr("app.ingestion.services.service.secrets.randbelow", lambda n: n - 1)
     delay = service.compute_retry_delay(current_attempt=3)
     assert delay == (5 * (2**2)) + 5

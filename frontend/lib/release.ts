@@ -17,3 +17,7 @@ export const DESKTOP_DOWNLOAD_BASE_URL =
 export const DESKTOP_LINUX_DOWNLOAD_URL = `${DESKTOP_DOWNLOAD_BASE_URL.replace(/\/$/, "")}/AverQel-linux-amd64.deb`;
 
 export const DESKTOP_WINDOWS_DOWNLOAD_URL = `${DESKTOP_DOWNLOAD_BASE_URL.replace(/\/$/, "")}/AverQel-windows-x64.exe`;
+
+/** Release index for builds without a stable direct-file URL (ARM64, AppImage,
+ * rpm, and the unsigned macOS DMGs published with each release). */
+export const DESKTOP_RELEASES_URL = "https://github.com/sainibhaowal/AverQel/releases/latest";

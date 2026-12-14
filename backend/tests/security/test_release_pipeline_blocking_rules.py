@@ -36,18 +36,30 @@ def test_ci_has_parallel_gates_and_one_required_aggregate() -> None:
     assert "CI Passed" in _read(".github/workflows/ci.yml")
 
 
-def test_manual_release_publishes_merged_pr_descriptions() -> None:
+def test_release_please_opens_reviewed_release_pr_from_main() -> None:
     workflow = _workflow(".github/workflows/release-please.yml")
     text = _read(".github/workflows/release-please.yml")
-    assert "workflow_dispatch" in workflow["on"]
-    assert "pull_request" not in workflow["on"]
-    assert "merged-prs.jsonl" in text
-    assert "--pr-data-file merged-prs.jsonl" in text
-    assert "gh pr create" not in text
-    assert "CI Passed" in text
-    assert "git tag -a" in text
-    assert "gh release create" in text
-    assert "github.sha" in text
+    assert set(workflow["on"]) == {"push"}
+    assert workflow["on"]["push"]["branches"] == ["main"]
+    assert "if" not in workflow["jobs"]["release-please"]
+    assert "googleapis/release-please-action@v5" in text
+    assert "release-please-config.json" in text
+    assert ".release-please-manifest.json" in text
+    assert "secrets.RELEASE_PLEASE_TOKEN" in text
+    assert workflow["permissions"]["contents"] == "write"
+    assert workflow["permissions"]["pull-requests"] == "write"
+    assert workflow["permissions"]["issues"] == "write"
+    # Tag and GitHub Release creation are delegated to Release Please; the
+    # workflow must not mint versions, push tags, or push to main itself.
+    # The per-version changelog job may only push notes commits to the
+    # release-please PR branch.
+    assert "gh release create" not in text
+    assert "git tag" not in text
+    assert "git push --tags" not in text
+    assert "refs/tags" not in text
+    assert "git push origin main" not in text
+    assert "per-version-changelog" in workflow["jobs"]
+    assert "write-version-changelog.py" in text
 
 
 def test_desktop_artifacts_are_separate_and_upload_only_to_existing_release() -> None:

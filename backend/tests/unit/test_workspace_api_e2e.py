@@ -13,7 +13,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.auth.dependencies import AuthContext, get_auth_context
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
 from app.main import app
@@ -21,7 +21,7 @@ from app.platform.database.base import Base
 from app.platform.database.session import get_db
 from app.system.services.storage_quota import StorageQuotaService
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
-from app.workspace.services.workspace_service import (
+from app.workspace.services.service import (
     WorkspaceService,
     format_active_persona_instruction,
 )

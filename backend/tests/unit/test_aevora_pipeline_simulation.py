@@ -125,13 +125,19 @@ def test_aevora_pipeline_simulation_full_turn_with_tools_audio_and_metrics(
                         {
                             "index": 0,
                             "id": "sim_call_1",
-                            "function": {"name": "aevora_remember", "arguments": '{"key":"city"}'},
+                            "function": {
+                                "name": "aevora_remember",
+                                "arguments": '{"key":"city"}',
+                            },
                         }
                     ],
                 }
             else:
                 yield {"type": "delta", "text": "**Got it**, I saved `Berlin`. "}
-                yield {"type": "delta", "text": "See [forecast](https://example.com) next."}
+                yield {
+                    "type": "delta",
+                    "text": "See [forecast](https://example.com) next.",
+                }
 
     async def _fake_exec_tool(name: str, args: dict[str, Any], **_kw: Any) -> dict[str, Any]:
         return {"ok": True, "name": name, "args": args}
@@ -339,7 +345,9 @@ def test_aevora_pipeline_backup_failover_and_trajectory(
         await kwargs["on_pcm_chunk"](b"\x01\x00\x02\x00" * 10, 24000)
 
     monkeypatch.setattr(
-        registry_mod.ProviderRegistry, "get_chat_provider_from_selection", _select_provider
+        registry_mod.ProviderRegistry,
+        "get_chat_provider_from_selection",
+        _select_provider,
     )
     monkeypatch.setattr(aevora_api, "_stream_hosted_tts_audio", _fake_stream_tts)
 
@@ -823,7 +831,10 @@ def test_hosted_streaming_stt_parsing_and_pipeline_integration(
     assert parse_hosted_stt_message(
         "deepgram",
         json.dumps(
-            {"channel": {"alternatives": [{"transcript": "hello world"}]}, "is_final": True}
+            {
+                "channel": {"alternatives": [{"transcript": "hello world"}]},
+                "is_final": True,
+            }
         ),
     ) == [("final", "hello world")]
     assert parse_hosted_stt_message(
@@ -1375,7 +1386,10 @@ async def test_multistep_interleaved_speak_tool_markdown_flow(
                 }
 
     async def _fake_exec_tool(name: str, _args: dict[str, Any], **_kw: Any) -> dict[str, Any]:
-        return {"tool": name, "results": [{"title": "Quantum", "url": "https://example.com"}]}
+        return {
+            "tool": name,
+            "results": [{"title": "Quantum", "url": "https://example.com"}],
+        }
 
     monkeypatch.setattr(
         ProviderRegistry,
@@ -1540,12 +1554,9 @@ async def test_native_wake_word_gate_blocks_non_wake_speech(
         def __init__(self, **_kwargs: object) -> None:
             self.calls = 0
 
-        def accept_pcm16(self, pcm: bytes, *, now: float) -> list[bytes]:
+        def accept_pcm16(self, pcm: bytes, *, now: float = 0.0) -> list[bytes]:
             self.calls += 1
             return [pcm]
-
-        def flush_if_silent(self, *, now: float, partial_text: str = "") -> bytes | None:
-            return None
 
     transcripts = iter(["check the weather", "hey aevora check the weather"])
     monkeypatch.setattr(live_adapters, "NeuralVadSession", FakeVad)

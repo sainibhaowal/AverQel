@@ -5,12 +5,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.ingestion.services.ingestion_service import IngestionService
+from app.ingestion.services.service import IngestionService
 from app.platform.worker.celery_app import celery_app
 
 
 @pytest.mark.parametrize("filename", ["docker-compose.yml", "docker-compose.prod.yml"])
-def test_compose_keeps_light_and_heavy_ingestion_on_bounded_workers(filename: str) -> None:
+def test_compose_keeps_light_and_heavy_ingestion_on_bounded_workers(
+    filename: str,
+) -> None:
     compose_path = Path(__file__).resolve().parents[2] / filename
     with compose_path.open(encoding="utf-8") as compose_file:
         services = yaml.safe_load(compose_file)["services"]

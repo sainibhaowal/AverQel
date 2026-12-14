@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main --tags --force
-          [[ "$RELEASE_TAG" =~ ^v1\.[0-9]+\.[0-9]+$ ]] || {
-            echo "::error::Release tag must use the canonical v1.X.Y format: $RELEASE_TAG"
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Release tag must use the canonical vX.Y.Z format: $RELEASE_TAG"
             exit 1
           }
           RELEASE_VERSION="$RELEASE_TAG"
@@ -64,7 +64,7 @@ jobs:
             echo "::error::Release tag $RELEASE_VERSION does not point to a commit on protected main."
             exit 1
           }
-          LATEST_TAG="$(git tag --merged "$MAIN_SHA" --list 'v1.*.*' --sort=-version:refname | head -n 1)"
+          LATEST_TAG="$(git tag --merged "$MAIN_SHA" --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -n 1)"
           [[ "$RELEASE_VERSION" == "$LATEST_TAG" ]] || {
             echo "::error::Selected tag $RELEASE_VERSION is stale; latest canonical tag on main is $LATEST_TAG."
             exit 1
@@ -366,6 +366,7 @@ jobs:
     name: Pull tested images and deploy VPS
     needs: [resolve-source, build-and-test-images]
     runs-on: ubuntu-latest
+    environment: production
     permissions:
       contents: read
       packages: read
@@ -439,7 +440,7 @@ jobs:
             echo "::error::Selected tag commit is no longer reachable from protected main."
             exit 1
           }
-          LATEST_TAG="$(git tag --merged "$MAIN_SHA" --list 'v1.*.*' --sort=-version:refname | head -n 1)"
+          LATEST_TAG="$(git tag --merged "$MAIN_SHA" --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -n 1)"
           [[ "$LATEST_TAG" == "$RELEASE_VERSION" ]] || {
             echo "::error::Selected tag $RELEASE_VERSION became stale during the image build; latest tag is $LATEST_TAG."
             exit 1
@@ -655,10 +656,14 @@ jobs:
             # public origin serves. Keep the healthy VPS release in place if
             # a proxy/cache still serves old web assets, but fail this run so
             # the mismatch is visible to the operator.
+            # The frontend root redirects into the app (there is no landing
+            # page in this frontend), so version+SHA are verified on the
+            # readiness JSON above and public frontend reachability is
+            # verified by a 2xx response after redirects.
             SKIP_ROLLBACK="1"
-            PUBLIC_FRONTEND_RESPONSE="$(curl --fail --location --silent --show-error --retry 12 --retry-delay 5 --retry-connrefused "$PUBLIC_ORIGIN/")"
-            if ! grep -Fq "$VERSION" <<< "$PUBLIC_FRONTEND_RESPONSE" \
-              || ! grep -Fq "${SHA:0:7}" <<< "$PUBLIC_FRONTEND_RESPONSE"; then
+            PUBLIC_FRONTEND_STATUS="$(curl --location --silent --output /dev/null --write-out '%{http_code}' --retry 12 --retry-delay 5 --retry-connrefused "$PUBLIC_ORIGIN/")"
+            if [[ ! "$PUBLIC_FRONTEND_STATUS" =~ ^2[0-9][0-9]$ ]] \
+              || ! echo "$PUBLIC_RESPONSE" | grep -Eq '"git_sha"[[:space:]]*:[[:space:]]*"'"${SHA:0:7}"'"'; then
               echo "::error::Public frontend does not serve version $VERSION from commit ${SHA:0:7}. The VPS container is healthy; not rolling it back while checking proxy or cache routing."
               exit 1
             fi

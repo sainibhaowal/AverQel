@@ -19,9 +19,9 @@ import { useTheme } from "@/app/context/ThemeContext";
 import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
 import QelConnectMark from "@/components/ui/QelConnectMark";
 import AverQelLogo from "@/components/ui/AverQelLogo";
-import ProfileIdentityEditor, {
+import IdentityEditor, {
   type ProfileIdentityDraft,
-} from "@/components/profile/ProfileIdentityEditor";
+} from "@/components/profile/IdentityEditor";
 import QuickProviderSetup from "./QuickProviderSetup";
 import { fetchWithAuth } from "@/lib/api";
 
@@ -283,7 +283,7 @@ export default function WelcomeFlow() {
                       Choose a display name and avatar. Your sign-in email and account role are not
                       changed.
                     </p>
-                    <ProfileIdentityEditor
+                    <IdentityEditor
                       displayName={user.display_name}
                       avatar={user.avatar}
                       submitLabel="Save and continue"

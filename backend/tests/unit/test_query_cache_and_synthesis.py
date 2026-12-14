@@ -3,8 +3,8 @@ from uuid import uuid4
 import pytest
 
 from app.query.services.chunk_cache import ChunkMetadataCache
-from app.query.services.query_service import QueryService
 from app.query.services.retrieval_service import RetrievedChunk
+from app.query.services.service import QueryService
 from app.query.services.synthesis_service import (
     MatrixCell,
     _score_overlap,

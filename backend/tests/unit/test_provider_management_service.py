@@ -5,9 +5,9 @@ from app.auth.models.user import User
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.services.provider_management_service import ProviderManagementService
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.services.management_service import ProviderManagementService
 from tests.conftest import _generate_test_collection_code
 
 
@@ -748,7 +748,7 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
             supports_model_listing=True,
             supports_model_install=False,
             default_chat_model=None,
-            default_embedding_model="ibm-granite/granite-embedding-97m-multilingual-r2",
+            default_embedding_model="Qwen/Qwen3-Embedding-0.6B",
             timeout_seconds=30,
             priority=10,
             metadata_json={},
@@ -771,12 +771,12 @@ def test_sentence_transformers_embedding_assignment_uses_static_dimension(
             workspace_id=None,
             feature_scope="embeddings",
             provider_config_id=provider.id,
-            model_name="ibm-granite/granite-embedding-97m-multilingual-r2",
+            model_name="Qwen/Qwen3-Embedding-0.6B",
             enabled=True,
             priority=100,
         )
 
-        assert assignment.model_name == "ibm-granite/granite-embedding-97m-multilingual-r2"
+        assert assignment.model_name == "Qwen/Qwen3-Embedding-0.6B"
     finally:
         session.rollback()
         session.close()

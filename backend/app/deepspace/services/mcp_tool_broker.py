@@ -23,7 +23,13 @@ MCP_CALL_TOOL = "mcp_call_tool"
 MCP_GET_RESULT = "mcp_get_result"
 MCP_BROKER_TOOL = "mcp_broker"
 MCP_BROKER_TOOL_NAMES = frozenset(
-    {MCP_BROKER_TOOL, MCP_SEARCH_TOOLS, MCP_GET_TOOL_SCHEMA, MCP_CALL_TOOL, MCP_GET_RESULT}
+    {
+        MCP_BROKER_TOOL,
+        MCP_SEARCH_TOOLS,
+        MCP_GET_TOOL_SCHEMA,
+        MCP_CALL_TOOL,
+        MCP_GET_RESULT,
+    }
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -60,7 +66,18 @@ _SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
         }
     ),
     frozenset(
-        {"todo", "todos", "task", "tasks", "issue", "issues", "ticket", "tickets", "linear", "jira"}
+        {
+            "todo",
+            "todos",
+            "task",
+            "tasks",
+            "issue",
+            "issues",
+            "ticket",
+            "tickets",
+            "linear",
+            "jira",
+        }
     ),
     frozenset({"github", "git", "repo", "repository", "pr", "pull", "commit", "branch"}),
     frozenset(
@@ -107,7 +124,10 @@ def _short_text(value: object, limit: int) -> str:
 def _schema_node(node: object, *, depth: int = 0, budget: list[int]) -> Any:
     """Build a small schema hint without changing the private exact schema."""
     if not isinstance(node, dict) or depth > 4 or budget[0] <= 0:
-        return {"type": "object", "description": "Additional schema details are private."}
+        return {
+            "type": "object",
+            "description": "Additional schema details are private.",
+        }
     budget[0] -= 1
     result: dict[str, Any] = {}
     for key in ("type", "required"):
@@ -374,7 +394,10 @@ class MCPToolBroker:
             if idx < 2 and schema:
                 compact_schema = _schema_node(schema, budget=[90])
                 encoded_schema = json.dumps(
-                    compact_schema, ensure_ascii=False, separators=(",", ":"), default=str
+                    compact_schema,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                    default=str,
                 )
                 if len(encoded_schema) <= inline_schema_budget:
                     entry["input_schema"] = compact_schema

@@ -33,8 +33,8 @@ from app.query.schemas.structured_response import (
     is_valid_mermaid_syntax,
     sanitize_mermaid_syntax,
 )
+from app.query.services.classifier import QueryType
 from app.query.services.prompt_templates import PromptTemplates
-from app.query.services.query_classifier import QueryType
 from app.query.services.retrieval_service import RetrievedChunk
 from app.query.services.snippet_service import SnippetService
 from app.query.services.visual_blocks import normalize_visual_markdown
@@ -1880,8 +1880,8 @@ class AnswerService:
             "\nIMPORTANT: Prefer clean markdown with headings, bullets, and tables when helpful."
             "\nIMPORTANT: Open and close every fenced block with exactly three backticks on their own lines, "
             "and close diagram fences before following Markdown prose."
-            "\nIMPORTANT: When the context contains numeric trends or quantitative comparisons (e.g. revenue, growth, percentages), use a ` ```chart ` block with the correct JSON payload to provide a high-fidelity visual."
-            "\nIMPORTANT: Do not use Mermaid for numeric charts or trends; use the dedicated ` ```chart ` block instead."
+            "\nIMPORTANT: For compact numeric trends or quantitative comparisons, use a ` ```chart ` block with valid JSON. When the user requests a designed chart, dashboard, or visual story, use the native ` ```visual ` scene format instead."
+            "\nIMPORTANT: Do not use Mermaid for numeric charts or trends; use ` ```chart ` for compact charts and ` ```visual ` for designed visual scenes."
         )
         if structured_output:
             sys_prompt += self._build_structured_output_instruction(

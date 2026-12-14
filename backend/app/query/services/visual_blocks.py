@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any
 
@@ -16,7 +17,7 @@ from app.query.schemas.stream_events import (
 )
 
 _VISUAL_FENCE_RE = re.compile(
-    r"```(?P<kind>chart|card|graph|gallery|infographic)\s*\n(?P<body>[\s\S]*?)\n```",
+    r"```(?P<kind>chart|card|graph|gallery|infographic|visual)\s*\n(?P<body>[\s\S]*?)\n```",
     re.IGNORECASE,
 )
 
@@ -78,6 +79,124 @@ class GalleryPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _validate_deepspace_visual(source: str) -> dict[str, Any]:
+    if len(source) > 500_000:
+        raise ValueError("visual specification exceeds the 500 KB limit")
+    try:
+        specification = json.loads(source)
+    except json.JSONDecodeError as exc:
+        raise ValueError("visual specification must be valid JSON") from exc
+    if not isinstance(specification, dict):
+        raise ValueError("DeepSpace visual must be a JSON object")
+    if specification.get("format") != "deepspace.visual.v1":
+        raise ValueError("unsupported DeepSpace visual format")
+    elements = specification.get("elements")
+    if not isinstance(elements, list) or not elements or len(elements) > 240:
+        raise ValueError("a DeepSpace visual must contain between 1 and 240 elements")
+    for dimension, minimum in (("width", 240), ("height", 160)):
+        value = specification.get(dimension, 1200 if dimension == "width" else 700)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(float(value))
+            or not minimum <= value <= 2_400
+        ):
+            raise ValueError(
+                f"DeepSpace visual {dimension} must be between {minimum} and 2,400 pixels"
+            )
+
+    chart_types = {
+        "bar",
+        "bar3d",
+        "line",
+        "area",
+        "scatter",
+        "donut",
+        "pie",
+        "radar",
+        "gauge",
+    }
+    element_types = {"chart", "text", "metric", "shape", "connector"}
+    shape_types = {
+        "rect",
+        "roundRect",
+        "circle",
+        "ellipse",
+        "line",
+        "path",
+        "cube",
+        "orb",
+        "sphere",
+    }
+    for element in elements:
+        if not isinstance(element, dict) or element.get("type") not in element_types:
+            raise ValueError("DeepSpace visual contains an unsupported element")
+        for key in ("x", "y", "width", "height"):
+            value = element.get(key)
+            if value is not None and (
+                isinstance(value, bool)
+                or not isinstance(value, int | float)
+                or not math.isfinite(float(value))
+                or abs(value) > 4_800
+            ):
+                raise ValueError(f"DeepSpace visual element {key} exceeds the drawing surface")
+            if key in {"width", "height"} and value is not None and (value <= 0 or value > 2_400):
+                raise ValueError(
+                    f"DeepSpace visual element {key} must be between 1 and 2,400 pixels"
+                )
+        if element.get("type") == "chart":
+            if element.get("chart", "bar") not in chart_types:
+                raise ValueError("DeepSpace visual contains an unsupported chart style")
+            data = element.get("data")
+            if not isinstance(data, list) or not 1 <= len(data) <= 100:
+                raise ValueError("native charts need between 1 and 100 inline points")
+            for point in data:
+                if not isinstance(point, dict):
+                    raise ValueError("each native chart point needs a finite numeric value")
+                value = point.get("value")
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, int | float)
+                    or not math.isfinite(value)
+                ):
+                    raise ValueError("each native chart point needs a finite numeric value")
+        if element.get("type") == "shape" and element.get("shape", "roundRect") not in shape_types:
+            raise ValueError("DeepSpace visual contains an unsupported shape")
+        if (
+            element.get("type") == "shape"
+            and element.get("shape") == "path"
+            and not isinstance(element.get("path"), str)
+        ):
+            raise ValueError("custom DeepSpace vector shapes need a path string")
+
+    node_count = 0
+
+    def reject_external_resources(node: Any, depth: int = 0) -> None:
+        nonlocal node_count
+        node_count += 1
+        if node_count > 40_000 or depth > 48:
+            raise ValueError("DeepSpace visual structure is too complex")
+        if isinstance(node, list):
+            for item in node:
+                reject_external_resources(item, depth + 1)
+            return
+        if not isinstance(node, dict):
+            return
+        if node.get("type") == "image" or "href" in node:
+            raise ValueError("external images and links are not allowed in DeepSpace visuals")
+        data = node.get("data")
+        if isinstance(data, list) and len(data) > 100:
+            raise ValueError("a DeepSpace chart can contain at most 100 data points")
+        path = node.get("path")
+        if isinstance(path, str) and len(path) > 5_000:
+            raise ValueError("a DeepSpace visual path exceeds the supported size")
+        for child in node.values():
+            reject_external_resources(child, depth + 1)
+
+    reject_external_resources(specification)
+    return specification
+
+
 def validate_visual_block_payload(payload: dict[str, Any]) -> None:
     """Validate a block before it is persisted from an interactive client."""
 
@@ -97,7 +216,9 @@ def validate_visual_block_payload(payload: dict[str, Any]) -> None:
         StreamInfographicPayload.model_validate({"id": "persisted-infographic", **clean_payload})
         return
     if kind == "diagram":
-        StreamDiagramPayload.model_validate({"id": "persisted-diagram", **clean_payload})
+        diagram = StreamDiagramPayload.model_validate({"id": "persisted-diagram", **clean_payload})
+        if diagram.source == "deepvisual_json":
+            _validate_deepspace_visual(diagram.syntax)
         return
     if kind == "graph":
         graph = clean_payload.get("graph", clean_payload)
@@ -145,6 +266,8 @@ def validate_visual_fence(kind: str, body: str) -> None:
                 "graph": graph,
             }
         )
+    elif normalized == "visual":
+        _validate_deepspace_visual(body)
     else:
         GalleryPayload.model_validate(payload)
 
@@ -255,6 +378,8 @@ def _infer_visual_json_kind(language: str, body: str) -> str | None:
         return None
     if not isinstance(payload, dict):
         return None
+    if payload.get("format") == "deepspace.visual.v1" and isinstance(payload.get("elements"), list):
+        return "visual"
     if normalized_language in visual_languages:
         return normalized_language
     graph = payload.get("graph")

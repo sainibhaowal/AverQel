@@ -24,10 +24,10 @@ from app.core.config import get_settings
 from app.documents.models.document import Document
 from app.documents.repositories.collections import CollectionsRepository
 from app.documents.repositories.documents import DocumentsRepository
-from app.ingestion.repositories.ingestion_jobs import IngestionJobsRepository
-from app.providers.models.provider_health_check import ProviderHealthCheck
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
-from app.providers.repositories.provider_health_checks import (
+from app.ingestion.repositories.jobs import IngestionJobsRepository
+from app.providers.models.health_check import ProviderHealthCheck
+from app.providers.repositories.configs import ProviderConfigsRepository
+from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
 from app.providers.services.selection_service import ProviderSelectionService

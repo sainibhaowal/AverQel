@@ -8,22 +8,22 @@ from app.auth.models.user import User
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_health_check import ProviderHealthCheck
-from app.providers.models.provider_model_cache import ProviderModelCache
-from app.providers.models.provider_secret import ProviderSecret
-from app.providers.models.provider_usage_record import ProviderUsageRecord
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.models.health_check import ProviderHealthCheck
+from app.providers.models.model_cache import ProviderModelCache
+from app.providers.models.secret import ProviderSecret
+from app.providers.models.usage_record import ProviderUsageRecord
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
-from app.providers.repositories.provider_health_checks import (
+from app.providers.repositories.configs import ProviderConfigsRepository
+from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
-from app.providers.repositories.provider_secrets import ProviderSecretsRepository
-from app.providers.repositories.provider_usage_records import (
+from app.providers.repositories.model_cache import ProviderModelCacheRepository
+from app.providers.repositories.secrets import ProviderSecretsRepository
+from app.providers.repositories.usage_records import (
     ProviderUsageRecordsRepository,
 )
 

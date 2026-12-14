@@ -323,9 +323,10 @@ class StreamDiagramPayload(BaseModel):
         "mermaid_packet",
         "mermaid_kanban",
         "graph_canvas",
+        "native_visual",
     ] = "mermaid_flowchart"
-    source: Literal["mermaid", "graph_json"] = "mermaid"
-    syntax: str = ""
+    source: Literal["mermaid", "graph_json", "deepvisual_json"] = "mermaid"
+    syntax: str = Field(default="", max_length=500_000)
     description: str = ""
     incomplete: bool = False
     graph: GraphPayload | None = None

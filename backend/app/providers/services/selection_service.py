@@ -8,19 +8,19 @@ from typing import Literal
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
-from app.providers.repositories.provider_health_checks import (
+from app.providers.repositories.configs import ProviderConfigsRepository
+from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
+from app.providers.repositories.model_cache import ProviderModelCacheRepository
 from app.providers.services.context_window import resolve_verified_context_window
-from app.providers.services.provider_secret_service import ProviderSecretService
 from app.providers.services.registry import ProviderRegistry
+from app.providers.services.secret_service import ProviderSecretService
 from app.providers.services.types import (
     ProviderSelectionCandidate,
     ProviderSelectionResult,
@@ -287,7 +287,7 @@ class ProviderSelectionService:
                     "selected_provider_type": (
                         candidates[0].provider_type if candidates else "none"
                     ),
-                    "selected_model_name": candidates[0].model_name if candidates else "",
+                    "selected_model_name": (candidates[0].model_name if candidates else ""),
                 },
             )
         return ProviderSelectionResult(

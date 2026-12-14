@@ -12,7 +12,7 @@ from app.core.errors import ApiError
 from app.platform.database.session import get_db
 from app.query.schemas.batch import BatchQueryRequest, BatchQueryResponse
 from app.query.schemas.queries import QueryCitationResponse, QueryRequest, QueryResponse
-from app.query.services.query_service import QueryExecutionResult, QueryService
+from app.query.services.service import QueryExecutionResult, QueryService
 
 router = APIRouter(prefix="/intelligence", tags=["intelligence"])
 

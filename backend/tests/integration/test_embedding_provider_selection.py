@@ -3,12 +3,12 @@ from __future__ import annotations
 from app.core.config import get_settings
 from app.ingestion.services.embedding_service import EmbeddingService
 from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.providers.models.provider_assignment import ProviderAssignment
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.repositories.provider_assignments import (
+from app.providers.models.assignment import ProviderAssignment
+from app.providers.models.config import ProviderConfig
+from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
-from app.providers.repositories.provider_configs import ProviderConfigsRepository
+from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
 
 

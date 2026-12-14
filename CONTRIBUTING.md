@@ -138,50 +138,36 @@ chore(scope): maintain tooling without product behavior changes
 ```
 
 Breaking changes must be documented in the PR and called out in upgrade notes.
-The **Release - Manual source release** workflow is separate from pull-request
-CI. After merged product PRs have green CI, run it once from protected `main`.
-It calculates the next version, collects merged PR titles and descriptions
-since the previous tag, writes the changelog files, creates the immutable tag,
-and publishes the GitHub source release. Features increment the minor version,
-breaking changes increment the major version, and fixes, performance, security,
-and other maintenance changes increment the patch version. There is no
-generated release PR or second publish command.
+After a code PR with green CI is merged to `main`, Release Please runs
+automatically and opens or updates its reviewed release PR. That PR updates
+`VERSION/VERSION.txt`, `.release-please-manifest.json`, the cumulative
+`VERSION/CHANGELOG.md`, and a per-version `VERSION/vX.Y.Z.md` notes file. It
+receives a lightweight release-metadata check instead
+of the full code CI suite. Review and merge it; Release Please then runs
+automatically, creates the version tag and GitHub source release, and GitHub
+provides source ZIP and tarball links. Release Please does not build desktop
+packages or deploy the VPS.
 
-Pull request titles use Conventional Commit format for clear history and
-categorization. With squash merging, GitHub uses the PR title as the resulting
-commit subject. Use `feat:` for a feature, `fix:` for a bug, and the appropriate
-type for maintenance work. Mark breaking changes with `!`, for example
+Use Conventional Commit format for your commit messages so they produce the
+intended release notes and version bump. Use `feat:` for a
+feature, `fix:` for a bug, and the appropriate configured type for other
+changes. Mark breaking changes with `!`, for example
 `feat(api)!: remove the legacy endpoint`; document required upgrade steps in
-the PR description. These titles do not select a release version.
+the PR description and a `BREAKING CHANGE:` commit footer when applicable.
 
 ## Pull request descriptions and release changelogs
 
-The **Auto-fill pull request description** workflow drafts the PR description
-from its title, labels, commit subjects, and changed file paths when a PR opens
-or those details change. Use a clear Conventional Commit title and informative
-commit subjects, and apply the repository's feature, fix, security,
-performance, documentation, or breaking-change labels when they fit. Add extra
-context in the PR body outside the marked generated block; the workflow
-preserves that text when it refreshes the generated section. Text inside the
-generated block can be replaced at the next refresh.
+Write the pull request description yourself; no workflow drafts it. Apply the
+repository's feature, fix, security, performance, documentation, or
+breaking-change labels when they fit, and report only verification that was
+actually performed.
 
-The generated description is metadata-based, not a code review. It highlights
-likely scope and change types, but cannot establish actual security impact,
-upgrade requirements, or which local tests a contributor ran. Review the diff,
-correct the generated text when needed, and report only verification that was
-actually performed. The workflow reads PR data through GitHub's API and checks
-out only the trusted base branch; it does not execute code from the PR branch.
-
-The manual release workflow uses already merged product PRs as the changelog
-source. It copies each merged PR title and description into the versioned
-changelog and uses the same content for the GitHub Release notes. Product PR
-authors therefore write release-quality context once, in the normal PR body.
-
-When ready to release, dispatch **Release - Manual source release** from
-protected `main`. It verifies the current `main` SHA and successful `CI Passed`
-result, collects merged PR descriptions, creates the tag, and publishes the
-changelog as the GitHub Release notes with source metadata, checksums, and a
-release manifest. GitHub also provides source archives for the tag.
+Release Please generates changelog entries from Conventional Commit messages;
+it does not copy the full pull request description. Write clear commit subjects
+and bodies so the generated release notes state the user-visible change.
+Review the generated version and notes in the release PR before merging it.
+After merge, the push to `main` automatically triggers publication of the
+source tag and GitHub Release.
 
 After the source release is published, run **Release - Desktop artifacts** from
 protected `main` with that published tag. It builds from the
@@ -190,12 +176,14 @@ and uploads the packages, checksums, and manifest to the existing GitHub
 Release without replacing its reviewed notes. It does not create a release or
 tag.
 
-The manual release workflow uses the built-in token to read merged PR metadata,
-create the tag, and publish the source release.
+The workflow requires the `RELEASE_PLEASE_TOKEN` repository secret. Use a
+fine-grained token with repository contents, pull requests, and issues read/write
+permissions; this token allows the generated release PR to trigger its
+lightweight metadata check.
 
 VPS deployment is separate. Run **Deploy - Manual Docker Build and VPS** from
-protected `main` and select the latest tag that the manual release workflow has
-created and published. The
+protected `main` and select the latest tag Release Please has created and
+published. The
 workflow rejects missing, stale, moved, or unpublished tags, builds images
 from the tag's exact commit, and checks that the tag is still current before
 connecting to the VPS. It does not deploy automatically after desktop release.

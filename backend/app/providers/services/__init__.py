@@ -8,11 +8,11 @@ from app.providers.services.base import (
     RerankerProvider,
     WebSearchProvider,
 )
+from app.providers.services.health_service import ProviderHealthService
+from app.providers.services.management_service import ProviderManagementService
+from app.providers.services.models_service import ProviderModelsService
+from app.providers.services.oauth_service import ProviderOAuthService
 from app.providers.services.opencode_zen_provider import OpenCodeZenProvider
-from app.providers.services.provider_health_service import ProviderHealthService
-from app.providers.services.provider_management_service import ProviderManagementService
-from app.providers.services.provider_models_service import ProviderModelsService
-from app.providers.services.provider_oauth_service import ProviderOAuthService
 from app.providers.services.registry import ProviderRegistry
 from app.providers.services.types import (
     ChatGenerateRequest,

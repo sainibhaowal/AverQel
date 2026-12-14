@@ -22,7 +22,9 @@ def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> str:
     digest = hashlib.sha256()
     with path.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
-            line = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            line = json.dumps(
+                row, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            )
             stream.write(line + "\n")
             digest.update((line + "\n").encode("utf-8"))
     return digest.hexdigest()
@@ -53,7 +55,9 @@ def prepare_pack(
 ) -> dict[str, Any]:
     """Export complete corpus plus a deterministic, qrel-backed query subset."""
     if output_dir.exists():
-        raise FileExistsError(f"Refusing to overwrite existing benchmark directory: {output_dir}")
+        raise FileExistsError(
+            f"Refusing to overwrite existing benchmark directory: {output_dir}"
+        )
     if not 1 <= max_queries <= MAX_QUERY_LIMIT:
         raise ValueError(f"max_queries must be between 1 and {MAX_QUERY_LIMIT}")
     if not 0 <= max_corpus_docs <= MAX_CORPUS_LIMIT:
@@ -129,7 +133,11 @@ def prepare_pack(
     for query in retained_queries:
         judgments = qrels_by_query[query["id"]]
         qrels.extend(
-            {"query_id": query["id"], "corpus_id": doc_id, "relevance": judgments[doc_id]}
+            {
+                "query_id": query["id"],
+                "corpus_id": doc_id,
+                "relevance": judgments[doc_id],
+            }
             for doc_id in judgments
             if doc_id in corpus_ids
         )
@@ -141,7 +149,9 @@ def prepare_pack(
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     temp_dir: Path | None = None
     try:
-        temp_dir = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}-", dir=output_dir.parent))
+        temp_dir = Path(
+            tempfile.mkdtemp(prefix=f".{output_dir.name}-", dir=output_dir.parent)
+        )
         checksums = {
             "corpus.jsonl": _write_jsonl(temp_dir / "corpus.jsonl", corpus_rows),
             "queries.jsonl": _write_jsonl(temp_dir / "queries.jsonl", retained_queries),
@@ -215,7 +225,11 @@ def main() -> None:
         max_queries=args.max_queries,
         max_corpus_docs=args.max_corpus_docs,
     )
-    print(json.dumps({"output_dir": str(args.output_dir), "scope": manifest["scope"]}, indent=2))
+    print(
+        json.dumps(
+            {"output_dir": str(args.output_dir), "scope": manifest["scope"]}, indent=2
+        )
+    )
 
 
 if __name__ == "__main__":

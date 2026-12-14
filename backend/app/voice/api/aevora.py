@@ -26,8 +26,8 @@ from app.deepspace.services.tts_service import (  # noqa: F401
     synthesize_local_tts,
 )
 from app.platform.database.session import SessionLocal, get_db  # noqa: F401
-from app.providers.repositories.provider_configs import ProviderConfigsRepository  # noqa: F401
-from app.providers.services.provider_secret_service import ProviderSecretService  # noqa: F401
+from app.providers.repositories.configs import ProviderConfigsRepository  # noqa: F401
+from app.providers.services.secret_service import ProviderSecretService  # noqa: F401
 from app.providers.services.voice_api_provider import (  # noqa: F401
     CARTESIA_API_VERSION,
     VOICE_PROVIDER_DEFAULT_URLS,
@@ -135,7 +135,9 @@ from app.voice.services.aevora.tool_events import (  # noqa: F401
 )
 from app.voice.services.aevora_sessions import AevoraSessionStore  # noqa: F401
 from app.voice.services.aevora_tools import execute_aevora_tool  # noqa: F401
-from app.voice.services.hosted_streaming_stt import HostedStreamingSttSession  # noqa: F401
+from app.voice.services.hosted_streaming_stt import (
+    HostedStreamingSttSession,
+)  # noqa: F401
 
 router = APIRouter(prefix="/voice/aevora", tags=["voice-aevora"])
 router.include_router(_sessions_router)

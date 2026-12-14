@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import aevoraNavOrbStyles from "@/app/dashboard/aevora/AevoraNavOrb.module.css";
+import aevoraNavOrbStyles from "@/app/dashboard/aevora/NavOrb.module.css";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -99,7 +99,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
     href: "/dashboard/aevora",
     icon: (
       <Image
-        src="/Aevora/Aevora_Logo.png"
+        src="/aevora/logo.png"
         alt=""
         width={18}
         height={18}

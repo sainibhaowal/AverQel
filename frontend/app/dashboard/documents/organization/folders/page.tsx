@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function FoldersPage() {
-  return <OrganizationPageClient kind="folders" />;
+  return <PageClient kind="folders" />;
 }

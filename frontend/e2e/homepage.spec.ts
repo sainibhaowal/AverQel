@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("homepage renders the visual workspace hero without hydration failures", async ({ page }) => {
+// The public landing page lives in the standalone AverQel Web frontend. The
+// main app root redirects into the workspace: signed-in contexts land on
+// /dashboard, signed-out contexts are sent by AuthGuard to /auth/login.
+test("root redirects into the app (dashboard when signed in, login when not)", async ({ page }) => {
   const hydrationErrors: string[] = [];
   page.on("pageerror", (error) => {
     if (/hydration|Minified React error #418/i.test(error.message)) {
@@ -13,36 +16,30 @@ test("homepage renders the visual workspace hero without hydration failures", as
     }
   });
 
-  await page.setViewportSize({ width: 900, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  const heading = page.getByRole("heading", { level: 1 });
-  await expect(heading).toHaveText("Intelligence. All you need.");
-  await expect(page.getByText("AI grounded in your sources")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create your workspace" })).toBeVisible();
-
-  const lockup = page.locator("[data-brand-lockup]:visible").first();
-  const mark = lockup.locator("img").first();
-  await expect(mark).toHaveAttribute("width", "92");
-  await expect(mark).toHaveAttribute("height", "46");
-  await expect(lockup.locator(".averqel-wordmark__svg")).toHaveCount(0);
-
-  const footerLockup = page.locator("[data-brand-lockup].averqel-logo--footer:visible").first();
-  await expect(footerLockup).toBeVisible();
-  await footerLockup.scrollIntoViewIfNeeded();
-  const footerMark = footerLockup.locator("img").first();
-  const footerWordmark = footerLockup.locator(".averqel-wordmark__svg");
-  const [footerMarkBox, footerWordmarkBox] = await Promise.all([
-    footerMark.boundingBox(),
-    footerWordmark.boundingBox(),
-  ]);
-  expect(footerMarkBox).not.toBeNull();
-  expect(footerWordmarkBox).not.toBeNull();
-  if (footerMarkBox && footerWordmarkBox) {
-    const footerMarkCenter = footerMarkBox.y + footerMarkBox.height / 2;
-    const footerWordmarkCenter = footerWordmarkBox.y + footerWordmarkBox.height / 2;
-    expect(Math.abs(footerMarkCenter - footerWordmarkCenter)).toBeLessThan(1.5);
-  }
+  await expect(page).toHaveURL(/\/(dashboard|auth\/login)$/);
+  // Auth resolution is client-side and slow on cold CI starts: the URL can
+  // briefly read /dashboard before the guard settles on /auth/login (or the
+  // dashboard finishes rendering). Poll for whichever screen settles.
+  await expect
+    .poll(
+      async () => {
+        if (page.url().endsWith("/auth/login")) {
+          return page
+            .getByText("Welcome Back")
+            .isVisible()
+            .catch(() => false);
+        }
+        return page
+          .getByRole("heading", { name: /Your work/ })
+          .isVisible()
+          .catch(() => false);
+      },
+      { timeout: 30000 },
+    )
+    .toBe(true);
 
   await expect.poll(() => hydrationErrors).toEqual([]);
 });

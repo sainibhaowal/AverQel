@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import SupportFeedbackMfaGate from "@/components/auth/SupportFeedbackMfaGate";
-import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import Avatar from "@/components/profile/Avatar";
 import { useAuth } from "@/app/context/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
 
@@ -642,7 +642,7 @@ function FeedbackContent() {
                                 key={message.id}
                                 className="feedback-message-card border-border bg-surface-1 text-foreground flex items-start gap-3 rounded-xl border p-3 shadow-sm"
                               >
-                                <ProfileAvatar
+                                <Avatar
                                   avatar={
                                     participant?.avatar ??
                                     (message.author_role === "user" ? user?.avatar : null)

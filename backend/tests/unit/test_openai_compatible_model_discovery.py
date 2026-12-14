@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.providers.repositories.provider_health_checks import ProviderHealthChecksRepository
-from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
+from app.providers.repositories.health_checks import ProviderHealthChecksRepository
+from app.providers.repositories.model_cache import ProviderModelCacheRepository
+from app.providers.services.models_service import ProviderModelsService
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.provider_models_service import ProviderModelsService
 from app.providers.services.types import HealthCheckResult, ProviderModelInfo
 
 pytestmark = pytest.mark.unit_no_db
@@ -40,7 +40,9 @@ def test_disabled_custom_model_route_preserves_cached_models_without_network_cal
     monkeypatch.setattr(ProviderModelsService, "_get_provider", lambda self, **kwargs: provider)
     monkeypatch.setattr(ProviderModelsService, "_resolve_api_key", lambda self, **kwargs: None)
     monkeypatch.setattr(
-        ProviderModelCacheRepository, "list_models", lambda self, **kwargs: cached_models
+        ProviderModelCacheRepository,
+        "list_models",
+        lambda self, **kwargs: cached_models,
     )
 
     result = service.refresh_models(

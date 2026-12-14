@@ -25,8 +25,8 @@ Current relevant implementation:
 
 - `backend/app/deepspace/api/library.py`
 - `backend/app/deepspace/services/chat_service.py`
-- `frontend/app/dashboard/deepspace/_components/DeepSpaceComposer.tsx`
-- `frontend/app/dashboard/deepspace/_components/DeepSpaceLibraryDrawer.tsx`
+- `frontend/app/dashboard/deepspace/_components/Composer.tsx`
+- `frontend/app/dashboard/deepspace/_components/LibraryDrawer.tsx`
 - [`../library/05-documents-production.md`](../library/05-documents-production.md)
 - [`../capabilities/02-document-intelligence.md`](../capabilities/02-document-intelligence.md)
 
@@ -41,7 +41,7 @@ Current implementation:
 - `backend/app/deepspace/api/export.py`
 - `backend/app/deepspace/integrations/export_service.py`
 - `backend/app/deepspace/api/library.py`
-- `frontend/app/dashboard/deepspace/_components/DeepSpaceEditor.tsx`
+- `frontend/app/dashboard/deepspace/_components/Editor.tsx`
 
 Any future conversion feature must extend these existing export paths rather
 than create a second storage or conversion system.
@@ -84,8 +84,8 @@ Potential touchpoints:
 
 - `backend/app/deepspace/api/library.py`
 - `backend/app/deepspace/services/chat_service.py`
-- `backend/app/ingestion/services/ingestion_service.py`
-- `frontend/app/dashboard/deepspace/_components/DeepSpaceComposer.tsx`
+- `backend/app/ingestion/services/service.py`
+- `frontend/app/dashboard/deepspace/_components/Composer.tsx`
 - additive upload/attachment schemas and integration tests
 
 ### 2. Conversion extensions

@@ -9,9 +9,9 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.document import Document
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
 from app.ingestion.services.embedding_service import EmbeddingService
-from app.ingestion.services.ingestion_service import (
+from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
 )

@@ -3,7 +3,7 @@ from uuid import UUID
 
 from app.providers.services.selection_service import ProviderSelectionCandidate
 from app.query.services.answer_service import AnswerService, NonRetryableLlmError
-from app.query.services.query_classifier import QueryType
+from app.query.services.classifier import QueryType
 from app.query.services.retrieval_service import RetrievedChunk
 
 

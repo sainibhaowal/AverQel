@@ -25,7 +25,7 @@ from app.query.schemas.chats import (
     MessageVersionSchema,
     RegenerateRequest,
 )
-from app.query.services.query_service import QueryService
+from app.query.services.service import QueryService
 from app.system.services.rate_limit_service import RateLimitService
 
 router = APIRouter(prefix="/chats", tags=["chats"])
@@ -132,7 +132,7 @@ async def get_chat_history(
                 "conversation_id": str(conversation_id),
                 "user_id": str(auth.user_id),
                 "limit": limit,
-                "before_message_id": str(before_message_id) if before_message_id else None,
+                "before_message_id": (str(before_message_id) if before_message_id else None),
             },
             channel="storage",
         )

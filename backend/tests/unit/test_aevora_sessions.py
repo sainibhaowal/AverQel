@@ -114,8 +114,18 @@ def test_aevora_session_store_persists_conversations_messages_and_enforces_isola
         created["session_id"],
         pinned=True,
         messages=[
-            {"id": "m1", "role": "user", "text": "Remember I use PostgreSQL", "ts": 1000},
-            {"id": "m2", "role": "assistant", "text": "Got it, PostgreSQL.", "ts": 2000},
+            {
+                "id": "m1",
+                "role": "user",
+                "text": "Remember I use PostgreSQL",
+                "ts": 1000,
+            },
+            {
+                "id": "m2",
+                "role": "assistant",
+                "text": "Got it, PostgreSQL.",
+                "ts": 2000,
+            },
         ],
     )
     assert updated is not None
@@ -235,7 +245,11 @@ def test_aevora_session_and_workspace_route_payloads_match_frontend_client(
 
     create_resp = client.post(
         "/api/v1/voice/aevora/sessions",
-        json={"title": "Voice Test", "provider_id": str(uuid.uuid4()), "model": "gemini-4-live"},
+        json={
+            "title": "Voice Test",
+            "provider_id": str(uuid.uuid4()),
+            "model": "gemini-4-live",
+        },
     )
     assert create_resp.status_code == 200, create_resp.text
     session_id = create_resp.json()["session_id"]
@@ -282,9 +296,9 @@ def test_provider_voice_options_does_not_409_under_concurrent_or_busy_discovery(
 ) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
-    import app.providers.api.providers as providers_api
+    import app.providers.api.router as providers_api
     from app.auth.dependencies import AuthContext
-    from app.providers.services.provider_models_service import _MODEL_DISCOVERY_GATE
+    from app.providers.services.models_service import _MODEL_DISCOVERY_GATE
     from app.providers.services.voice_api_provider import VoiceApiProvider
 
     providers_api._VOICE_OPTIONS_CACHE.clear()

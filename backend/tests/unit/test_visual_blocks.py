@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app.query.services.visual_blocks import (
@@ -14,6 +16,24 @@ def test_valid_visual_fences_are_preserved() -> None:
 
     assert normalized == content
     assert errors == []
+
+
+def test_native_visual_canvas_limits_match_the_frontend_renderer() -> None:
+    visual = {
+        "format": "deepspace.visual.v1",
+        "width": 240,
+        "height": 160,
+        "elements": [{"type": "shape", "shape": "sphere"}],
+    }
+    validate_visual_fence("visual", json.dumps(visual))
+
+    too_narrow = {**visual, "width": 239}
+    with pytest.raises(ValueError, match="width must be between 240"):
+        validate_visual_fence("visual", json.dumps(too_narrow))
+
+    too_short = {**visual, "height": 159}
+    with pytest.raises(ValueError, match="height must be between 160"):
+        validate_visual_fence("visual", json.dumps(too_short))
 
 
 def test_invalid_visual_fences_are_demoted_to_safe_code() -> None:
@@ -255,7 +275,10 @@ def test_infographic_timeline_date_labels_allow_longer_period_descriptions() -> 
         "title": "Milestones",
         "layout": "timeline",
         "items": [
-            {"title": "Design", "date": "Setup: " + "prepare dependencies and access. " * 6},
+            {
+                "title": "Design",
+                "date": "Setup: " + "prepare dependencies and access. " * 6,
+            },
             {"title": "Launch", "date": "June"},
         ],
     }
@@ -264,7 +287,10 @@ def test_infographic_timeline_date_labels_allow_longer_period_descriptions() -> 
 
     too_long = {
         **timeline,
-        "items": [{"title": "Design", "date": "x" * 301}, {"title": "Launch", "date": "June"}],
+        "items": [
+            {"title": "Design", "date": "x" * 301},
+            {"title": "Launch", "date": "June"},
+        ],
     }
     with pytest.raises(ValueError, match="at most 300 characters"):
         validate_visual_block_payload(too_long)

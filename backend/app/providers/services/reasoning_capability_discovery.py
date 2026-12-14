@@ -10,9 +10,9 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_model_cache import ProviderModelCache
-from app.providers.repositories.provider_model_cache import ProviderModelCacheRepository
+from app.providers.models.config import ProviderConfig
+from app.providers.models.model_cache import ProviderModelCache
+from app.providers.repositories.model_cache import ProviderModelCacheRepository
 from app.providers.services.reasoning_capabilities import (
     merge_reasoning_capabilities,
     normalize_reasoning_effort_value,
@@ -278,7 +278,7 @@ class _OllamaProbe(_ReasoningProbe):
                         supports_reasoning=bool(efforts),
                         supports_thinking_toggle=has_off,
                         request_controls_on=["reasoning_effort"] if efforts else [],
-                        request_controls_off=["reasoning_effort_none"] if has_off else [],
+                        request_controls_off=(["reasoning_effort_none"] if has_off else []),
                         default_reasoning_effort=efforts[0] if efforts else None,
                         reasoning_visibility="provider_exposed",
                         discovery_method="ollama_thinking_catalog",
@@ -491,8 +491,8 @@ class ReasoningCapabilityDiscoveryService:
     audit: AuditService = field(init=False)
 
     def __post_init__(self) -> None:
-        from app.providers.repositories.provider_configs import ProviderConfigsRepository
-        from app.providers.services.provider_secret_service import ProviderSecretService
+        from app.providers.repositories.configs import ProviderConfigsRepository
+        from app.providers.services.secret_service import ProviderSecretService
 
         object.__setattr__(self, "configs", ProviderConfigsRepository(self.db))
         object.__setattr__(self, "cache", ProviderModelCacheRepository(self.db))

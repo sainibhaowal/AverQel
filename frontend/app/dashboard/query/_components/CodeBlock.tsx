@@ -821,10 +821,6 @@ function getCodeFileDescriptor(language: string, mermaidFamily?: string): CodeFi
         mimeType: "text/plain",
         baseName: mermaidFamily === "classdiagram" ? "class-diagram" : "diagram",
       };
-    case "vega":
-      return { extension: "vega.json", mimeType: "application/json", baseName: "chart" };
-    case "vega-lite":
-      return { extension: "vl.json", mimeType: "application/json", baseName: "chart" };
     default:
       return { extension: language || "txt", mimeType: "text/plain", baseName: "snippet" };
   }
@@ -1997,9 +1993,7 @@ export default function CodeBlock({
   const autoOpenIdentity = `${normalizedLanguage}:${defaultPreviewOpen ? "1" : "0"}:${normalizedMermaidValue}`;
   const supportsRichPreview =
     enableRichPreview &&
-    (normalizedLanguage === "mermaid" ||
-      normalizedLanguage === "vega" ||
-      normalizedLanguage === "vega-lite");
+    normalizedLanguage === "mermaid";
   const mermaidFamily =
     normalizedLanguage === "mermaid" ? getMermaidFamily(normalizedMermaidValue) : "generic";
   const blockVariant = getCodeBlockVariant(normalizedLanguage, supportsRichPreview);
@@ -2495,7 +2489,7 @@ export default function CodeBlock({
         return;
       }
 
-      // Vega and Mermaid render only on demand once the user opens the preview.
+      // Mermaid renders only on demand once the user opens the preview.
       if (incomplete) {
         setRenderedSvg(null);
         setRenderError(null);
@@ -2600,32 +2594,9 @@ export default function CodeBlock({
           return;
         }
 
-        // Vega / Vega-Lite
-        const [{ parse, View }, vegaLiteModule] = await Promise.all([
-          import("vega"),
-          normalizedLanguage === "vega-lite" ? import("vega-lite") : Promise.resolve(null),
-        ]);
-
-        const parsedSpec = JSON.parse(value) as Record<string, unknown>;
-        const vegaLiteCompiler = vegaLiteModule as unknown as {
-          compile: (spec: Record<string, unknown>) => {
-            spec: Record<string, unknown>;
-          };
-        } | null;
-
-        const compiled =
-          normalizedLanguage === "vega-lite" && vegaLiteCompiler
-            ? vegaLiteCompiler.compile(parsedSpec).spec
-            : parsedSpec;
-
-        const view = new View(parse(compiled), { renderer: "none" });
-        const svg = await view.toSVG();
-
-        if (!cancelled && mountedRef.current) {
-          setRenderedSvg(svg);
-          setRenderError(null);
-          setIsRendering(false);
-        }
+        setRenderedSvg(null);
+        setRenderError(null);
+        setIsRendering(false);
       } catch (error) {
         if (!cancelled && mountedRef.current) {
           setRenderedSvg(null);

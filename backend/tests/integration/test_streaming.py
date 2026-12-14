@@ -13,7 +13,7 @@ from app.providers.services.types import (
 )
 from app.query.repositories.chat import ChatRepository
 from app.query.schemas.followups import FollowupSuggestions
-from app.query.services.query_service import QueryService
+from app.query.services.service import QueryService
 
 
 @pytest.fixture

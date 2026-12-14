@@ -11,10 +11,10 @@ second storage path or exposing private uploads to browsers or providers.
 
 ## Contract and boundaries
 
-- Frontend: `DeepSpaceComposer.tsx` stages thumbnails, upload progress,
+- Frontend: `Composer.tsx` stages thumbnails, upload progress,
   cancel/retry state, processing state, drag/drop, clipboard paste, camera
   capture where supported, and a blurred preview dialog.
-  `DeepSpaceChatClient.tsx` sends `attachment_file_ids`.
+  `ChatClient.tsx` sends `attachment_file_ids`.
 - Each completed Library file has its own stable UUID, independent of its name
   or content. The upload session ID is temporary; after completion the
   composer replaces it with the Library file ID returned as `file_id`.

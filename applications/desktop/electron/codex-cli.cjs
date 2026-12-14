@@ -253,6 +253,7 @@ class CodexAppServerClient {
     cwd = os.tmpdir(),
     requestTimeoutMs = APP_SERVER_TIMEOUT_MS,
     onServerRequest = null,
+    clientVersion = "unknown",
   }) {
     this.executable = executable;
     this.env = sanitizeCodexProcessEnv(env);
@@ -261,6 +262,7 @@ class CodexAppServerClient {
     this.cwd = cwd;
     this.requestTimeoutMs = requestTimeoutMs;
     this.onServerRequest = onServerRequest;
+    this.clientVersion = clientVersion;
     this.child = null;
     this.nextRequestId = 1;
     this.pending = new Map();
@@ -295,7 +297,7 @@ class CodexAppServerClient {
       this.closed = true;
     });
     await this.request("initialize", {
-      clientInfo: { name: "averqel", title: "AverQel", version: "0.1.6" },
+      clientInfo: { name: "averqel", title: "AverQel", version: this.clientVersion },
       capabilities: { experimentalApi: true },
     });
     this.notify("initialized", {});

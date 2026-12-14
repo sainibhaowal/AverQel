@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -106,6 +106,7 @@ function parseDraftValue(rawValue: string | undefined, fallback: number): number
 
 // Re-defining the main component with Tooltip state
 const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }: ChartBlockProps) {
+  const prefersReducedMotion = useReducedMotion();
   const chartAreaRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const hoverLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -480,29 +481,47 @@ const ChartBlock = memo(function ChartBlock({ block, onChange, onSaveArtifact }:
                 </button>
               ) : null}
               {hasPayload ? (
-                <div className="visual-block-action-group">
+                <div className="visual-block-action-group" role="group" aria-label="Chart display mode">
                   <button
                     type="button"
                     onClick={() => setManualView("chart")}
                     disabled={!canRenderVisual}
-                    className={`visual-block-action-segment rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
-                      view === "chart"
-                        ? "visual-block-action--active shadow-sm"
-                        : "hover:text-foreground"
-                    }`}
+                    aria-pressed={view === "chart"}
+                    className={`visual-block-action-segment relative isolate rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${view === "chart" ? "text-white" : "hover:text-foreground"}`}
                   >
-                    Visual
+                    {view === "chart" ? (
+                      <motion.span
+                        aria-hidden="true"
+                        layoutId={`chart-view-slider-${block.id}`}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 520, damping: 38 }
+                        }
+                        className="visual-block-view-slider absolute inset-0 -z-10 rounded-[0.55rem]"
+                      />
+                    ) : null}
+                    <span className="relative z-10">Visual</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setManualView("payload")}
-                    className={`visual-block-action-segment rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
-                      view === "payload"
-                        ? "visual-block-action--active shadow-sm"
-                        : "hover:text-foreground"
-                    }`}
+                    aria-pressed={view === "payload"}
+                    className={`visual-block-action-segment relative isolate rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${view === "payload" ? "text-white" : "hover:text-foreground"}`}
                   >
-                    Payload
+                    {view === "payload" ? (
+                      <motion.span
+                        aria-hidden="true"
+                        layoutId={`chart-view-slider-${block.id}`}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 520, damping: 38 }
+                        }
+                        className="visual-block-view-slider absolute inset-0 -z-10 rounded-[0.55rem]"
+                      />
+                    ) : null}
+                    <span className="relative z-10">Payload</span>
                   </button>
                 </div>
               ) : null}

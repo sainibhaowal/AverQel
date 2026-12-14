@@ -7,7 +7,7 @@ import pyotp
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.auth.models.auth_session import AuthSession
+from app.auth.models.session import AuthSession
 from app.auth.models.user import User
 from app.core.config import Settings
 from app.platform.database.session import get_session_factory, set_db_tenant_context
@@ -160,11 +160,17 @@ def test_platform_admin_mfa_enrollment_and_security_history_are_account_scoped(
 
     first_new_login = client.post(
         "/api/v1/auth/login",
-        json={"email": "history-target@example.org", "password": "AnotherStrongPass!5678"},
+        json={
+            "email": "history-target@example.org",
+            "password": "AnotherStrongPass!5678",
+        },
     )
     second_new_login = client.post(
         "/api/v1/auth/login",
-        json={"email": "history-target@example.org", "password": "AnotherStrongPass!5678"},
+        json={
+            "email": "history-target@example.org",
+            "password": "AnotherStrongPass!5678",
+        },
     )
     assert first_new_login.status_code == 200
     assert second_new_login.status_code == 200

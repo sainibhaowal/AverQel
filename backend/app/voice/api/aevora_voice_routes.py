@@ -19,7 +19,10 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.core.errors import ApiError
 from app.deepspace.api.chats import _require_websocket_permissions
-from app.deepspace.services.stt_service import BUILTIN_LOCAL_STT_PROVIDER_ID, list_local_stt_models
+from app.deepspace.services.stt_service import (
+    BUILTIN_LOCAL_STT_PROVIDER_ID,
+    list_local_stt_models,
+)
 from app.deepspace.services.tts_service import (
     BUILTIN_LOCAL_TTS_PROVIDER_ID,
     list_local_tts_models,
@@ -386,7 +389,14 @@ def synthesize_voice_reply(
                     else f"{groq_base}/openai/v1/audio/speech"
                 )
                 groq_voice = (payload.voice_name or "troy").strip().lower()
-                if groq_voice not in {"troy", "autumn", "diana", "hannah", "austin", "daniel"}:
+                if groq_voice not in {
+                    "troy",
+                    "autumn",
+                    "diana",
+                    "hannah",
+                    "austin",
+                    "daniel",
+                }:
                     groq_voice = "troy"
                 resp = client.post(
                     speech_url,
@@ -489,7 +499,9 @@ def synthesize_voice_reply(
         raise
     except httpx.HTTPStatusError as exc:
         logger.warning(
-            "Voice synthesis HTTP error (%s): %s", provider.provider_type, exc.response.status_code
+            "Voice synthesis HTTP error (%s): %s",
+            provider.provider_type,
+            exc.response.status_code,
         )
         raise ApiError(
             code="VOICE_SYNTHESIS_FAILED",
@@ -498,7 +510,9 @@ def synthesize_voice_reply(
         ) from exc
     except httpx.HTTPError as exc:
         logger.warning(
-            "Voice synthesis network error (%s): %s", provider.provider_type, type(exc).__name__
+            "Voice synthesis network error (%s): %s",
+            provider.provider_type,
+            type(exc).__name__,
         )
         raise ApiError(
             code="VOICE_SYNTHESIS_UNREACHABLE",
@@ -556,7 +570,8 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
         backup_tts_model = str(websocket.query_params.get("backup_tts_model") or "").strip()
         try:
             turn_pause_ms = max(
-                250, min(1800, int(websocket.query_params.get("turn_pause_ms") or "650"))
+                250,
+                min(1800, int(websocket.query_params.get("turn_pause_ms") or "650")),
             )
         except ValueError:
             turn_pause_ms = 650
@@ -584,7 +599,7 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
                 db, settings, tenant_id=auth.tenant_id, user_id=auth.user_id
             )
             session_context_prompt = await session_store.build_voice_context_prompt(session_id)
-            from app.workspace.services.workspace_service import format_active_persona_instruction
+            from app.workspace.services.service import format_active_persona_instruction
 
             active_persona_prompt = format_active_persona_instruction(
                 db, auth.tenant_id, auth.user_id, mode="aevora"
@@ -773,7 +788,10 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
 
         if not api_key and provider.provider_type not in {"lmstudio", "ollama"}:
             await websocket.send_json(
-                {"type": "error", "message": "Selected Voice API provider is missing an API key."}
+                {
+                    "type": "error",
+                    "message": "Selected Voice API provider is missing an API key.",
+                }
             )
             await websocket.close(code=1008)
             return

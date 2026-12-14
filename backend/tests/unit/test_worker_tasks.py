@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.deepspace.workers import tasks as tasks_deepspace
-from app.ingestion.services.ingestion_service import RetryableIngestionError
+from app.ingestion.services.service import RetryableIngestionError
 from app.ingestion.workers import tasks as tasks_ingestion
 from app.integrations.workers import tasks_connectors
 from app.system.workers import tasks_maintenance

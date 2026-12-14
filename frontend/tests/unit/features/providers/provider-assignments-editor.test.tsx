@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderAssignmentsEditor from "@/components/providers/ProviderAssignmentsEditor";
+import AssignmentsEditor from "@/components/providers/AssignmentsEditor";
 
 describe("provider assignments editor", () => {
   it("filters providers by feature capability and saves a scope", () => {
     const onSave = vi.fn();
 
     render(
-      <ProviderAssignmentsEditor
+      <AssignmentsEditor
         assignments={[]}
         providers={[
           {

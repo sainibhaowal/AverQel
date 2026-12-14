@@ -50,7 +50,7 @@ E2E coverage.
 ## Browser stream tests
 
 Relevant Query UI tests are under `frontend/tests/unit/features/query/`,
-including `query-stream-protocol.test.ts`, `query-thread-reducer.test.ts`,
+including `query-stream-protocol.test.ts`, `thread-reducer.test.ts`,
 `query-page-streaming.test.tsx`, `query-stream-hook.test.tsx`, and stream phase
 UX coverage. Use the repository's isolated frontend/browser instructions for
 browser tests; do not point them at a running user's workspace.

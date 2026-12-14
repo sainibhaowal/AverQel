@@ -17,7 +17,7 @@ from app.query.services.answer_service import (
     NonRetryableLlmError,
     RetryableLlmError,
 )
-from app.query.services.query_classifier import QueryType
+from app.query.services.classifier import QueryType
 from app.query.services.retrieval_service import RetrievedChunk
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

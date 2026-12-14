@@ -91,7 +91,7 @@ export default function QuickProviderSetup({ onConfigured, onOpenSettings, onBus
   const providerPickerRef = useRef<HTMLDivElement>(null);
   const providerListboxId = useId();
 
-  const resetProviderForm = useCallback((provider: ProviderCatalogEntry) => {
+  const resetForm = useCallback((provider: ProviderCatalogEntry) => {
     setSelectedType(provider.provider_type);
     setDisplayName(provider.display_name);
     setApiBaseUrl(BASE_URLS[provider.provider_type] || "");
@@ -126,7 +126,7 @@ export default function QuickProviderSetup({ onConfigured, onOpenSettings, onBus
           options.find((item) => item.provider_type === "openai") ||
           options.find((item) => !item.is_local) ||
           options[0];
-        if (first) resetProviderForm(first);
+        if (first) resetForm(first);
       })
       .catch((loadError: unknown) => {
         if (active) setCatalogError(describeError(loadError));
@@ -137,7 +137,7 @@ export default function QuickProviderSetup({ onConfigured, onOpenSettings, onBus
     return () => {
       active = false;
     };
-  }, [resetProviderForm]);
+  }, [resetForm]);
 
   useEffect(() => {
     if (!providerMenuOpen) return;
@@ -459,7 +459,7 @@ export default function QuickProviderSetup({ onConfigured, onOpenSettings, onBus
                         disabled={unavailable}
                         onClick={() => {
                           if (unavailable) return;
-                          resetProviderForm(item);
+                          resetForm(item);
                           setProviderMenuOpen(false);
                         }}
                         className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${selected ? "welcome-provider-option-selected" : "welcome-provider-option"} ${unavailable ? "cursor-not-allowed" : ""}`}

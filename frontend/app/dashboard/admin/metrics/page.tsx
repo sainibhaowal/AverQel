@@ -14,7 +14,7 @@ import {
 import { fetchWithAuth } from "@/lib/api";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import { readServerSentEvents } from "./metricsStream";
+import { readServerSentEvents } from "./stream";
 
 interface MetricsSummary {
   api_requests_total: number;

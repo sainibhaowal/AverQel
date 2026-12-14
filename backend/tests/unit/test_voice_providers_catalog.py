@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.providers.api.providers import _provider_config_response
+from app.providers.api.router import _provider_config_response
 from app.providers.schemas.configs import ProviderConfigCreateRequest
-from app.providers.services.provider_management_service import SUPPORTED_PROVIDER_CATALOG
+from app.providers.services.management_service import SUPPORTED_PROVIDER_CATALOG
 from app.providers.services.voice_api_provider import VoiceApiProvider
 
 pytestmark = pytest.mark.unit_no_db
@@ -247,7 +247,10 @@ def test_voice_api_provider_list_voice_models(monkeypatch: pytest.MonkeyPatch) -
         ),
     )
     openai_models = VoiceApiProvider("openai_live", api_key="sk-test").list_voice_models()
-    assert [m.name for m in openai_models] == ["gpt-4o-realtime-preview", "gpt-realtime"]
+    assert [m.name for m in openai_models] == [
+        "gpt-4o-realtime-preview",
+        "gpt-realtime",
+    ]
 
     monkeypatch.setattr(
         httpx,
@@ -284,8 +287,8 @@ def test_voice_api_provider_list_voice_models(monkeypatch: pytest.MonkeyPatch) -
 def test_select_voice_provider_uses_real_repository_signatures() -> None:
     import inspect
 
-    from app.providers.repositories.provider_configs import ProviderConfigsRepository
-    from app.providers.services.provider_secret_service import ProviderSecretService
+    from app.providers.repositories.configs import ProviderConfigsRepository
+    from app.providers.services.secret_service import ProviderSecretService
     from app.voice.api.aevora import _select_voice_provider
 
     assert (
@@ -386,7 +389,7 @@ def test_cartesia_discovery_uses_current_tts_catalog_contract(
 def test_cartesia_model_preview_returns_discovered_sonic_models(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.providers.api.providers as providers_api
+    import app.providers.api.router as providers_api
     from app.auth.dependencies import AuthContext
     from app.providers.schemas.models import ProviderModelPreviewRequest
     from app.providers.services.types import ProviderModelInfo
@@ -599,7 +602,10 @@ def test_cartesia_voice_catalog_paginates_and_uses_current_auth_contract(
     monkeypatch.setattr(httpx, "Client", _Client)
     voices = VoiceApiProvider("cartesia", api_key="test-key").list_voice_personas(model="sonic-3.6")
 
-    assert voices == [{"id": "voice-1", "label": "Skylar"}, {"id": "voice-2", "label": "River"}]
+    assert voices == [
+        {"id": "voice-1", "label": "Skylar"},
+        {"id": "voice-2", "label": "River"},
+    ]
     assert calls[0]["params"] == {"limit": "100"}
     assert calls[1]["params"] == {"limit": "100", "starting_after": "voice-1"}
     assert calls[0]["headers"] == {
@@ -627,7 +633,7 @@ def test_provider_voice_personas_are_model_specific() -> None:
 def test_provider_voice_options_route_is_tenant_scoped_and_never_returns_secret(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.providers.api.providers as providers_api
+    import app.providers.api.router as providers_api
     from app.auth.dependencies import AuthContext
 
     tenant_id = uuid.uuid4()
@@ -1260,7 +1266,12 @@ def test_local_stt_service_discovers_streaming_zipformer(tmp_path) -> None:
         tmp_path / "stt" / "sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8"
     )
     nemo_dir.mkdir(parents=True)
-    for fname in ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"):
+    for fname in (
+        "encoder.int8.onnx",
+        "decoder.int8.onnx",
+        "joiner.int8.onnx",
+        "tokens.txt",
+    ):
         (nemo_dir / fname).write_bytes(b"data")
 
     specs = list_local_stt_models(models_root=tmp_path)
@@ -1273,7 +1284,10 @@ def test_local_stt_service_discovers_streaming_zipformer(tmp_path) -> None:
 
 @pytest.mark.unit_no_db
 def test_sentence_stream_chunker_splits_incrementally_and_strips_think() -> None:
-    from app.voice.services.pipeline_runtime import AdaptiveEndpointing, SentenceStreamChunker
+    from app.voice.services.pipeline_runtime import (
+        AdaptiveEndpointing,
+        SentenceStreamChunker,
+    )
 
     chunker = SentenceStreamChunker(min_sentence_len=15)
     assert chunker.push("<think>hidden plan") == []
@@ -1297,7 +1311,10 @@ async def test_stream_pipeline_reply_sentences_yields_per_sentence(
 
     class _FakeChatProvider:
         async def stream_generate_events(self, _req):
-            yield {"type": "delta", "text": "<think>plan</think>First sentence is long enough. "}
+            yield {
+                "type": "delta",
+                "text": "<think>plan</think>First sentence is long enough. ",
+            }
             yield {"type": "delta", "text": "Second sentence follows right after."}
 
     monkeypatch.setattr(
@@ -1375,7 +1392,10 @@ async def test_stream_pipeline_reply_sentences_executes_tools_and_normalizes_pre
                         {
                             "index": 0,
                             "id": "call_99",
-                            "function": {"name": "aevora_remember", "arguments": '{"key":"lang"}'},
+                            "function": {
+                                "name": "aevora_remember",
+                                "arguments": '{"key":"lang"}',
+                            },
                         }
                     ],
                 }
@@ -1427,7 +1447,9 @@ async def test_stream_pipeline_reply_sentences_executes_tools_and_normalizes_pre
 
 
 @pytest.mark.unit_no_db
-def test_groq_voice_model_discovery_and_health_check(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_groq_voice_model_discovery_and_health_check(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """VoiceApiProvider discovers Groq Whisper/Orpheus voice models and checks /models health."""
     import httpx
 

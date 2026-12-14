@@ -17,11 +17,20 @@ from fastapi import WebSocket, WebSocketDisconnect
 from app.auth.dependencies import AuthContext
 from app.deepspace.services.stt_service import transcribe_local_offline_stt
 from app.voice.services.aevora.audio_utils import _parse_pcm_sample_rate, _pcm16_rms
-from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY, DEFAULT_GROQ_TTS_MODEL
+from app.voice.services.aevora.constants import (
+    AEVORA_SYSTEM_IDENTITY,
+    DEFAULT_GROQ_TTS_MODEL,
+)
 from app.voice.services.aevora.stt_tts import _groq_duplex_turn
 from app.voice.services.aevora.tool_events import _execute_tool_batch
-from app.voice.services.aevora_tools import gemini_tool_declarations, openai_tool_declarations
-from app.voice.services.pipeline_runtime import NeuralVadSession, matches_aevora_wake_word
+from app.voice.services.aevora_tools import (
+    gemini_tool_declarations,
+    openai_tool_declarations,
+)
+from app.voice.services.pipeline_runtime import (
+    NeuralVadSession,
+    matches_aevora_wake_word,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +49,8 @@ class _NativeWakeWordGate:
         self.enabled = enabled
         if not enabled:
             self.window_until = 0.0
+            # No reset() on NeuralVadSession: drop the session so the next
+            # enabled frame recreates it with fresh VAD state.
             self._vad = None
 
     async def filter_pcm(
@@ -56,15 +67,10 @@ class _NativeWakeWordGate:
             self.window_until = now + 14.0
             return [pcm_bytes]
         if self._vad is None:
-            self._vad = NeuralVadSession(
-                silence_ms=480,
-                barge_in_sensitivity="balanced",
-            )
-        completed_utterances = self._vad.accept_pcm16(pcm_bytes, now=now)
-        fallback_utterance = self._vad.flush_if_silent(now=now)
-        if fallback_utterance:
-            completed_utterances.append(fallback_utterance)
-        for completed_utterance in completed_utterances:
+            self._vad = NeuralVadSession(silence_ms=480, barge_in_sensitivity="balanced")
+        segments = self._vad.accept_pcm16(pcm_bytes, now=now)
+        completed_utterance = b"".join(segments) if segments else b""
+        if completed_utterance:
             try:
                 transcript = await asyncio.to_thread(
                     transcribe_local_offline_stt,
@@ -488,7 +494,10 @@ async def _run_gemini_live_websocket(
                     interaction_status = str(
                         data.get("interactionStatus") or data.get("interaction_status") or ""
                     ).upper()
-                    if extended_thinking and interaction_status in {"IN_PROGRESS", "IDLE"}:
+                    if extended_thinking and interaction_status in {
+                        "IN_PROGRESS",
+                        "IDLE",
+                    }:
                         await websocket.send_json(
                             {"type": "interaction_status", "status": interaction_status}
                         )

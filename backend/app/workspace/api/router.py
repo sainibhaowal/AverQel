@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.platform.database.session import get_db
 from app.workspace.schemas import (
     EmailDraftRequest,
@@ -28,7 +28,7 @@ from app.workspace.services.inbox_calendar_service import (
     InboxCalendarService,
     build_live_daily_briefing,
 )
-from app.workspace.services.workspace_service import WorkspaceService
+from app.workspace.services.service import WorkspaceService
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 

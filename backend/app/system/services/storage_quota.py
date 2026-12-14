@@ -27,11 +27,15 @@ from app.deepspace.models.agent_runtime import (
 )
 from app.deepspace.models.agent_todo import AgentTodo
 from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.conversation_context_summary import DeepSpaceConversationContextSummary
+from app.deepspace.models.conversation_context_summary import (
+    DeepSpaceConversationContextSummary,
+)
 from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
 from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
 from app.deepspace.models.message import Message as DeepSpaceMessage
-from app.deepspace.models.message_version import MessageVersion as DeepSpaceMessageVersion
+from app.deepspace.models.message_version import (
+    MessageVersion as DeepSpaceMessageVersion,
+)
 from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.models.request_metric import DeepSpaceRequestMetric
@@ -45,8 +49,8 @@ from app.integrations.models.connector import Connector
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.mcp_server import MCPEvent, MCPOAuthToken, MCPServer
 from app.platform.database.session import set_db_tenant_context
-from app.providers.models.provider_config import ProviderConfig
-from app.providers.models.provider_secret import ProviderSecret
+from app.providers.models.config import ProviderConfig
+from app.providers.models.secret import ProviderSecret
 from app.query.models.query import Query
 from app.system.models.storage_lifecycle import StorageQuotaReservation
 from app.system.models.support_ticket_attachment import SupportTicketAttachment
@@ -353,12 +357,18 @@ class StorageQuotaService:
                 label="Agent activity and run history",
                 description="Tool activity descriptions, run steps, and reconnectable event frames.",
                 model=AgentActivity,
-                columns=(AgentActivity.description, cast(AgentActivity.metadata_json, Text)),
+                columns=(
+                    AgentActivity.description,
+                    cast(AgentActivity.metadata_json, Text),
+                ),
                 tenant_id=tenant_id,
                 extra_models=(
                     (
                         DeepSpaceAgentRun,
-                        (cast(DeepSpaceAgentRun.checkpoint, Text), DeepSpaceAgentRun.last_error),
+                        (
+                            cast(DeepSpaceAgentRun.checkpoint, Text),
+                            DeepSpaceAgentRun.last_error,
+                        ),
                     ),
                     (
                         DeepSpaceAgentStep,
@@ -514,7 +524,9 @@ class StorageQuotaService:
                 label="Support attachments",
                 description="Private files attached to support conversations.",
                 bytes=self._sum_column(
-                    SupportTicketAttachment, SupportTicketAttachment.size_bytes, tenant_id
+                    SupportTicketAttachment,
+                    SupportTicketAttachment.size_bytes,
+                    tenant_id,
                 ),
                 record_count=self._count(SupportTicketAttachment, tenant_id),
                 included_in_quota=True,
@@ -853,7 +865,10 @@ class StorageQuotaService:
         )
         version_bytes = self._joined_text_sum(
             DeepSpaceMessageVersion,
-            (DeepSpaceMessageVersion.content, cast(DeepSpaceMessageVersion.metadata_json, Text)),
+            (
+                DeepSpaceMessageVersion.content,
+                cast(DeepSpaceMessageVersion.metadata_json, Text),
+            ),
             DeepSpaceMessage,
             DeepSpaceMessageVersion.message_id == DeepSpaceMessage.id,
             tenant_id,
@@ -888,7 +903,10 @@ class StorageQuotaService:
             columns=(DocumentChunk.content, cast(DocumentChunk.chunk_metadata, Text)),
             tenant_id=tenant_id,
             extra_models=(
-                (DocumentCollection, (DocumentCollection.name, DocumentCollection.description)),
+                (
+                    DocumentCollection,
+                    (DocumentCollection.name, DocumentCollection.description),
+                ),
             ),
             included_in_quota=True,
             measurement="Estimated logical text, metadata, and vector bytes",

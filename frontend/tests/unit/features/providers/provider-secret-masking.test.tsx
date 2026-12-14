@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 
-import ProviderSecretField from "@/components/providers/ProviderSecretField";
+import SecretField from "@/components/providers/SecretField";
 
 describe("provider secret masking", () => {
   it("shows only masked saved secret summaries", () => {
-    render(<ProviderSecretField value="" onChange={() => {}} maskedSummary="sk-...abcd" />);
+    render(<SecretField value="" onChange={() => {}} maskedSummary="sk-...abcd" />);
 
     expect(screen.getByDisplayValue("")).toBeInTheDocument();
     expect(screen.getByText(/saved secret: sk-\.\.\.abcd/i)).toBeInTheDocument();

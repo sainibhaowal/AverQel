@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
+import AuthVideoBackground from "@/components/auth/AuthVideoBackground";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import { getApiBaseUrl } from "../../../lib/api";
 
@@ -98,6 +99,7 @@ export default function SignupPage() {
 
   return (
     <div className="mesh-bg relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 sm:px-6">
+      <AuthVideoBackground />
       <div className="pointer-events-none absolute inset-0">
         <div className="bg-primary/10 absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />
         <div className="absolute right-[-10%] bottom-[-10%] h-[40%] w-[40%] rounded-full bg-purple-500/10 blur-[120px]" />

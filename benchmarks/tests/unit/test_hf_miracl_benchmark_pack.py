@@ -11,19 +11,33 @@ import pytest
 
 pytestmark = pytest.mark.unit_no_db
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "prepare_hf_miracl_benchmark.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[2] / "scripts" / "prepare_hf_miracl_benchmark.py"
+)
 SPEC = importlib.util.spec_from_file_location("hf_miracl_benchmark_pack", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 PACK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACK)
 
 
-def test_miracl_dev_pack_maps_positive_row_indices_to_corpus_ids(tmp_path, monkeypatch) -> None:
+def test_miracl_dev_pack_maps_positive_row_indices_to_corpus_ids(
+    tmp_path, monkeypatch
+) -> None:
     revision = "a" * 40
     records = {
         ("yo_queries", "dev"): [
-            {"query_id": "q-1", "query": "question one", "positives": [0, 2], "negatives": [1]},
-            {"query_id": "q-2", "query": "question two", "positives": [10], "negatives": []},
+            {
+                "query_id": "q-1",
+                "query": "question one",
+                "positives": [0, 2],
+                "negatives": [1],
+            },
+            {
+                "query_id": "q-2",
+                "query": "question two",
+                "positives": [10],
+                "negatives": [],
+            },
         ],
         ("yo_corpus", "train"): [
             {"docid": "doc-0", "title": "Title 0", "text": "Passage zero."},
@@ -37,8 +51,10 @@ def test_miracl_dev_pack_maps_positive_row_indices_to_corpus_ids(tmp_path, monke
             return SimpleNamespace(sha=revision)
 
     datasets_module = types.ModuleType("datasets")
-    datasets_module.load_dataset = lambda _repo, config, *, split, streaming, revision: iter(
-        records[(config, split)]
+    datasets_module.load_dataset = (
+        lambda _repo, config, *, split, streaming, revision: iter(
+            records[(config, split)]
+        )
     )
     hub_module = types.ModuleType("huggingface_hub")
     hub_module.HfApi = FakeHfApi
@@ -55,8 +71,12 @@ def test_miracl_dev_pack_maps_positive_row_indices_to_corpus_ids(tmp_path, monke
         max_corpus_docs=10,
     )
 
-    queries = [json.loads(line) for line in (output / "queries.jsonl").read_text().splitlines()]
-    qrels = [json.loads(line) for line in (output / "qrels.jsonl").read_text().splitlines()]
+    queries = [
+        json.loads(line) for line in (output / "queries.jsonl").read_text().splitlines()
+    ]
+    qrels = [
+        json.loads(line) for line in (output / "qrels.jsonl").read_text().splitlines()
+    ]
     assert queries == [{"id": "q-1", "language": "yo", "text": "question one"}]
     assert qrels == [
         {"corpus_id": "doc-0", "query_id": "q-1", "relevance": 1},

@@ -409,7 +409,10 @@ def _float32_to_pcm16_bytes(samples: Any) -> bytes:
 
 def resolve_silero_vad_path(models_root: str | Path | None = None) -> Path | None:
     root = Path(models_root or get_settings().local_models_root)
-    for candidate in (root / "vad" / "silero_vad.int8.onnx", root / "vad" / "silero_vad.onnx"):
+    for candidate in (
+        root / "vad" / "silero_vad.int8.onnx",
+        root / "vad" / "silero_vad.onnx",
+    ):
         if candidate.is_file():
             return candidate
     return None
@@ -486,7 +489,20 @@ _INCOMPLETE_TRAILING_WORDS = frozenset(
     }
 )
 _COMPLETE_SHORT_REPLIES = frozenset(
-    {"yes", "no", "yeah", "yep", "nope", "ok", "okay", "sure", "thanks", "stop", "hello", "hi"}
+    {
+        "yes",
+        "no",
+        "yeah",
+        "yep",
+        "nope",
+        "ok",
+        "okay",
+        "sure",
+        "thanks",
+        "stop",
+        "hello",
+        "hi",
+    }
 )
 
 

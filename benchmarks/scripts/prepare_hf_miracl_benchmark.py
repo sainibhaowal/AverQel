@@ -32,7 +32,9 @@ def _write_jsonl(path: Path, rows: Iterable[dict[str, Any]]) -> tuple[str, int]:
     count = 0
     with path.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
-            line = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            line = json.dumps(
+                row, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            )
             stream.write(line + "\n")
             hasher.update((line + "\n").encode("utf-8"))
             count += 1
@@ -55,7 +57,9 @@ def prepare_miracl_pack(
     max_corpus_docs: int = 100_000,
 ) -> dict[str, Any]:
     if output_dir.exists():
-        raise FileExistsError(f"Refusing to overwrite existing benchmark directory: {output_dir}")
+        raise FileExistsError(
+            f"Refusing to overwrite existing benchmark directory: {output_dir}"
+        )
     if language not in SUPPORTED_LANGUAGES:
         raise ValueError(f"language must be one of: {', '.join(SUPPORTED_LANGUAGES)}")
     if split not in {"dev", "testA", "testB"}:
@@ -142,7 +146,9 @@ def prepare_miracl_pack(
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     temp_dir: Path | None = None
     try:
-        temp_dir = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}-", dir=output_dir.parent))
+        temp_dir = Path(
+            tempfile.mkdtemp(prefix=f".{output_dir.name}-", dir=output_dir.parent)
+        )
         corpus_sha, corpus_count = _write_jsonl(temp_dir / "corpus.jsonl", corpus_rows)
         query_sha, query_count = _write_jsonl(
             temp_dir / "queries.jsonl",
@@ -227,7 +233,11 @@ def main() -> None:
         max_queries=args.max_queries,
         max_corpus_docs=args.max_corpus_docs,
     )
-    print(json.dumps({"output_dir": str(args.output_dir), "scope": manifest["scope"]}, indent=2))
+    print(
+        json.dumps(
+            {"output_dir": str(args.output_dir), "scope": manifest["scope"]}, indent=2
+        )
+    )
 
 
 if __name__ == "__main__":

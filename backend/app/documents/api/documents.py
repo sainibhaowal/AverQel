@@ -98,11 +98,14 @@ from app.documents.schemas.documents import (
 )
 from app.documents.services.pdf_render_service import PdfRenderService
 from app.documents.services.smart_collection_service import evaluate_smart_collection
-from app.documents.services.webhook_security import WebhookEndpointError, validate_webhook_endpoint
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.documents.services.webhook_security import (
+    WebhookEndpointError,
+    validate_webhook_endpoint,
+)
+from app.ingestion.models.job import IngestionJob
 from app.ingestion.services.conversion_service import ConversionService
 from app.ingestion.services.extraction_quality import confidence_band
-from app.ingestion.services.ingestion_service import IngestionService
+from app.ingestion.services.service import IngestionService
 from app.integrations.services.connector_secret_crypto import (
     ConnectorSecretCrypto,
     ConnectorSecretCryptoError,
@@ -339,7 +342,10 @@ def _attach_document_tags(
     document_ids = [item.document_id for item in responses]
     rows = (
         db.query(
-            DocumentTagAssignment.document_id, DocumentTag.id, DocumentTag.name, DocumentTag.color
+            DocumentTagAssignment.document_id,
+            DocumentTag.id,
+            DocumentTag.name,
+            DocumentTag.color,
         )
         .join(DocumentTag, DocumentTag.id == DocumentTagAssignment.tag_id)
         .filter(
@@ -598,7 +604,11 @@ def get_document_csv_page(
             for _ in range(offset):
                 if next(reader, None) is None:
                     return DocumentCsvPageResponse(
-                        columns=columns[:50], rows=[], offset=offset, limit=limit, has_more=False
+                        columns=columns[:50],
+                        rows=[],
+                        offset=offset,
+                        limit=limit,
+                        has_more=False,
                     )
 
             rows: list[list[str]] = []
@@ -724,7 +734,9 @@ def list_documents(
         )
         return DocumentListResponse(
             items=_attach_document_tags(
-                db, auth.tenant_id, [_document_metadata_response(doc) for doc in result.items]
+                db,
+                auth.tenant_id,
+                [_document_metadata_response(doc) for doc in result.items],
             ),
             total=result.total,
             skip=0,
@@ -909,7 +921,9 @@ def delete_document_webhook(
     )
     if row is None:
         raise ApiError(
-            code="WEBHOOK_NOT_FOUND", message="Webhook subscription was not found.", status_code=404
+            code="WEBHOOK_NOT_FOUND",
+            message="Webhook subscription was not found.",
+            status_code=404,
         )
     db.delete(row)
     db.commit()
@@ -940,7 +954,9 @@ def update_document_webhook(
     )
     if row is None:
         raise ApiError(
-            code="WEBHOOK_NOT_FOUND", message="Webhook subscription was not found.", status_code=404
+            code="WEBHOOK_NOT_FOUND",
+            message="Webhook subscription was not found.",
+            status_code=404,
         )
     if payload.endpoint_url is not None:
         endpoint = str(payload.endpoint_url)
@@ -1000,7 +1016,9 @@ def rotate_document_webhook_secret(
     )
     if row is None:
         raise ApiError(
-            code="WEBHOOK_NOT_FOUND", message="Webhook subscription was not found.", status_code=404
+            code="WEBHOOK_NOT_FOUND",
+            message="Webhook subscription was not found.",
+            status_code=404,
         )
     secret = secrets.token_urlsafe(32)
     try:
@@ -1048,7 +1066,9 @@ def test_document_webhook(
     )
     if row is None:
         raise ApiError(
-            code="WEBHOOK_NOT_FOUND", message="Webhook subscription was not found.", status_code=404
+            code="WEBHOOK_NOT_FOUND",
+            message="Webhook subscription was not found.",
+            status_code=404,
         )
     from app.documents.workers.tasks_webhooks import dispatch_document_webhooks
 
@@ -1090,7 +1110,9 @@ def list_document_webhook_deliveries(
         is None
     ):
         raise ApiError(
-            code="WEBHOOK_NOT_FOUND", message="Webhook subscription was not found.", status_code=404
+            code="WEBHOOK_NOT_FOUND",
+            message="Webhook subscription was not found.",
+            status_code=404,
         )
     query = db.query(DocumentWebhookDelivery).filter(
         DocumentWebhookDelivery.tenant_id == auth.tenant_id,
@@ -1165,7 +1187,9 @@ def retry_document_webhook_delivery(
     )
     if delivery is None:
         raise ApiError(
-            code="WEBHOOK_DELIVERY_NOT_FOUND", message="Delivery was not found.", status_code=404
+            code="WEBHOOK_DELIVERY_NOT_FOUND",
+            message="Delivery was not found.",
+            status_code=404,
         )
     subscription = (
         db.query(DocumentWebhookSubscription)
@@ -1177,7 +1201,9 @@ def retry_document_webhook_delivery(
     )
     if subscription is None:
         raise ApiError(
-            code="WEBHOOK_NOT_FOUND", message="Webhook subscription was not found.", status_code=404
+            code="WEBHOOK_NOT_FOUND",
+            message="Webhook subscription was not found.",
+            status_code=404,
         )
     if not subscription.active:
         raise ApiError(
@@ -1319,7 +1345,9 @@ def revoke_document_share_link(
     )
     if row is None:
         raise ApiError(
-            code="SHARE_LINK_NOT_FOUND", message="Share link was not found.", status_code=404
+            code="SHARE_LINK_NOT_FOUND",
+            message="Share link was not found.",
+            status_code=404,
         )
     row.revoked_at = datetime.now(UTC)
     db.commit()
@@ -1371,7 +1399,8 @@ def resolve_document_share_link(
     chunks = (
         db.query(DocumentChunk)
         .filter(
-            DocumentChunk.tenant_id == row.tenant_id, DocumentChunk.document_id == row.document_id
+            DocumentChunk.tenant_id == row.tenant_id,
+            DocumentChunk.document_id == row.document_id,
         )
         .order_by(DocumentChunk.chunk_index.asc())
         .all()
@@ -1454,7 +1483,9 @@ def render_shared_document_page(
     """
     if page_number < 1:
         raise ApiError(
-            code="INVALID_PAGE_NUMBER", message="Page number must be positive.", status_code=422
+            code="INVALID_PAGE_NUMBER",
+            message="Page number must be positive.",
+            status_code=422,
         )
     set_db_tenant_context(db, "bypass")
     row = (
@@ -1501,7 +1532,10 @@ def render_shared_document_page(
         return Response(
             content=rendered[0].image_bytes,
             media_type="image/png",
-            headers={"Cache-Control": "private, max-age=300", "X-Preview-Mode": "image"},
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-Preview-Mode": "image",
+            },
         )
     conversion = ConversionService(settings)
     if conversion.can_render_pdf(document.filename) and (
@@ -1530,7 +1564,10 @@ def render_shared_document_page(
         return Response(
             content=payload,
             media_type=document.content_type,
-            headers={"Cache-Control": "private, max-age=300", "X-Preview-Mode": "image"},
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-Preview-Mode": "image",
+            },
         )
     raise ApiError(
         code="PREVIEW_NOT_AVAILABLE",
@@ -1830,7 +1867,9 @@ def render_document_page(
     _enforce_tenant_scope(request_tenant_id, auth)
     if page_number < 1:
         raise ApiError(
-            code="INVALID_PAGE_NUMBER", message="Page number must be positive.", status_code=422
+            code="INVALID_PAGE_NUMBER",
+            message="Page number must be positive.",
+            status_code=422,
         )
     service = IngestionService(db=db, settings=settings)
     document = service.documents.get_accessible_by_id(
@@ -2037,7 +2076,8 @@ def compare_document_versions(
             chunk.content
             for chunk in db.query(DocumentChunk)
             .filter(
-                DocumentChunk.tenant_id == auth.tenant_id, DocumentChunk.document_id == document_id
+                DocumentChunk.tenant_id == auth.tenant_id,
+                DocumentChunk.document_id == document_id,
             )
             .order_by(DocumentChunk.chunk_index.asc())
             .all()
@@ -2126,7 +2166,9 @@ def run_document_ai_action(
     target_ids = [document_id]
     if payload.compare_document_id is not None:
         service.get_document(
-            tenant_id=auth.tenant_id, document_id=payload.compare_document_id, user_id=auth.user_id
+            tenant_id=auth.tenant_id,
+            document_id=payload.compare_document_id,
+            user_id=auth.user_id,
         )
         target_ids.append(payload.compare_document_id)
     action_record = DocumentAIAction(
@@ -2148,7 +2190,7 @@ def run_document_ai_action(
         "compare": "Compare the selected documents and explain the material similarities, differences, and changes.",
     }
     instruction = payload.instruction.strip() if payload.instruction else ""
-    from app.query.services.query_service import QueryService
+    from app.query.services.service import QueryService
 
     try:
         result = QueryService(db=db, settings=settings).execute(
@@ -2213,7 +2255,9 @@ def get_document_ai_action(
     )
     if row is None:
         raise ApiError(
-            code="AI_ACTION_NOT_FOUND", message="Document action was not found.", status_code=404
+            code="AI_ACTION_NOT_FOUND",
+            message="Document action was not found.",
+            status_code=404,
         )
     return DocumentAIActionResponse(
         action_id=row.id,
@@ -2288,7 +2332,10 @@ def list_document_shares(
         raise ApiError(code="DOCUMENT_NOT_FOUND", message="Document not found.", status_code=404)
     rows = (
         db.query(DocumentShare)
-        .filter(DocumentShare.tenant_id == auth.tenant_id, DocumentShare.document_id == document_id)
+        .filter(
+            DocumentShare.tenant_id == auth.tenant_id,
+            DocumentShare.document_id == document_id,
+        )
         .order_by(DocumentShare.created_at.asc())
         .all()
     )
@@ -2321,7 +2368,9 @@ def share_document(
     recipient = (
         db.query(User.id)
         .filter(
-            User.id == payload.user_id, User.tenant_id == auth.tenant_id, User.is_active.is_(True)
+            User.id == payload.user_id,
+            User.tenant_id == auth.tenant_id,
+            User.is_active.is_(True),
         )
         .first()
     )
@@ -2391,7 +2440,9 @@ def revoke_document_share(
     )
     if row is None:
         raise ApiError(
-            code="DOCUMENT_SHARE_NOT_FOUND", message="Share grant was not found.", status_code=404
+            code="DOCUMENT_SHARE_NOT_FOUND",
+            message="Share grant was not found.",
+            status_code=404,
         )
     db.delete(row)
     db.commit()
@@ -2578,7 +2629,10 @@ def get_document_quality(
     )
     chunks = (
         db.query(DocumentChunk)
-        .filter(DocumentChunk.tenant_id == auth.tenant_id, DocumentChunk.document_id == document_id)
+        .filter(
+            DocumentChunk.tenant_id == auth.tenant_id,
+            DocumentChunk.document_id == document_id,
+        )
         .order_by(DocumentChunk.chunk_index.asc())
         .all()
     )
@@ -2738,7 +2792,13 @@ def bulk_reprocess_documents(
         for existing_job in service.jobs.list_by_document_id(
             tenant_id=auth.tenant_id, document_id=document_id
         ):
-            if existing_job.status in {"queued", "downloading", "parsing", "chunking", "embedding"}:
+            if existing_job.status in {
+                "queued",
+                "downloading",
+                "parsing",
+                "chunking",
+                "embedding",
+            }:
                 service.jobs.set_status(
                     tenant_id=auth.tenant_id,
                     job=existing_job,
@@ -2840,7 +2900,8 @@ def bulk_export_documents(
             output.writestr(
                 candidate,
                 service.storage.get_bytes(
-                    bucket=document.storage_bucket, object_key=document.storage_object_key
+                    bucket=document.storage_bucket,
+                    object_key=document.storage_object_key,
                 ),
             )
     payload_bytes = archive.getvalue()
@@ -2935,7 +2996,9 @@ def bulk_untag_documents(
     tag_ids = list(dict.fromkeys(payload.tag_ids or ([payload.tag_id] if payload.tag_id else [])))
     if not tag_ids:
         raise ApiError(
-            code="TAG_REQUIRED", message="At least one tag is required.", status_code=422
+            code="TAG_REQUIRED",
+            message="At least one tag is required.",
+            status_code=422,
         )
     service = IngestionService(db=db, settings=settings)
     valid_tag_ids = {
@@ -2988,12 +3051,17 @@ def bulk_move_documents(
     service = IngestionService(db=db, settings=settings)
     if (
         db.query(DocumentFolder.id)
-        .filter(DocumentFolder.id == payload.folder_id, DocumentFolder.tenant_id == auth.tenant_id)
+        .filter(
+            DocumentFolder.id == payload.folder_id,
+            DocumentFolder.tenant_id == auth.tenant_id,
+        )
         .first()
         is None
     ):
         raise ApiError(
-            code="DOCUMENT_FOLDER_NOT_FOUND", message="Folder was not found.", status_code=404
+            code="DOCUMENT_FOLDER_NOT_FOUND",
+            message="Folder was not found.",
+            status_code=404,
         )
     accessible = service.documents.get_accessible_document_ids(
         tenant_id=auth.tenant_id, user_id=auth.user_id, include_quarantined=True

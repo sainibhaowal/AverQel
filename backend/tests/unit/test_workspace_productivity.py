@@ -11,10 +11,16 @@ from sqlalchemy.orm import sessionmaker
 
 from app.auth.dependencies import AuthContext
 from app.core.errors import ApiError
-from app.deepspace.services.chat_service import DEEPSPACE_AGENT_POLICY, NATIVE_TOOL_REGISTRY
+from app.deepspace.services.chat_service import (
+    DEEPSPACE_AGENT_POLICY,
+    NATIVE_TOOL_REGISTRY,
+)
 from app.platform.database.base import Base
 from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY
-from app.voice.services.aevora_tools import gemini_tool_declarations, openai_tool_declarations
+from app.voice.services.aevora_tools import (
+    gemini_tool_declarations,
+    openai_tool_declarations,
+)
 from app.workspace.agent_tools import WORKSPACE_TOOL_NAMES, execute_workspace_tool
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.schemas import (
@@ -29,7 +35,7 @@ from app.workspace.services.inbox_calendar_service import (
     _normalize_calendar_record,
     _normalize_email_record,
 )
-from app.workspace.services.workspace_service import WorkspaceService
+from app.workspace.services.service import WorkspaceService
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -156,7 +162,12 @@ async def test_deepspace_and_aevora_workspace_tools_and_prompts():
 
     def _assert_no_forbidden_gemini_keys(node):
         if isinstance(node, dict):
-            for forbidden in ("additionalProperties", "minLength", "minimum", "maximum"):
+            for forbidden in (
+                "additionalProperties",
+                "minLength",
+                "minimum",
+                "maximum",
+            ):
                 assert forbidden not in node, f"Unexpected {forbidden} in Gemini schema: {node}"
             for val in node.values():
                 _assert_no_forbidden_gemini_keys(val)
@@ -227,7 +238,10 @@ async def test_deepspace_and_aevora_workspace_tools_and_prompts():
     )
     assert ran_playbook["is_active"] is True
     assert ran_playbook["playbook_execution"]["status"] == "ready_to_execute"
-    assert ran_playbook["playbook_execution"]["steps"] == ["Check inbox", "List overdue todos"]
+    assert ran_playbook["playbook_execution"]["steps"] == [
+        "Check inbox",
+        "List overdue todos",
+    ]
     assert "execution_directive" in ran_playbook["playbook_execution"]
 
     from app.core.config import Settings
@@ -294,7 +308,7 @@ def test_inbox_calendar_mcp_record_normalization():
 
 
 def test_voice_options_fallback_prevents_503(monkeypatch):
-    from app.providers.api.providers import _load_cached_voice_options
+    from app.providers.api.router import _load_cached_voice_options
     from app.providers.services.base import ProviderRequestError
     from app.providers.services.voice_api_provider import VoiceApiProvider
 
@@ -340,7 +354,10 @@ def test_mcp_broker_synonym_search_and_inline_schema():
                 "description": "Schedule a calendar event",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {"summary": {"type": "string"}, "start": {"type": "string"}},
+                    "properties": {
+                        "summary": {"type": "string"},
+                        "start": {"type": "string"},
+                    },
                     "required": ["summary", "start"],
                 },
             },
@@ -351,7 +368,10 @@ def test_mcp_broker_synonym_search_and_inline_schema():
             raw_name="GITHUB_LIST_REPOS",
             catalog={
                 "description": "List repositories",
-                "inputSchema": {"type": "object", "properties": {"org": {"type": "string"}}},
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"org": {"type": "string"}},
+                },
             },
         ),
     }

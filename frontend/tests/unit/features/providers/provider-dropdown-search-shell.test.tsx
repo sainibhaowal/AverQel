@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import ProviderDropdown from "@/components/providers/ProviderDropdown";
+import Dropdown from "@/components/providers/Dropdown";
 
 describe("provider dropdown search shell", () => {
   it("keeps one rounded-square shell while preserving searchable options", () => {
     render(
-      <ProviderDropdown
+      <Dropdown
         label="Model"
         value=""
         placeholder="Choose a model"

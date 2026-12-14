@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.message import Message
 from app.platform.database.session import set_db_tenant_context
@@ -144,8 +144,8 @@ class AevoraSessionStore:
         existing = dict(meta_row.metadata_json or {}) if meta_row is not None else {}
         next_meta = {
             _AEVORA_META_FLAG: True,
-            "pinned": bool(existing.get("pinned", False)) if pinned is None else bool(pinned),
-            "provider_id": existing.get("provider_id") if provider_id is None else provider_id,
+            "pinned": (bool(existing.get("pinned", False)) if pinned is None else bool(pinned)),
+            "provider_id": (existing.get("provider_id") if provider_id is None else provider_id),
             "model": existing.get("model") if model is None else model,
         }
         if meta_row is not None:

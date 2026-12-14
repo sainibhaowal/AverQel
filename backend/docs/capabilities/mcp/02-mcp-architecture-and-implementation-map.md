@@ -79,7 +79,7 @@ The repository contains the following implementation areas:
 
 ### Catalog and trust
 
-- backend/app/integrations/catalog/mcp_official_providers.py
+- backend/app/integrations/catalog/mcp_official_router.py
   - Code-reviewed provider metadata.
   - Public documentation, support, privacy, scopes, risk labels, and trusted
     local logo keys.
@@ -136,7 +136,7 @@ running Alembic against the selected database.
   - Persists refreshed OAuth tokens back through encrypted storage.
   - Normalizes tool schemas and serializes bounded results.
   - Classifies failures and identifies when reconnection is required.
-- backend/app/integrations/services/mcp_oauth_service.py
+- backend/app/integrations/services/mcp_oservice.py
   - OAuth discovery, state, callback, and provider authorization flow.
 - backend/app/integrations/services/connector_secret_crypto.py
   - Existing authenticated encryption boundary for connector secrets.
@@ -295,7 +295,7 @@ Backend MCP tests include:
 - tests/unit/test_mcp_catalog_service.py
 - tests/unit/test_mcp_catalog_worker.py
 - tests/unit/test_mcp_connection_policy.py
-- tests/unit/test_mcp_official_providers.py
+- tests/unit/test_mcp_official_router.py
 - tests/unit/test_mcp_provider_auth.py
 - tests/unit/test_mcp_runtime.py
 - tests/unit/test_mcp_security.py

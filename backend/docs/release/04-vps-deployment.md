@@ -2,10 +2,10 @@
 
 ## Source and image selection
 
-The manual source release workflow calculates and publishes the canonical
-`v1.x.x` tag; the operator does not push a tag. The separate manual deployment
-workflow runs from protected `main` and requires the operator to select the latest
-published tag. It rejects
+Release Please publishes the canonical `vX.Y.Z` tag after its reviewed release
+PR merges; the operator does not push a tag. The separate manual deployment
+workflow runs from protected `main` and requires the operator to select the
+latest published tag. It rejects
 invalid or unpublished tags and tags that are not the latest canonical tag on
 `main`. It records the tag's exact commit SHA, confirms tag CI passed, and
 rechecks the tag, its reachability from `main`, and its freshness after image

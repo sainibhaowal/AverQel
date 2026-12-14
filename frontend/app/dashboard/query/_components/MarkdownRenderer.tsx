@@ -10,28 +10,29 @@ import {
   KbdKeycap,
   renderCalloutOrBlockquote,
   renderInlineStatusPill,
-} from "@/components/markdown/calloutUtils";
+} from "@/components/markdown/callouts";
 import {
   isInfographicJsonPayload,
   normalizeInfographicPayload,
-} from "@/components/markdown/infographicUtils";
-import SharedCalendarBlock from "@/components/markdown/SharedCalendarBlock";
-import SharedComponentPreviewBlock from "@/components/markdown/SharedComponentPreviewBlock";
-import SharedEmailComposeBlock from "@/components/markdown/SharedEmailComposeBlock";
-import SharedFilePreviewBlock from "@/components/markdown/SharedFilePreviewBlock";
-import SharedNestedMenuBlock from "@/components/markdown/SharedNestedMenuBlock";
-import SharedNotificationBlock from "@/components/markdown/SharedNotificationBlock";
-import SharedActionButtonsBlock from "@/components/markdown/SharedActionButtonsBlock";
-import SharedRadarChartBlock from "@/components/markdown/SharedRadarChartBlock";
-import SharedStatRowBlock from "@/components/markdown/SharedStatRowBlock";
-import SharedTwitterCardBlock from "@/components/markdown/SharedTwitterCardBlock";
-import SharedWeatherBlock from "@/components/markdown/SharedWeatherBlock";
-import SharedGaugeChartBlock from "@/components/markdown/SharedGaugeChartBlock";
-import SharedGoalCardBlock from "@/components/markdown/SharedGoalCardBlock";
-import SharedTodoBlock from "@/components/markdown/SharedTodoBlock";
-import SharedWorkflowCardBlock from "@/components/markdown/SharedWorkflowCardBlock";
+} from "@/components/markdown/infographic";
+import CalendarBlock from "@/components/markdown/CalendarBlock";
+import ComponentPreviewBlock from "@/components/markdown/ComponentPreviewBlock";
+import EmailComposeBlock from "@/components/markdown/EmailComposeBlock";
+import FilePreviewBlock from "@/components/markdown/FilePreviewBlock";
+import NestedMenuBlock from "@/components/markdown/NestedMenuBlock";
+import NotificationBlock from "@/components/markdown/NotificationBlock";
+import ActionButtonsBlock from "@/components/markdown/ActionButtonsBlock";
+import RadarChartBlock from "@/components/markdown/RadarChartBlock";
+import StatRowBlock from "@/components/markdown/StatRowBlock";
+import TwitterCardBlock from "@/components/markdown/TwitterCardBlock";
+import WeatherBlock from "@/components/markdown/WeatherBlock";
+import GaugeChartBlock from "@/components/markdown/GaugeChartBlock";
+import VisualScene from "@/components/markdown/VisualScene";
+import GoalCardBlock from "@/components/markdown/GoalCardBlock";
+import TodoBlock from "@/components/markdown/TodoBlock";
+import WorkflowCardBlock from "@/components/markdown/WorkflowCardBlock";
 import { isValidHttpUrl, LinkPreview } from "@/components/ui/link-preview";
-import QueryWidgetBlock from "./QueryWidgetBlock";
+import WidgetBlock from "./WidgetBlock";
 
 import InlineCitation from "@/components/query/InlineCitation";
 
@@ -82,8 +83,6 @@ function QueryTableCell({ children }: { children?: ReactNode }) {
   );
 }
 QueryTableCell.displayName = "td";
-
-
 
 interface MarkdownRendererProps {
   content: string;
@@ -185,85 +184,43 @@ export default function MarkdownRenderer({
           if (gallery) return <GalleryBlock payload={gallery} />;
         }
         if (fenceLanguage === "calendar") {
-          return (
-            <SharedCalendarBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <CalendarBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "component-preview" || fenceLanguage === "preview-tooltip") {
           return (
-            <SharedComponentPreviewBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
+            <ComponentPreviewBlock source={value} streaming={!visualReady} defaultPreview />
           );
         }
-        if (fenceLanguage === "email" || fenceLanguage === "email-compose" || fenceLanguage === "mail") {
-          return (
-            <SharedEmailComposeBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+        if (
+          fenceLanguage === "email" ||
+          fenceLanguage === "email-compose" ||
+          fenceLanguage === "mail"
+        ) {
+          return <EmailComposeBlock source={value} streaming={!visualReady} defaultPreview />;
         }
-        if (fenceLanguage === "files" || fenceLanguage === "file-preview" || fenceLanguage === "attachments") {
-          return (
-            <SharedFilePreviewBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+        if (
+          fenceLanguage === "files" ||
+          fenceLanguage === "file-preview" ||
+          fenceLanguage === "attachments"
+        ) {
+          return <FilePreviewBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "menu" || fenceLanguage === "nested-menu") {
-          return (
-            <SharedNestedMenuBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <NestedMenuBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "notification" || fenceLanguage === "notifications") {
-          return (
-            <SharedNotificationBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <NotificationBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "radar" || fenceLanguage === "radar-chart") {
-          return (
-            <SharedRadarChartBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <RadarChartBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "cta" || fenceLanguage === "actions" || fenceLanguage === "buttons") {
           return (
-            <SharedActionButtonsBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
+            <ActionButtonsBlock source={value} streaming={!visualReady} defaultPreview />
           );
         }
         if (fenceLanguage === "kpi" || fenceLanguage === "stat-row" || fenceLanguage === "stats") {
-          return (
-            <SharedStatRowBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <StatRowBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (
           fenceLanguage === "tweet" ||
@@ -271,58 +228,26 @@ export default function MarkdownRenderer({
           fenceLanguage === "x-post" ||
           fenceLanguage === "social"
         ) {
-          return (
-            <SharedTwitterCardBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <TwitterCardBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "weather" || fenceLanguage === "forecast") {
-          return (
-            <SharedWeatherBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <WeatherBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "workflow" || fenceLanguage === "automation") {
-          return (
-            <SharedWorkflowCardBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <WorkflowCardBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "goal" || fenceLanguage === "okr") {
-          return (
-            <SharedGoalCardBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <GoalCardBlock source={value} streaming={!visualReady} defaultPreview />;
         }
-        if (fenceLanguage === "todo" || fenceLanguage === "checklist" || fenceLanguage === "tasks") {
-          return (
-            <SharedTodoBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+        if (
+          fenceLanguage === "todo" ||
+          fenceLanguage === "checklist" ||
+          fenceLanguage === "tasks"
+        ) {
+          return <TodoBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (fenceLanguage === "gauge" || fenceLanguage === "meter") {
-          return (
-            <SharedGaugeChartBlock
-              source={value}
-              streaming={!visualReady}
-              defaultPreview
-            />
-          );
+          return <GaugeChartBlock source={value} streaming={!visualReady} defaultPreview />;
         }
         if (
           fenceLanguage === "widget" ||
@@ -332,7 +257,7 @@ export default function MarkdownRenderer({
           (fenceLanguage === "xml" && value.trimStart().startsWith("<svg"))
         ) {
           return (
-            <QueryWidgetBlock
+            <WidgetBlock
               source={value}
               language={fenceLanguage === "svg" ? "svg" : fenceLanguage}
               streaming={!visualReady}
@@ -342,6 +267,10 @@ export default function MarkdownRenderer({
         }
         if (visualReady && isAsciiDiagram(value)) return <AsciiDiagramPreview source={value} />;
         if (language === "diff" || language === "patch") return <DiffPreview source={value} />;
+
+        if (visualReady && visualLanguage === "visual") {
+          return <VisualScene source={visualValue} streaming={streaming} />;
+        }
 
         return (
           <CodeBlock
@@ -565,8 +494,7 @@ function createCardBlock(value: string, id: string): StreamCardBlock | null {
         ? {
             label: primaryPayload.label,
             value:
-              typeof primaryPayload.value === "string" ||
-              typeof primaryPayload.value === "number"
+              typeof primaryPayload.value === "string" || typeof primaryPayload.value === "number"
                 ? primaryPayload.value
                 : "",
             detail: typeof primaryPayload.detail === "string" ? primaryPayload.detail : null,
@@ -575,9 +503,7 @@ function createCardBlock(value: string, id: string): StreamCardBlock | null {
     const metrics = Array.isArray(payload.metrics)
       ? payload.metrics
           .filter(
-            (
-              metric,
-            ): metric is { label: string; value: string | number; detail?: string | null } =>
+            (metric): metric is { label: string; value: string | number; detail?: string | null } =>
               Boolean(
                 metric &&
                 typeof metric === "object" &&

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.core.rich_markdown_prompt import SHARED_RICH_MARKDOWN_PROMPT
-from app.query.services.query_classifier import QueryType
+from app.query.services.classifier import QueryType
 
 
 class PromptTemplates:

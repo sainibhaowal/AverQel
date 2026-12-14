@@ -506,7 +506,15 @@ class VoiceApiProvider:
             lowered = model_id.lower()
             if not any(
                 token in lowered
-                for token in ("whisper", "orpheus", "tts", "audio", "speech", "playai", "stt")
+                for token in (
+                    "whisper",
+                    "orpheus",
+                    "tts",
+                    "audio",
+                    "speech",
+                    "playai",
+                    "stt",
+                )
             ):
                 continue
             is_stt = "whisper" in lowered or "stt" in lowered

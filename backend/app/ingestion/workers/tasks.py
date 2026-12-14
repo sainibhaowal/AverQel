@@ -8,7 +8,7 @@ from celery import Task  # type: ignore[import-untyped]
 from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.ingestion.services.ingestion_service import (
+from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
 )

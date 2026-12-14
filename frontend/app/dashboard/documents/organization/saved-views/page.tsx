@@ -1,4 +1,4 @@
-import OrganizationPageClient from "../OrganizationPageClient";
+import PageClient from "../PageClient";
 export default function SavedViewsPage() {
-  return <OrganizationPageClient kind="saved-views" />;
+  return <PageClient kind="saved-views" />;
 }

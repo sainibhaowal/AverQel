@@ -10,9 +10,9 @@ import {
   KbdKeycap,
   renderCalloutOrBlockquote,
   renderInlineStatusPill,
-} from "@/components/markdown/calloutUtils";
+} from "@/components/markdown/callouts";
 import { isValidHttpUrl, LinkPreview } from "@/components/ui/link-preview";
-import { isInfographicJsonPayload } from "@/components/markdown/infographicUtils";
+import { isInfographicJsonPayload } from "@/components/markdown/infographic";
 import AdaptiveMarkdownTable from "@/app/dashboard/_components/AdaptiveMarkdownTable";
 import {
   AsciiDiagramPreview,
@@ -27,6 +27,7 @@ import WidgetBlock from "./WidgetBlock";
 
 const DELEGATED_VISUAL_FENCES = new Set([
   "mermaid",
+  "visual",
   "chart",
   "card",
   "infographic",
@@ -101,7 +102,7 @@ const AevoraMarkdown = memo(function AevoraMarkdown({
           }
           return (
             <code
-              className={`${className ?? ""} bg-surface-2/80 dark:bg-white/10 rounded px-1.5 py-0.5 font-mono text-[12px]`}
+              className={`${className ?? ""} bg-surface-2/80 rounded px-1.5 py-0.5 font-mono text-[12px] dark:bg-white/10`}
               {...props}
             >
               {children}
@@ -153,7 +154,7 @@ const AevoraMarkdown = memo(function AevoraMarkdown({
         if (language === "diff" || language === "patch") return <DiffPreview source={value} />;
 
         return (
-          <pre className="border-glass-border bg-surface-1/90 text-foreground dark:bg-black/35 dark:text-emerald-100 my-3 max-h-[min(50vh,35rem)] overflow-auto overscroll-contain rounded-xl border p-4 text-xs leading-6">
+          <pre className="border-glass-border bg-surface-1/90 text-foreground my-3 max-h-[min(50vh,35rem)] overflow-auto overscroll-contain rounded-xl border p-4 text-xs leading-6 dark:bg-black/35 dark:text-emerald-100">
             <code
               className={`${className ?? ""} block min-w-max font-mono [font-variant-ligatures:none]`}
               data-code-language={language || "text"}
@@ -203,7 +204,7 @@ const AevoraMarkdown = memo(function AevoraMarkdown({
   );
 
   return (
-    <div className="aevora-markdown min-w-0 space-y-2.5 text-sm leading-relaxed [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>h1]:text-lg [&>h1]:font-bold [&>h2]:text-base [&>h2]:font-bold [&>h3]:text-sm [&>h3]:font-bold">
+    <div className="aevora-markdown min-w-0 space-y-2.5 text-sm leading-relaxed [&>h1]:text-lg [&>h1]:font-bold [&>h2]:text-base [&>h2]:font-bold [&>h3]:text-sm [&>h3]:font-bold [&>ol]:list-decimal [&>ol]:pl-5 [&>ul]:list-disc [&>ul]:pl-5">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {normalized}
       </ReactMarkdown>

@@ -46,7 +46,10 @@ def main() -> None:
     reranking = runtime.rerank(
         model_name="Qwen/Qwen3-Reranker-0.6B",
         query="What is the cancellation period?",
-        documents=["The cancellation period is thirty days.", "The office is in Berlin."],
+        documents=[
+            "The cancellation period is thirty days.",
+            "The office is in Berlin.",
+        ],
     )
     if not reranking or reranking[0][0] != 0:
         raise RuntimeError("Reranker smoke check did not rank the relevant passage first")
@@ -71,7 +74,11 @@ def main() -> None:
                     "top_document_index": reranking[0][0],
                     "scores": [score for _, score in reranking],
                 },
-                "ocr": {"engine": ocr.engine, "recognized": ocr.text, "confidence": ocr.confidence},
+                "ocr": {
+                    "engine": ocr.engine,
+                    "recognized": ocr.text,
+                    "confidence": ocr.confidence,
+                },
             },
             indent=2,
             ensure_ascii=False,

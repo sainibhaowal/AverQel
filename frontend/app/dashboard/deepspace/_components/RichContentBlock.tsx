@@ -4,7 +4,7 @@ import { createReactBlockSpec } from "@blocknote/react";
 import { BarChart3, CreditCard, GitBranch, Pencil, Save, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 
-import DeepSpaceMarkdownRenderer from "./DeepSpaceMarkdownRenderer";
+import VisualMarkdownRenderer from "./VisualMarkdownRenderer";
 
 export type RichContentKind = "chart" | "card" | "mermaid" | "graph" | "gallery" | "infographic";
 
@@ -52,7 +52,7 @@ function RichContentBlockView({ block, editor }: RichContentBlockProps) {
           </div>
         </div>
       ) : (
-        <DeepSpaceMarkdownRenderer content={fence} />
+        <VisualMarkdownRenderer content={fence} />
       )}
       <button
         type="button"

@@ -4,6 +4,7 @@ export const VISUAL_FENCE_KINDS = [
   "graph",
   "gallery",
   "infographic",
+  "visual",
   "mermaid",
 ] as const;
 export type VisualFenceKind = (typeof VISUAL_FENCE_KINDS)[number];
@@ -357,6 +358,9 @@ export function inferVisualFenceKind(language: string, value: string): VisualFen
   try {
     const payload = JSON.parse(value) as Record<string, unknown>;
     if (!payload || Array.isArray(payload)) return null;
+    if (payload.format === "deepspace.visual.v1" && Array.isArray(payload.elements)) {
+      return "visual";
+    }
     const graph = payload.graph;
     if (
       (graph &&

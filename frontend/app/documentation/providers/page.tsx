@@ -22,7 +22,7 @@ export default function ProvidersPage() {
           },
           {
             title: "Voice API Providers",
-            body: "Under Providers → Voice, connect Google Gemini Live, OpenAI Live, or Cartesia Voice with your API key to power Aevora, DeepSpace's persistent voice assistant.",
+            body: "Under Providers → Voice, connect Google Gemini Live, OpenAI Live, or Cartesia Voice with your API key to power Aevora, DeepSpace's persistent voice assistant. Aevora can also use workspace tools (todos, memory, briefing, inbox/calendar, personas, pins) when configured providers are available.",
           },
           {
             title: "Your account connections",

@@ -10,13 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.config import get_settings
-from app.deepspace.memory.memory_service import TodoService
+from app.deepspace.memory.service import TodoService
 from app.deepspace.models.agent_activity import AgentActivity
 from app.documents.models.collection_notification import CollectionNotification
 from app.documents.repositories.collection_notifications import (
     CollectionNotificationsRepository,
 )
-from app.ingestion.services.ingestion_service import IngestionService
+from app.ingestion.services.service import IngestionService
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.integration import Integration

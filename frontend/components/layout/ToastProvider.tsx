@@ -6,27 +6,27 @@ import toast, { Toaster, resolveValue, type Toast } from "react-hot-toast";
 function ToastBadge({ type }: { type: Toast["type"] }) {
   if (type === "success") {
     return (
-      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+      <span className="app-toast-badge app-toast-badge-success inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
         <Check size={13} strokeWidth={2.5} />
       </span>
     );
   }
   if (type === "error") {
     return (
-      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-400">
+      <span className="app-toast-badge app-toast-badge-error inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
         <AlertCircle size={13} strokeWidth={2.5} />
       </span>
     );
   }
   if (type === "loading") {
     return (
-      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-400">
+      <span className="app-toast-badge app-toast-badge-loading inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
         <Loader2 size={13} className="animate-spin" />
       </span>
     );
   }
   return (
-    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+    <span className="app-toast-badge app-toast-badge-default inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
       <Sparkles size={13} />
     </span>
   );
@@ -83,7 +83,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
             <div
               role="status"
               aria-live={t.type === "error" ? "assertive" : "polite"}
-              className={`group pointer-events-auto w-auto max-w-sm cursor-pointer rounded-full border border-white/10 bg-[#141923]/95 px-3.5 py-2 text-[13px] text-slate-100 shadow-2xl backdrop-blur-xl transition-all duration-200 ease-out hover:rounded-[18px] hover:border-white/20 ${
+              className={`app-toast group pointer-events-auto w-auto max-w-sm cursor-pointer rounded-full border px-3.5 py-2 text-[13px] backdrop-blur-xl transition-all duration-200 ease-out hover:rounded-[18px] ${
                 t.type === "error"
                   ? "ring-1 ring-rose-500/25"
                   : t.type === "success"
@@ -97,7 +97,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
             >
               <div className="flex items-center gap-2.5">
                 <ToastBadge type={t.type} />
-                <div className="min-w-0 flex-1 truncate font-semibold leading-snug group-hover:whitespace-normal">
+                <div className="app-toast-title min-w-0 flex-1 truncate font-semibold leading-snug group-hover:whitespace-normal">
                   {title}
                 </div>
                 {t.type !== "loading" && (
@@ -105,14 +105,14 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
                     type="button"
                     onClick={() => toast.dismiss(t.id)}
                     aria-label="Dismiss notification"
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white"
+                    className="app-toast-dismiss inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition"
                   >
                     <X size={12} />
                   </button>
                 )}
               </div>
               <div className="max-h-0 overflow-hidden opacity-0 transition-all duration-200 ease-out group-hover:max-h-24 group-hover:opacity-100">
-                <div className="mt-2 border-t border-white/10 pt-2 text-xs text-slate-300/80">
+                <div className="app-toast-detail mt-2 border-t pt-2 text-xs">
                   {statusNote}
                 </div>
               </div>

@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext, get_auth_context
-from app.auth.models.auth_session import AuthSession
+from app.auth.models.session import AuthSession
 from app.auth.rbac import require_permissions
 from app.auth.schemas.auth import (
     AccountActivityItem,
@@ -40,13 +40,13 @@ from app.auth.schemas.auth import (
     TotpVerifyRequest,
     UserRegisterResponse,
 )
-from app.auth.services.auth_service import AuthService, LoginResult
 from app.auth.services.oauth_login_service import (
     OAUTH_2FA_COOKIE,
     OAUTH_STATE_COOKIE,
     OAUTH_STATE_COOKIE_PREFIX,
     OAuthLoginService,
 )
+from app.auth.services.service import AuthService, LoginResult
 from app.auth.tenancy import get_login_tenant_id
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
@@ -291,7 +291,8 @@ def oauth_callback(
             details={"auth_method": "oauth", "provider": provider.strip().lower()[:64]},
         )
         redirect = RedirectResponse(
-            url=f"{frontend_url}?oauth=error&provider={provider}&reason=cancelled", status_code=303
+            url=f"{frontend_url}?oauth=error&provider={provider}&reason=cancelled",
+            status_code=303,
         )
         _clear_oauth_state_cookies(redirect, request, settings)
         return redirect

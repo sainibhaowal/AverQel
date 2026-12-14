@@ -15,7 +15,7 @@ from app.auth.security import hash_password
 from app.core.config import get_settings
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.document import Document
-from app.ingestion.models.ingestion_job import IngestionJob
+from app.ingestion.models.job import IngestionJob
 from app.platform.database.session import get_session_factory, set_db_tenant_context
 from app.system.models.audit_log import AuditLog
 from app.system.models.break_glass_grant import BreakGlassGrant

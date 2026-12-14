@@ -436,7 +436,7 @@ def build_auth_context_from_jwt(
     session_created_at: datetime | None = None
     mfa_verified_at: datetime | None = None
     if session_id is not None:
-        from app.auth.models.auth_session import AuthSession  # noqa: PLC0415
+        from app.auth.models.session import AuthSession  # noqa: PLC0415
 
         set_db_tenant_context(db, tenant_id)
         session = (

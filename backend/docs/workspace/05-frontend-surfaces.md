@@ -1,0 +1,145 @@
+# Workspace — Frontend Surfaces
+
+## Dashboard pages
+
+The workspace module has **8 dashboard pages** under `frontend/app/dashboard/`:
+
+| Route | Page file | Feature | Backend API |
+|---|---|---|---|
+| `/dashboard/todos` | `todos/page.tsx` | Persistent todo list with CRUD, filters, subtasks | `/api/v1/workspace/todos` |
+| `/dashboard/briefing` | `briefing/page.tsx` | Daily briefing dashboard (overdue, due-today, notifications, schedules, pins, persona) | `/api/v1/workspace/briefing` |
+| `/dashboard/memory` | `memory/page.tsx` | Explicit memory manager (list, search, create, edit, delete, preferences) | `/api/v1/workspace/memory` |
+| `/dashboard/inbox` | `inbox/page.tsx` | Unified mail & calendar (inbox list, draft composer, email-to-todo, calendar events) | `/api/v1/workspace/inbox`, `/calendar` |
+| `/dashboard/personas` | `personas/page.tsx` | Persona/playbook manager (list, create, edit, activate, delete, builtin presets) | `/api/v1/workspace/personas` |
+| `/dashboard/pins` | `pins/page.tsx` | Pinned messages & bookmarks (list, filter by surface, search, delete) | `/api/v1/workspace/pins` |
+| `/dashboard/quick-ask` | `quick-ask/page.tsx` | Spotlight quick-ask (global hotkey, routes to DeepSpace/Query/Todos) | Client-side + DeepSpace API |
+| `/dashboard/aevora` | `aevora/page.tsx` | Aevora voice assistant (wake word toggle, voice session, workspace tools) | Aevora WebSocket + workspace tools |
+
+## API client (`frontend/lib/workspace-api.ts`)
+
+TypeScript client that wraps all workspace REST endpoints using `fetchWithAuth` from `@/lib/api`.
+
+### Exported types
+
+```typescript
+TodoStatus    = "pending" | "in_progress" | "completed" | "archived"
+TodoPriority  = "low" | "medium" | "high" | "urgent"
+
+interface WorkspaceSubtask { id: string; title: string; completed: boolean }
+interface WorkspaceTodoItem { id, title, description?, status, priority, due_at?, project?, tags, subtasks, source, source_ref?, completed_at?, created_at?, updated_at? }
+interface WorkspaceTodoListResponse { items: WorkspaceTodoItem[]; counts: { total, pending, in_progress, completed } }
+
+interface WorkspaceMemoryItem { id, key, value, scope, tags, importance_score, confidence_score?, status?, source?, created_at?, updated_at? }
+interface WorkspaceMemoryPreferences { automatic_capture_enabled, review_inferred_memories, memory_retrieval_enabled }
+
+interface WorkspacePersonaItem { id, kind: "persona" | "playbook", name, description?, system_instructions, steps, default_mode: "deepspace" | "aevora" | "both", is_active?, is_builtin?, created_at? }
+
+interface WorkspacePinItem { id, source_surface: "deepspace" | "query" | "aevora", conversation_id?, message_id?, title, excerpt, tags, metadata?, created_at? }
+
+interface DailyBriefingResponse {
+  generated_at, greeting, summary,
+  stats: { open_todos, overdue_todos, due_today_todos, unread_notifications, active_schedules, pinned_items, recent_emails?, upcoming_events? },
+  overdue_todos: WorkspaceTodoItem[],
+  due_today_todos: WorkspaceTodoItem[],
+  top_todos: WorkspaceTodoItem[],
+  unread_notifications: Array<{ id, title, message, event_domain, count?, created_at? }>,
+  active_schedules: Array<{ id, name, next_run_at? }>,
+  recent_pins: WorkspacePinItem[],
+  recent_emails?: Array<{ id, subject, from, snippet, date }>,
+  upcoming_events?: Array<{ id, summary, start, end, location }>,
+  connected_sources: string[],
+  active_persona?: WorkspacePersonaItem | null
+}
+```
+
+### `workspaceApi` object
+
+All API calls are methods on a single exported `workspaceApi` object. Each method builds the URL, calls `fetchWithAuth`, and parses the JSON response via `parseJson<T>()`.
+
+| Group | Methods |
+|---|---|
+| **Todos** | `listTodos(params?)`, `createTodo(payload)`, `updateTodo(todoId, payload)`, `deleteTodo(todoId)` |
+| **Briefing** | `getBriefing()` |
+| **Memory** | `listMemories(params?)`, `createMemory(payload)`, `updateMemory(memoryId, payload)`, `deleteMemory(memoryId)`, `updateMemoryPreferences(payload)` |
+| **Inbox/Calendar** | `getInbox(limit?)`, `createEmailDraft(payload)`, `emailToTodo(payload)`, `getCalendar(limit?)` |
+| **Personas** | `listPersonas(kind?)`, `createPersona(payload)`, `activatePersona(personaId)`, `deletePersona(personaId)` |
+| **Pins** | `listPins(params?)`, `createPin(payload)`, `deletePin(pinId)` |
+
+**Note:** There is no `updatePersona()` or `updatePin()` method — personas and pins can only be created, activated (personas only), listed, and deleted. Todo and memory items support full CRUD including updates. Memory preferences can only be updated (no separate GET — preferences are included in the `listMemories` response).
+
+## Spotlight Quick-Ask (`/dashboard/quick-ask`)
+
+A global quick-ask overlay accessible via keyboard shortcut:
+
+- **Web:** `Ctrl+Shift+Space` (or `Cmd+Shift+Space` on macOS)
+- **Desktop (Electron):** Registered as a global shortcut in `applications/desktop/electron/main.cjs`
+
+### Behavior
+
+1. User presses the hotkey → Spotlight overlay opens with a text input.
+2. User types a query and submits.
+3. The query is routed to one of three backends based on content:
+   - **DeepSpace** — general questions, research, analysis
+   - **Grounded Query** — document search, knowledge base queries
+   - **Todos** — task creation, listing, updates (detected by keywords like "todo", "task", "remind")
+4. Results are displayed inline in the overlay.
+5. User can pin results to the workspace pins collection.
+
+### Implementation notes
+
+- The page is a client component (`"use client"`) that manages its own state.
+- Routing logic uses keyword matching to decide which backend to call.
+- The overlay is rendered as a fixed-position modal that captures focus.
+- In Electron, the global shortcut is registered via `globalShortcut.register()` in the main process and communicated to the renderer via IPC.
+
+## Wake Word (`frontend/lib/wake-word.ts`)
+
+On-device wake-word detection for Aevora using the Web Speech API. See [04-deepspace-and-aevora-integration.md](04-deepspace-and-aevora-integration.md#wake-word-gating) for the full technical details.
+
+### Key exports
+
+| Export | Type | Purpose |
+|---|---|---|
+| `WAKE_WORD_PHRASES` | `readonly string[]` | 24 default wake phrases with phonetic variants |
+| `AEVORA_WAKE_WORD_STORAGE_KEY` | `string` | localStorage key for enabled/disabled state |
+| `AEVORA_WAKE_WORD_EVENT` | `string` | CustomEvent name for state change notifications |
+| `matchesAevoraWakeWord(transcript, customNames?)` | `boolean` | Check if transcript contains a wake phrase |
+| `extractCommandAfterWakeWord(transcript, customNames?)` | `string` | Strip wake phrase, return trailing command |
+| `isWakeWordSupported()` | `boolean` | Check if SpeechRecognition API is available |
+| `loadWakeWordEnabled()` | `boolean` | Read enabled state from localStorage |
+| `saveWakeWordEnabled(enabled)` | `void` | Persist enabled state + dispatch event |
+| `AevoraWakeWordListener` | `class` | SpeechRecognition wrapper with auto-restart and cooldown |
+
+### Wake word UI (`/dashboard/aevora`)
+
+The Aevora page includes:
+
+- **Wake word toggle** — enables/disables the listener, persisted to localStorage
+- **Voice session controls** — start/stop Aevora voice session
+- **Workspace tool status** — shows which workspace tools are available
+- **Transcript display** — shows recognized speech and Aevora responses
+- **Custom wake names** — optional custom phrases (e.g., user's name) added to the detection list
+
+### Browser compatibility
+
+- **Chrome/Edge:** Full support via `SpeechRecognition` or `webkitSpeechRecognition`
+- **Firefox:** No support (API not implemented) — `isWakeWordSupported()` returns `false`
+- **Safari:** Partial support via `webkitSpeechRecognition` (macOS only)
+- **Electron:** Full support (Chromium-based)
+
+The wake word runs entirely in the renderer process. Audio is processed by the browser's speech recognition engine (which may send audio to the browser vendor's servers for recognition — this is a browser limitation, not an AverQel server call). The wake-word **detection** (phrase matching) is local; the **speech-to-text** is handled by the browser.
+
+## Dashboard layout integration
+
+The workspace pages are accessible from the main dashboard navigation. The layout (`frontend/app/dashboard/layout.tsx`) includes:
+
+- Navigation links to all 8 workspace pages
+- Spotlight quick-ask keyboard shortcut registration
+- Wake word state synchronization (listens for `AEVORA_WAKE_WORD_EVENT`)
+
+## Error handling
+
+- **API errors:** The `workspace-api.ts` client uses `fetchWithAuth` which handles 401/403 redirects and surfaces error messages from the API's `ApiError` responses.
+- **MCP disconnection:** Inbox/calendar pages show a "connect your mail server" state when `connected: false` is returned.
+- **Wake word unsupported:** The Aevora page shows a notice when `isWakeWordSupported()` returns `false`.
+- **Network failures:** All API calls have timeout handling; briefing and inbox endpoints return partial data on MCP failures rather than throwing.

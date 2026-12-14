@@ -26,20 +26,28 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.auth.dependencies import AuthContext
 from app.core.config import Settings
 from app.core.rich_markdown_prompt import SHARED_RICH_MARKDOWN_PROMPT
-from app.deepspace.memory.memory_service import MemoryService
+from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.context_epoch import DeepSpaceContextEpoch
 from app.deepspace.models.request_metric import DeepSpaceRequestMetric
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
-from app.deepspace.repositories.context_summaries import DeepSpaceContextSummaryRepository
+from app.deepspace.repositories.context_summaries import (
+    DeepSpaceContextSummaryRepository,
+)
 from app.deepspace.repositories.request_metrics import DeepSpaceRequestMetricsRepository
 from app.deepspace.services.browser_reader import read_url_with_browser_fallback
 from app.deepspace.services.context_budget import AdaptiveContextBudget
 from app.deepspace.services.context_cache import DeepSpaceContextCache
 from app.deepspace.services.context_epoch import DeepSpaceContextEpochStore
 from app.deepspace.services.conversation_retrieval import ConversationRetrievalService
-from app.deepspace.services.execution_batches import ExecutionBatch, plan_execution_batches
-from app.deepspace.services.library_storage import LibraryStorageService, safe_extraction_status
+from app.deepspace.services.execution_batches import (
+    ExecutionBatch,
+    plan_execution_batches,
+)
+from app.deepspace.services.library_storage import (
+    LibraryStorageService,
+    safe_extraction_status,
+)
 from app.deepspace.services.library_uploads import is_extraction_supported
 from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge, DeepSpaceMCPTool
 from app.deepspace.services.mcp_result_store import MCPResultStore
@@ -65,8 +73,14 @@ from app.deepspace.services.reasoning_privacy import (
 from app.deepspace.services.run_events import cancellation_key
 from app.deepspace.services.runtime_policy import DeepSpaceToolPolicy
 from app.deepspace.services.runtime_store import DeepSpaceRuntimeStore
-from app.deepspace.services.runtime_transitions import RuntimePhase, transition_checkpoint
-from app.deepspace.services.sandbox_executor import SandboxExecutorError, execute_sandbox
+from app.deepspace.services.runtime_transitions import (
+    RuntimePhase,
+    transition_checkpoint,
+)
+from app.deepspace.services.sandbox_executor import (
+    SandboxExecutorError,
+    execute_sandbox,
+)
 from app.deepspace.services.task_loop import DeepSpaceTaskLoopStore, summarize_tasks
 from app.deepspace.services.tool_registry import (
     NativeToolValidationError,
@@ -85,10 +99,6 @@ from app.providers.services import ChatGenerateRequest, ProviderRegistry
 from app.providers.services.base import ProviderRequestError
 from app.providers.services.image_inputs import SUPPORTED_IMAGE_MIME_TYPES
 from app.providers.services.openai_codex_config import codex_supported_reasoning_efforts
-from app.providers.services.provider_secret_crypto import (
-    ProviderSecretCrypto,
-    ProviderSecretCryptoError,
-)
 from app.providers.services.reasoning_capabilities import (
     is_deepseek_v4_model,
     merge_reasoning_capabilities,
@@ -96,6 +106,10 @@ from app.providers.services.reasoning_capabilities import (
     reasoning_capabilities,
     supports_required_tool_choice,
     uses_deepseek_reasoning_protocol,
+)
+from app.providers.services.secret_crypto import (
+    ProviderSecretCrypto,
+    ProviderSecretCryptoError,
 )
 from app.providers.services.selection_service import ProviderSelectionService
 from app.providers.services.tool_definitions import unique_tool_definitions
@@ -118,7 +132,10 @@ from app.system.services.metrics_service import (
     increment_runtime_metric,
 )
 from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
+from app.system.services.storage_quota import (
+    StorageQuotaService,
+    ensure_capacity_if_supported,
+)
 from app.system.services.storage_service import StorageService, StorageServiceError
 from app.workspace.agent_tools import (
     WORKSPACE_TOOL_DEFINITIONS,
@@ -439,7 +456,13 @@ TODO_WRITE_TOOL = {
                 "task_id": {"type": "string", "maxLength": 120},
                 "status": {
                     "type": "string",
-                    "enum": ["pending", "in_progress", "completed", "blocked", "failed"],
+                    "enum": [
+                        "pending",
+                        "in_progress",
+                        "completed",
+                        "blocked",
+                        "failed",
+                    ],
                 },
                 "evidence": {
                     "type": "string",
@@ -470,7 +493,11 @@ ANALYZE_TOOL = {
                     "maxItems": 5,
                     "description": "Use this to compare three to five selected Library files pairwise.",
                 },
-                "max_characters": {"type": "integer", "minimum": 100, "maximum": 100000},
+                "max_characters": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 100000,
+                },
             },
             "required": ["operation"],
         },
@@ -504,7 +531,11 @@ UNIVERSAL_READ_TOOL = {
                 "folder_id": {"type": "string", "maxLength": 80},
                 "query": {"type": "string", "minLength": 1, "maxLength": 1000},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 20},
-                "max_characters": {"type": "integer", "minimum": 100, "maximum": 200000},
+                "max_characters": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 200000,
+                },
             },
             "required": ["target"],
         },
@@ -691,7 +722,10 @@ class _TimedProviderItem:
 
 
 def _mark_provider_output_event(
-    tracking: dict[str, Any], event: dict[str, Any], *, received_monotonic: float | None = None
+    tracking: dict[str, Any],
+    event: dict[str, Any],
+    *,
+    received_monotonic: float | None = None,
 ) -> None:
     """Record one provider event that carries generated output."""
     if tracking["last_event"] is event:
@@ -722,7 +756,15 @@ def _normalize_reasoning_effort(
         return requested_value
     if not normalized_supported:
         return None if capabilities_known else requested_value
-    effort_order = ("minimal", "low", "medium", "high", "very_high", "extreme_high", "ultra")
+    effort_order = (
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "very_high",
+        "extreme_high",
+        "ultra",
+    )
     if requested_value not in effort_order:
         return None
     requested_index = effort_order.index(requested_value)
@@ -1251,7 +1293,8 @@ class DeepSpaceChatService:
             except Exception:  # noqa: BLE001
                 state_by_id[file_id] = "unavailable"
                 logger.warning(
-                    "DeepSpace attachment OCR fallback failed", extra={"file_id": file_id}
+                    "DeepSpace attachment OCR fallback failed",
+                    extra={"file_id": file_id},
                 )
 
         return text_by_id, state_by_id
@@ -1590,7 +1633,8 @@ class DeepSpaceChatService:
                 )
             except Exception:  # noqa: BLE001 - database cancellation remains the fallback
                 logger.debug(
-                    "Unable to initialize DeepSpace cancellation Redis client", exc_info=True
+                    "Unable to initialize DeepSpace cancellation Redis client",
+                    exc_info=True,
                 )
 
         last_durable_cancel_check = 0.0
@@ -1611,7 +1655,10 @@ class DeepSpaceChatService:
                         try:
                             cancelled = bool(await redis_client.exists(cancel_key))
                         except Exception:  # noqa: BLE001 - fall back to durable run state
-                            logger.debug("DeepSpace cancellation Redis poll failed", exc_info=True)
+                            logger.debug(
+                                "DeepSpace cancellation Redis poll failed",
+                                exc_info=True,
+                            )
                             try:
                                 await redis_client.aclose()
                             except Exception:  # noqa: BLE001 - best-effort client cleanup
@@ -1645,7 +1692,8 @@ class DeepSpaceChatService:
                     await redis_client.aclose()
                 except Exception:  # noqa: BLE001 - best-effort client cleanup
                     logger.debug(
-                        "Unable to close DeepSpace cancellation Redis client", exc_info=True
+                        "Unable to close DeepSpace cancellation Redis client",
+                        exc_info=True,
                     )
             close_iterator = getattr(iterator, "aclose", None)
             if callable(close_iterator):
@@ -2044,7 +2092,9 @@ class DeepSpaceChatService:
         return prepared
 
     @staticmethod
-    def _strip_provider_internal_fields(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def _strip_provider_internal_fields(
+        messages: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
         internal_fields = {
             "__deepspace_original_task",
             "__deepspace_provider_continuation_turn_index",
@@ -2305,7 +2355,9 @@ class DeepSpaceChatService:
         return [digest, *recent], True
 
     @staticmethod
-    def _structured_history_summary(history: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+    def _structured_history_summary(
+        history: list[dict[str, Any]],
+    ) -> tuple[str, dict[str, Any]]:
         """Create a bounded deterministic summary without another model request."""
         user_points: list[str] = []
         assistant_points: list[str] = []
@@ -3438,7 +3490,10 @@ class DeepSpaceChatService:
                 "text": text[:limit],
                 "truncated": len(text) > limit,
                 "extraction_status": result.get("extraction_status"),
-                "citation": {"file_id": result.get("id"), "filename": result.get("name")},
+                "citation": {
+                    "file_id": result.get("id"),
+                    "filename": result.get("name"),
+                },
             }
         if tool_name == "document_compare":
             raw_file_ids = arguments.get("file_ids")
@@ -3593,7 +3648,10 @@ class DeepSpaceChatService:
                     source_file_ids[chunk_id] = str(candidate.get("id") or "")
                     workspace_chunks.append((row, passage_text, needle in passage_text.casefold()))
 
-            embedding_metadata: dict[str, Any] = {"applied": False, "reason": "no_chunks"}
+            embedding_metadata: dict[str, Any] = {
+                "applied": False,
+                "reason": "no_chunks",
+            }
             if workspace_chunks:
                 try:
                     embedding_service = EmbeddingService(self.settings, self.db)
@@ -3677,7 +3735,10 @@ class DeepSpaceChatService:
                 except Exception:  # noqa: BLE001
                     # Workspace files may not have provider configuration; the
                     # deterministic lexical order remains a safe fallback.
-                    rerank_metadata = {"applied": False, "reason": "reranker_unavailable"}
+                    rerank_metadata = {
+                        "applied": False,
+                        "reason": "reranker_unavailable",
+                    }
             for row in ranked_candidates[:limit]:
                 line_number = row.chunk_index + 1
                 passages.append(
@@ -3714,7 +3775,17 @@ class DeepSpaceChatService:
             fmt = str(arguments.get("format") or "").strip().lower()
             if not filename or not content.strip():
                 raise ValueError("artifact_create requires filename and content.")
-            if fmt not in {"", "markdown", "csv", "json", "html", "text", "svg", "mermaid", "uml"}:
+            if fmt not in {
+                "",
+                "markdown",
+                "csv",
+                "json",
+                "html",
+                "text",
+                "svg",
+                "mermaid",
+                "uml",
+            }:
                 raise ValueError("Unsupported artifact format.")
             suffix = {
                 "markdown": ".md",
@@ -4348,7 +4419,7 @@ class DeepSpaceChatService:
                 return self._image_read_unavailable(
                     requested_url,
                     str(exc),
-                    retrieval_status="not_an_image" if exc.status_code == 415 else "unavailable",
+                    retrieval_status=("not_an_image" if exc.status_code == 415 else "unavailable"),
                 )
         if tool_name == "ask_user":
             return normalize_ask_user_payload(arguments)
@@ -4408,7 +4479,12 @@ class DeepSpaceChatService:
         native_tool_names: set[str] | None = None,
     ) -> dict[str, Any]:
         decision: Any
-        if tool_name in {MCP_SEARCH_TOOLS, MCP_GET_TOOL_SCHEMA, MCP_GET_RESULT, "get_tool_result"}:
+        if tool_name in {
+            MCP_SEARCH_TOOLS,
+            MCP_GET_TOOL_SCHEMA,
+            MCP_GET_RESULT,
+            "get_tool_result",
+        }:
             decision = MCPToolPolicyDecision(
                 True,
                 mode="always_allow",
@@ -4808,7 +4884,10 @@ class DeepSpaceChatService:
                         user_id=auth.user_id,
                         event_type="deepspace.metric.recorded",
                         resource=resource,
-                        data={"conversation_id": str(conversation_id), "outcome": outcome},
+                        data={
+                            "conversation_id": str(conversation_id),
+                            "outcome": outcome,
+                        },
                     )
                 except Exception:  # noqa: BLE001
                     logger.debug("DeepSpace realtime metric notification failed", exc_info=True)
@@ -4892,7 +4971,9 @@ class DeepSpaceChatService:
         if research_requested:
             return "research"
         if re.search(
-            r"\b(code|coding|debug|stack trace|implement|repository|file)\b", prompt, re.I
+            r"\b(code|coding|debug|stack trace|implement|repository|file)\b",
+            prompt,
+            re.I,
         ):
             return "coding"
         return "balanced"
@@ -5654,7 +5735,10 @@ class DeepSpaceChatService:
             )
         yield sse(
             "lifecycle",
-            {"phase": "resolving_provider", "message": "Selecting an authorized model."},
+            {
+                "phase": "resolving_provider",
+                "message": "Selecting an authorized model.",
+            },
         )
         if not resume_approval_id and not resume_user_question_id and not resume_from_request_id:
             try:
@@ -5951,7 +6035,8 @@ class DeepSpaceChatService:
                 web_provider = self.registry.get_web_search_provider_from_selection(web_candidate)
         except Exception:  # noqa: BLE001
             logger.warning(
-                "DeepSpace web search is unavailable; continuing without the tool", exc_info=True
+                "DeepSpace web search is unavailable; continuing without the tool",
+                exc_info=True,
             )
             web_candidate = None
             web_provider = None
@@ -6058,7 +6143,7 @@ class DeepSpaceChatService:
             },
             *previous,
         ]
-        from app.workspace.services.workspace_service import format_active_persona_instruction
+        from app.workspace.services.service import format_active_persona_instruction
 
         active_persona_prompt = format_active_persona_instruction(
             self.db, auth.tenant_id, auth.user_id, mode="deepspace"
@@ -8076,7 +8161,11 @@ class DeepSpaceChatService:
                                 },
                             )
                             conversation_messages.append(
-                                {"role": "tool", "tool_call_id": call_id, "content": output}
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": output,
+                                }
                             )
                             continue
                         if requested_arguments_too_large:
@@ -8096,7 +8185,11 @@ class DeepSpaceChatService:
                                 },
                             )
                             conversation_messages.append(
-                                {"role": "tool", "tool_call_id": call_id, "content": output}
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": output,
+                                }
                             )
                             continue
                         tool_name = resolved_binding.exposed_name
@@ -8151,7 +8244,11 @@ class DeepSpaceChatService:
                                     },
                                 )
                                 conversation_messages.append(
-                                    {"role": "tool", "tool_call_id": call_id, "content": output}
+                                    {
+                                        "role": "tool",
+                                        "tool_call_id": call_id,
+                                        "content": output,
+                                    }
                                 )
                                 continue
 
@@ -8184,7 +8281,11 @@ class DeepSpaceChatService:
                                 },
                             )
                             conversation_messages.append(
-                                {"role": "tool", "tool_call_id": call_id, "content": output}
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": output,
+                                }
                             )
                             self._set_dynamic_system_instruction(
                                 conversation_messages,
@@ -8261,7 +8362,11 @@ class DeepSpaceChatService:
                                 },
                             )
                             conversation_messages.append(
-                                {"role": "tool", "tool_call_id": call_id, "content": output}
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": output,
+                                }
                             )
                             continue
                         if arguments_compacted:
@@ -8447,7 +8552,11 @@ class DeepSpaceChatService:
                         )
                         continue
                     mcp_budget_error: str | None = None
-                    if tool_name in {MCP_SEARCH_TOOLS, MCP_GET_TOOL_SCHEMA, MCP_GET_RESULT}:
+                    if tool_name in {
+                        MCP_SEARCH_TOOLS,
+                        MCP_GET_TOOL_SCHEMA,
+                        MCP_GET_RESULT,
+                    }:
                         if mcp_result_chars + 256 >= self.mcp_max_result_chars_per_turn:
                             mcp_budget_error = (
                                 "The MCP result budget for this turn is exhausted. "
@@ -8493,7 +8602,11 @@ class DeepSpaceChatService:
                         )
                         continue
                     decision: Any
-                    if tool_name in {MCP_SEARCH_TOOLS, MCP_GET_TOOL_SCHEMA, MCP_GET_RESULT}:
+                    if tool_name in {
+                        MCP_SEARCH_TOOLS,
+                        MCP_GET_TOOL_SCHEMA,
+                        MCP_GET_RESULT,
+                    }:
                         decision = MCPToolPolicyDecision(
                             True,
                             mode="always_allow",
@@ -8894,7 +9007,10 @@ class DeepSpaceChatService:
                             ).inc()
                             increment_runtime_metric("deepspace_result_reference_events_total")
                             preview = json.dumps(
-                                tool_payload, ensure_ascii=False, default=str, separators=(",", ":")
+                                tool_payload,
+                                ensure_ascii=False,
+                                default=str,
+                                separators=(",", ":"),
                             )
                             tool_payload = {
                                 "status": "ok",
@@ -9014,7 +9130,8 @@ class DeepSpaceChatService:
                                 persisted.append(artifact)
                                 generated_artifacts.append(artifact)
                                 yield sse(
-                                    "artifact", {"artifact": artifact, "turn_index": round_index}
+                                    "artifact",
+                                    {"artifact": artifact, "turn_index": round_index},
                                 )
                             if persisted:
                                 tool_payload["artifacts"] = persisted
@@ -9601,7 +9718,8 @@ class DeepSpaceChatService:
             answer = normalized_answer
             if visual_errors:
                 logger.warning(
-                    "Demoted invalid DeepSpace visual Markdown fences: %s", visual_errors[:5]
+                    "Demoted invalid DeepSpace visual Markdown fences: %s",
+                    visual_errors[:5],
                 )
             # The provider stream may already have shown the raw fence. Replace
             # the completed answer so the visible chat and durable history use
@@ -9991,7 +10109,10 @@ class DeepSpaceChatService:
                 provider_config_id=getattr(candidate, "provider_config_id", None),
                 model_name=candidate.model_name,
             )
-        yield sse("lifecycle", {"phase": "finalizing", "message": "Saving the completed turn."})
+        yield sse(
+            "lifecycle",
+            {"phase": "finalizing", "message": "Saving the completed turn."},
+        )
         yield sse("metrics", metrics)
         yield sse(
             "done",

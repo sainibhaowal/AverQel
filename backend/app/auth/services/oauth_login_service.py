@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.models.oauth_identity import OAuthIdentity
-from app.auth.services.auth_service import AuthService, LoginResult
+from app.auth.services.service import AuthService, LoginResult
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback

@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.auth.dependencies import AuthContext
-from app.auth.services.auth_service import AuthService
+from app.auth.services.service import AuthService
 from app.core.config import get_settings
 from app.core.errors import ApiError
 
@@ -159,7 +159,7 @@ def test_login_bad_password_records_failure(settings, monkeypatch: pytest.Monkey
     user = _user()
     users = _Users(user)
     svc.users = users
-    monkeypatch.setattr("app.auth.services.auth_service.verify_password", lambda p, h: False)
+    monkeypatch.setattr("app.auth.services.service.verify_password", lambda p, h: False)
 
     with pytest.raises(ApiError) as exc:
         svc.login(tenant_id=uuid4(), email="x@example.com", password="bad")
@@ -172,7 +172,7 @@ def test_login_without_roles_raises(settings, monkeypatch: pytest.MonkeyPatch) -
     svc = _service(settings)
     svc.users = _Users(_user())
     svc.roles = _Roles([])
-    monkeypatch.setattr("app.auth.services.auth_service.verify_password", lambda p, h: True)
+    monkeypatch.setattr("app.auth.services.service.verify_password", lambda p, h: True)
     with pytest.raises(ApiError) as exc:
         svc.login(tenant_id=uuid4(), email="x@example.com", password="pw")
     assert exc.value.code == "ROLE_ASSIGNMENT_REQUIRED"

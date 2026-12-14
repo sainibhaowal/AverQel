@@ -45,7 +45,9 @@ def _profile(document: Document, built) -> dict[str, object]:
 
 
 @pytest.mark.parametrize("row_count", [100_000, 1_000_000])
-def test_large_table_indexes_every_row_and_calculates_known_answers(row_count: int) -> None:
+def test_large_table_indexes_every_row_and_calculates_known_answers(
+    row_count: int,
+) -> None:
     document = _document()
     built = build_parquet_derivative(document=document, payload=_table_payload(row_count))
     profile = _profile(document, built)
@@ -96,7 +98,13 @@ def test_row_jump_reads_source_range_without_scanning_pages() -> None:
         start_row=802,
         limit=5,
     )
-    assert [row["source_row_number"] for row in page["rows"]] == [802, 803, 804, 805, 806]
+    assert [row["source_row_number"] for row in page["rows"]] == [
+        802,
+        803,
+        804,
+        805,
+        806,
+    ]
     assert page["has_more"] is True
 
 
@@ -281,7 +289,7 @@ def test_quoted_untrusted_csv_header_is_safe_to_query() -> None:
 def test_dataset_planner_receives_only_schema_not_cell_contents(
     monkeypatch, request_text: str
 ) -> None:
-    from app.query.services import query_service as query_module
+    from app.query.services import service as query_module
 
     document = SimpleNamespace(
         id=uuid4(), filename="private.csv", content_type="text/csv", status="indexed"

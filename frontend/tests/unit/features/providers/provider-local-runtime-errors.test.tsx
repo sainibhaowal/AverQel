@@ -1,13 +1,13 @@
 import { render, screen } from "@testing-library/react";
 
-import ProviderModelsPanel from "@/components/providers/ProviderModelsPanel";
+import ModelsPanel from "@/components/providers/ModelsPanel";
 
 const noop = () => {};
 
 describe("provider local runtime errors", () => {
   it("shows safe empty-state diagnostics for LM Studio and hides unsupported install actions", () => {
     render(
-      <ProviderModelsPanel
+      <ModelsPanel
         activeServiceKind="chat"
         provider={{
           id: "provider-lmstudio",

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import ProviderOAuthPanel from "@/components/providers/ProviderOAuthPanel";
+import OAuthPanel from "@/components/providers/OAuthPanel";
 
 describe("provider oauth panel", () => {
   it("only enables connect when oauth is available", () => {
@@ -9,7 +9,7 @@ describe("provider oauth panel", () => {
     const onDisconnect = vi.fn();
 
     const { rerender } = render(
-      <ProviderOAuthPanel
+      <OAuthPanel
         status={{
           available: false,
           connected: false,
@@ -24,7 +24,7 @@ describe("provider oauth panel", () => {
     expect(screen.getByRole("button", { name: /connect openai/i })).toBeDisabled();
 
     rerender(
-      <ProviderOAuthPanel
+      <OAuthPanel
         status={{
           available: true,
           connected: false,

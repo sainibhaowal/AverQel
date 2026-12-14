@@ -3,9 +3,9 @@ from __future__ import annotations
 from app.auth.models.tenant import Tenant
 from app.core.ids import generate_uuid7_with_fallback
 from app.platform.database.session import get_session_factory
-from app.providers.models.provider_config import ProviderConfig
+from app.providers.models.config import ProviderConfig
 from app.providers.services.lmstudio_provider import LMStudioProvider
-from app.providers.services.provider_models_service import ProviderModelsService
+from app.providers.services.models_service import ProviderModelsService
 from app.providers.services.registry import ProviderRegistry
 from app.providers.services.types import ProviderModelInfo
 

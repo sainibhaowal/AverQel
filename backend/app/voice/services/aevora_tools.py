@@ -57,7 +57,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "description": "The public https:// URL to read."},
+                "url": {
+                    "type": "string",
+                    "description": "The public https:// URL to read.",
+                },
             },
             "required": ["url"],
         },
@@ -72,7 +75,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "description": "The public https:// URL to fetch."},
+                "url": {
+                    "type": "string",
+                    "description": "The public https:// URL to fetch.",
+                },
             },
             "required": ["url"],
         },
@@ -200,7 +206,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": "Relative file path inside Aevora workspace.",
                 },
-                "target": {"type": "string", "description": "Exact existing text to replace."},
+                "target": {
+                    "type": "string",
+                    "description": "Exact existing text to replace.",
+                },
                 "replacement": {
                     "type": "string",
                     "description": "New text to replace target with.",
@@ -216,7 +225,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Folder path such as 'reports/2026'."},
+                "path": {
+                    "type": "string",
+                    "description": "Folder path such as 'reports/2026'.",
+                },
             },
             "required": ["path"],
         },
@@ -266,7 +278,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "filename": {"type": "string", "description": "Relative path in Aevora workspace."},
+                "filename": {
+                    "type": "string",
+                    "description": "Relative path in Aevora workspace.",
+                },
                 "ocr": {
                     "type": "boolean",
                     "description": "Set true to force OCR on images or scanned PDFs.",
@@ -282,7 +297,10 @@ _TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "key": {"type": "string", "description": "Short fact key, e.g. 'preferred_stack'."},
+                "key": {
+                    "type": "string",
+                    "description": "Short fact key, e.g. 'preferred_stack'.",
+                },
                 "value": {"type": "string", "description": "Fact value to remember."},
                 "scope": {
                     "type": "string",
@@ -629,7 +647,11 @@ async def execute_aevora_tool(
             content = str(args.get("content") or "")
             ws = AevoraWorkspaceService(settings, tenant_id=auth.tenant_id, user_id=auth.user_id)
             saved = await asyncio.to_thread(ws.save_file, filename, content)
-            return {"saved": True, "filename": saved["filename"], "size_bytes": saved["size_bytes"]}
+            return {
+                "saved": True,
+                "filename": saved["filename"],
+                "size_bytes": saved["size_bytes"],
+            }
 
         if name == "aevora_edit_file":
             filename = str(args.get("filename") or "").strip()
@@ -685,7 +707,7 @@ async def execute_aevora_tool(
             return extracted or {"error": f"File '{filename}' not found in Aevora workspace."}
 
         if name == "aevora_remember":
-            from app.deepspace.memory.memory_service import MemoryService
+            from app.deepspace.memory.service import MemoryService
 
             key = str(args.get("key") or "").strip()[:120]
             value = str(args.get("value") or "").strip()[:1000]
@@ -705,7 +727,12 @@ async def execute_aevora_tool(
                     source="aevora_voice",
                     conversation_id=str(session_id) if session_id is not None else None,
                 )
-            return {"remembered": True, "memory_id": memory_id, "key": key, "scope": scope}
+            return {
+                "remembered": True,
+                "memory_id": memory_id,
+                "key": key,
+                "scope": scope,
+            }
 
         if name in WORKSPACE_TOOL_NAMES:
             with SessionLocal() as workspace_db:

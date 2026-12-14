@@ -419,7 +419,10 @@ async def _run_pipeline_websocket(
                 )
                 try:
                     await _speak_with_target(
-                        tts_cfg, pipeline_bundle["tts_key"], tts_model or None, spoken_text
+                        tts_cfg,
+                        pipeline_bundle["tts_key"],
+                        tts_model or None,
+                        spoken_text,
                     )
                 except Exception as primary_exc:  # noqa: BLE001
                     if backup_tts_cfg is not None:
