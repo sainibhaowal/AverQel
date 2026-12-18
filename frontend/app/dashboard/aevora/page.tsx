@@ -968,8 +968,8 @@ export default function Page() {
                     {ctx && (
                       <button
                         type="button"
-                        onClick={() => ctx.setWakeWordEnabled(!ctx.wakeWordEnabled)}
-                        title='Toggle hands-free wake word ("Hey Aevora", "Hi Aevora", "Aevora")'
+                        onClick={() => void ctx.setWakeWordEnabled(!ctx.wakeWordEnabled)}
+                        title='Toggle hands-free wake word ("Hey Aevora", "Hi Aevora", "Aevora") — requests microphone permission when enabled'
                         className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                           ctx.wakeWordEnabled
                             ? "border-emerald-600/40 bg-emerald-500/15 text-emerald-900 dark:border-emerald-500/40 dark:text-emerald-300"

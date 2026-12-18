@@ -102,6 +102,12 @@ curl -fsS http://127.0.0.1:1000/api/v1/health/live
 curl -fsS http://127.0.0.1:1000/api/v1/health/ready
 ```
 
+For the local Caddy gateway, the main app's public logos and Aevora assets
+must route to the Docker frontend on port `1030`, alongside `/_next/*` and
+other app assets. The landing site remains on host port `1035`; if that
+process is stopped, landing-page requests fail while Docker app routes can
+continue to work.
+
 Do not run application tests from an API image that intentionally excludes
 `backend/tests`; run pytest from the repository checkout or a dedicated test
 image containing the test tree.

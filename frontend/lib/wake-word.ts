@@ -7,7 +7,6 @@
  */
 
 export const AEVORA_WAKE_WORD_STORAGE_KEY = "averqel.aevora.wakeWordEnabled";
-export const AEVORA_WAKE_WORD_EVENT = "averqel:aevora-wake-word";
 
 export const WAKE_WORD_PHRASES = [
   "hey aevora",
@@ -97,22 +96,17 @@ export function isWakeWordSupported(): boolean {
   return Boolean(win.SpeechRecognition || win.webkitSpeechRecognition);
 }
 
-export function loadWakeWordEnabled(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(AEVORA_WAKE_WORD_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-export function saveWakeWordEnabled(enabled: boolean): void {
+/**
+ * Wake-word listening is intentionally session-only and off by default.
+ * Remove the legacy persisted flag so older releases cannot re-arm the
+ * microphone automatically after a reload.
+ */
+export function clearWakeWordEnabledPreference(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(AEVORA_WAKE_WORD_STORAGE_KEY, enabled ? "true" : "false");
-    window.dispatchEvent(new CustomEvent(AEVORA_WAKE_WORD_EVENT, { detail: { enabled } }));
+    window.localStorage.removeItem(AEVORA_WAKE_WORD_STORAGE_KEY);
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage access errors.
   }
 }
 

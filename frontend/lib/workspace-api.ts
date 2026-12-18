@@ -200,6 +200,11 @@ export const workspaceApi = {
   async getBriefing() {
     return parseJson<DailyBriefingResponse>(await fetchWithAuth("/api/v1/workspace/briefing"));
   },
+  async getBriefingSummary() {
+    return parseJson<DailyBriefingResponse>(
+      await fetchWithAuth("/api/v1/workspace/briefing/summary"),
+    );
+  },
 
   // Memory
   async listMemories(params?: { search?: string; scope?: string }) {

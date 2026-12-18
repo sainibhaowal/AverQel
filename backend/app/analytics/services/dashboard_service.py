@@ -83,6 +83,7 @@ class DashboardService:
             tenant_id=tenant_id,
             document_ids=[document.id for document in recent_documents],
         )
+        accessible_collections = self.collections.list_accessible_for_user_global(user_id=user_id)
 
         return DashboardOverviewResponse(
             stats=stats,
@@ -101,7 +102,12 @@ class DashboardService:
                 for document in recent_documents
             ],
             provider_runtimes=self._get_provider_runtimes(tenant_id=tenant_id),
-            collections=self._get_collection_summaries(tenant_id=tenant_id, user_id=user_id),
+            collections=self._get_collection_summaries(
+                tenant_id=tenant_id,
+                user_id=user_id,
+                accessible_collections=accessible_collections[:4],
+            ),
+            collections_total=len(accessible_collections),
             recent_activity=self._get_recent_activity(tenant_id=tenant_id),
             activity_trend=self._get_activity_trend(tenant_id=tenant_id),
             provider_trend=self._get_provider_trend(tenant_id=tenant_id),
@@ -219,18 +225,21 @@ class DashboardService:
     ) -> DashboardDocumentBreakdownResponse:
         with observe_db_query("dashboard.document_breakdown"):
             rows = self.db.execute(
-                select(Document.status, func.count(Document.id))
+                select(Document.status, Document.quarantined, func.count(Document.id))
                 .where(
                     Document.tenant_id == tenant_id,
                     Document.is_deleted.is_(False),
                 )
-                .group_by(Document.status)
+                .group_by(Document.status, Document.quarantined)
             ).all()
 
-        indexed = processing = failed = queued = 0
-        for status, count in rows:
-            normalized = (status or "").lower()
+        indexed = processing = failed = queued = quarantined = 0
+        for status, is_quarantined, count in rows:
             bucket_count = int(count or 0)
+            if is_quarantined:
+                quarantined += bucket_count
+                continue
+            normalized = (status or "").lower()
             if normalized in _INDEXED_STATUSES:
                 indexed += bucket_count
             elif normalized in _FAILED_STATUSES:
@@ -239,18 +248,6 @@ class DashboardService:
                 queued += bucket_count
             else:
                 processing += bucket_count
-
-        with observe_db_query("dashboard.document_quarantined"):
-            quarantined = int(
-                self.db.execute(
-                    select(func.count(Document.id)).where(
-                        Document.tenant_id == tenant_id,
-                        Document.is_deleted.is_(False),
-                        Document.quarantined.is_(True),
-                    )
-                ).scalar()
-                or 0
-            )
 
         return DashboardDocumentBreakdownResponse(
             indexed=indexed,
@@ -337,8 +334,13 @@ class DashboardService:
         *,
         tenant_id: uuid.UUID,
         user_id: uuid.UUID,
+        accessible_collections: Sequence[Any] | None = None,
     ) -> list[DashboardCollectionSummaryResponse]:
-        collections = self.collections.list_accessible_for_user_global(user_id=user_id)[:4]
+        collections = list(
+            accessible_collections
+            if accessible_collections is not None
+            else self.collections.list_accessible_for_user_global(user_id=user_id)[:4]
+        )
         collection_ids = [collection.id for collection in collections]
         doc_counts = self.collections.get_collection_document_counts(
             collection_ids=collection_ids,

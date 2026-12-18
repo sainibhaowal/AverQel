@@ -226,7 +226,7 @@ separate stages:
 | **Release Please PR** | Reads Conventional Commit history since the previous release and opens or updates one release PR. The PR contains the version-file and manifest updates, the cumulative `VERSION/CHANGELOG.md` update, and a per-version `VERSION/vX.Y.Z.md` notes file. A maintainer reviews and merges it under `main` branch protection. | Automatically after a push to `main` with releasable commits. |
 | **Publish source release** | After the reviewed release PR is merged, Release Please creates its `vX.Y.Z` tag and GitHub source release using the generated notes. GitHub provides source ZIP and tarball links for the tag. | Automatically after the release PR merge. |
 | **Desktop build and publish** | Builds and validates Linux AppImage, `.deb`, and `.rpm` packages for x64 and ARM64, Windows `.exe` installers for x64 and ARM64, and macOS `.dmg` images for x64, ARM64, and universal. It uploads checksums, a release manifest, and packages to the existing GitHub Release without changing its notes or tag. | A separate desktop packaging workflow, after the source release is published. |
-| **VPS deployment** | Builds, tests, scans, and signs API, worker, and frontend images from the exact selected tag SHA, then deploys that version to the VPS with readiness checks and automatic rollback. | Separately run **Deploy - Manual Docker Build and VPS** from protected `main`, selecting the latest canonical tag after its GitHub Release is published. |
+| **VPS deployment** | Builds, tests, scans, and signs API, worker, and frontend images from the exact current `main` commit, then deploys that version to the VPS with readiness checks and automatic rollback. | Separately run **Deploy - Manual Docker Build and VPS** from protected `main` once the current `main` commit has a green `CI Passed` check. |
 
 The Release Please workflow uses the `RELEASE_PLEASE_TOKEN` repository secret
 to open and update its reviewed release PR and publish after that PR is merged.
@@ -237,25 +237,25 @@ separate manual workflow and upload assets to the already published release.
 VPS deployment is a third, separate manual workflow.
 
 API startup runs `alembic upgrade heads` before serving requests. Desktop
-publication does not update the web app or backend. The VPS workflow requires
-the latest canonical tag with a published GitHub Release, verifies that it remains on
-protected `main`, and rechecks the tag after image builds. A stale, unpublished,
-or moved tag is rejected. Uncommitted changes and commits on another branch
-are not deployed.
+publication does not update the web app or backend. The VPS workflow has no
+dispatch inputs and deploys the exact current `main` commit after verifying a
+successful `CI Passed` check and that the selected commit is still `main`.
+Uncommitted changes and commits on another branch are not deployed. A
+canonical `vX.Y.Z` tag on the commit supplies the image version; otherwise the
+workflow uses the immutable `v0.0.0-main.<sha12>` identifier.
 The workflow checks that the frontend bundle, running VPS container, and public
 homepage match the selected commit's version and Git SHA. If the container is
 healthy but the public page is stale, the run reports the mismatch without
 rolling back the new container, so proxy or cache routing can be fixed directly.
-After the image build, the workflow rechecks the selected tag and that it is
-still the latest canonical tag and has a published release. The production
-Compose file waits for the frontend's HTTP health check before it reports the
-service ready. The current
+After the image build, the workflow rechecks that `main` has not moved. The
+production Compose file waits for the frontend's HTTP health check before it
+reports the service ready. The current
 deployment still replaces fixed-name Compose services in place; these checks do not provide blue/green zero-downtime
 traffic switching. The public Caddy gateway is managed separately from the
 application Compose stack, so uninterrupted cutover requires gateway routing
 to be brought under the deployment's controlled blue/green procedure first.
 
-The VPS workflow checks that images still match the selected release tag SHA
+The VPS workflow checks that images still match the selected `main` commit SHA
 after building, verifies the deployed frontend version and health, and cleans up
 only AverQel-owned images after successful public health checks. It does not
 prune data volumes. Its Compose update is in-place; the separately managed VPS

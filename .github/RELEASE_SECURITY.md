@@ -12,9 +12,9 @@ manually dispatched VPS deployment workflow. Release Please opens or updates a
 reviewed release PR after releasable changes reach `main`. That PR receives a
 release-metadata check rather than the full code CI suite. Merging the reviewed
 release PR triggers Release Please again to create the version tag and GitHub
-source release. CI also runs on every push to `main`, so the tagged merge
-commit carries a `CI Passed` result; the desktop-artifact and VPS deployment
-workflows refuse to act without it.
+source release. CI also runs on every push to `main`, so the latest `main` and
+tagged release commits carry a `CI Passed` result; the desktop-artifact and VPS
+deployment workflows refuse to act without it.
 
 Release Please uses the `RELEASE_PLEASE_TOKEN` repository secret. Scope it to
 repository contents, pull requests, and issues. The token triggers the
@@ -28,8 +28,9 @@ release. The generated release notes configuration in `release.yml` only
 categorizes notes when GitHub is asked to generate them; it does not create
 releases or validate their contents.
 
-The manual VPS workflow is a separate operation. Review its inputs, permissions,
-image verification and deployment steps at the exact commit being deployed.
+The manual VPS workflow is a separate operation. Review its source commit,
+permissions, image verification and deployment steps at the exact commit being
+deployed.
 A green pull request CI check alone does not establish production health or
 verify a desktop package.
 

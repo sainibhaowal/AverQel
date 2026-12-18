@@ -62,6 +62,7 @@ AverQel separates voice into two clean, non-conflicting systems:
 - `supports_voice` is derived in `backend/app/providers/api/router.py` and stored in `metadata_json` alongside `default_voice_model` (requiring zero database migrations).
 - `VoiceApiProvider` (`backend/app/providers/services/voice_api_provider.py`) validates credentials during `POST /api/v1/providers/{id}/test`.
 - `GET /api/v1/providers/{id}/voice-options?model_name=...` returns provider/model-specific persona IDs and labels without returning credentials. Gemini and OpenAI use their built-in voice catalogs; Cartesia voices are loaded from `GET /voices` with pagination and the configured API key. Persona selection is saved in browser settings by provider ID and model name.
+- `GET /api/v1/capabilities` reports native voice readiness as `voice_enabled` plus `voice_webrtc_available`, `voice_local_stt_available`, `voice_local_tts_available`, and `voice_provider_configured`. `voice_provider_configured` is true when the tenant/user has an enabled accessible voice-capable provider; `voice_enabled` is true when any of the four signals is available. The dashboard home consumes these fields for Aevora status and link-only entry, without calling `getUserMedia` or starting wake-word detection.
 
 ---
 
@@ -86,8 +87,9 @@ AverQel separates voice into two clean, non-conflicting systems:
 ### 4.2 Frontend State & Separation (`frontend/app/dashboard/aevora/page.tsx`)
 - `VoiceAssistantProvider` (`frontend/app/context/VoiceAssistantContext.tsx`) wraps `DashboardLayout` (`frontend/app/dashboard/layout.tsx`) so Aevora remains mounted, active, and auto-saving cleanly in the background across all dashboard routes (`/dashboard/aevora`, `/dashboard/mcp`, `/dashboard/settings`, `/dashboard/query`, etc.) with isolated per-turn IDs (`currentAssistantEntryIdRef`, `currentUserEntryIdRef`).
 - **Dedicated Page, Composer Controls & Floating Pill:**
-  - `/dashboard/aevora` hosts Aevora's standalone full-duplex voice workspace, with sliding `AevoraModeToggle` real-time `Native Live ↔ Pipeline` hot-switching (`pendingHotReconnectRef`), input-only **Mute (`micMuted`)**, collapsible composer (`^ Show composer` / `ArrowUp` / `Esc`), recent-14 message windowing (`AEVORA_RECENT_WINDOW = 14`), and dual browser + server Wake Word gating (`wake_word_config`, `matches_aevora_wake_word()`, `wake_triggered`).
+  - `/dashboard/aevora` hosts Aevora's standalone full-duplex voice workspace, with sliding `AevoraModeToggle` real-time `Native Live ↔ Pipeline` hot-switching (`pendingHotReconnectRef`), input-only **Mute (`micMuted`)**, collapsible composer (`^ Show composer` / `ArrowUp` / `Esc`), recent-14 message windowing (`AEVORA_RECENT_WINDOW = 14`), and dual browser + server Wake Word gating (`wake_word_config`, `matches_aevora_wake_word()`, `wake_triggered`). Wake Word is off by default and session-only; microphone permission is requested only from an explicit live-voice start or Wake Word enable click, never on dashboard mount.
   - On other routes while live voice is active: renders `[data-testid="aevora-global-pill"]` (`AevoraGlobalFloatingPill`) in the bottom-right corner with live transcript, click-to-open (`/dashboard/aevora`), input-only mute/unmute, and stop controls.
+  - The dashboard home (`frontend/app/dashboard/page.tsx`) shows Aevora capability readiness from `/api/v1/capabilities` and only links to `/dashboard/aevora`. It does not mount a listener, request microphone permission, or start a voice session.
 - The Aevora workspace animates its session and right-side panes, Files/States/Settings transitions, folder and file rows, open-file tabs, previews, and conversation entries. Motion follows the operating system's reduced-motion preference.
 
 ---

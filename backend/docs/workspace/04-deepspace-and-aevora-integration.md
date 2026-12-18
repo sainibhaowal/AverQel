@@ -215,11 +215,13 @@ When the wake word is detected:
 3. If a trailing command exists, it is sent as the first user message to Aevora.
 4. If no trailing command, Aevora enters listening mode awaiting the user's request.
 
-### Wake word state persistence
+### Wake word activation and microphone permission
 
-- `AEVORA_WAKE_WORD_STORAGE_KEY = "averqel.aevora.wakeWordEnabled"` — localStorage key
-- `AEVORA_WAKE_WORD_EVENT = "averqel:aevora-wake-word"` — CustomEvent dispatched on toggle
-- `isWakeWordSupported()` — checks for `SpeechRecognition` or `webkitSpeechRecognition` in `window`
+- Wake word is **off by default and session-only**; it is never restored from storage on dashboard mount. `AEVORA_WAKE_WORD_STORAGE_KEY = "averqel.aevora.wakeWordEnabled"` is a legacy key that `clearWakeWordEnabledPreference()` removes on provider mount.
+- `isWakeWordSupported()` — checks for `SpeechRecognition` or `webkitSpeechRecognition` in `window`.
+- Enabling Wake Word from the explicit toggle in Aevora calls `navigator.mediaDevices.getUserMedia({ audio: true })` from that user action, stops the permission probe track, and only then starts `SpeechRecognition`. Denial keeps Wake Word off and shows a microphone-permission error.
+- Starting Aevora live voice also requests microphone access first from the explicit mic/orb/composer action, before requesting a voice ticket or opening the WebSocket. Denial stops the attempt and restores the disconnected state.
+- The listener lifecycle depends only on explicit enabled state and custom wake names—not on mic state, mute state, or provider/model refreshes—so loading providers does not stop and restart the recognizer.
 
 ### Desktop (Electron) integration
 

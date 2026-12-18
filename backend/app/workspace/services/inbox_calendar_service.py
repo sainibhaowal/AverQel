@@ -7,13 +7,11 @@ import json
 import logging
 from typing import Any
 
-from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.config import get_settings
 from app.deepspace.services.mcp_bridge import normalize_mcp_result_for_agent
-from app.integrations.models.mcp_connection_policy import MCPConnectionPolicy
 from app.integrations.models.mcp_server import MCPServer
 from app.integrations.services.mcp_runtime import execute_mcp_server_tool
 from app.workspace.schemas import (
@@ -21,12 +19,19 @@ from app.workspace.schemas import (
     EmailToTodoRequest,
     WorkspaceTodoCreate,
 )
+from app.workspace.services.connected_sources import (
+    CALENDAR_KEYWORDS as _CALENDAR_KEYWORDS,
+)
+from app.workspace.services.connected_sources import (
+    MAIL_KEYWORDS as _MAIL_KEYWORDS,
+)
+from app.workspace.services.connected_sources import (
+    list_connected_mcp_servers,
+    server_matches_keywords,
+)
 from app.workspace.services.service import WorkspaceService
 
 logger = logging.getLogger(__name__)
-
-_MAIL_KEYWORDS = ("gmail", "mail", "outlook", "inbox", "email")
-_CALENDAR_KEYWORDS = ("calendar", "gcal", "event", "schedule")
 
 
 def _extract_json_value(raw: Any) -> Any:
@@ -158,44 +163,15 @@ class InboxCalendarService:
         self.settings = get_settings()
 
     def _connected_servers(self) -> list[MCPServer]:
-        if not callable(getattr(self.db, "execute", None)):
-            return []
-        try:
-            return list(
-                self.db.execute(
-                    select(MCPServer)
-                    .outerjoin(
-                        MCPConnectionPolicy,
-                        and_(
-                            MCPConnectionPolicy.server_id == MCPServer.id,
-                            MCPConnectionPolicy.tenant_id == MCPServer.tenant_id,
-                            MCPConnectionPolicy.user_id == MCPServer.user_id,
-                        ),
-                    )
-                    .where(
-                        MCPServer.tenant_id == self.auth.tenant_id,
-                        MCPServer.user_id == self.auth.user_id,
-                        MCPServer.enabled.is_(True),
-                        MCPServer.status.in_(("connected", "active", "ready")),
-                        or_(
-                            MCPConnectionPolicy.id.is_(None),
-                            MCPConnectionPolicy.default_enabled.is_(True),
-                        ),
-                    )
-                    .order_by(MCPServer.created_at.desc())
-                    .limit(20)
-                )
-                .scalars()
-                .all()
-            )
-        except Exception:  # noqa: BLE001
-            logger.debug("Unable to query connected MCP servers", exc_info=True)
-            return []
+        return list_connected_mcp_servers(
+            self.db,
+            tenant_id=self.auth.tenant_id,
+            user_id=self.auth.user_id,
+        )
 
     @staticmethod
     def _server_matches_domain(server: MCPServer, keywords: tuple[str, ...]) -> bool:
-        haystack = f"{server.name or ''} {server.provider_slug or ''}".lower()
-        return any(k in haystack for k in keywords)
+        return server_matches_keywords(server, keywords)
 
     def _find_matching_tools(
         self, domain_keywords: tuple[str, ...], action_keywords: tuple[str, ...]

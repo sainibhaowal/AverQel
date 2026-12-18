@@ -36,9 +36,8 @@ import {
 } from "@/app/dashboard/aevora/_lib/settings";
 import {
   AevoraWakeWordListener,
+  clearWakeWordEnabledPreference,
   isWakeWordSupported,
-  loadWakeWordEnabled,
-  saveWakeWordEnabled,
 } from "@/lib/wake-word";
 import { updateAevoraSession } from "@/app/dashboard/aevora/_lib/api";
 import type { VoiceOrbBands, VoiceOrbState } from "@/app/dashboard/aevora/_components/OrbView";
@@ -68,6 +67,22 @@ export function resolveAevoraDiagnosticLevel(eventName: string): "info" | "warn"
     return "warn";
   }
   return "info";
+}
+
+export function describeMicrophoneAccessError(err: unknown, action: string): string {
+  const name =
+    typeof err === "object" && err !== null && "name" in err
+      ? String((err as { name?: unknown }).name)
+      : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+    return `Microphone access was denied. Allow microphone permission for this site in your browser, then ${action}.`;
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No microphone was found. Connect a microphone and try again.";
+  }
+  return err instanceof Error && err.message
+    ? err.message
+    : `Could not access the microphone to ${action}.`;
 }
 
 export interface AevoraMessageMetrics {
@@ -327,7 +342,7 @@ interface VoiceAssistantContextValue {
   wakeWordEnabled: boolean;
   wakeWordSupported: boolean;
   wakeGateOpen?: boolean;
-  setWakeWordEnabled: (enabled: boolean) => void;
+  setWakeWordEnabled: (enabled: boolean) => Promise<void>;
 }
 
 const VoiceAssistantContext = createContext<VoiceAssistantContextValue | null>(null);
@@ -337,10 +352,13 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   const [minimized, setMinimized] = useState(false);
   const [voiceModeActive, setVoiceModeActive] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
+  const micEnabledRef = useRef(false);
   const [micMuted, setMicMutedState] = useState(false);
   const micMutedRef = useRef(false);
-  const [wakeWordEnabled, setWakeWordEnabledState] = useState<boolean>(() => loadWakeWordEnabled());
-  const wakeWordEnabledRef = useRef(wakeWordEnabled);
+  const [wakeWordEnabled, setWakeWordEnabledState] = useState(false);
+  const wakeWordEnabledRef = useRef(false);
+  const wakeWordPermissionPendingRef = useRef(false);
+  const toggleMicRef = useRef<(() => Promise<void>) | null>(null);
   const wakeWordSupported = useMemo(() => isWakeWordSupported(), []);
   const wakeSpeechFallbackRef = useRef(false);
   const lastWakeKeepaliveRef = useRef(0);
@@ -381,17 +399,12 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     };
     scheduleClose();
   }, [closeWakeGate]);
-  const setWakeWordEnabled = useCallback(
-    (enabled: boolean) => {
-      wakeWordEnabledRef.current = enabled;
-      setWakeWordEnabledState(enabled);
-      saveWakeWordEnabled(enabled);
-      if (!enabled) {
-        closeWakeGate();
-      }
-    },
-    [closeWakeGate],
-  );
+  useEffect(() => {
+    micEnabledRef.current = micEnabled;
+  }, [micEnabled]);
+  useEffect(() => {
+    clearWakeWordEnabledPreference();
+  }, []);
   const setMicMuted = useCallback((muted: boolean) => {
     micMutedRef.current = muted;
     setMicMutedState(muted);
@@ -436,6 +449,50 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   const pendingThinkingRef = useRef("");
   const [workspaceRefreshNonce, setWorkspaceRefreshNonce] = useState(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const setWakeWordEnabled = useCallback(
+    async (enabled: boolean) => {
+      if (!enabled) {
+        wakeWordEnabledRef.current = false;
+        setWakeWordEnabledState(false);
+        closeWakeGate();
+        return;
+      }
+      if (wakeWordEnabledRef.current || wakeWordPermissionPendingRef.current) {
+        return;
+      }
+      if (!wakeWordSupported) {
+        setVoiceError("Wake word is not supported in this browser.");
+        return;
+      }
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        setVoiceError(
+          "Microphone access is not available in this browser. Use HTTPS or localhost and allow microphone access.",
+        );
+        return;
+      }
+      wakeWordPermissionPendingRef.current = true;
+      try {
+        setVoiceError(null);
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        for (const track of stream.getTracks()) {
+          try {
+            track.stop();
+          } catch {
+            // Ignore track stop errors.
+          }
+        }
+        wakeWordEnabledRef.current = true;
+        setWakeWordEnabledState(true);
+      } catch (err) {
+        wakeWordEnabledRef.current = false;
+        setWakeWordEnabledState(false);
+        setVoiceError(describeMicrophoneAccessError(err, "enable wake word"));
+      } finally {
+        wakeWordPermissionPendingRef.current = false;
+      }
+    },
+    [closeWakeGate, wakeWordSupported],
+  );
   const [voiceDiagnosticsLogs, setVoiceDiagnosticsLogs] = useState<AevoraDiagnosticEvent[]>([]);
   const [latestTurnMetrics, setLatestTurnMetrics] = useState<AevoraLatestTurnMetrics | null>(null);
   const appendDiagnosticLog = useCallback(
@@ -1426,8 +1483,11 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     setVoiceError(null);
     setLiveTranscript("");
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setMicEnabled(true);
-      setOrbState("listening");
+      setVoiceError(
+        "Microphone access is not available in this browser. Use HTTPS or localhost and allow microphone access.",
+      );
+      setOrbState("idle");
+      setVoiceModeActive(false);
       return;
     }
     try {
@@ -1439,7 +1499,39 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
         activeProvider?.provider_type === "groq";
       liveModeRef.current = isDirectDuplex;
 
-      // 1. Obtain short-lived WebSocket ticket (live duplex for Gemini/OpenAI/Pipeline, or STT for legacy)
+      // 1. Request microphone access first so the browser permission dialog is tied to this explicit user action.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      micStreamRef.current = stream;
+      const microphoneTrack = stream.getAudioTracks()[0];
+      const microphoneAudioSettings = microphoneTrack?.getSettings();
+      const pipelineEchoCancellationEnabled = microphoneAudioSettings?.echoCancellation === true;
+      if (isPipeline) {
+        appendDiagnosticLog({
+          stage: "audio",
+          event: "capture_config",
+          detail: `echoCancellation=${String(microphoneAudioSettings?.echoCancellation ?? "unknown")}; noiseSuppression=${String(microphoneAudioSettings?.noiseSuppression ?? "unknown")}; bargeIn=${String(orbSettings.interruptOnVoice && pipelineEchoCancellationEnabled)}`,
+          level:
+            orbSettings.interruptOnVoice && !pipelineEchoCancellationEnabled ? "warn" : "info",
+        });
+        if (orbSettings.interruptOnVoice && !pipelineEchoCancellationEnabled) {
+          appendDiagnosticLog({
+            stage: "audio",
+            event: "barge_in_disabled",
+            detail:
+              "This microphone/browser does not report echo cancellation as active. Mic upload is paused during Aevora playback to prevent self-listening.",
+            level: "warn",
+          });
+        }
+      }
+
+      // 2. Obtain short-lived WebSocket ticket (live duplex for Gemini/OpenAI/Pipeline, or STT for legacy)
       const ticketPath = isDirectDuplex ? "/voice/aevora/ticket" : "/deepspace/stt/ticket";
       const ticketRes = await fetchWithAuth(ticketPath, { method: "POST" });
       if (!ticketRes.ok) {
@@ -1536,38 +1628,6 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
         }
         if (activeSessionIdRef.current) {
           wsUrlObj.searchParams.set("session_id", activeSessionIdRef.current);
-        }
-      }
-
-      // 2. Open microphone with echoCancellation so Aevora can listen in full duplex
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
-      micStreamRef.current = stream;
-      const microphoneTrack = stream.getAudioTracks()[0];
-      const microphoneAudioSettings = microphoneTrack?.getSettings();
-      const pipelineEchoCancellationEnabled = microphoneAudioSettings?.echoCancellation === true;
-      if (isPipeline) {
-        appendDiagnosticLog({
-          stage: "audio",
-          event: "capture_config",
-          detail: `echoCancellation=${String(microphoneAudioSettings?.echoCancellation ?? "unknown")}; noiseSuppression=${String(microphoneAudioSettings?.noiseSuppression ?? "unknown")}; bargeIn=${String(orbSettings.interruptOnVoice && pipelineEchoCancellationEnabled)}`,
-          level:
-            orbSettings.interruptOnVoice && !pipelineEchoCancellationEnabled ? "warn" : "info",
-        });
-        if (orbSettings.interruptOnVoice && !pipelineEchoCancellationEnabled) {
-          appendDiagnosticLog({
-            stage: "audio",
-            event: "barge_in_disabled",
-            detail:
-              "This microphone/browser does not report echo cancellation as active. Mic upload is paused during Aevora playback to prevent self-listening.",
-            level: "warn",
-          });
         }
       }
 
@@ -2341,9 +2401,10 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       setOrbState(isDirectDuplex ? "duplex" : "listening");
       micRafRef.current = requestAnimationFrame(sampleBands);
     } catch (err) {
-      setVoiceError(err instanceof Error ? err.message : "Could not start Aevora microphone.");
+      setVoiceError(describeMicrophoneAccessError(err, "start live voice"));
       stopMic();
       setOrbState("idle");
+      setVoiceModeActive(false);
     }
   }, [
     activeProvider,
@@ -2367,6 +2428,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     voiceMode,
     voiceOptions,
     pipelineConfig,
+    wakeWordSupported,
   ]);
 
   useEffect(() => {
@@ -2490,6 +2552,10 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   }, [micEnabled, sendLiveText]);
 
   useEffect(() => {
+    toggleMicRef.current = toggleMic;
+  }, [toggleMic]);
+
+  useEffect(() => {
     const socket = sttSocketRef.current;
     if (socket?.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ type: "wake_word_config", enabled: wakeWordEnabled }));
@@ -2497,7 +2563,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   }, [wakeWordEnabled]);
 
   useEffect(() => {
-    if (!wakeWordEnabled || !wakeWordSupported || micMuted) {
+    if (!wakeWordEnabled || !wakeWordSupported) {
       wakeSpeechFallbackRef.current = false;
       return;
     }
@@ -2509,30 +2575,48 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     const listener = new AevoraWakeWordListener({
       customNames,
       onWake: (_phrase, trailingCommand) => {
+        if (micMutedRef.current) return;
         wakeSpeechFallbackRef.current = false;
         openWakeGate();
-        if (!micEnabled) {
+        if (!micEnabledRef.current) {
           if (trailingCommand) {
             pendingWakeCommandRef.current = trailingCommand;
           }
-          void toggleMic();
+          void toggleMicRef.current?.();
         }
       },
       onError: (code) => {
-        if (
-          code === "network" ||
-          code === "audio-capture" ||
-          code === "service-not-allowed" ||
-          code === "not-allowed"
-        ) {
+        if (code === "not-allowed" || code === "service-not-allowed") {
           wakeSpeechFallbackRef.current = true;
           listener.stop();
+          wakeWordEnabledRef.current = false;
+          setWakeWordEnabledState(false);
+          setVoiceError(
+            "Microphone access was denied. Allow microphone permission for this site in your browser, then enable wake word again.",
+          );
+          return;
+        }
+        if (code === "network" || code === "audio-capture") {
+          wakeSpeechFallbackRef.current = true;
+          listener.stop();
+          if (!micEnabledRef.current) {
+            wakeWordEnabledRef.current = false;
+            setWakeWordEnabledState(false);
+            setVoiceError(
+              code === "audio-capture"
+                ? "No microphone was found. Connect a microphone and try again."
+                : "Wake word listening stopped because speech recognition is unavailable. Check your connection and enable wake word again.",
+            );
+          }
         }
       },
     });
     const started = listener.start();
     if (!started) {
       wakeSpeechFallbackRef.current = true;
+      wakeWordEnabledRef.current = false;
+      setWakeWordEnabledState(false);
+      setVoiceError("Could not start wake word listening in this browser.");
     }
     return () => {
       listener.stop();
@@ -2540,12 +2624,9 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   }, [
     wakeWordEnabled,
     wakeWordSupported,
-    micEnabled,
-    micMuted,
     orbSettings.useCustomAssistantName,
     orbSettings.customAssistantName,
     openWakeGate,
-    toggleMic,
   ]);
 
   // Persist transcriptLog even when Aevora is minimized across other app routes.

@@ -82,6 +82,15 @@ def delete_workspace_todo(
 # ----------------------------------------------------------------------
 # 2. Proactive Daily Briefing
 # ----------------------------------------------------------------------
+@router.get("/briefing/summary")
+def get_daily_briefing_summary(
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Return the DB-backed briefing summary without calling live MCP tools."""
+    return WorkspaceService(db, auth.tenant_id, auth.user_id).build_daily_briefing()
+
+
 @router.get("/briefing")
 async def get_daily_briefing(
     auth: AuthContext = Depends(get_auth_context),
