@@ -32,7 +32,7 @@ services:
 
   minio:
     container_name: averqel-minio
-    image: minio/minio:latest
+    image: pgsty/silo:RELEASE.2026-10-26T00-00-00Z
     restart: always
     stop_grace_period: 30s
     command: server /data --console-address ":9001"

@@ -29,6 +29,15 @@ VPS may therefore lag behind the checked-in file. Do not use that on-disk copy
 to determine which Compose configuration was used for the most recent
 workflow run.
 
+For the `minio` service, `backend/docker-compose.prod.yml` (and local
+`backend/docker-compose.yml`) pins `pgsty/silo:RELEASE.2026-10-26T00-00-00Z`
+rather than the removed `minio/minio` Docker Hub repository. It preserves the
+`/data` mount (`minio_data:/data`), `root` volume ownership,
+`server /data --console-address ":9001"` command, and
+`http://localhost:9000/minio/health/live` health check, unlike the isolated
+test stack's Bitnami-layout `soldevelo/minio` image (`/bitnami/minio/data`, UID
+`1001`).
+
 ## Readiness, rollback, and cleanup
 
 Compose waits for the API and frontend health checks. The workflow also checks
