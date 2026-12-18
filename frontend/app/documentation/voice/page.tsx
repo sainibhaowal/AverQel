@@ -38,7 +38,7 @@ export default function VoiceDocsPage() {
           },
           {
             title: "On-Device Wake Word & Workspace Control",
-            body: "Toggle Wake Word in Aevora to listen locally for \"Hey Aevora\", \"Hi Aevora\", or \"Aevora\" for hands-free activation. Aevora also natively controls your Workspace Todos, Daily Briefing, User Memory, Mail & Calendar triage, Custom Personas & Playbooks, and Pinned Bookmarks by voice.",
+            body: "Wake Word is off by default. Toggle Wake Word in Aevora to request microphone access and listen locally for \"Hey Aevora\", \"Hi Aevora\", or \"Aevora\" for hands-free activation; loading the dashboard never starts microphone capture automatically. Aevora also natively controls your Workspace Todos, Daily Briefing, User Memory, Mail & Calendar triage, Custom Personas & Playbooks, and Pinned Bookmarks by voice.",
           },
         ]}
       />
@@ -130,7 +130,9 @@ export default function VoiceDocsPage() {
             automatically disabling composer STT dictation. With Wake Word enabled, both browser
             speech recognition and backend wake-word gating recognize <code>Hey Aevora</code>,{" "}
             <code>Hi Aevora</code>, <code>Aevora</code>, phonetic variants, and custom assistant
-            names.
+            names. Wake Word is session-only (not restored after reload) and microphone permission
+            is requested only from the explicit Wake Word or live-voice start action; denial keeps
+            the microphone off and shows an error.
           </li>
         </ul>
       </DocsSection>

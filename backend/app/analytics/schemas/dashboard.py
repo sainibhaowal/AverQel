@@ -93,6 +93,7 @@ class DashboardOverviewResponse(BaseModel):
     recent_documents: list[DashboardRecentDocumentResponse]
     provider_runtimes: list[DashboardProviderRuntimeResponse]
     collections: list[DashboardCollectionSummaryResponse]
+    collections_total: int
     recent_activity: list[DashboardActivityItemResponse]
     activity_trend: list[DashboardTrendPointResponse]
     provider_trend: list[DashboardProviderTrendPointResponse]

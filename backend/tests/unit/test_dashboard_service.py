@@ -95,7 +95,20 @@ def test_dashboard_service_get_overview(
         status="indexed",
         is_deleted=True,
     )
-    db_session.add_all([doc1, doc_deleted])
+    doc_quarantined = Document(
+        id=generate_uuid7_with_fallback(),
+        tenant_id=seeded.tenant_id,
+        uploaded_by_user_id=seeded.user_id,
+        filename="service-quarantined.txt",
+        content_type="text/plain",
+        size_bytes=30,
+        sha256_hash="8" * 64,
+        storage_bucket="averqel",
+        storage_object_key=f"{seeded.tenant_id}/service-quarantined.txt",
+        status="indexed",
+        quarantined=True,
+    )
+    db_session.add_all([doc1, doc_deleted, doc_quarantined])
     db_session.flush()
 
     cd1 = CollectionDocument(collection_id=collection.id, document_id=doc1.id)
@@ -112,8 +125,66 @@ def test_dashboard_service_get_overview(
 
     # 4. Verify collection count and document count inside collections
     assert len(overview.collections) == 1
+    assert overview.collections_total == 1
     assert overview.collections[0].collection_id == collection.id
     assert overview.collections[0].document_count == 1
+
+    # 5. Quarantined documents are partitioned out of the status buckets.
+    assert overview.document_breakdown.indexed == 1
+    assert overview.document_breakdown.quarantined == 1
+    assert (
+        sum(
+            (
+                overview.document_breakdown.indexed,
+                overview.document_breakdown.processing,
+                overview.document_breakdown.failed,
+                overview.document_breakdown.queued,
+                overview.document_breakdown.quarantined,
+            )
+        )
+        == 2
+    )
+
+
+def test_dashboard_service_collections_total_includes_collections_beyond_preview(
+    db_session,
+    seed_user,
+) -> None:
+    seeded = seed_user(
+        "tenant-dash-collections-total",
+        "dash-collections-total@tenant.example",
+        "StrongPass!1234",
+        ("editor",),
+    )
+    from app.documents.repositories.collections import CollectionsRepository
+
+    repo = CollectionsRepository(db_session)
+    for index in range(6):
+        collection = DocumentCollection(
+            id=generate_uuid7_with_fallback(),
+            tenant_id=seeded.tenant_id,
+            name=f"Collection {index}",
+            connection_code="".join(
+                secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") for _ in range(8)
+            ),
+        )
+        repo.create(collection)
+        db_session.add(
+            CollectionPermission(
+                collection_id=collection.id,
+                user_id=seeded.user_id,
+                role="owner",
+            )
+        )
+    db_session.commit()
+
+    overview = DashboardService(db_session).get_overview(
+        tenant_id=seeded.tenant_id,
+        user_id=seeded.user_id,
+    )
+
+    assert len(overview.collections) == 4
+    assert overview.collections_total == 6
 
 
 def test_dashboard_provider_runtime_uses_cached_chat_metadata(db_session, seed_user) -> None:

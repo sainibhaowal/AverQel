@@ -14,7 +14,11 @@ export default function WorkspaceProductivityDocsPage() {
           },
           {
             title: "Proactive Daily Briefing",
-            body: "Open /dashboard/briefing—or ask DeepSpace or Aevora for your daily briefing—to review overdue and upcoming tasks, unread notifications, active schedules, pinned findings, and connected mail/calendar status.",
+            body: "The dashboard Today panel loads the DB-only briefing summary so your home view stays fast and never calls live mail or calendar tools. Open /dashboard/briefing—or ask DeepSpace or Aevora for your daily briefing—to review overdue and upcoming tasks, unread notifications, active schedules, pinned findings, and connected mail/calendar status.",
+          },
+          {
+            title: "Unified Dashboard Workspace",
+            body: "The dashboard at /dashboard brings together Document Organization, Qel Connect spaces, Todos, Daily Briefing, Memory, Inbox & Calendar, Personas & Playbooks, Pins, Quick Spotlight, and Aevora alongside notifications, storage and plan usage, DeepSpace operational health, and MCP saved-versus-connected status. Each widget loads and retries independently. Opening the dashboard never requests microphone access—voice starts only after you open Aevora and explicitly start voice or enable Wake Word.",
           },
           {
             title: "Explicit User Memory Manager",
@@ -38,7 +42,7 @@ export default function WorkspaceProductivityDocsPage() {
           },
           {
             title: "Dual Browser + Server Aevora Wake Word",
-            body: "Enable Wake Word in Aevora (/dashboard/aevora) to activate live voice hands-free by saying \"Hey Aevora\", \"Hi Aevora\", \"Aevora\", or your custom assistant name—with trailing commands extracted automatically and backend wake-word gating as a fallback.",
+            body: "Wake Word is off by default. Enable it in Aevora (/dashboard/aevora), where the browser asks for microphone permission, to activate live voice hands-free by saying \"Hey Aevora\", \"Hi Aevora\", \"Aevora\", or your custom assistant name—with trailing commands extracted automatically and backend wake-word gating as a fallback. Reloading the dashboard does not auto-start microphone listening.",
           },
         ]}
       />

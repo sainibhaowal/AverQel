@@ -192,9 +192,9 @@ to get a clean hook run.
 The official Release Please workflow runs on pushes to `main`, opens or updates
 a reviewed release PR, and publishes the tag and GitHub Release after that PR
 is merged. Code PRs run full CI; Release Please PRs run a release-metadata
-check instead. Pushes to `main` also run the full CI suite so the tagged
-release commit carries a green `CI Passed` result that the deploy workflows
-verify. Release Please
+check instead. Pushes to `main` also run the full CI suite so the latest
+`main` and tagged release commits carry a green `CI Passed` result that the
+deploy workflows verify. Release Please
 uses the `RELEASE_PLEASE_TOKEN` secret so its PR triggers the metadata check;
 repository branch protection must independently require green checks and human
 review. Desktop packaging uploads installers to the published source release

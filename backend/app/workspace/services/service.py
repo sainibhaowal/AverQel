@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.deepspace.models.schedule import DeepSpaceSchedule
-from app.integrations.models.mcp_server import MCPServer
 from app.system.models.user_notification import UserNotification
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.schemas import (
@@ -22,6 +21,7 @@ from app.workspace.schemas import (
     WorkspaceTodoCreate,
     WorkspaceTodoUpdate,
 )
+from app.workspace.services.connected_sources import connected_mail_calendar_names
 
 logger = logging.getLogger(__name__)
 
@@ -481,6 +481,7 @@ class WorkspaceService:
         unread_notifications: list[dict[str, Any]] = []
         active_schedules: list[dict[str, Any]] = []
         connected_mail_calendar: list[str] = []
+        raw_unread_count = 0
 
         t_uuid = _parse_uuid(self.tenant_id)
         u_uuid = _parse_uuid(self.user_id)
@@ -499,9 +500,8 @@ class WorkspaceService:
                         .limit(10)
                     ).scalars()
                 )
-                unread_notifications = []
-                grouped_notifs: dict[tuple[str, str], dict[str, Any]] = {}
                 raw_unread_count = len(notif_rows)
+                grouped_notifs: dict[tuple[str, str], dict[str, Any]] = {}
                 for n in notif_rows:
                     key = (n.title, n.message)
                     if key not in grouped_notifs:
@@ -519,8 +519,6 @@ class WorkspaceService:
             except Exception:  # noqa: BLE001
                 raw_unread_count = 0
                 logger.debug("Briefing notification lookup skipped", exc_info=True)
-        else:
-            raw_unread_count = 0
 
             try:
                 sched_rows = list(
@@ -547,25 +545,18 @@ class WorkspaceService:
                 logger.debug("Briefing schedule lookup skipped", exc_info=True)
 
             try:
-                mcp_rows = list(
-                    self.db.execute(
-                        select(MCPServer).where(
-                            MCPServer.tenant_id == t_uuid,
-                            MCPServer.enabled.is_(True),
-                        )
-                    ).scalars()
+                connected_mail_calendar = connected_mail_calendar_names(
+                    self.db,
+                    tenant_id=t_uuid,
+                    user_id=u_uuid,
                 )
-                for srv in mcp_rows:
-                    name_lower = (srv.name or "").lower()
-                    if any(k in name_lower for k in ("gmail", "mail", "outlook", "calendar")):
-                        connected_mail_calendar.append(srv.name)
             except Exception:  # noqa: BLE001
                 logger.debug("Briefing MCP connection lookup skipped", exc_info=True)
 
         pins = self.list_pins(limit=5)["items"]
         active_persona = self.get_active_persona()
 
-        unread_count = locals().get("raw_unread_count", len(unread_notifications))
+        unread_count = raw_unread_count
         summary_lines = [
             f"You have {len(open_todos)} open tasks ({len(overdue_todos)} overdue, {len(due_today_todos)} due in 24h).",
             f"{unread_count} unread notifications and {len(active_schedules)} active scheduled automations.",

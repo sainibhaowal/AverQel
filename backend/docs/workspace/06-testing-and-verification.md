@@ -8,7 +8,8 @@
 | `backend/tests/unit/test_workspace_api_e2e.py` | API e2e (FastAPI TestClient + SQLite) | `unit_no_db` | 2 test functions | HTTP endpoints, cross-tenant isolation, persona prompt injection, benchmark |
 | `backend/tests/unit/test_workspace_and_stream_schemas_complete.py` | Schema validation | `unit_no_db` | — | Pydantic schema completeness |
 | `backend/tests/unit/test_aevora_workspace_widget_save.py` | Aevora widget | `unit_no_db` | — | Aevora workspace widget save flow |
-| `frontend/tests/unit/features/workspace/features.test.tsx` | Frontend unit | — | — | Workspace UI components, wake word, spotlight |
+| `frontend/tests/unit/features/workspace/features.test.tsx` | Frontend unit | — | — | Workspace UI components, wake word matching/listener errors, spotlight |
+| `frontend/tests/unit/features/aevora/wake-word-permission.test.tsx` | Frontend unit | — | 5 tests | No startup microphone/wake-word start, explicit permission requests, denial handling, provider-refresh stability |
 
 ## `test_workspace_productivity.py`
 
@@ -146,6 +147,7 @@ pnpm test tests/unit/features/workspace/features.test.tsx
 | All 22 HTTP endpoints | ✅ `test_workspace_http_endpoints_end_to_end` |
 | Cross-tenant isolation | ✅ Both test files |
 | Wake word detection | ✅ `frontend/tests/unit/features/workspace/features.test.tsx` |
+| Wake word / microphone permission lifecycle | ✅ `frontend/tests/unit/features/aevora/wake-word-permission.test.tsx` |
 
 ## Known gaps
 

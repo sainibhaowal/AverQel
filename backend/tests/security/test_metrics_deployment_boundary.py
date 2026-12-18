@@ -3,6 +3,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.unit_no_db
+
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -41,3 +45,19 @@ def test_local_https_gateway_accepts_the_localhost_browser_origin() -> None:
         r"https://\{\$AVERQEL_DOMAIN\},\s+https://localhost,\s+https://127\.0\.0\.1\s+\{",
         config,
     )
+
+
+def test_local_gateway_routes_main_app_public_assets_to_docker_frontend() -> None:
+    config = (BACKEND_ROOT / "ops" / "caddy" / "Caddyfile.localprod").read_text()
+
+    frontend_assets = re.search(
+        r"@frontendAssets path (?P<paths>[^\n]+)\n\s*handle @frontendAssets\s+\{\s*reverse_proxy frontend:1030",
+        config,
+    )
+    assert frontend_assets is not None
+    paths = frontend_assets.group("paths")
+    assert '"/AverQel Logo/AverQel_Icon.svg"' in paths
+    assert '"/AverQel Logo/deepspace-telemetry-parabola.svg"' in paths
+    assert '"/DeepSpace Logo/*"' in paths
+    assert "/aevora/*" in paths
+    assert "/brand/AverQel_Text.svg" in paths

@@ -59,13 +59,26 @@ All API calls are methods on a single exported `workspaceApi` object. Each metho
 | Group | Methods |
 |---|---|
 | **Todos** | `listTodos(params?)`, `createTodo(payload)`, `updateTodo(todoId, payload)`, `deleteTodo(todoId)` |
-| **Briefing** | `getBriefing()` |
+| **Briefing** | `getBriefing()`, `getBriefingSummary()` |
 | **Memory** | `listMemories(params?)`, `createMemory(payload)`, `updateMemory(memoryId, payload)`, `deleteMemory(memoryId)`, `updateMemoryPreferences(payload)` |
 | **Inbox/Calendar** | `getInbox(limit?)`, `createEmailDraft(payload)`, `emailToTodo(payload)`, `getCalendar(limit?)` |
 | **Personas** | `listPersonas(kind?)`, `createPersona(payload)`, `activatePersona(personaId)`, `deletePersona(personaId)` |
 | **Pins** | `listPins(params?)`, `createPin(payload)`, `deletePin(pinId)` |
 
 **Note:** There is no `updatePersona()` or `updatePin()` method — personas and pins can only be created, activated (personas only), listed, and deleted. Todo and memory items support full CRUD including updates. Memory preferences can only be updated (no separate GET — preferences are included in the `listMemories` response).
+
+`getBriefing()` continues to call `GET /api/v1/workspace/briefing`, which includes live mail and calendar highlights when an MCP source is connected. `getBriefingSummary()` calls the DB-only `GET /api/v1/workspace/briefing/summary`, which returns the same `DailyBriefingResponse` shape without `recent_emails` or `upcoming_events` and never invokes live MCP tools. The dashboard home uses only the summary endpoint.
+
+## Dashboard integration (`/dashboard`)
+
+The dashboard home (`frontend/app/dashboard/page.tsx`) composes focused widgets from `frontend/app/dashboard/_components/` and data helpers from `frontend/app/dashboard/_lib/`:
+
+- **Today and notifications:** The Today panel reads the DB-only `/api/v1/workspace/briefing/summary` endpoint. The notifications panel merges `/api/v1/notifications` with `/api/v1/collections/notifications` and reports unread counts from both feeds.
+- **Workspace destinations:** Cards link to Documents Hub, Document Organization (`/dashboard/documents/organization`, available to all roles), Qel Connect collections with a capped preview plus `collections_total`, Query, DeepSpace, and Notifications. Collection preview arrows are not admin-gated.
+- **Workspace suite:** Eight cards expose Todos, Daily Briefing, Memory, Inbox & Calendar, Personas & Playbooks, Pins, Quick Spotlight, and Aevora with live per-resource counts. Inbox and Calendar show explicit not-connected or error states rather than implying live data.
+- **System status and settings:** Document processing, DeepSpace operational summary, capability readiness, MCP saved-versus-connected counts, storage lifecycle, and plan usage render independently. Settings shortcuts cover Profile, Security, Sessions, Privacy, Notifications, Storage, Plan, Voice, and role-gated Providers. Quick actions include upload, Query, Todos, Daily Briefing, MCP Servers, Quick Spotlight, and the role-gated Providers shortcut.
+- **Aevora status:** The dashboard reads native voice readiness from `/api/v1/capabilities` (`voice_enabled`, `voice_webrtc_available`, `voice_local_stt_available`, `voice_local_tts_available`, `voice_provider_configured`) and links to `/dashboard/aevora`. It never requests microphone access or starts a wake-word listener.
+- **Resource lifecycle:** Each widget owns loading, error, empty, and retry state through `useDashboardResource`. Overview, capabilities, storage, MCP, plan, and operational summary refresh every 30 seconds while visible; inbox, calendar, briefing summary, and other workspace resources reload on explicit actions or realtime events instead of periodic polling. The dashboard never requests the live `/api/v1/workspace/briefing` endpoint.
 
 ## Spotlight Quick-Ask (`/dashboard/quick-ask`)
 
@@ -101,20 +114,18 @@ On-device wake-word detection for Aevora using the Web Speech API. See [04-deeps
 | Export | Type | Purpose |
 |---|---|---|
 | `WAKE_WORD_PHRASES` | `readonly string[]` | 24 default wake phrases with phonetic variants |
-| `AEVORA_WAKE_WORD_STORAGE_KEY` | `string` | localStorage key for enabled/disabled state |
-| `AEVORA_WAKE_WORD_EVENT` | `string` | CustomEvent name for state change notifications |
+| `AEVORA_WAKE_WORD_STORAGE_KEY` | `string` | Legacy localStorage key removed on provider mount; wake word is not persisted |
 | `matchesAevoraWakeWord(transcript, customNames?)` | `boolean` | Check if transcript contains a wake phrase |
 | `extractCommandAfterWakeWord(transcript, customNames?)` | `string` | Strip wake phrase, return trailing command |
 | `isWakeWordSupported()` | `boolean` | Check if SpeechRecognition API is available |
-| `loadWakeWordEnabled()` | `boolean` | Read enabled state from localStorage |
-| `saveWakeWordEnabled(enabled)` | `void` | Persist enabled state + dispatch event |
+| `clearWakeWordEnabledPreference()` | `void` | Remove the legacy auto-start localStorage flag |
 | `AevoraWakeWordListener` | `class` | SpeechRecognition wrapper with auto-restart and cooldown |
 
 ### Wake word UI (`/dashboard/aevora`)
 
 The Aevora page includes:
 
-- **Wake word toggle** — enables/disables the listener, persisted to localStorage
+- **Wake word toggle** — off by default; requesting enablement asks for browser microphone permission from that click, starts the listener only after approval, and keeps it off with an error message if denied. The enabled state is session-only and not restored after reload.
 - **Voice session controls** — start/stop Aevora voice session
 - **Workspace tool status** — shows which workspace tools are available
 - **Transcript display** — shows recognized speech and Aevora responses
@@ -135,11 +146,11 @@ The workspace pages are accessible from the main dashboard navigation. The layou
 
 - Navigation links to all 8 workspace pages
 - Spotlight quick-ask keyboard shortcut registration
-- Wake word state synchronization (listens for `AEVORA_WAKE_WORD_EVENT`)
+- `VoiceAssistantProvider` mounting with legacy wake-word preference cleanup; no microphone or wake-word listener starts on mount
 
 ## Error handling
 
 - **API errors:** The `workspace-api.ts` client uses `fetchWithAuth` which handles 401/403 redirects and surfaces error messages from the API's `ApiError` responses.
 - **MCP disconnection:** Inbox/calendar pages show a "connect your mail server" state when `connected: false` is returned.
 - **Wake word unsupported:** The Aevora page shows a notice when `isWakeWordSupported()` returns `false`.
-- **Network failures:** All API calls have timeout handling; briefing and inbox endpoints return partial data on MCP failures rather than throwing.
+- **Network failures:** All API calls have timeout handling; briefing and inbox endpoints return partial data on MCP failures rather than throwing. Dashboard widgets isolate failures per resource and provide inline retry actions.

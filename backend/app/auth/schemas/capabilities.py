@@ -31,6 +31,10 @@ class CapabilitiesResponse(BaseModel):
     browser_renderer_enabled: bool = False
     sandbox_enabled: bool = False
     voice_enabled: bool = False
+    voice_webrtc_available: bool = False
+    voice_local_stt_available: bool = False
+    voice_local_tts_available: bool = False
+    voice_provider_configured: bool = False
     limits: SystemLimits
 
     model_config = ConfigDict(extra="forbid")

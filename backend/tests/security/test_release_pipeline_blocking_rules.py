@@ -73,16 +73,20 @@ def test_desktop_artifacts_are_separate_and_upload_only_to_existing_release() ->
     assert "CI Passed" in text
 
 
-def test_vps_deployment_is_manual_and_revalidates_the_published_sha() -> None:
+def test_vps_deployment_is_manual_and_revalidates_the_current_main_sha() -> None:
+    workflow = _workflow(".github/workflows/deploy-vps.yml")
     text = _read(".github/workflows/deploy-vps.yml")
     assert "workflow_dispatch" in text
-    assert 'RELEASE_VERSION="$RELEASE_TAG"' in text
-    assert 'git merge-base --is-ancestor "$SHA" "$MAIN_SHA"' in text
+    assert not workflow["on"]["workflow_dispatch"]
+    assert 'SHA="$(git rev-parse HEAD)"' in text
+    assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in text
+    assert 'if [[ "$SHA" != "$MAIN_SHA" ]]' in text
     assert "CI Passed" in text
     assert "Publish tested images to GHCR" in text
-    assert "Recheck selected tag immediately before deployment" in text
+    assert "Recheck main immediately before deployment" in text
     assert "Automatic rollback" in text
     assert "secrets.GITHUB_TOKEN" not in text
+    assert "${{ inputs." not in text
 
 
 def test_release_shell_steps_parse() -> None:

@@ -19,6 +19,10 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
+`frontend/.npmrc` sets bounded pnpm download concurrency and longer
+retry/timeout values so clean installs and production Docker builds recover
+from slow registry responses.
+
 Start the web client directly:
 
 ```bash

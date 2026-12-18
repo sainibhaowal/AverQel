@@ -182,8 +182,8 @@ permissions; this token allows the generated release PR to trigger its
 lightweight metadata check.
 
 VPS deployment is separate. Run **Deploy - Manual Docker Build and VPS** from
-protected `main` and select the latest tag Release Please has created and
-published. The
-workflow rejects missing, stale, moved, or unpublished tags, builds images
-from the tag's exact commit, and checks that the tag is still current before
-connecting to the VPS. It does not deploy automatically after desktop release.
+protected `main` with no inputs. The workflow deploys the exact current `main`
+commit after verifying a successful `CI Passed` check, builds images from that
+commit, and checks that `main` has not moved before connecting to the VPS. It
+does not require a published release tag and does not deploy automatically
+after desktop release.

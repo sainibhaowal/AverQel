@@ -61,20 +61,21 @@ create or move a tag, or deploy the VPS.
 ## Deploy the web application
 
 The **Deploy - Manual Docker Build and VPS** workflow is separate and starts
-manually from `main`. Select the latest canonical tag after its GitHub Release
-is published. The
-workflow builds and tests images from that exact tag commit, publishes
-immutable images, then deploys them to the configured VPS.
+manually from `main` with no inputs. It builds and tests images from the exact
+current `main` commit, publishes immutable images, then deploys them to the
+configured VPS. A canonical tag on that commit supplies the image version;
+otherwise the build uses `v0.0.0-main.<sha12>`.
 The workflow checks migration and service readiness and has rollback handling;
 those checks do not replace authenticated staging or feature-specific smoke
 tests.
 
-Run it only after the intended release is published, required gates are
-recorded, and production configuration and backups are ready. Use GitHub
-**Actions → Deploy - Manual Docker Build and VPS → Run workflow**. Confirm the
-source commit shown by the run, inspect every job, and verify the resulting
-release version and health endpoints. Never copy server addresses, credentials,
-or private environment values into this repository or public issue.
+Run it only after the intended commit is on `main` with a green `CI Passed`
+check, required gates are recorded, and production configuration and backups
+are ready. Use GitHub **Actions → Deploy - Manual Docker Build and VPS → Run
+workflow** from `main`. Confirm the source commit shown by the run, inspect
+every job, and verify the resulting release version and health endpoints. Never
+copy server addresses, credentials, or private environment values into this
+repository or public issue.
 
 For the full deployment procedure and evidence requirements, use the
 [release handoff](backend/docs/release/01-end-to-end-handoff.md),

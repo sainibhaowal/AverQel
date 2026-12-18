@@ -16,9 +16,11 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
+from app.deepspace.models.schedule import DeepSpaceSchedule
 from app.main import app
 from app.platform.database.base import Base
 from app.platform.database.session import get_db
+from app.system.models.user_notification import UserNotification
 from app.system.services.storage_quota import StorageQuotaService
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.services.service import (
@@ -46,6 +48,8 @@ def _build_client():
             WorkspaceTodo.__table__,
             WorkspacePersona.__table__,
             WorkspacePin.__table__,
+            DeepSpaceSchedule.__table__,
+            UserNotification.__table__,
             AgentMemory.__table__,
             AgentMemoryPreferences.__table__,
         ],
@@ -162,6 +166,14 @@ def test_workspace_http_endpoints_end_to_end(monkeypatch):
         assert brief_json["stats"]["pinned_items"] == 1
         assert brief_json["active_persona"]["name"] == "Precision Engineer"
 
+        summary = client.get("/api/v1/workspace/briefing/summary")
+        assert summary.status_code == 200
+        summary_json = summary.json()
+        assert summary_json["stats"]["open_todos"] == 1
+        assert summary_json["stats"]["pinned_items"] == 1
+        assert "recent_emails" not in summary_json
+        assert "upcoming_events" not in summary_json
+
         # 5. Inbox & Calendar + Email-to-Todo
         inbox_res = client.get("/api/v1/workspace/inbox")
         assert inbox_res.status_code == 200
@@ -198,6 +210,28 @@ def test_workspace_http_endpoints_end_to_end(monkeypatch):
         assert client.delete(f"/api/v1/workspace/pins/{pin_id}").status_code == 200
         assert client.delete(f"/api/v1/workspace/personas/{persona_id}").status_code == 200
         assert client.delete(f"/api/v1/workspace/todos/{todo_id}").status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+        db.close()
+
+
+def test_briefing_summary_does_not_call_live_mcp(monkeypatch):
+    async def _fail_live_briefing(*_args, **_kwargs):
+        raise AssertionError("briefing summary must not invoke live MCP enrichment")
+
+    monkeypatch.setattr(
+        "app.workspace.api.router.build_live_daily_briefing",
+        _fail_live_briefing,
+    )
+    client, db, _current_auth = _build_client()
+    try:
+        response = client.get("/api/v1/workspace/briefing/summary")
+        assert response.status_code == 200
+        payload = response.json()
+        assert "summary" in payload
+        assert "stats" in payload
+        assert "recent_emails" not in payload
+        assert "upcoming_events" not in payload
     finally:
         app.dependency_overrides.clear()
         db.close()

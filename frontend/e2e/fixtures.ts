@@ -3,6 +3,7 @@ import { test as base, type Page } from "@playwright/test";
 type DeepSpaceFixtures = {
   authenticatedPage: Page;
   adminPage: Page;
+  limitedPage: Page;
 };
 
 const LOCAL_E2E_TENANT_ID = "e2e-local-tenant";
@@ -59,13 +60,97 @@ async function configureAuthenticatedPage(page: Page, localRoles: string[]) {
           },
           recent_documents: [],
           provider_runtimes: [],
-          collections: [],
+          collections: [
+            {
+              collection_id: "col-e2e-1",
+              name: "E2E Collection",
+              document_count: 1,
+              updated_at: "2026-01-01T08:00:00Z",
+            },
+          ],
+          collections_total: 4,
           recent_activity: [],
           activity_trend: [],
           provider_trend: [],
         };
+      } else if (pathname === "/capabilities") {
+        body = {
+          supported_formats: [],
+          ocr_enabled: false,
+          vision_enabled: false,
+          research_enabled: false,
+          browser_renderer_enabled: false,
+          sandbox_enabled: false,
+          voice_enabled: false,
+          voice_webrtc_available: false,
+          voice_local_stt_available: false,
+          voice_local_tts_available: false,
+          voice_provider_configured: false,
+          limits: {
+            max_upload_size_bytes: 1_000_000,
+            max_tenant_storage_bytes: 10_000_000,
+            max_pdf_pages: 100,
+            max_text_chars: 1_000_000,
+            ocr_max_pages: 50,
+            vision_max_pages: 20,
+          },
+        };
       } else if (pathname === "/notifications" || pathname === "/collections/notifications") {
         body = [];
+      } else if (pathname === "/workspace/todos") {
+        body = {
+          items: [],
+          counts: { total: 0, pending: 0, in_progress: 0, completed: 0 },
+        };
+      } else if (pathname === "/workspace/briefing/summary") {
+        body = {
+          generated_at: "2026-01-01T08:00:00Z",
+          greeting: "Daily Workspace Briefing",
+          summary: "You have no open tasks. No mail or calendar MCP server connected yet.",
+          stats: {
+            open_todos: 0,
+            overdue_todos: 0,
+            due_today_todos: 0,
+            unread_notifications: 0,
+            active_schedules: 0,
+            pinned_items: 0,
+          },
+          overdue_todos: [],
+          due_today_todos: [],
+          top_todos: [],
+          unread_notifications: [],
+          active_schedules: [],
+          recent_pins: [],
+          connected_sources: [],
+          active_persona: null,
+        };
+      } else if (pathname === "/workspace/memory") {
+        body = {
+          items: [],
+          preferences: {
+            automatic_capture_enabled: false,
+            review_inferred_memories: false,
+            memory_retrieval_enabled: true,
+          },
+        };
+      } else if (pathname === "/workspace/inbox") {
+        body = {
+          connected: false,
+          servers: [],
+          messages: [],
+          message: "Connect Gmail or Outlook in MCP Servers to see live inbox highlights.",
+        };
+      } else if (pathname === "/workspace/calendar") {
+        body = {
+          connected: false,
+          servers: [],
+          events: [],
+          message: "Connect Google Calendar in MCP Servers to see upcoming events.",
+        };
+      } else if (pathname === "/workspace/personas") {
+        body = { items: [], active_persona: null };
+      } else if (pathname === "/workspace/pins") {
+        body = { items: [] };
       } else if (pathname === "/collections" || pathname === "/collections/invitations") {
         body = [];
       } else if (pathname === "/queries/capabilities/chat") {
@@ -116,7 +201,13 @@ async function configureAuthenticatedPage(page: Page, localRoles: string[]) {
           ],
         };
       } else if (pathname === "/deepspace/chats/operational-summary") {
-        body = null;
+        body = {
+          sample_size: 0,
+          failure_rate: 0,
+          p50_latency_ms: null,
+          p95_latency_ms: null,
+          providers: [],
+        };
       } else if (/^\/deepspace\/chats\/[^/]+\/messages$/.test(pathname)) {
         body = { messages: [] };
       } else if (/^\/deepspace\/chats\/[^/]+\/queue/.test(pathname)) {
@@ -162,6 +253,10 @@ export const test = base.extend<DeepSpaceFixtures>({
   },
   adminPage: async ({ page }, provide) => {
     await configureAuthenticatedPage(page, ["admin"]);
+    await provide(page);
+  },
+  limitedPage: async ({ page }, provide) => {
+    await configureAuthenticatedPage(page, ["feedback_manager"]);
     await provide(page);
   },
 });

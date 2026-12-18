@@ -36,6 +36,62 @@ test.describe("authenticated dashboard route matrix", () => {
     await expect(deepSpaceMark).toHaveCSS("object-fit", "contain");
   });
 
+  test("renders the dashboard workspace surfaces with summary-only briefing data", async ({
+    authenticatedPage,
+  }) => {
+    const requestedPaths: string[] = [];
+    authenticatedPage.on("request", (request) => {
+      requestedPaths.push(new URL(request.url()).pathname);
+    });
+
+    await authenticatedPage.goto("/dashboard", { waitUntil: "domcontentloaded" });
+
+    const today = authenticatedPage.getByTestId("today-summary");
+    await expect(today).toBeVisible();
+    await expect(today).toContainText("Daily Workspace Briefing");
+    await expect(authenticatedPage.getByTestId("notifications-summary")).toBeVisible();
+    await expect(authenticatedPage.getByTestId("destination-document-organization")).toHaveAttribute(
+      "href",
+      "/dashboard/documents/organization",
+    );
+    await expect(authenticatedPage.getByTestId("workspace-card-quick-spotlight")).toBeVisible();
+    await expect(authenticatedPage.getByTestId("workspace-card-aevora")).toBeVisible();
+    await expect(authenticatedPage.getByTestId("plan-usage")).toContainText("E2E");
+    await expect(authenticatedPage.getByTestId("destination-deepspace")).toContainText(
+      "No chat usage recorded yet",
+    );
+    await expect(authenticatedPage.locator('a[href="/dashboard/collections/col-e2e-1"]')).toBeVisible();
+    await expect(authenticatedPage.getByText("Showing 1 of 4 collections.")).toBeVisible();
+    await expect(
+      authenticatedPage
+        .getByTestId("settings-shortcuts")
+        .locator('a[href="/dashboard/settings/providers"]'),
+    ).toBeVisible();
+    await expect(authenticatedPage.getByText("Connected", { exact: true })).toHaveCount(0);
+    await expect(authenticatedPage.locator("body")).not.toContainText("LiveKit");
+
+    expect(requestedPaths.some((path) => path.endsWith("/workspace/briefing/summary"))).toBe(true);
+    expect(requestedPaths.some((path) => path.endsWith("/workspace/briefing"))).toBe(false);
+  });
+
+  test("keeps Document Organization and collections available without provider settings", async ({
+    limitedPage,
+  }) => {
+    await limitedPage.goto("/dashboard", { waitUntil: "domcontentloaded" });
+
+    await expect(limitedPage.getByTestId("destination-document-organization")).toHaveAttribute(
+      "href",
+      "/dashboard/documents/organization",
+    );
+    await expect(limitedPage.locator('a[href="/dashboard/collections/col-e2e-1"]')).toBeVisible();
+    await expect(limitedPage.getByTestId("workspace-card-quick-spotlight")).toBeVisible();
+    await expect(
+      limitedPage
+        .getByTestId("settings-shortcuts")
+        .locator('a[href="/dashboard/settings/providers"]'),
+    ).toHaveCount(0);
+  });
+
   test("renders one rotating wormhole asset beside the DeepSpace response avatar", async ({
     authenticatedPage,
   }) => {

@@ -22,45 +22,43 @@ def _all_steps(workflow: dict) -> list[dict]:
     return [step for job in workflow["jobs"].values() for step in job["steps"]]
 
 
-def test_deploy_uses_only_the_latest_published_release_tag() -> None:
+def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     workflow = _workflow()
+    assert not workflow["on"]["workflow_dispatch"]
     resolve = workflow["jobs"]["resolve-source"]["steps"]
     resolve_script = next(
         step["run"]
         for step in resolve
-        if step.get("name") == "Resolve published release tag and build metadata"
+        if step.get("name") == "Resolve current main version and build metadata"
     )
 
     assert 'test "$GITHUB_REF" = "refs/heads/main"' in resolve[0]["run"]
-    assert '[[ "$RELEASE_TAG" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]' in resolve_script
-    assert 'RELEASE_VERSION="$RELEASE_TAG"' in resolve_script
-    assert 'SHA="$(git rev-parse "$RELEASE_VERSION^{commit}")"' in resolve_script
+    assert 'SHA="$(git rev-parse HEAD)"' in resolve_script
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in resolve_script
-    assert 'git merge-base --is-ancestor "$SHA" "$MAIN_SHA"' in resolve_script
-    assert 'gh release view "$RELEASE_VERSION"' in resolve_script
+    assert 'if [[ "$SHA" != "$MAIN_SHA" ]]' in resolve_script
     assert 'CI_CONCLUSION="$(gh api ' in resolve_script
+    assert '[[ "$CI_CONCLUSION" == success ]]' in resolve_script
+    assert 'RELEASE_VERSION="v0.0.0-main.${SHA:0:12}"' in resolve_script
+    assert "release_version=$RELEASE_VERSION" in resolve_script
+
+    workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(encoding="utf-8")
+    assert "release_tag" not in workflow_text
+    assert "${{ inputs." not in workflow_text
 
     names = [step.get("name") for step in _all_steps(workflow)]
     assert (
         names.index("Publish tested images to GHCR")
-        < names.index("Recheck selected tag immediately before deployment")
+        < names.index("Recheck main immediately before deployment")
         < names.index("SSH deploy without touching VPS-owned files")
     )
     recheck = next(
         step["run"]
         for step in _all_steps(workflow)
-        if step.get("name") == "Recheck selected tag immediately before deployment"
+        if step.get("name") == "Recheck main immediately before deployment"
     )
-    assert "git fetch origin main --tags --force" in recheck
-    assert (
-        'git fetch origin "refs/tags/$RELEASE_VERSION:refs/tags/$RELEASE_VERSION" --force'
-        in recheck
-    )
-    assert 'CURRENT_TAG_SHA="$(git rev-parse "$RELEASE_VERSION^{commit}")"' in recheck
-    assert 'if [[ "$CURRENT_TAG_SHA" != "$EXPECTED_SHA" ]]' in recheck
-    assert 'MAIN_SHA="$(git rev-parse origin/main)"' in recheck
-    assert 'git merge-base --is-ancestor "$EXPECTED_SHA" "$MAIN_SHA"' in recheck
-    assert 'git tag --merged "$MAIN_SHA" --list' in recheck
+    assert "git fetch origin main --no-tags --force" in recheck
+    assert 'CURRENT_MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in recheck
+    assert 'if [[ "$CURRENT_MAIN_SHA" != "$EXPECTED_SHA" ]]' in recheck
 
 
 def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
@@ -115,9 +113,9 @@ def test_deployment_shell_scripts_parse() -> None:
         for step in _all_steps(workflow)
         if step.get("name")
         in {
-            "Resolve published release tag and build metadata",
+            "Resolve current main version and build metadata",
             "Smoke-test built image contents",
-            "Recheck selected tag immediately before deployment",
+            "Recheck main immediately before deployment",
         }
     ]
     scripts.append(

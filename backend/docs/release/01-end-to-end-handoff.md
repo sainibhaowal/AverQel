@@ -252,8 +252,10 @@ Release Please calculates the next canonical `vX.Y.Z` from Conventional
 Commits and opens or updates a release PR containing the version and cumulative
 changelog changes. Required CI and human review apply to that PR. Merging it
 creates the immutable tag and source GitHub Release. Desktop package
-publication and VPS deployment consume that published tag through separate
-manual workflows; desktop publication does not deploy the VPS.
+publication consumes that published tag through a separate manual workflow;
+VPS deployment is another separate manual workflow that builds and deploys the
+current `main` HEAD after `CI Passed` succeeds. Desktop publication does not
+deploy the VPS.
 
 The local code and verification gate is cleared for this worktree. External
 deployment remains gated on applying the migration and repeating the restore,

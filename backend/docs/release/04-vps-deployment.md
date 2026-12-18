@@ -2,19 +2,22 @@
 
 ## Source and image selection
 
-Release Please publishes the canonical `vX.Y.Z` tag after its reviewed release
-PR merges; the operator does not push a tag. The separate manual deployment
-workflow runs from protected `main` and requires the operator to select the
-latest published tag. It rejects
-invalid or unpublished tags and tags that are not the latest canonical tag on
-`main`. It records the tag's exact commit SHA, confirms tag CI passed, and
-rechecks the tag, its reachability from `main`, and its freshness after image
-publication before connecting to the VPS. A stale or moved tag stops the run.
-Tag syntax is validated inline as `v1.X.Y`; deployment does not depend on a
-removed helper script.
+The manual deployment workflow accepts runs from protected `main` only and has
+no dispatch inputs. It records the exact `main` HEAD commit SHA, confirms that
+commit has a successful `CI Passed` check, checks that it is still the current
+`main` head before building, and checks again after image publication before
+connecting to the VPS. A commit without a green `CI Passed` check is rejected;
+wait for CI on `main` to finish and run the workflow again. If `main` moved
+during a long build, the workflow stops and requires a fresh run.
+
+Release tags are not required for deployment. When a canonical `vX.Y.Z` tag
+points at the selected commit, the images use that version; otherwise the
+workflow uses the immutable label `v0.0.0-main.<sha12>`. Release Please tag
+and GitHub Release creation and desktop package publication remain separate
+from VPS deployment.
 
 GitHub builds, tests, scans, signs, and publishes the API, worker, and frontend
-images with the selected release version and commit SHA. The VPS pulls those
+images with the selected main-commit version and SHA. The VPS pulls those
 same SHA-tagged images and the Compose file from that commit. Local
 uncommitted changes and commits that have not reached `main` are not part of
 the deployment. Desktop release publication does not automatically deploy the
