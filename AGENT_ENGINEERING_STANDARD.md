@@ -189,16 +189,16 @@ installed pre-push hook protects the active checkout by running them against
 the exact pushed commit in an isolated worktree. Never discard unrelated edits
 to get a clean hook run.
 
-The official Release Please workflow runs on pushes to `main`, opens or updates
-a reviewed release PR, and publishes the tag and GitHub Release after that PR
-is merged. Code PRs run full CI; Release Please PRs run a release-metadata
-check instead. Pushes to `main` also run the full CI suite so the latest
-`main` and tagged release commits carry a green `CI Passed` result that the
-deploy workflows verify. Release Please
-uses the `RELEASE_PLEASE_TOKEN` secret so its PR triggers the metadata check;
-repository branch protection must independently require green checks and human
-review. Desktop packaging uploads installers to the published source release
-through a separate manual workflow; VPS deployment is a third, separate manual
+The Release Please workflow is manual-only. Run it from protected `main` after
+`CI Passed` succeeds to open or update a reviewed release PR. After that PR is
+merged and CI passes on the new `main` commit, run Release Please manually again
+to publish the tag and GitHub Release; neither merge starts it automatically.
+Code PRs run full CI; Release Please PRs run a release-metadata check instead.
+Pushes to `main` run the full CI suite. Release Please uses the
+`RELEASE_PLEASE_TOKEN` secret so its PR triggers the metadata check; repository
+branch protection must independently require green checks and human review.
+Desktop packaging uploads installers to the published source release through a
+separate manual workflow; VPS deployment is a third, separate manual
 operation. Never trigger these workflows unless the user explicitly requested
 that action.
 

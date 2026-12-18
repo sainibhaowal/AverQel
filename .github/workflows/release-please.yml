@@ -1,12 +1,11 @@
 name: release-please
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
+  checks: read
   issues: write
   pull-requests: write
 
@@ -16,10 +15,28 @@ concurrency:
 
 jobs:
   release-please:
-    name: Open or update the release PR
+    name: Open, update, or publish a release
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 130
     steps:
+      - name: Require protected main
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main" || {
+            echo "::error::Run Release Please from protected main, not $GITHUB_REF"
+            exit 1
+          }
+
+      - name: Check out the selected main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Wait for CI Passed on the selected main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/wait-for-ci-passed.sh "$GITHUB_SHA"
+
       - name: Run the official Release Please action
         uses: googleapis/release-please-action@v5
         with:

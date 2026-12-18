@@ -6,15 +6,16 @@ through the process in [SECURITY.md](../SECURITY.md).
 
 ## Current automation
 
-The checked-in workflows include pull request CI, automatic Release Please
-processing on pushes to `main`, a separate desktop-artifact workflow, and a
-manually dispatched VPS deployment workflow. Release Please opens or updates a
-reviewed release PR after releasable changes reach `main`. That PR receives a
-release-metadata check rather than the full code CI suite. Merging the reviewed
-release PR triggers Release Please again to create the version tag and GitHub
-source release. CI also runs on every push to `main`, so the latest `main` and
-tagged release commits carry a `CI Passed` result; the desktop-artifact and VPS
-deployment workflows refuse to act without it.
+The checked-in workflows include pull request CI, a manual-only Release Please
+workflow, a separate desktop-artifact workflow, and a manually dispatched VPS
+deployment workflow. Release Please can run only from `main`, and it waits for
+the selected commit's `CI Passed` check before opening or updating a reviewed
+release PR or publishing a merged release PR. Neither a code merge nor a
+release PR merge starts Release Please automatically. After the release PR is
+merged, a maintainer must wait for CI on the new `main` commit and manually run
+Release Please again to create the version tag and GitHub source release. CI
+also runs on every push to `main`; the desktop-artifact and VPS deployment
+workflows require a successful `CI Passed` result.
 
 Release Please uses the `RELEASE_PLEASE_TOKEN` repository secret. Scope it to
 repository contents, pull requests, and issues. The token triggers the

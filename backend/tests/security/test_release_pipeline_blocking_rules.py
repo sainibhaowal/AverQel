@@ -39,8 +39,11 @@ def test_ci_has_parallel_gates_and_one_required_aggregate() -> None:
 def test_release_please_opens_reviewed_release_pr_from_main() -> None:
     workflow = _workflow(".github/workflows/release-please.yml")
     text = _read(".github/workflows/release-please.yml")
-    assert set(workflow["on"]) == {"push"}
-    assert workflow["on"]["push"]["branches"] == ["main"]
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert "push" not in workflow["on"]
+    assert workflow["permissions"]["checks"] == "read"
+    assert "refs/heads/main" in text
+    assert "wait-for-ci-passed.sh" in text
     assert "if" not in workflow["jobs"]["release-please"]
     assert "googleapis/release-please-action@v5" in text
     assert "release-please-config.json" in text
@@ -81,7 +84,8 @@ def test_vps_deployment_is_manual_and_revalidates_the_current_main_sha() -> None
     assert 'SHA="$(git rev-parse HEAD)"' in text
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in text
     assert 'if [[ "$SHA" != "$MAIN_SHA" ]]' in text
-    assert "CI Passed" in text
+    assert "wait-for-ci-passed.sh" in text
+    assert "CI Passed" in _read(".github/scripts/wait-for-ci-passed.sh")
     assert "Publish tested images to GHCR" in text
     assert "Recheck main immediately before deployment" in text
     assert "Automatic rollback" in text
@@ -109,6 +113,7 @@ def test_local_hook_helpers_exist_and_parse() -> None:
         ".github/scripts/install-pre-push-hook.sh",
         ".github/scripts/pre-push-checks.sh",
         ".github/scripts/run-backend-gate.sh",
+        ".github/scripts/wait-for-ci-passed.sh",
     ):
         path = ROOT / relative
         assert path.exists()

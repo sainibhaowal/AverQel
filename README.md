@@ -187,8 +187,9 @@ with the shared entry point in [AGENTS.md](AGENTS.md).
 
 CI runs the full quality suite on code pull requests and their updates. Release
 Please pull requests run only a lightweight release-metadata check. Pushes to
-`main` also run the full suite so the tagged release commit carries a green
-`CI Passed` result. Merge-queue runs still use the full suite.
+`main` also run the full suite so a maintainer can verify the exact commit before
+manually starting a source release or VPS deployment. Merge-queue runs still use
+the full suite.
 Common local checks are:
 
 ```bash
@@ -215,26 +216,32 @@ integration tests do not establish production deployment status.
 ## Releases and deployment
 
 Version calculation and source publication use the official
-**Release Please** GitHub Action. It maintains a reviewed release pull request;
-when that PR is merged, the next automatic run creates the source tag and
-GitHub Release. CI, source release, desktop packages, and VPS deployment remain
-separate stages:
+**Release Please** GitHub Action. Maintainers run it manually from `main` after
+CI passes. After the reviewed release PR is merged and CI passes on the new
+`main` commit, run Release Please manually again to create the source tag and
+GitHub Release. Merging either PR does not start Release Please automatically.
+CI, source release, desktop packages, and VPS deployment remain separate
+stages:
 
 | Stage | What it does | When it runs |
 | --- | --- | --- |
 | **CI** | Runs the full quality gates on code PRs. Release Please PRs receive only the required release-metadata check. | On code PR open/update, merge-queue checks, manual dispatch, and every push to `main` so the tagged release commit carries a green `CI Passed` result. |
-| **Release Please PR** | Reads Conventional Commit history since the previous release and opens or updates one release PR. The PR contains the version-file and manifest updates, the cumulative `VERSION/CHANGELOG.md` update, and a per-version `VERSION/vX.Y.Z.md` notes file. A maintainer reviews and merges it under `main` branch protection. | Automatically after a push to `main` with releasable commits. |
-| **Publish source release** | After the reviewed release PR is merged, Release Please creates its `vX.Y.Z` tag and GitHub source release using the generated notes. GitHub provides source ZIP and tarball links for the tag. | Automatically after the release PR merge. |
+| **Release Please PR** | Reads Conventional Commit history since the previous release and opens or updates one release PR. The PR contains the version-file and manifest updates, the cumulative `VERSION/CHANGELOG.md` update, and a per-version `VERSION/vX.Y.Z.md` notes file. A maintainer reviews and merges it under `main` branch protection. | A maintainer manually runs **release-please** from `main` after `CI Passed` succeeds. |
+| **Publish source release** | After the reviewed release PR is merged, Release Please creates its `vX.Y.Z` tag and GitHub source release using the generated notes. GitHub provides source ZIP and tarball links for the tag. | A maintainer manually runs **release-please** again from `main` after CI succeeds on the merge commit. |
 | **Desktop build and publish** | Builds and validates Linux AppImage, `.deb`, and `.rpm` packages for x64 and ARM64, Windows `.exe` installers for x64 and ARM64, and macOS `.dmg` images for x64, ARM64, and universal. It uploads checksums, a release manifest, and packages to the existing GitHub Release without changing its notes or tag. | A separate desktop packaging workflow, after the source release is published. |
 | **VPS deployment** | Builds, tests, scans, and signs API, worker, and frontend images from the exact current `main` commit, then deploys that version to the VPS with readiness checks and automatic rollback. | Separately run **Deploy - Manual Docker Build and VPS** from protected `main` once the current `main` commit has a green `CI Passed` check. |
 
-The Release Please workflow uses the `RELEASE_PLEASE_TOKEN` repository secret
-to open and update its reviewed release PR and publish after that PR is merged.
-Configure the token with repository contents, pull requests, and issues
-read/write access. Protect `main` with the required `CI Passed` check and human
-review. The workflow does not auto-merge its release PR. Desktop builds are a
-separate manual workflow and upload assets to the already published release.
-VPS deployment is a third, separate manual workflow.
+The Release Please workflow is manual-only and rejects runs outside `main` or
+before `CI Passed` succeeds for the selected commit. Run it from GitHub Actions
+after releasable commits reach `main` to open or update the reviewed release
+PR. After merging that PR and waiting for CI on the resulting `main` commit,
+run it again to publish the tag and source release. It uses the
+`RELEASE_PLEASE_TOKEN` repository secret for these changes. Configure the token
+with repository contents, pull requests, and issues read/write access. Protect
+`main` with the required `CI Passed` check and human review. The workflow does
+not auto-merge its release PR. Desktop builds are a separate manual workflow
+and upload assets to the already published release. VPS deployment is a
+third, separate manual workflow.
 
 API startup runs `alembic upgrade heads` before serving requests. Desktop
 publication does not update the web app or backend. The VPS workflow has no

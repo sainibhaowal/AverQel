@@ -3,12 +3,12 @@
 ## Source and image selection
 
 The manual deployment workflow accepts runs from protected `main` only and has
-no dispatch inputs. It records the exact `main` HEAD commit SHA, confirms that
-commit has a successful `CI Passed` check, checks that it is still the current
-`main` head before building, and checks again after image publication before
-connecting to the VPS. A commit without a green `CI Passed` check is rejected;
-wait for CI on `main` to finish and run the workflow again. If `main` moved
-during a long build, the workflow stops and requires a fresh run.
+no dispatch inputs. It records the exact `main` HEAD commit SHA and waits up to
+120 minutes for that commit's `CI Passed` check to complete successfully. A
+failed check or timeout stops the workflow before image publication. It checks
+that the selected commit is still the current `main` head before building, and
+checks again after image publication before connecting to the VPS. If `main`
+moved during a long build, the workflow stops and requires a fresh run.
 
 Release tags are not required for deployment. When a canonical `vX.Y.Z` tag
 points at the selected commit, the images use that version; otherwise the
