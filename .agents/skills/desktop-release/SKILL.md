@@ -10,15 +10,17 @@ description: Build, inspect, or troubleshoot AverQel desktop releases containing
    `.github/workflows/release-please.yml`,
    `.github/workflows/release-artifacts.yml`, and the release-related sections
    of `README.md`. Inspect the current worktree and preserve unrelated changes.
-2. **Release Please** runs automatically on pushes to `main` and opens or
-   updates a reviewed release PR that bumps `VERSION/VERSION.txt`,
-   `.release-please-manifest.json`, `VERSION/CHANGELOG.md`, and the
-   per-version `VERSION/vX.Y.Z.md` notes file from
-   Conventional Commit subjects. Merging that PR creates the immutable
-   `vX.Y.Z` tag and source GitHub Release. Desktop publication is a separate
-   manual workflow that builds from the published tag and uploads packages to
-   that existing release. Do not add separately maintained applications to the
-   AverQel package without an explicit product decision.
+2. **Release Please** is manual-only. Run it from protected `main` after
+   `CI Passed` succeeds to open or update a reviewed release PR that bumps
+   `VERSION/VERSION.txt`, `.release-please-manifest.json`,
+   `VERSION/CHANGELOG.md`, and the per-version `VERSION/vX.Y.Z.md` notes file
+   from Conventional Commit subjects. After merging that PR and waiting for CI
+   on the new `main` commit to pass, run Release Please manually again to create
+   the immutable `vX.Y.Z` tag and source GitHub Release. Neither merge starts it
+   automatically. Desktop publication is a separate manual workflow that builds
+   from the published tag and uploads packages to that existing release. Do not
+   add separately maintained applications to the AverQel package without an
+   explicit product decision.
 3. For a local Linux package, use the documented local build sequence:
 
    ```bash
@@ -29,11 +31,13 @@ description: Build, inspect, or troubleshoot AverQel desktop releases containing
    The Linux build emits an AverQel `.deb` package.
 4. Release Please maintains the single release PR; there are no per-PR
    changelog entry PRs. The release PR receives only the release-metadata
-   check, while pushes to `main` run the full CI suite so the tagged commit
-   carries a green `CI Passed` result. Never hand-edit `VERSION/VERSION.txt`,
-   `.release-please-manifest.json`, or `VERSION/CHANGELOG.md` on a normal
-   change, and never push release tags manually. `VERSION/vX.Y.Z.md` files
-   are generated release notes; do not hand-edit them either.
+   check. After merging it, wait for the full CI suite on the new `main` commit
+   to pass and run Release Please manually again to publish the tag and source
+   release. Neither merge starts Release Please automatically. Never hand-edit
+   `VERSION/VERSION.txt`, `.release-please-manifest.json`, or
+   `VERSION/CHANGELOG.md` on a normal change, and never push release tags
+   manually. `VERSION/vX.Y.Z.md` files are generated release notes; do not
+   hand-edit them either.
 5. Manually run **Release - Desktop artifacts** from protected `main` with the
    published tag. It builds Linux AppImage, `.deb`, and `.rpm` packages for
    x64 and ARM64, Windows `.exe` installers for x64 and ARM64, and macOS `.dmg`

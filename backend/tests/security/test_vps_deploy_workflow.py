@@ -36,8 +36,7 @@ def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     assert 'SHA="$(git rev-parse HEAD)"' in resolve_script
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in resolve_script
     assert 'if [[ "$SHA" != "$MAIN_SHA" ]]' in resolve_script
-    assert 'CI_CONCLUSION="$(gh api ' in resolve_script
-    assert '[[ "$CI_CONCLUSION" == success ]]' in resolve_script
+    assert 'bash .github/scripts/wait-for-ci-passed.sh "$SHA"' in resolve_script
     assert 'RELEASE_VERSION="v0.0.0-main.${SHA:0:12}"' in resolve_script
     assert "release_version=$RELEASE_VERSION" in resolve_script
 

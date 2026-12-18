@@ -18,6 +18,7 @@ jobs:
   resolve-source:
     name: Resolve exact main commit
     runs-on: ubuntu-latest
+    timeout-minutes: 130
     outputs:
       release_version: ${{ steps.resolve.outputs.release_version }}
       sha: ${{ steps.resolve.outputs.sha }}
@@ -50,12 +51,7 @@ jobs:
             echo "::error::This run targets $SHA, but origin/main is now $MAIN_SHA. Start a new deployment from the current main commit; re-running this older run would deploy stale frontend code."
             exit 1
           fi
-          CI_CONCLUSION="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name == "CI Passed")] | sort_by(.completed_at // .started_at) | last | .conclusion // ""')"
-          [[ "$CI_CONCLUSION" == success ]] || {
-            echo "::error::The selected main commit $SHA does not have a successful CI Passed check (result: ${CI_CONCLUSION:-missing}). Wait for CI on main to pass and run the workflow again."
-            exit 1
-          }
+          bash .github/scripts/wait-for-ci-passed.sh "$SHA"
           RELEASE_VERSION="$(git tag --points-at "$SHA" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
           if [[ -z "$RELEASE_VERSION" ]]; then
             # Deployment is deliberately independent from the manual desktop

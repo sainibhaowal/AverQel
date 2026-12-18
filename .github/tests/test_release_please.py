@@ -15,19 +15,33 @@ SPEC.loader.exec_module(VALIDATOR)
 
 
 class ReleasePleaseContractTests(unittest.TestCase):
-    def test_workflow_runs_official_action_automatically_on_main(self):
+    def test_workflow_runs_official_action_manually_from_ci_green_main(self):
         workflow = yaml.safe_load(
             (ROOT / ".github/workflows/release-please.yml").read_text()
         )
         triggers = workflow.get("on", workflow.get(True))
-        self.assertEqual(set(triggers), {"push"})
-        self.assertEqual(triggers["push"]["branches"], ["main"])
+        self.assertEqual(set(triggers), {"workflow_dispatch"})
+        self.assertEqual(workflow["permissions"]["checks"], "read")
+        self.assertEqual(workflow["jobs"]["release-please"]["timeout-minutes"], 130)
         self.assertNotIn("if", workflow["jobs"]["release-please"])
         self.assertEqual(workflow["permissions"]["contents"], "write")
         self.assertEqual(workflow["permissions"]["pull-requests"], "write")
 
         steps = workflow["jobs"]["release-please"]["steps"]
-        action = next(step for step in steps if "uses" in step)
+        names = [step.get("name") for step in steps]
+        self.assertLess(
+            names.index("Require protected main"),
+            names.index("Run the official Release Please action"),
+        )
+        self.assertLess(
+            names.index("Wait for CI Passed on the selected main commit"),
+            names.index("Run the official Release Please action"),
+        )
+        action = next(
+            step
+            for step in steps
+            if step.get("uses") == "googleapis/release-please-action@v5"
+        )
         self.assertEqual(action["uses"], "googleapis/release-please-action@v5")
         self.assertEqual(
             action["with"]["token"],
@@ -36,6 +50,9 @@ class ReleasePleaseContractTests(unittest.TestCase):
         self.assertEqual(action["with"]["config-file"], "release-please-config.json")
         self.assertEqual(
             action["with"]["manifest-file"], ".release-please-manifest.json"
+        )
+        self.assertIn(
+            "wait-for-ci-passed.sh", "\n".join(step.get("run", "") for step in steps)
         )
 
     def test_workflow_adds_per_version_changelog_to_release_pr(self):

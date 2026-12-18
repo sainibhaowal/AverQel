@@ -249,13 +249,16 @@ Before committing or pushing:
 - the final diff and commit list are reviewed before `git push`.
 
 Release Please calculates the next canonical `vX.Y.Z` from Conventional
-Commits and opens or updates a release PR containing the version and cumulative
-changelog changes. Required CI and human review apply to that PR. Merging it
-creates the immutable tag and source GitHub Release. Desktop package
-publication consumes that published tag through a separate manual workflow;
-VPS deployment is another separate manual workflow that builds and deploys the
-current `main` HEAD after `CI Passed` succeeds. Desktop publication does not
-deploy the VPS.
+Commits. A maintainer manually runs the workflow from `main` after `CI Passed`
+succeeds; it opens or updates the reviewed release PR containing version and
+cumulative changelog changes. The PR receives the release-metadata check and
+human review. After merging it, wait for CI on the new `main` commit and
+manually run Release Please again to create the immutable `vX.Y.Z` tag and
+source GitHub Release. Neither merge starts Release Please automatically.
+Desktop package publication consumes that published tag through a separate
+manual workflow; VPS deployment is another separate manual workflow that
+builds and deploys the current `main` HEAD after `CI Passed` succeeds. Desktop
+publication does not deploy the VPS.
 
 The local code and verification gate is cleared for this worktree. External
 deployment remains gated on applying the migration and repeating the restore,
