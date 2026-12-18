@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.0](https://github.com/sainibhaowal/AverQel/compare/v1.7.0...v1.8.0) (2026-12-18)
+
+
+### New Features
+
+* improve dashboard, voice, and workspace workflows ([a4b0ad7](https://github.com/sainibhaowal/AverQel/commit/a4b0ad7f87fe98c9ae17723e07b7d9d5c1db993d))
+* improve dashboard, voice, and workspace workflows ([8c0661a](https://github.com/sainibhaowal/AverQel/commit/8c0661a43c80fb5def22236f534606dbe64d9175))
+
 ## [1.7.0](https://github.com/sainibhaowal/AverQel/compare/v1.6.0...v1.7.0) (2026-12-14)
 
 
