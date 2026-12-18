@@ -83,6 +83,17 @@ def test_production_frontend_has_a_compose_readiness_check() -> None:
     assert healthcheck["retries"] == "12"
 
 
+def test_minio_uses_pullable_silo_image_with_existing_data_contract() -> None:
+    for relative_path in ("backend/docker-compose.prod.yml", "backend/docker-compose.yml"):
+        compose = _yaml(ROOT / relative_path)
+        minio = compose["services"]["minio"]
+        assert minio["image"] == "pgsty/silo:RELEASE.2026-10-26T00-00-00Z"
+        assert "minio/minio" not in minio["image"]
+        assert minio["command"] == 'server /data --console-address ":9001"'
+        assert "minio_data:/data" in minio["volumes"]
+        assert "http://localhost:9000/minio/health/live" in " ".join(minio["healthcheck"]["test"])
+
+
 def test_cleanup_waits_for_public_health_and_never_prunes_volumes_or_images() -> None:
     workflow = _workflow()
     deploy = next(
