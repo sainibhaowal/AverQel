@@ -4,8 +4,6 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
-import AuthVideoBackground from "@/components/auth/AuthVideoBackground";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import { getApiBaseUrl } from "../../../lib/api";
 
@@ -98,27 +96,13 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="mesh-bg relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 sm:px-6">
-      <AuthVideoBackground />
-      <div className="pointer-events-none absolute inset-0">
-        <div className="bg-primary/10 absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />
-        <div className="absolute right-[-10%] bottom-[-10%] h-[40%] w-[40%] rounded-full bg-purple-500/10 blur-[120px]" />
-      </div>
-
-      <motion.div
-        className="relative z-10 w-full max-w-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-      >
-        <div className="mb-10 flex justify-center">
-          <Link href="/" className="login-brand-lockup">
-            <AverQelExactBrand />
-          </Link>
-        </div>
-
-        <div className="card-elevated p-6 sm:p-8 md:p-10">
-          <h1 className="text-foreground mb-2 text-2xl font-bold sm:text-3xl">Create Account</h1>
+    <motion.div
+      className="card-elevated p-6 sm:p-8 md:p-10"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <h1 className="text-foreground mb-2 text-2xl font-bold sm:text-3xl">Create Account</h1>
           <p className="text-muted-foreground mb-8 text-sm">
             Join AverQel and start your personal search engine.
           </p>
@@ -257,8 +241,6 @@ export default function SignupPage() {
               Log in
             </Link>
           </p>
-        </div>
-      </motion.div>
-    </div>
+    </motion.div>
   );
 }

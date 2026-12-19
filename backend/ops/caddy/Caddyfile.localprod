@@ -76,7 +76,7 @@ https://{$AVERQEL_DOMAIN}, https://localhost, https://127.0.0.1 {
   }
 
   # Main-app build assets and app-only public files stay on the frontend.
-  @frontendAssets path /_next/* /worklets/* /mcp/* /collection-push-sw.js "/AverQel Logo/AverQel_Icon.svg" "/AverQel Logo/deepspace-telemetry-parabola.svg" "/DeepSpace Logo/*" /aevora/* /brand/AverQel_Text.svg
+  @frontendAssets path /_next/* /worklets/* /mcp/* /collection-push-sw.js "/AverQel Logo/AverQel_Icon.svg" "/AverQel Logo/deepspace-telemetry-parabola.svg" "/DeepSpace Logo/*" /aevora/* /brand/AverQel_Text.svg /brand/AverQel_Animated_Letters.svg
   handle @frontendAssets {
     reverse_proxy frontend:1030 {
       transport http {
