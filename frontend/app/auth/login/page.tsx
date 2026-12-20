@@ -5,8 +5,6 @@ import { motion } from "framer-motion";
 import { Github } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
-import AuthVideoBackground from "@/components/auth/AuthVideoBackground";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import { useAuth } from "../../context/AuthContext";
 import { getApiBaseUrl, isDesktopEnvironment } from "../../../lib/api";
@@ -425,27 +423,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mesh-bg relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 sm:px-6">
-      <AuthVideoBackground />
-      <div className="pointer-events-none absolute inset-0">
-        <div className="bg-primary/10 absolute top-[20%] right-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />
-        <div className="bg-accent/10 absolute bottom-[20%] left-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />
-      </div>
-
-      <motion.div
-        className="relative z-10 w-full max-w-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-      >
-        <div className="mb-10 flex justify-center">
-          <Link href="/" className="login-brand-lockup">
-            <AverQelExactBrand />
-          </Link>
-        </div>
-
-        <div className="card-elevated p-6 sm:p-8 md:p-10">
-          {!show2fa ? (
+    <motion.div
+      className="card-elevated p-6 sm:p-8 md:p-10"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      {!show2fa ? (
             <>
               <h1 className="text-foreground mb-2 text-2xl font-bold sm:text-3xl">Welcome Back</h1>
               <p className="text-muted-foreground mb-8 text-sm">
@@ -645,8 +629,6 @@ export default function LoginPage() {
               </button>
             </>
           )}
-        </div>
-      </motion.div>
-    </div>
+    </motion.div>
   );
 }

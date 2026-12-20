@@ -61,3 +61,4 @@ def test_local_gateway_routes_main_app_public_assets_to_docker_frontend() -> Non
     assert '"/DeepSpace Logo/*"' in paths
     assert "/aevora/*" in paths
     assert "/brand/AverQel_Text.svg" in paths
+    assert "/brand/AverQel_Animated_Letters.svg" in paths
