@@ -79,10 +79,11 @@ Only the user's own connected MCP servers are queried. `MCPConnectionPolicy` can
 
 Workspace tools are registered in `NATIVE_TOOL_REGISTRY` with typed argument models (`WorkspaceTodosArguments`, etc.) and mode classifications:
 
-- `workspace_briefing` → `read` mode (no side effects)
-- All other workspace tools → `write` mode (mutate state)
+- All seven workspace tools → `write` mode (mutate state), including `workspace_briefing` (its schedule operations create/pause/delete schedules — it was previously `read` with no parameters; it now takes `operation`/`name`/`interval_minutes` and is approval-gated like other writes) and `workspace_automations` (event confirmation additionally fails closed unless `user_confirmed=true`; see capability 14 §6/§11)
 
 Write-mode tools get `concurrency="write_serial"` — they execute one at a time to prevent race conditions on shared state (e.g., two concurrent `workspace_todos(create)` calls).
+
+**Briefing data-egress boundary:** OpenUI generation sends the enriched snapshot (email subjects/snippets, todo titles, memory values ≤ 220 chars, notification text) to the selected external LLM provider (`candidates[0]` only) and persists it in `workspace_briefing_snapshots` indefinitely (string tenant/user scope, no FK cascade on account deletion). There is no per-field redaction beyond length bounds. Treat provider selection for briefing generation as an egress decision (capability 16 §3.2/§11).
 
 ### Aevora tool execution
 
@@ -90,7 +91,7 @@ Aevora creates a **fresh database session** for each workspace tool call:
 
 ```python
 if name in WORKSPACE_TOOL_NAMES:
-    with SessionLocal() as workspace_db:
+    with _scoped_session(auth) as workspace_db:  # tenant + user RLS context
         return await execute_workspace_tool(
             db=workspace_db,
             auth=auth,

@@ -438,4 +438,10 @@ async def build_live_daily_briefing(db: Session, auth: AuthContext) -> dict[str,
             f"{base['summary']} Fetched {len(recent_emails)} recent emails and "
             f"{len(upcoming_events)} upcoming calendar events."
         )
+
+    # Auto-create the daily briefing schedule when mail/calendar is connected so
+    # proactive morning triage is available (pausable by the user).
+    if live_sources:
+        WorkspaceService(db, auth.tenant_id, auth.user_id).ensure_briefing_schedule()
+
     return base

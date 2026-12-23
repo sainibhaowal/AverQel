@@ -22,7 +22,12 @@ and must be checked against their target and date before release decisions.
 - [Production E2E verification](release/02-production-e2e-verification.md)
   — reproducible local evidence and remaining staging/VPS gates.
 - [Current worktree change index](release/03-current-worktree-change-index.md)
-  — feature families, source areas, migrations, and current verification.
+  — feature families, source areas, migrations, and current verification
+  (historical; migration-head statements superseded by the next entry).
+- [Post-v1.8.0 change index](release/05-post-v1-8-0-change-index.md) —
+  committed changes since `v1.8.0`, working-tree feature families (browser
+  use, Daily Briefing/OpenUI, automations), migration chain to source head
+  `20261222_0001`, configuration delta, and open verification items.
 - [Electron desktop guide](../../applications/desktop/README.md) — local setup,
   package targets, app-icon assets, and desktop window lifecycle.
 
@@ -34,6 +39,9 @@ and must be checked against their target and date before release decisions.
 - [Artifact generation](capabilities/04-artifact-generation.md)
 - [Scheduled jobs](capabilities/05-scheduled-jobs.md)
 - [Workspace productivity, briefing, and desktop controls](capabilities/13-workspace-productivity-and-desktop.md)
+- [Proactive automations and Aevora alerts](capabilities/14-proactive-automations-and-aevora.md)
+- [Native browser use (DeepSpace + Aevora)](capabilities/15-native-browser-use.md)
+- [Daily Briefing and OpenUI generation](capabilities/16-daily-briefing-openui.md)
 - [MCP connections](capabilities/06-mcp-connections.md)
 - [MCP documentation index](capabilities/mcp/README.md)
 - [MCP current release status](capabilities/mcp/01-current-release-status.md)
@@ -144,6 +152,24 @@ and must be checked against their target and date before release decisions.
   documentation and
   [`capabilities/13-workspace-productivity-and-desktop.md`](capabilities/13-workspace-productivity-and-desktop.md)
   for the product overview.
+- **Daily Briefing (OpenUI)** renders an LLM-authored, lane-assembled page
+  (todos, inbox, calendar, analytics, alerts, pins, focus plan, automations,
+  memory, drafts, weather, news, discover) from OpenUI Lang — a format
+  separate from chat rich-Markdown fences — streamed over SSE and persisted
+  as a single snapshot row per user. See
+  [`capabilities/16-daily-briefing-openui.md`](capabilities/16-daily-briefing-openui.md).
+- **Proactive automations** run time- and event-triggered (Composio) workflows
+  into isolated DeepSpace sessions, Query, or Aevora sessions, with
+  fail-closed event confirmation and spoken completion announcements via
+  `AutomationAnnouncer`. See
+  [`capabilities/14-proactive-automations-and-aevora.md`](capabilities/14-proactive-automations-and-aevora.md)
+  and [`capabilities/05-scheduled-jobs.md`](capabilities/05-scheduled-jobs.md).
+- **Native browser use** lets DeepSpace and Aevora drive an isolated headless
+  Chromium worker (per-site approvals, human handoff, fill redaction,
+  Squid-egress SSRF guards) and lets the user co-drive the same session from
+  a right-sidebar panel fed by polling screenshots. It is disabled by default
+  and distinct from the read-only research renderer. See
+  [`capabilities/15-native-browser-use.md`](capabilities/15-native-browser-use.md).
 - **Qel Connect** shares selected content with explicitly invited members; it
   is currently experimental beta. Qel Connect chat must not be described as
   zero-knowledge or server-blind end-to-end encryption.
@@ -163,10 +189,14 @@ labels are intentional and must not be replaced with a production claim until
 the documented gate is completed.
 
 For the latest checked source migration head and known environment evidence,
-use the [current worktree and release index](release/03-current-worktree-change-index.md).
+use the [post-v1.8.0 change index](release/05-post-v1-8-0-change-index.md)
+(current source head `20261222_0001`; earlier heads in
+[release/03](release/03-current-worktree-change-index.md) are historical).
 Other verification reports are snapshots: their date and environment define
 what they prove. A source migration head is not evidence that staging or
-production has applied it.
+production has applied it. Working-tree features documented in capabilities
+14–16 are **uncommitted** and are not part of any released version until
+committed and released.
 
 Automatic archive is opt-in per tenant and archive-first. Permanent purge is
 disabled. Existing authentication, tenant isolation, DeepSpace chat/queue

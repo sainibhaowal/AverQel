@@ -125,3 +125,48 @@ class EmailToTodoRequest(BaseModel):
     message_id: str | None = Field(default=None, max_length=255)
     priority: TodoPriority = "medium"
     due_at: datetime | None = None
+
+
+# ---------------------------------------------------------------------------
+# Daily briefing schedule (proactive morning triage + drafts)
+# ---------------------------------------------------------------------------
+
+BriefingScheduleKind = Literal["daily_briefing"]
+
+
+class BriefingScheduleCreate(BaseModel):
+    name: str = Field(default="Daily Briefing", min_length=1, max_length=160)
+    interval_minutes: int = Field(default=1440, ge=60, le=43_200)  # daily by default
+    enabled: bool = True
+    timezone: str | None = Field(default=None, max_length=64)
+    run_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class BriefingScheduleUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    interval_minutes: int | None = Field(default=None, ge=60, le=43_200)
+    status: str | None = Field(default=None, pattern="^(active|paused)$")
+    timezone: str | None = Field(default=None, max_length=64)
+    run_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class BriefingScheduleOut(BaseModel):
+    id: str
+    name: str
+    kind: str
+    interval_minutes: int
+    status: str
+    timezone: str | None = None
+    run_time: str | None = None
+    next_run_at: str | None = None
+    last_run_at: str | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class BriefingOpenUIStreamRequest(BaseModel):
+    """Request body for streaming an OpenUI Lang Daily Briefing."""
+
+    library_prompt: str | None = Field(default=None, max_length=40_000)
+    weather_city: str | None = Field(default=None, max_length=80)
+    topics: str | None = Field(default=None, max_length=200)

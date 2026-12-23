@@ -1,28 +1,30 @@
 # Workspace — DeepSpace and Aevora Integration
 
-The workspace module exposes **6 agent tools** that are shared by both DeepSpace (text chat) and Aevora (voice assistant). This document covers the tool definitions, the DeepSpace registry contracts, the Aevora tool spec integration, persona prompt injection, and wake-word gating.
+The workspace module exposes **7 agent tools** that are shared by both DeepSpace (text chat) and Aevora (voice assistant). This document covers the tool definitions, the DeepSpace registry contracts, the Aevora tool spec integration, persona prompt injection, and wake-word gating. The interactive browser tool `browser_task` lives outside the workspace tool set (`agent_tools.py` contains no browser tool); see [`../capabilities/15-native-browser-use.md`](../capabilities/15-native-browser-use.md). All seven workspace tools are mode `write` in both DeepSpace registries (approval-gated; §Registry contract).
 
 ## Tool definitions (`agent_tools.py`)
 
-`WORKSPACE_TOOL_DEFINITIONS` is a list of 6 OpenAI-compatible function-calling tool specs:
+`WORKSPACE_TOOL_DEFINITIONS` is a list of 7 OpenAI-compatible function-calling tool specs. Aevora phases are derived in `aevora_tools.py`: `workspace_briefing`, `workspace_memory`, and `workspace_personas` map to `thinking`; the rest map to `coding`:
 
 | Tool name | Operations | Mode (DeepSpace) | Aevora phase |
 |---|---|---|---|
 | `workspace_todos` | `list`, `create`, `update`, `complete`, `delete` | `write` | `coding` |
-| `workspace_briefing` | (none — no parameters) | `read` | `thinking` |
+| `workspace_briefing` | `get_briefing` (default), `get_schedule`, `create_schedule`, `pause_schedule`, `resume_schedule`, `delete_schedule`, `update_interval` | `write` | `thinking` |
+| `workspace_automations` | `list`, `get`, `draft`, `create`, `confirm`, `pause`, `resume`, `delete`, `runs` | `write` | `coding` |
 | `workspace_memory` | `list`, `search`, `remember`, `update`, `forget` | `write` | `thinking` |
 | `workspace_inbox_calendar` | `list_emails`, `draft_email`, `list_events`, `email_to_todo` | `write` | `coding` |
 | `workspace_personas` | `list`, `create`, `activate`, `run_playbook` | `write` | `thinking` |
 | `workspace_pins` | `list`, `pin`, `unpin` | `write` | `coding` |
 
-`WORKSPACE_TOOL_NAMES` is a `frozenset` of all 6 names, used for dispatch checks.
+`WORKSPACE_TOOL_NAMES` is a `frozenset` of all 7 names, used for dispatch checks. Aevora delegates `name ∈ WORKSPACE_TOOL_NAMES` to `execute_workspace_tool` on a tenant+user-scoped session (`_scoped_session`, `source_surface="aevora"`).
 
 ### Tool parameter schemas
 
 Each tool uses JSON Schema with `additionalProperties: false` and typed enums. Key constraints:
 
 - **`workspace_todos`**: `operation` (required enum), `todo_id`, `title` (≤300), `description` (≤4000), `status` (enum + `"all"`), `priority` (enum + `"all"`), `due_at` (ISO string), `project` (≤120), `tags` (≤20), `search` (≤200)
-- **`workspace_briefing`**: No parameters (`properties: {}`)
+- **`workspace_briefing`**: `operation` (enum above; default `get_briefing` when omitted), `name` (≤160), `interval_minutes` (60–43200). **No timezone/run_time fields** — those are REST-only (`POST/PATCH /workspace/briefing/schedule`). `get_briefing` returns live briefing JSON to the model; it does not generate or persist the OpenUI page (capability 16 §7).
+- **`workspace_automations`**: `automation_id`, `natural_language`, `name`, `description`, `trigger_kind`, `cadence`, `interval_seconds`, `timezone`, `run_time`, `weekday`, `target_product`, `target_prompt`, `target_conversation_id`, `trigger_slug`, `connected_account_id`, `event_filter`, `trigger_config`, `user_confirmed`. `confirm` fails closed unless `user_confirmed is True`; `list` caps at 50, `runs` at 25; there is no run-now operation (capability 14 §6).
 - **`workspace_memory`**: `operation` (required enum), `memory_id`, `key` (≤200), `value` (≤4000), `query` (≤500), `scope` (`user`|`session`), `tags` (≤20), `importance_score` (0.0–1.0)
 - **`workspace_inbox_calendar`**: `operation` (required enum), `limit` (1–50), `to` (≤320), `subject` (≤300), `body` (≤15000), `sender` (≤320), `snippet` (≤4000), `message_id` (≤255), `priority` (enum)
 - **`workspace_personas`**: `operation` (required enum), `persona_id`, `kind` (`persona`|`playbook`), `name` (≤120), `description` (≤500), `system_instructions` (≤8000), `steps` (≤25)
@@ -42,7 +44,11 @@ class WorkspaceTodosArguments(ToolArguments):
     # ... (all parameters typed and bounded)
 
 class WorkspaceBriefingArguments(ToolArguments):
-    pass  # no parameters
+    operation: Literal["get_briefing", "get_schedule", "create_schedule",
+                       "pause_schedule", "resume_schedule",
+                       "delete_schedule", "update_interval"] | None = None
+    name: str | None = Field(default=None, max_length=160)
+    interval_minutes: int | None = Field(default=None, ge=60, le=43200)
 
 class WorkspaceMemoryArguments(ToolArguments):
     operation: Literal["list", "search", "remember", "update", "forget"]
@@ -75,7 +81,8 @@ _ARGUMENT_MODELS = {
 
 _TOOL_MODES = {
     "workspace_todos": "write",
-    "workspace_briefing": "read",
+    "workspace_briefing": "write",
+    "workspace_automations": "write",
     "workspace_memory": "write",
     "workspace_inbox_calendar": "write",
     "workspace_personas": "write",
@@ -119,18 +126,18 @@ _TOOLSPECS.extend(
 )
 ```
 
-This makes all 6 workspace tools available to:
+This makes all 7 workspace tools available to:
 - **Gemini Live** via `gemini_tool_declarations()` (line 319) — converts parameters to Gemini schema format
 - **OpenAI Realtime** via `openai_tool_declarations()` — passes through directly
 - **Chat completions** via the same `_TOOL_SPECS` list
 
 ### Execution path
 
-When Aevora's voice pipeline calls a workspace tool (line 710–718):
+When Aevora's voice pipeline calls a workspace tool:
 
 ```python
 if name in WORKSPACE_TOOL_NAMES:
-    with SessionLocal() as workspace_db:
+    with _scoped_session(auth) as workspace_db:
         return await execute_workspace_tool(
             db=workspace_db,
             auth=auth,
@@ -140,7 +147,7 @@ if name in WORKSPACE_TOOL_NAMES:
         )
 ```
 
-A **fresh database session** is created for each tool call (not shared with the voice session). The `source_surface="aevora"` parameter is passed so that `workspace_todos(create)` sets `source="aevora"` and `workspace_pins(pin)` sets `source_surface="aevora"`.
+A **fresh, tenant+user-scoped database session** (`_scoped_session(auth)` sets both RLS contexts; previously a bare `SessionLocal()` with tenant-only context) is created for each tool call (not shared with the voice session). The `source_surface="aevora"` parameter is passed so that `workspace_todos(create)` sets `source="aevora"` and `workspace_pins(pin)` sets `source_surface="aevora"`. The same `_scoped_session` scoping now applies to Aevora web/document/MCP/memory tools. The `browser_task` tool is separate: it executes through `BrowserAutomationService` and is hidden from declarations when the browser is unavailable (capability 15 §4.5); on a pending browser approval the turn stops immediately and the frontend resumes via `resume_prompt`.
 
 ### Aevora workspace file tools (separate)
 
@@ -241,7 +248,7 @@ User speaks "Hey Aevora, add a todo for the report"
   │   ├─ format_active_persona_instruction(db, tenant, user, mode="aevora")
   │   │   └─ Returns persona instructions if active persona has default_mode "both" or "aevora"
   │   ├─ gemini_tool_declarations() / openai_tool_declarations()
-  │   │   └─ Includes all 6 workspace tools in _TOOL_SPECS
+  │   │   └─ Includes all 7 workspace tools in _TOOL_SPECS
   │   │
   │   ├─ [Agent] LLM decides to call workspace_todos(operation="create", title="Report", ...)
   │   ├─ [Backend] execute_workspace_tool(db, auth, "workspace_todos", args, source_surface="aevora")

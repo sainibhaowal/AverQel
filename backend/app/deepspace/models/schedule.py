@@ -25,14 +25,15 @@ class DeepSpaceSchedule(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    conversation_id: Mapped[uuid.UUID] = mapped_column(
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("conversations.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False, default="deepspace", index=True)
     interval_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", index=True)
     next_run_at: Mapped[datetime] = mapped_column(

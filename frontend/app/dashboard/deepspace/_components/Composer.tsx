@@ -17,7 +17,6 @@ import {
   Paperclip,
   X,
   FileText,
-  Camera,
   RotateCw,
   FolderOpen,
 } from "lucide-react";
@@ -1036,104 +1035,6 @@ export default function Composer({
             </div>
           ) : null}
           <div className="flex items-start gap-2">
-            <div className="deepspace-attachment-actions flex shrink-0 gap-1.5">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                onMouseEnter={(event) =>
-                  showAttachmentTooltip(
-                    "files",
-                    "deepspace-attach-files-tooltip",
-                    "Attach files or paste a screenshot",
-                    event.currentTarget,
-                  )
-                }
-                onMouseLeave={() => setActiveAttachmentTooltip(null)}
-                onFocus={(event) =>
-                  showAttachmentTooltip(
-                    "files",
-                    "deepspace-attach-files-tooltip",
-                    "Attach files or paste a screenshot",
-                    event.currentTarget,
-                  )
-                }
-                onBlur={() => setActiveAttachmentTooltip(null)}
-                disabled={!conversationId || editingQueuedTurnId !== null}
-                className="deepspace-attachment-action"
-                aria-label="Attach files from your device"
-                aria-describedby={
-                  activeAttachmentTooltip?.kind === "files"
-                    ? "deepspace-attach-files-tooltip"
-                    : undefined
-                }
-              >
-                <Paperclip size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => cameraInputRef.current?.click()}
-                onMouseEnter={(event) =>
-                  showAttachmentTooltip(
-                    "camera",
-                    "deepspace-take-photo-tooltip",
-                    "Take a photo",
-                    event.currentTarget,
-                  )
-                }
-                onMouseLeave={() => setActiveAttachmentTooltip(null)}
-                onFocus={(event) =>
-                  showAttachmentTooltip(
-                    "camera",
-                    "deepspace-take-photo-tooltip",
-                    "Take a photo",
-                    event.currentTarget,
-                  )
-                }
-                onBlur={() => setActiveAttachmentTooltip(null)}
-                disabled={!conversationId || editingQueuedTurnId !== null}
-                className="deepspace-attachment-action"
-                aria-label="Take a photo"
-                aria-describedby={
-                  activeAttachmentTooltip?.kind === "camera"
-                    ? "deepspace-take-photo-tooltip"
-                    : undefined
-                }
-              >
-                <Camera size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => void openLibraryPicker()}
-                onMouseEnter={(event) =>
-                  showAttachmentTooltip(
-                    "library",
-                    "deepspace-attach-library-tooltip",
-                    "Attach from Library",
-                    event.currentTarget,
-                  )
-                }
-                onMouseLeave={() => setActiveAttachmentTooltip(null)}
-                onFocus={(event) =>
-                  showAttachmentTooltip(
-                    "library",
-                    "deepspace-attach-library-tooltip",
-                    "Attach from Library",
-                    event.currentTarget,
-                  )
-                }
-                onBlur={() => setActiveAttachmentTooltip(null)}
-                disabled={!conversationId || editingQueuedTurnId !== null}
-                className="deepspace-attachment-action"
-                aria-label="Attach an existing Library file"
-                aria-describedby={
-                  activeAttachmentTooltip?.kind === "library"
-                    ? "deepspace-attach-library-tooltip"
-                    : undefined
-                }
-              >
-                <FolderOpen size={16} />
-              </button>
-            </div>
             <textarea
               ref={textareaRef}
               rows={2}
@@ -1481,8 +1382,74 @@ export default function Composer({
               )}
             </AnimatePresence>
           </div>
-          <div className="border-glass-border/70 mt-2.5 flex items-center justify-between gap-3 border-t pt-2.5">
-            <div className="flex min-w-0 flex-grow flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="border-glass-border/70 mt-2.5 flex flex-nowrap items-center justify-between gap-2 border-t pt-2.5">
+            <div className="flex min-w-0 flex-grow flex-nowrap items-center gap-1.5 sm:gap-2">
+              <div className="deepspace-attachment-actions flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  onMouseEnter={(event) =>
+                    showAttachmentTooltip(
+                      "files",
+                      "deepspace-attach-files-tooltip",
+                      "Attach files or paste a screenshot",
+                      event.currentTarget,
+                    )
+                  }
+                  onMouseLeave={() => setActiveAttachmentTooltip(null)}
+                  onFocus={(event) =>
+                    showAttachmentTooltip(
+                      "files",
+                      "deepspace-attach-files-tooltip",
+                      "Attach files or paste a screenshot",
+                      event.currentTarget,
+                    )
+                  }
+                  onBlur={() => setActiveAttachmentTooltip(null)}
+                  disabled={!conversationId || editingQueuedTurnId !== null}
+                  className="deepspace-attachment-action h-8 w-8 rounded-lg"
+                  aria-label="Attach files from your device"
+                  aria-describedby={
+                    activeAttachmentTooltip?.kind === "files"
+                      ? "deepspace-attach-files-tooltip"
+                      : undefined
+                  }
+                >
+                  <Paperclip size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openLibraryPicker()}
+                  onMouseEnter={(event) =>
+                    showAttachmentTooltip(
+                      "library",
+                      "deepspace-attach-library-tooltip",
+                      "Attach from Library",
+                      event.currentTarget,
+                    )
+                  }
+                  onMouseLeave={() => setActiveAttachmentTooltip(null)}
+                  onFocus={(event) =>
+                    showAttachmentTooltip(
+                      "library",
+                      "deepspace-attach-library-tooltip",
+                      "Attach from Library",
+                      event.currentTarget,
+                    )
+                  }
+                  onBlur={() => setActiveAttachmentTooltip(null)}
+                  disabled={!conversationId || editingQueuedTurnId !== null}
+                  className="deepspace-attachment-action h-8 w-8 rounded-lg"
+                  aria-label="Attach an existing Library file"
+                  aria-describedby={
+                    activeAttachmentTooltip?.kind === "library"
+                      ? "deepspace-attach-library-tooltip"
+                      : undefined
+                  }
+                >
+                  <FolderOpen size={14} />
+                </button>
+              </div>
               {/* Functional Model Dropdown */}
               <div ref={dropdownRef} className="relative flex-shrink-0">
                 <button

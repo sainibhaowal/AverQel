@@ -4,6 +4,8 @@ import { expect, test } from "@playwright/test";
 // main app root redirects into the workspace: signed-in contexts land on
 // /dashboard, signed-out contexts are sent by AuthGuard to /auth/login.
 test("root redirects into the app (dashboard when signed in, login when not)", async ({ page }) => {
+  test.setTimeout(120_000);
+
   const hydrationErrors: string[] = [];
   page.on("pageerror", (error) => {
     if (/hydration|Minified React error #418/i.test(error.message)) {

@@ -282,6 +282,7 @@ class QueueStateSchema(BaseModel):
 
 class ApprovalDecisionRequest(BaseModel):
     decision: str = Field(pattern="^(approved|denied)$")
+    note: str | None = Field(default=None, max_length=1000)
 
     model_config = ConfigDict(extra="forbid")
 

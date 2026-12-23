@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import { BRAND_NAME } from "@/lib/brand";
 import AverQelWordmark from "./AverQelWordmark";
-import animationStyles from "./AverQelLogo.module.css";
 
 interface AverQelLogoProps {
   size?: "hero" | "nav" | "footer";
@@ -106,14 +105,14 @@ export default function AverQelLogo({
         />
         {animateMark && (
           <svg
-            className={`${animationStyles.pulseOverlay} ${size === "nav" ? animationStyles.pulseOverlayNav : ""}`}
+            className={`averqel-logo-pulse-overlay ${size === "nav" ? "averqel-logo-pulse-overlay--nav" : ""}`}
             viewBox="0 0 1202 675"
             preserveAspectRatio="xMidYMid meet"
             aria-hidden="true"
             focusable="false"
           >
             <circle
-              className={`${animationStyles.pulse} ${animationStyles.pulseFirst}`}
+              className="averqel-logo-pulse"
               cx="330"
               cy="249"
               r="65"
@@ -122,7 +121,7 @@ export default function AverQelLogo({
               strokeWidth="10"
             />
             <circle
-              className={`${animationStyles.pulse} ${animationStyles.pulseCenter}`}
+              className="averqel-logo-pulse averqel-logo-pulse--center"
               cx="581"
               cy="350"
               r="65"
@@ -131,7 +130,7 @@ export default function AverQelLogo({
               strokeWidth="10"
             />
             <circle
-              className={`${animationStyles.pulse} ${animationStyles.pulseLast}`}
+              className="averqel-logo-pulse averqel-logo-pulse--last"
               cx="831"
               cy="451"
               r="65"

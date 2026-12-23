@@ -157,6 +157,30 @@ provider callbacks. Verify inbound forwarding on a deployed disposable
 endpoint or the intended deployment after configuring the Resend
 `email.received` webhook.
 
+## Post-v1.8.0 feature test inventory (working tree)
+
+Coverage for the uncommitted feature families (browser use, Daily
+Briefing/OpenUI, proactive automations, Aevora alignment, realtime singleton,
+storage-quota locks). Per-feature gaps and known test defects are documented
+in the capability docs; this table is the inventory, not a pass claim.
+
+| Area | Backend (`-m unit_no_db` unless integration) | Frontend |
+| --- | --- | --- |
+| Browser policy/service | `tests/unit/test_browser_policy.py` (9), `tests/unit/test_browser_service.py` (8; known defect: `FakeWorkerClient.act` appends to a dict, so `execute()` happy paths are not exercised) | `tests/unit/features/deepspace/sandbox-browser-panel.test.tsx`, `aevora/workspace-tabs.test.tsx` (browser parts), `deepspace/page.test.tsx` (panel parts). **No tests for `server.mjs`, Squid, `/browser/*` HTTP routes, or the `20261221_0001` migration** |
+| Daily Briefing/OpenUI | `test_briefing_openui.py`, `test_briefing_openui_lanes.py`, `test_briefing_worker.py`, `test_workspace_briefing_schedule.py` (see capability 16 §13 for untested paths: storage vs real DB, HTTP routes, migration) | `tests/unit/features/openui/briefing-openui.test.tsx`; `frontend/e2e/briefing-schedule.spec.ts` (route-mocked; does not exercise OpenUI latest/stream) |
+| Automations | `test_automations_drafter.py`, `test_automations_logic.py`, `test_proactive_automations.py`, `test_automations_worker_routing.py`; integration `tests/integration/test_automations_crud.py` (**isolated runner only**) | `tests/unit/features/automations/{automation-announcer,automations-page,plain-english-creator}.test.tsx` |
+| Aevora alignment | `tests/unit/test_aevora_alignment.py`, `test_aevora_sessions.py` (sanitized persistence) | `tests/unit/features/aevora/workspace-tabs.test.tsx` |
+| DeepSpace policy/errors | `tests/unit/test_deepspace_policy_and_errors.py` | existing DeepSpace suites |
+| Realtime singleton | — | `tests/unit/shared/realtime-singleton.test.tsx` |
+| Storage quota locks | `tests/integration/test_storage_quota_locks.py` (**isolated runner only**) | — |
+| Release/CI contracts | `.github/tests/test_wait_for_ci_passed.py`, `test_release_please.py`, `test_release_pipeline_blocking_rules.py`, `test_vps_deploy_workflow.py` (run under the workflow test path, not `unit_no_db`) | — |
+
+Database-backed selections above must use `./backend/scripts/test-isolated.sh`
+(see [../security/isolated-test-runs.md](../security/isolated-test-runs.md));
+never point them at an active service. Integration/DB tests in the working
+tree are untracked alongside their features — presence of a test file is not
+evidence it has been executed successfully on a target database.
+
 ## Load and deployment validation
 
 Offline benchmark smoke checks run with:

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fetchWithAuth, getApiBaseUrl } from "@/lib/api";
@@ -39,13 +40,24 @@ import { useAuth } from "@/app/context/AuthContext";
 import { normalizeRole } from "@/lib/roles";
 import DocumentOrganizationPanel from "./DocumentOrganizationPanel";
 import { averqelPrompt } from "@/components/ui/AverQelDialogHost";
-import { LibraryPreview } from "../deepspace/_components/LibraryPreview";
 import {
   libraryFileKind,
   libraryFileSupportsServerPagePreview,
 } from "../deepspace/_components/LibraryFormats";
 import { clearQueryDraftFiles } from "../query/_lib/uploads";
 import QueryUploadActivity from "./_components/QueryUploadActivity";
+
+const LibraryPreview = dynamic(
+  () => import("../deepspace/_components/LibraryPreview").then((mod) => mod.LibraryPreview),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full min-h-[12rem] items-center justify-center">
+        <AverQelLoading label="Loading preview" size="inline" />
+      </div>
+    ),
+  },
+);
 
 interface Document {
   document_id: string;

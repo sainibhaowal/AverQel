@@ -78,7 +78,7 @@ export const GoalCard: FC<GoalCardProps> = ({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-900/10 bg-white/80 p-4 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/80",
+        "rounded-2xl border border-slate-900/10 bg-surface-1/75 p-4 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/80",
         className,
       )}
       data-goal-card="true"

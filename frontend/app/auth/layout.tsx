@@ -9,7 +9,10 @@ import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mesh-bg relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 sm:px-6">
+    <div
+      className="dark mesh-bg relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 sm:px-6"
+      style={{ colorScheme: "dark" }}
+    >
       <AuthVideoBackground />
       <div className="pointer-events-none absolute inset-0">
         <div className="bg-primary/10 absolute top-[20%] right-[-10%] h-[40%] w-[40%] rounded-full blur-[120px]" />

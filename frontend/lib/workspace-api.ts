@@ -130,6 +130,18 @@ export interface DailyBriefingResponse {
   active_persona?: WorkspacePersonaItem | null;
 }
 
+export interface BriefingScheduleOut {
+  id: string;
+  name: string;
+  kind: string;
+  interval_minutes: number;
+  status: "active" | "paused";
+  next_run_at: string | null;
+  last_run_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 async function parseJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const text = await res.text().catch(() => "");
@@ -204,6 +216,44 @@ export const workspaceApi = {
     return parseJson<DailyBriefingResponse>(
       await fetchWithAuth("/api/v1/workspace/briefing/summary"),
     );
+  },
+  async getBriefingSchedule() {
+    return parseJson<BriefingScheduleOut | null>(
+      await fetchWithAuth("/api/v1/workspace/briefing/schedule"),
+    );
+  },
+  async createBriefingSchedule(payload: {
+    name?: string;
+    interval_minutes?: number;
+    enabled?: boolean;
+  }) {
+    return parseJson<BriefingScheduleOut>(
+      await fetchWithAuth("/api/v1/workspace/briefing/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    );
+  },
+  async updateBriefingSchedule(payload: {
+    name?: string;
+    interval_minutes?: number;
+    status?: "active" | "paused";
+  }) {
+    return parseJson<BriefingScheduleOut>(
+      await fetchWithAuth("/api/v1/workspace/briefing/schedule", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    );
+  },
+  async deleteBriefingSchedule() {
+    const response = await fetchWithAuth("/api/v1/workspace/briefing/schedule", {
+      method: "DELETE",
+    });
+    if (response.status === 204) return { deleted: true };
+    return parseJson<{ deleted: boolean }>(response);
   },
 
   // Memory

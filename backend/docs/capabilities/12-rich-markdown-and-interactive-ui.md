@@ -46,6 +46,23 @@ flowchart LR
 
 The shared prompt also tells each assistant to use a listed native visual format when the request fits, rather than claiming that the surface lacks that supported capability. It requires a specific limitation and a closest supported alternative when a request falls outside the renderer contract. Prompt instructions guide model behavior; they cannot guarantee that every provider will comply on every response.
 
+### Visual-first default and fence contract corrections
+
+`SHARED_RICH_MARKDOWN_PROMPT` (`backend/app/core/rich_markdown_prompt.py`, shared by DeepSpace, Query, and Aevora) now instructs a **visual-first default**: compose proactively with native visual blocks without being asked, mix blocks freely, and stay concise for greetings. Query's former inline visual/table/Mermaid instruction blocks in `backend/app/query/services/prompt_templates.py` were removed; Query delegates to the shared prompt plus a one-line table-formatting rule, so Query no longer receives Query-specific chart/table/Mermaid hardening beyond the shared contract.
+
+Fence-kind corrections in the shared prompt (chat surfaces only):
+
+- `radar`, `gauge`, and `stats` **are** valid extended fence kinds. They are no longer listed as forbidden chart-style names; the remaining forbidden layout-as-fence names are `steps`, `timeline`, `comparison`, and `feature_grid`.
+- New **`gallery`** fence: `{title, items[{src, alt, caption?}]}`. `src` must be a real http(s) or `/api/` URL from context — never invented.
+- `card` payload requirements tightened: the evaluation layout requires a numeric `score{value, max > 0, tone}` plus at least one `metrics[]` entry; the referral layout requires `primary_metric` plus at least one `details[]` entry, with `code` allowed only when provided in context.
+
+**Briefing OpenUI is a different format.** The Daily Briefing page
+([16-daily-briefing-openui.md](16-daily-briefing-openui.md)) uses OpenUI Lang
+(`@openuidev/react-lang`, `frontend/features/openui/`) — a positional-argument
+program rendered by a separate library. It is not a rich-Markdown fence, must
+not appear in chat prompts (parity tests assert its absence), and its
+component names overlapping the table below does not imply a shared contract.
+
 For diagrams, the shared prompt documents the supported Mermaid families and the editable `graph` JSON canvas. The graph renderer accepts up to 200 nodes and 500 edges, and each edge must reference existing node IDs. Use the `visual` JSON scene for custom compositions built from supported native shapes and connectors.
 
 ## Supported Interactive Markdown Blocks (DeepSpace, Grounded Query, Aevora)

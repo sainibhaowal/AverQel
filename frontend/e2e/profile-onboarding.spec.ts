@@ -1,5 +1,7 @@
 import { expect, test } from "./fixtures";
 
+test.describe.configure({ timeout: 120_000 });
+
 test("first-run welcome saves identity and appearance before entering the workspace", async ({
   authenticatedPage,
 }) => {

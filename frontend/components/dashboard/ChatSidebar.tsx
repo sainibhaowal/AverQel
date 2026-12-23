@@ -56,6 +56,7 @@ interface ChatSidebarProps {
   enableRetentionControls?: boolean;
   isTenantAdmin?: boolean;
   onConversationRenamed?: (conversation: Conversation) => void;
+  onConversationsDeleted?: (ids: string[]) => void;
   children?: React.ReactNode;
 }
 
@@ -71,6 +72,7 @@ export default function ChatSidebar({
   enableRetentionControls = false,
   isTenantAdmin = false,
   onConversationRenamed,
+  onConversationsDeleted,
   children,
 }: ChatSidebarProps) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -183,6 +185,7 @@ export default function ChatSidebar({
         })) as Response;
         if (res.ok || res.status === 404) {
           setConversations((prev) => prev.filter((item) => item.id !== deleteDialog.id));
+          onConversationsDeleted?.([deleteDialog.id]);
           if (deleteDialog.id === currentConversationId) onNewChat();
         } else {
           return;
@@ -198,6 +201,7 @@ export default function ChatSidebar({
         }
 
         setConversations((prev) => prev.filter((item) => !deleteDialog.ids.includes(item.id)));
+        onConversationsDeleted?.(deleteDialog.ids);
         if (deleteDialog.ids.includes(currentConversationId || "")) {
           onNewChat();
         }

@@ -18,7 +18,7 @@ export default function VoiceDocsPage() {
           },
           {
             title: "Aevora Workspace Files",
-            body: "The Files pane is Aevora's workspace explorer. Open files from the list to create browser-style tabs; switching tabs keeps each open file's draft and preview or edit mode until you save or close it. Rich Markdown widgets can be saved here as standalone HTML files. Pane, tab, folder, file, preview, and conversation changes animate smoothly and follow the operating system's reduced-motion preference.",
+            body: "The Files pane is Aevora's workspace explorer. Open files from the list to create browser-style tabs; switching tabs keeps each open file's draft and preview or edit mode until you save or close it. Use the x on a workspace tab to close that tab. Closing the Browser tab or the whole right pane also closes its isolated browser session. Rich Markdown widgets can be saved here as standalone HTML files. Pane, tab, folder, file, preview, and conversation changes animate smoothly and follow the operating system's reduced-motion preference.",
           },
           {
             title: "Aevora Web Search & Fetch",
@@ -97,13 +97,13 @@ export default function VoiceDocsPage() {
         </p>
         <ul>
           <li>
-            <code>GET /api/v1/voice/aevora/identity</code> — returns{" "}
+            <code>GET /api/v1/voice/aevora/identity</code>: returns{" "}
             <code>{'{ name: "Aevora", system_instruction }'}</code> so Aevora always identifies
             herself as Aevora when asked, without a forced session-opening greeting.
           </li>
           <li>
             <code>POST /api/v1/voice/aevora/synthesize</code> &amp;{" "}
-            <code>WS /api/v1/voice/aevora/live</code> — decrypts the user&apos;s selected enabled
+            <code>WS /api/v1/voice/aevora/live</code>: decrypts the user&apos;s selected enabled
             Voice API credential (<code>cartesia</code>, <code>openai_live</code>, or{" "}
             <code>gemini_live</code>) and returns synthesized audio (<code>audio/wav</code> or{" "}
             <code>audio/mpeg</code>) for playback through a Web Audio <code>AnalyserNode</code>.
@@ -117,7 +117,7 @@ export default function VoiceDocsPage() {
           </li>
           <li>
             <strong>Real-Time Mode Hot-Switch, Mute &amp; Collapsible Composer:</strong> Toggle
-            between <code>Native Live</code> and <code>Pipeline</code> mid-session—Aevora
+            between <code>Native Live</code> and <code>Pipeline</code> mid-session. Aevora
             reconnects seamlessly while preserving your mute state. Use <strong>Mute</strong> to
             drop outgoing microphone frames without interrupting Aevora&apos;s speech, and use{" "}
             <code>^ Show composer</code> (or <code>ArrowUp</code> / <code>Esc</code>) to slide

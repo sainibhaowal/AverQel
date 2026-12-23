@@ -2,11 +2,9 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AudioLines,
   Info,
-  Maximize2,
   Mic,
   MicOff,
   Minimize2,
@@ -50,85 +48,6 @@ const STATE_LABELS: Record<VoiceOrbState, string> = {
   coding: "Aevora is coding…",
   executing: "Aevora is executing…",
 };
-
-export function AevoraGlobalFloatingPill({ isAevoraRoute }: { isAevoraRoute: boolean }) {
-  const ctx = useVoiceAssistant();
-  const router = useRouter();
-  if (!ctx || !ctx.voiceModeActive || isAevoraRoute) return null;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16, scale: 0.94 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 16, scale: 0.94 }}
-      data-testid="aevora-global-pill"
-      className={styles.floatingPill}
-    >
-      <span
-        className={`h-2.5 w-2.5 rounded-full ${
-          ctx.orbState === "speaking"
-            ? "animate-pulse bg-teal-500"
-            : ctx.orbState === "listening" || ctx.orbState === "duplex"
-              ? "animate-pulse bg-emerald-500"
-              : ctx.orbState === "thinking"
-                ? "animate-pulse bg-sky-500"
-                : "bg-emerald-500"
-        }`}
-      />
-      <button
-        type="button"
-        onClick={() => router.push("/dashboard/aevora")}
-        className={styles.pillExpandBtn}
-      >
-        <span>{AEVORA_IDENTITY_NAME}</span>
-        <span className={styles.pillState}>
-          ·{" "}
-          {ctx.micEnabled && ctx.micMuted
-            ? "mic muted"
-            : ctx.liveTranscript
-              ? ctx.liveTranscript.slice(0, 36)
-              : ctx.orbState}
-        </span>
-        <Maximize2 size={12} className={styles.identityIcon} />
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (ctx.micEnabled && ctx.toggleMicMute) {
-            ctx.toggleMicMute();
-          } else {
-            void ctx.toggleMic();
-          }
-        }}
-        aria-label={
-          ctx.micEnabled
-            ? ctx.micMuted
-              ? "Unmute Aevora microphone"
-              : "Mute Aevora microphone"
-            : "Start Aevora live voice"
-        }
-        title={
-          ctx.micEnabled
-            ? ctx.micMuted
-              ? "Unmute your microphone"
-              : "Mute your microphone (Aevora keeps speaking)"
-            : "Start live voice"
-        }
-        className={`${styles.pillActionBtn} ${ctx.micEnabled && !ctx.micMuted ? styles.circleBtnActive : ""}`}
-      >
-        {ctx.micEnabled && !ctx.micMuted ? <Mic size={13} /> : <MicOff size={13} />}
-      </button>
-      <button
-        type="button"
-        onClick={ctx.closeAssistant}
-        aria-label="Stop Aevora"
-        className={`${styles.pillActionBtn} ${styles.circleBtnDanger}`}
-      >
-        <X size={13} />
-      </button>
-    </motion.div>
-  );
-}
 
 export default function DeepSpaceVoiceAssistantOverlay({
   open: openProp,

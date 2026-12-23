@@ -26,6 +26,20 @@ If a purge is already processing, account erasure returns `409 ACCOUNT_DELETION_
 two operations cannot race. In a tenant with other users, their account-owned records and shared
 tenant records remain. If the deleted account was the tenant's last member, the tenant is removed.
 
+**Post-v1.8.0 tables — erasure coverage must be verified, not assumed:**
+`workspace_briefing_snapshots` stores `tenant_id`/`user_id` as plain strings
+with **no foreign keys**, and the erasure service contains no reference to the
+table — orphaned snapshot rows (containing email subjects/snippets, todo
+titles, and memory values) can survive account erasure until an explicit
+cleanup is implemented and tested. By contrast, the automation tables
+(`automations`, `automation_runs`, `automation_webhook_events`,
+`composio_webhook_subscriptions`) and all three browser tables
+(`browser_site_approvals`, `browser_approvals`, `browser_sessions`) carry
+tenant/user foreign keys with `ondelete="CASCADE"` in their models, so account
+deletion removes their rows at the database level; end-to-end erasure tests
+for these families are still required before completeness is claimed. See
+capability 16 §6 and capabilities 14 §3.3 / 15 §4.6.
+
 New Support and Feedback content is stored as plaintext, so account erasure does not depend on a
 platform encryption-key owner. Older encrypted records are retained in their existing format and
 remain unreadable in the current interface; account erasure does not decrypt them.

@@ -9,6 +9,13 @@ from app.auth.models.session import AuthSession
 from app.auth.models.tenant import Tenant
 from app.auth.models.user import User
 from app.auth.models.user_role import UserRole
+from app.automations.models.automation import Automation  # noqa: F401
+from app.automations.models.automation_run import AutomationRun  # noqa: F401
+from app.automations.models.automation_webhook_event import AutomationWebhookEvent  # noqa: F401
+from app.automations.models.composio_webhook_subscription import (
+    ComposioWebhookSubscription,  # noqa: F401
+)
+from app.browser.models import BrowserApproval, BrowserSessionRecord, BrowserSiteApproval
 from app.deepspace.models.agent_activity import AgentActivity
 from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
@@ -135,7 +142,12 @@ from app.system.models.user_notification import UserNotification
 from app.system.models.user_notification_preference import (
     UserNotificationPreference,
 )  # noqa: F401
-from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
+from app.workspace.models import (
+    WorkspaceBriefingSnapshot,
+    WorkspacePersona,
+    WorkspacePin,
+    WorkspaceTodo,
+)
 
 __all__ = [
     "Tenant",
@@ -195,6 +207,10 @@ __all__ = [
     "IdempotencyKey",
     "AuditLog",
     "BreakGlassGrant",
+    "Automation",
+    "AutomationRun",
+    "ComposioWebhookSubscription",
+    "AutomationWebhookEvent",
     "DataDeletion",
     "StorageCleanupJob",
     "StorageLifecycleItem",
@@ -248,6 +264,7 @@ __all__ = [
     "DeepSpaceRunEvent",
     "DeepSpaceLibraryUpload",
     "AgentTodo",
+    "WorkspaceBriefingSnapshot",
     "WorkspaceTodo",
     "WorkspacePersona",
     "WorkspacePin",
@@ -258,4 +275,7 @@ __all__ = [
     "MCPEvent",
     "MCPOAuthToken",
     "MCPOAuthTransaction",
+    "BrowserSiteApproval",
+    "BrowserApproval",
+    "BrowserSessionRecord",
 ]

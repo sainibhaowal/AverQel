@@ -20,11 +20,12 @@ export default function AdminDocsPage() {
           recorded as audit events.
         </p>
         <p>
-          Data Deletion checks the current session before loading platform-wide account and storage
-          cleanup data. If the session is not eligible, it explains whether the account needs to be
-          added to the platform-admin allowlist, needs authenticator setup, or needs a new MFA
-          sign-in. The status check does not grant access; every administrative API continues to
-          enforce the platform-admin and permission checks on the server.
+          Audit Logs and Data Deletion check the current session before loading platform-wide data.
+          If the session is not eligible, the page explains whether the account needs to be added to
+          the platform-admin allowlist, needs authenticator setup, or needs a new MFA sign-in. Audit
+          Logs also reports when the session is eligible for platform administration but lacks the
+          audit-log read permission. These checks do not grant access; every administrative API
+          continues to enforce the platform-admin and permission checks on the server.
         </p>
       </DocsSection>
       <DocsSection title="The six administrator modules">

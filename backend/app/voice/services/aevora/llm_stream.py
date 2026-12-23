@@ -10,8 +10,16 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from app.auth.dependencies import AuthContext
+from app.voice.services.aevora.tool_events import (
+    _aevora_tool_display_result,
+    _aevora_tool_error_summary,
+    _aevora_tool_request_summary,
+)
 from app.voice.services.aevora_tools import (
+    aevora_tool_result_status,
+    browser_pending_payload,
     chat_completion_tool_declarations,
+    safe_aevora_tool_arguments,
     tool_phase_for_name,
 )
 from app.voice.services.pipeline_runtime import (
@@ -63,7 +71,7 @@ async def _stream_pipeline_reply_sentences(
         {"role": "user", "content": user_text},
     ]
     tool_schemas = (
-        chat_completion_tool_declarations()
+        chat_completion_tool_declarations(settings=settings)
         if (auth is not None and session_id is not None)
         else None
     )
@@ -132,18 +140,33 @@ async def _stream_pipeline_reply_sentences(
             break
 
         tool_calls_list = [accumulated_tools[k] for k in sorted(accumulated_tools)]
+        history_tool_calls: list[dict[str, Any]] = []
+        for idx, tc in enumerate(tool_calls_list):
+            history_arguments = tc["arguments"] or "{}"
+            if tc["name"] == "browser_task":
+                try:
+                    parsed_history_arguments = (
+                        json.loads(history_arguments) if history_arguments else {}
+                    )
+                except ValueError:
+                    parsed_history_arguments = {}
+                history_arguments = json.dumps(
+                    safe_aevora_tool_arguments("browser_task", parsed_history_arguments),
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                )
+            history_tool_calls.append(
+                {
+                    "id": tc["id"] or f"call_{idx}",
+                    "type": "function",
+                    "function": {"name": tc["name"], "arguments": history_arguments},
+                }
+            )
         messages.append(
             {
                 "role": "assistant",
                 "content": "".join(assistant_raw_parts) or None,
-                "tool_calls": [
-                    {
-                        "id": tc["id"] or f"call_{idx}",
-                        "type": "function",
-                        "function": {"name": tc["name"], "arguments": tc["arguments"] or "{}"},
-                    }
-                    for idx, tc in enumerate(tool_calls_list)
-                ],
+                "tool_calls": history_tool_calls,
             }
         )
         for idx, tc in enumerate(tool_calls_list):
@@ -153,6 +176,8 @@ async def _stream_pipeline_reply_sentences(
                 parsed_args = json.loads(tc["arguments"]) if tc["arguments"] else {}
             except ValueError:
                 parsed_args = {}
+            if not isinstance(parsed_args, dict):
+                parsed_args = {}
             if on_tool_event is not None:
                 await on_tool_event(
                     {
@@ -160,7 +185,11 @@ async def _stream_pipeline_reply_sentences(
                         "tool_call_id": call_id,
                         "name": fn_name,
                         "phase": tool_phase_for_name(fn_name),
-                        "request": tc["arguments"][:1000] if tc["arguments"] else "",
+                        "request": (
+                            _aevora_tool_request_summary(fn_name, parsed_args)
+                            if fn_name == "browser_task"
+                            else (tc["arguments"][:1000] if tc["arguments"] else "")
+                        ),
                     }
                 )
             t0 = time.monotonic()
@@ -174,26 +203,49 @@ async def _stream_pipeline_reply_sentences(
                 session_id=session_id,
             )
             dur_ms = int((time.monotonic() - t0) * 1000)
+            pending_approval = (
+                browser_pending_payload(result_payload)
+                if isinstance(result_payload, dict)
+                else None
+            )
+            result_event: dict[str, Any] = {
+                "type": "tool_result",
+                "tool_call_id": call_id,
+                "name": fn_name,
+                "phase": tool_phase_for_name(fn_name),
+                "status": aevora_tool_result_status(fn_name, result_payload),
+                "duration_ms": dur_ms,
+            }
+            if isinstance(result_payload, dict):
+                display_result = _aevora_tool_display_result(fn_name, result_payload)
+                error_summary = _aevora_tool_error_summary(fn_name, result_payload)
+                if display_result is not None:
+                    result_event["display_result"] = display_result
+                if error_summary:
+                    result_event["error"] = error_summary
+            if pending_approval is not None:
+                result_event["pending_approval"] = pending_approval
             if on_tool_event is not None:
-                await on_tool_event(
-                    {
-                        "type": "tool_result",
-                        "tool_call_id": call_id,
-                        "name": fn_name,
-                        "status": "error" if "error" in result_payload else "done",
-                        "duration_ms": dur_ms,
-                        **(
-                            {"error": str(result_payload["error"])[:500]}
-                            if "error" in result_payload
-                            else {}
-                        ),
-                    }
-                )
+                await on_tool_event(result_event)
+            if pending_approval is not None:
+                return
+            tool_content_obj: Any = (
+                {
+                    **result_payload,
+                    "_grounding_note": (
+                        "Answer the user's latest message directly using this tool result. "
+                        "Do not repeat any unrelated earlier reply, refusal, or ambient-audio/music disclaimer."
+                    ),
+                }
+                if isinstance(result_payload, dict)
+                else result_payload
+            )
             messages.append(
                 {
                     "role": "tool",
                     "tool_call_id": call_id,
-                    "content": json.dumps(result_payload, default=str)[:8000],
+                    "name": fn_name,
+                    "content": json.dumps(tool_content_obj, default=str)[:8000],
                 }
             )
 

@@ -2,12 +2,13 @@
 
 ## Dashboard pages
 
-The workspace module has **8 dashboard pages** under `frontend/app/dashboard/`:
+The workspace module has **9 workspace dashboard pages** under `frontend/app/dashboard/` (plus the Aevora shell that hosts workspace tools):
 
 | Route | Page file | Feature | Backend API |
 |---|---|---|---|
 | `/dashboard/todos` | `todos/page.tsx` | Persistent todo list with CRUD, filters, subtasks | `/api/v1/workspace/todos` |
-| `/dashboard/briefing` | `briefing/page.tsx` | Daily briefing dashboard (overdue, due-today, notifications, schedules, pins, persona) | `/api/v1/workspace/briefing` |
+| `/dashboard/briefing` | `briefing/page.tsx` | Daily briefing dashboard rendered with real OpenUI Lang (`@openuidev/react-lang` + `@openuidev/react-ui` in `frontend/features/openui/`), plus schedule enable/pause/resume controls outside the renderer | `/api/v1/workspace/briefing/openui/latest`, `/api/v1/workspace/briefing/openui/stream`, `/api/v1/workspace/briefing/weather`, `/api/v1/workspace/briefing/schedule` |
+| `/dashboard/automations` | `automations/page.tsx` | Global automations builder/manager (plain-English draft, time/event triggers, confirm/pause/run, run history) | `/api/v1/automations` (see `frontend/lib/automations-api.ts`; capability 14 §9) |
 | `/dashboard/memory` | `memory/page.tsx` | Explicit memory manager (list, search, create, edit, delete, preferences) | `/api/v1/workspace/memory` |
 | `/dashboard/inbox` | `inbox/page.tsx` | Unified mail & calendar (inbox list, draft composer, email-to-todo, calendar events) | `/api/v1/workspace/inbox`, `/calendar` |
 | `/dashboard/personas` | `personas/page.tsx` | Persona/playbook manager (list, create, edit, activate, delete, builtin presets) | `/api/v1/workspace/personas` |
@@ -59,7 +60,7 @@ All API calls are methods on a single exported `workspaceApi` object. Each metho
 | Group | Methods |
 |---|---|
 | **Todos** | `listTodos(params?)`, `createTodo(payload)`, `updateTodo(todoId, payload)`, `deleteTodo(todoId)` |
-| **Briefing** | `getBriefing()`, `getBriefingSummary()` |
+| **Briefing** | `getBriefing()`, `getBriefingSummary()`, `getBriefingSchedule()`, `createBriefingSchedule(payload)`, `updateBriefingSchedule(payload)`, `deleteBriefingSchedule()` |
 | **Memory** | `listMemories(params?)`, `createMemory(payload)`, `updateMemory(memoryId, payload)`, `deleteMemory(memoryId)`, `updateMemoryPreferences(payload)` |
 | **Inbox/Calendar** | `getInbox(limit?)`, `createEmailDraft(payload)`, `emailToTodo(payload)`, `getCalendar(limit?)` |
 | **Personas** | `listPersonas(kind?)`, `createPersona(payload)`, `activatePersona(personaId)`, `deletePersona(personaId)` |
@@ -68,6 +69,18 @@ All API calls are methods on a single exported `workspaceApi` object. Each metho
 **Note:** There is no `updatePersona()` or `updatePin()` method — personas and pins can only be created, activated (personas only), listed, and deleted. Todo and memory items support full CRUD including updates. Memory preferences can only be updated (no separate GET — preferences are included in the `listMemories` response).
 
 `getBriefing()` continues to call `GET /api/v1/workspace/briefing`, which includes live mail and calendar highlights when an MCP source is connected. `getBriefingSummary()` calls the DB-only `GET /api/v1/workspace/briefing/summary`, which returns the same `DailyBriefingResponse` shape without `recent_emails` or `upcoming_events` and never invokes live MCP tools. The dashboard home uses only the summary endpoint.
+
+**Known type lag:** the TypeScript `BriefingScheduleOut` and the create/update payload types in `workspace-api.ts` lack the backend's `timezone`/`run_time` fields, and there is no timezone/run_time/interval editing UI anywhere in the frontend (Enable sends only `{name, interval_minutes: 1440, enabled: true}`). Backend REST supports all three fields (capability 16 §7).
+
+## Daily Briefing page behavior (`briefing/page.tsx` + `frontend/features/openui/`)
+
+State lives in a module-singleton external store (`briefing-store.ts`, via `useSyncExternalStore`): `{code, generatedAt, streaming, loadingFromDb, lanes, meta, error, dbChecked}`. The store is outside React, so an in-flight stream survives in-app navigation; there is **no realtime subscription on this page** — a snapshot generated elsewhere (e.g. by the worker) is picked up only on the next full load or manual Refresh, and within a session `dbChecked` prevents DB re-reads after the first load. (The exported `BRIEFING_CACHE_KEY` is unused; there is no localStorage caching, and `hydrateBriefingStore` is a no-op compatibility shim.)
+
+- **DB-first load:** on mount the page loads the schedule and `GET /briefing/openui/latest` once per session. Saved code renders without generating; a miss/empty/error-swallowed load auto-starts a streaming generation (`POST /briefing/openui/stream`, body `{library_prompt}` — sent but discarded server-side, capability 16 §4).
+- **Refresh:** aborts any active stream, clears in-memory `code`/`lanes` immediately, reloads the schedule, and regenerates. The persisted snapshot remains in the database as the next-load fallback.
+- **Streaming UI:** header chips show the model and run state ("Running parallel lanes…" / "Saved in DB · HH:MM"); lane chips show per-lane ready/error/running status while streaming; the renderer receives merged-so-far code per lane event (`isStreaming=true` until done/error). With no code, a skeleton shows while `loadingFromDb || streaming`, otherwise the body is empty behind the error banner — there is no deterministic fallback program in the live path.
+- **Schedule bar (outside the renderer):** Active/Paused badge, next-run time, Enable/Pause/Resume/Remove. Errors surface via `scheduleError` merged into the alert banner.
+- **Card interactions:** EmailList "+ Todo" → `POST /workspace/inbox/to-todo` (no catch in the page handler — rejections are unhandled); Discover "Ask DeepSpace" → `/dashboard/deepspace?prompt=…`, "Pin" → `createPin(...)` (no catch); WeatherWidget city switcher → `GET /workspace/briefing/weather?city=…` replacing **local widget state only** (not persisted, briefing not regenerated) plus a local °C/°F toggle; News cards are whole-card external links. Full contract: capability 16 §8.
 
 ## Dashboard integration (`/dashboard`)
 

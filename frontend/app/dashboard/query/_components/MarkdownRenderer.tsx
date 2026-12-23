@@ -44,6 +44,7 @@ import type {
   StreamDiagramBlock,
   StreamInfographicBlock,
 } from "../_lib/stream-protocol";
+import { isServerMessageId } from "../_lib/stream-protocol";
 import { normalizeMarkdown } from "../_lib/markdown";
 import AdaptiveMarkdownTable from "../../_components/AdaptiveMarkdownTable";
 import {
@@ -386,7 +387,11 @@ export default function MarkdownRenderer({
       ),
       hr: () => <hr className="border-glass-border/25" />,
     }),
-    [enableRichPreview, messageId, streaming],
+    [
+      enableRichPreview,
+      messageId,
+      streaming,
+    ],
   );
 
   return (

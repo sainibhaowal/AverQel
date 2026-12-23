@@ -81,6 +81,13 @@ class AevoraSessionUpdateRequest(BaseModel):
     messages: list[dict[str, Any]] | None = None
 
 
+class AevoraBrowserApprovalDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: str = Field(pattern="^(approved|denied)$")
+    note: str | None = Field(default=None, max_length=1000)
+
+
 class AevoraFileWriteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

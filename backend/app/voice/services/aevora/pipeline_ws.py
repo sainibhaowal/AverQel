@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import inspect
+import re
 import time
 import uuid
 from typing import Any
@@ -604,8 +605,21 @@ async def _run_pipeline_websocket(
 
             tts_worker = asyncio.create_task(_tts_consumer())
             matched_preemptive: list[str] | None = None
+            _needs_live_tools = bool(
+                re.search(
+                    r"\b(inbox|email|emails|mail|calendar|meeting|meetings|event|events|todo|todos|"
+                    r"task|tasks|briefing|schedule|automation|automations|memory|remember|pin|pins|"
+                    r"persona|playbook|mcp|github|slack|document|documents|file|files|search|"
+                    r"check|latest|how many|status|workspace|browser|website|websites|webpage|"
+                    r"webpages|form|forms|login|log in|sign in|sign up|signup|checkout|click|"
+                    r"fill|navigate)\b",
+                    user_text or "",
+                    re.IGNORECASE,
+                )
+            )
             if (
-                preemptive_task is not None
+                not _needs_live_tools
+                and preemptive_task is not None
                 and normalize_transcript_key(user_text) == preemptive_key
             ):
                 try:
@@ -626,6 +640,7 @@ async def _run_pipeline_websocket(
                 model_name=llm_model
                 or str(getattr(llm_cfg, "default_chat_model", None) or "default"),
             )
+            turn_tools_used: list[str] = []
             if matched_preemptive is not None:
                 for sentence in matched_preemptive:
                     if llm_first_ms is None:
@@ -635,6 +650,7 @@ async def _run_pipeline_websocket(
                     await tts_queue.put(sentence)
             else:
                 had_tool_error = False
+                pending_approval_seen = False
                 filler_task: asyncio.Task[None] | None = None
                 filler_emitted = False
 
@@ -649,7 +665,7 @@ async def _run_pipeline_websocket(
                         return
 
                 async def _emit_tool_evt(payload: dict[str, Any]) -> None:
-                    nonlocal had_tool_error, filler_task
+                    nonlocal had_tool_error, pending_approval_seen, filler_task
                     await websocket.send_json(payload)
                     evt_type = str(payload.get("type") or "")
                     if evt_type == "tool_call" and filler_task is None and not filler_emitted:
@@ -658,8 +674,14 @@ async def _run_pipeline_websocket(
                         if filler_task is not None and not filler_task.done():
                             filler_task.cancel()
                         filler_task = None
-                        if payload.get("status") == "error":
+                        if payload.get("pending_approval"):
+                            pending_approval_seen = True
+                        elif payload.get("status") == "error":
                             had_tool_error = True
+                        tool_name = str(payload.get("name") or "").strip()
+                        tool_status = str(payload.get("status") or "done").strip()
+                        if tool_name:
+                            turn_tools_used.append(f"{tool_name}:{tool_status}")
                     if evt_type in {"tool_call", "tool_result"}:
                         await _emit_trajectory(
                             turn_id,
@@ -764,7 +786,7 @@ async def _run_pipeline_websocket(
                             detail=_safe_pipeline_error_detail(llm_exc),
                         )
                         await _consume_llm(llm_cfg, pipeline_bundle["llm_key"], llm_model or None)
-                if not planned_sentences and had_tool_error:
+                if not planned_sentences and had_tool_error and not pending_approval_seen:
                     fallback_msg = (
                         "I ran into an issue completing that tool request. "
                         "Please check your tool or provider configuration and try again."
@@ -808,10 +830,15 @@ async def _run_pipeline_websocket(
                 )
             full_reply = "".join(raw_markdown_parts).strip() or " ".join(planned_sentences).strip()
             if full_reply:
+                tools_suffix = (
+                    f"\n[Tools used: {', '.join(turn_tools_used)}]"
+                    if not matched_preemptive and turn_tools_used
+                    else ""
+                )
                 pipe_history.extend(
                     [
                         {"role": "user", "content": user_text},
-                        {"role": "assistant", "content": full_reply},
+                        {"role": "assistant", "content": f"{full_reply}{tools_suffix}"},
                     ]
                 )
             total_ms = int((time.monotonic() - turn_t0) * 1000)

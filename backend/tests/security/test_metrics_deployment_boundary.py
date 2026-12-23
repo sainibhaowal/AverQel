@@ -50,15 +50,30 @@ def test_local_https_gateway_accepts_the_localhost_browser_origin() -> None:
 def test_local_gateway_routes_main_app_public_assets_to_docker_frontend() -> None:
     config = (BACKEND_ROOT / "ops" / "caddy" / "Caddyfile.localprod").read_text()
 
+    app_paths = re.search(
+        r"@appPaths path (?P<paths>[^\n]+)\n\s*handle @appPaths\s+\{\s*reverse_proxy frontend:1030",
+        config,
+    )
+    assert app_paths is not None
+    assert "/" not in app_paths.group("paths").split()
+
     frontend_assets = re.search(
         r"@frontendAssets path (?P<paths>[^\n]+)\n\s*handle @frontendAssets\s+\{\s*reverse_proxy frontend:1030",
         config,
     )
     assert frontend_assets is not None
     paths = frontend_assets.group("paths")
-    assert '"/AverQel Logo/AverQel_Icon.svg"' in paths
-    assert '"/AverQel Logo/deepspace-telemetry-parabola.svg"' in paths
+    assert '"/AverQel Logo/*"' in paths
     assert '"/DeepSpace Logo/*"' in paths
     assert "/aevora/*" in paths
     assert "/brand/AverQel_Text.svg" in paths
     assert "/brand/AverQel_Animated_Letters.svg" in paths
+    assert "/favicon.ico" in paths
+    assert "/icon.svg" in paths
+
+    web_assets = re.search(
+        r"@webAssets path /web-assets/\*\n\s*handle @webAssets\s+\{\s*reverse_proxy host\.docker\.internal:1035",
+        config,
+    )
+    assert web_assets is not None
+    assert re.search(r"handle\s+\{\s*reverse_proxy host\.docker\.internal:1035", config)

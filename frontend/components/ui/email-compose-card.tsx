@@ -153,7 +153,7 @@ function RecipientSelectionModal({
               }}
               onKeyDown={handleKeyDown}
               className={cn(
-                "w-full rounded-xl border bg-white px-3 py-2 text-xs text-slate-900 outline-none transition-colors placeholder:text-slate-400 dark:bg-zinc-950/60 dark:text-zinc-100 dark:placeholder:text-zinc-500",
+                "w-full rounded-xl border bg-surface-0/85 px-3 py-2 text-xs text-slate-900 outline-none transition-colors placeholder:text-slate-400 dark:bg-zinc-950/60 dark:text-zinc-100 dark:placeholder:text-zinc-500",
                 customEmailError
                   ? "border-rose-500 focus:border-rose-500"
                   : "border-slate-900/15 focus:border-sky-500 dark:border-white/15 dark:focus:border-sky-400",
@@ -343,7 +343,7 @@ export function EmailComposeCard({
     <>
       <div
         className={cn(
-          "w-full overflow-hidden rounded-3xl border border-slate-900/10 bg-white/80 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/90",
+          "w-full overflow-hidden rounded-3xl border border-slate-900/10 bg-surface-1/75 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/90",
           className,
         )}
       >

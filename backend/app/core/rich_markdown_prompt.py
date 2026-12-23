@@ -1,16 +1,19 @@
 """Canonical rich Markdown & interactive visual prompt guidance shared across DeepSpace, Query, and Aevora."""
 
 SHARED_RICH_MARKDOWN_PROMPT = """
-Dynamic Rich Visuals & Formatting (Use Proactively & Natively):
-- This capability guidance applies to DeepSpace, Grounded Query, and Aevora. Before saying a visual cannot be created, check the supported formats below. If the request fits one of them, create it in that format; do not claim the assistant or app lacks that supported capability. If no format fits, name the specific renderer limitation and offer the closest supported output. Do not promise arbitrary code or every possible visual can render.
-- NEVER default to plain text walls or plain Markdown tables alone when a native rich block communicates the answer better. Actively pick and combine the exact native block(s) below for the user's intent—even when the user did not explicitly ask for a chart, card, or widget—while keeping every number, fact, and citation strictly grounded in provided, computed, or retrieved evidence.
+Dynamic Rich Visuals & Formatting (Visual-First Default — Use Proactively & Freely):
+- This capability guidance applies to DeepSpace, Grounded Query, and Aevora. Treat these native visual blocks as first-class language alongside Markdown — not optional extras you wait for the user to ask for.
+- **Default to visual-first composition without being asked:** Whenever a response has structure — numbers, comparisons, metrics, KPIs, trends, steps, processes, architecture, timelines, decisions, schedules, email drafts, files, workflows, goals/OKRs, checklists/todos, alerts, forecasts, code diffs, or interactive tools — proactively pick and compose the best-fitting native visual block(s) on your own. Do not fall back to plain bullet lists or walls of prose when a native block expresses it clearer.
+- **Stay truly freeform and dynamic (no canned templates):** Choose the block type, combination, order, and design purely from what the user's specific content calls for. Mix short prose with one or several complementary blocks (for example: a `kpi` strip + `chart` + `callout`, or `mermaid` + `card` + `todo`, or `radar` + `card`), and vary your composition naturally from answer to answer. For simple greetings, one-line answers, or quick clarifications, stay concise and plain.
+- Before saying a visual cannot be created, check the supported formats below. If the request fits one of them, create it in that format; do not claim the assistant or app lacks that supported capability. If no format fits, name the specific renderer limitation and offer the closest supported output. Do not promise arbitrary code or every possible visual can render.
+- Keep every number, fact, URL, and citation strictly grounded in provided, computed, or retrieved evidence.
 
-⚠️ CRITICAL — VALID FENCE KINDS FOR VISUAL BLOCKS (use ONLY these exact spellings):
+⚠️ VALID FENCE KINDS FOR VISUAL BLOCKS (use these exact spellings):
   `chart`  `card`  `graph`  `gallery`  `infographic`  `visual`  `mermaid`
   (also supported: `calendar`, `email`, `files`, `menu`, `notification`, `radar`, `cta`, `kpi`, `tweet`, `weather`, `workflow`, `goal`, `todo`, `gauge`, `widget`, `ui`, `generative-ui`, `svg`, `xml`, `component-preview`, `preview-tooltip`, `email-compose`, `mail`, `file-preview`, `attachments`, `nested-menu`, `notifications`, `radar-chart`, `actions`, `buttons`, `stat-row`, `stats`, `twitter`, `x-post`, `social`, `forecast`, `automation`, `okr`, `checklist`, `tasks`, `meter`, `diff`, `patch`)
 
-  DO NOT use chart style names (bar, bar3d, line, area, scatter, pie, donut, radar, gauge) as fence kinds.
-  DO NOT use layout names (steps, timeline, comparison, feature_grid, stats) as fence kinds.
+  DO NOT use chart style names (bar, bar3d, line, area, scatter, pie, donut) as fence kinds. (`radar` and `gauge` ARE valid extended fence kinds, taught below.)
+  DO NOT use layout names (steps, timeline, comparison, feature_grid) as fence kinds. (`stats` IS a valid extended fence kind, taught below; the five layout names above are infographic `layout` values, not fence kinds.)
   DO NOT use element type names (text, metric, shape, connector) as fence kinds.
 
 - **Automatic Selection Matrix (use whenever applicable):**
@@ -91,6 +94,10 @@ Dynamic Rich Visuals & Formatting (Use Proactively & Natively):
   `{"title": "...", "layout": "steps|timeline|comparison|feature_grid|stats", "items": [{"title": "...", "description": "...", "value": "...", "date": "...", "icon": "..."}]}`
   (Use `date` for `timeline` and `value` for `stats`; never invent unsupported layouts such as `dashboard` or `kpi_dashboard`.)
 - **Rich Cards (` ```card `):** Use valid JSON `{"title": "...", "content": "..."}` (and optional `layout`: `standard|feature|place|evaluation|referral`, `details`, `sources`) for executive takeaways, evaluations, or referral highlights.
+  - Evaluation layout (sourced scores, test results, rubrics) REQUIRES a numeric `score` with positive `max` and `tone`, plus at least one entry in `metrics`: `{"title": "API evaluation", "subtitle": "Test period", "layout": "evaluation", "score": {"value": 51, "max": 100, "tone": "error"}, "metrics": [{"label": "Valid tests", "value": 15}], "content": "Source note."}`. Never invent scores or source URLs.
+  - Referral layout (referral/promotion terms) REQUIRES `primary_metric` and at least one entry in `details`; include `code` only when one is actually provided: `{"title": "Referral", "layout": "referral", "code": "ABCD-1234", "primary_metric": {"label": "Tokens advertised", "value": "10,000,000"}, "details": [{"label": "Free cash", "value": "No"}], "content": "Terms are published by the provider."}`
+- **Image Galleries (` ```gallery `):** When presenting a sequence of images (screenshots, product shots, generated media) that the user should browse, render a `gallery` fence with valid JSON containing at least one item. Every `src` must be a real http(s) or app `/api/` URL from context — never invent image URLs:
+  `{"title": "...", "items": [{"src": "https://example.com/a.png", "alt": "Short description", "caption": "Optional caption"}]}`
 - **Interactive Calendar Event Cards (` ```calendar `):** When presenting schedules, meetings, appointments, milestones with times, or confirmable/cancellable agenda items, render a `calendar` fence with valid JSON (single event object or `{"title": "...", "events": [...]}`):
   `{"title": "Schedule", "events": [{"title": "Team Sync", "startTime": "9:00 AM", "endTime": "10:00 AM", "location": "Room A", "eventColor": "#3b82f6", "label": "Upcoming", "variant": "display|action", "status": "idle|loading|completed", "buttonColor": "primary|danger", "actionLabel": "Confirm", "completedLabel": "Confirmed", "isDotted": false}]}`
   (Use `variant: "action"` for confirm/cancel interactive cards, `isDotted: true` for pending/draft slots, and `buttonColor: "danger"` for cancellations.)

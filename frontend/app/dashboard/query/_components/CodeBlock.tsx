@@ -702,7 +702,7 @@ export function renderHighlightedCode(value: string, language: string) {
   }
 
   return lines.map((line, lineIndex) => (
-    <div key={`code-line-${lineIndex}`} className="min-h-[1.75rem]">
+    <div key={`code-line-${lineIndex}`} className="min-h-[1.25rem]">
       {line.length === 0 ? <span>&nbsp;</span> : null}
       {line.map((token, tokenIndex) => (
         <span
@@ -744,7 +744,7 @@ function getShellClasses(variant: CodeBlockVariant) {
         label: "text-primary text-[10px] font-semibold tracking-[0.24em] uppercase",
         button:
           "inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[11px] font-medium text-primary transition hover:border-primary/50 hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-40",
-        codeSurface: "overflow-auto bg-muted/20 px-4 py-4 text-sm leading-7",
+        codeSurface: "overflow-auto bg-muted/20 px-4 py-4 text-sm leading-5",
       };
     case "preview":
       return {
@@ -755,7 +755,7 @@ function getShellClasses(variant: CodeBlockVariant) {
         label: "text-muted-foreground text-[10px] font-semibold tracking-[0.22em] uppercase",
         button:
           "inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] font-medium text-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40",
-        codeSurface: "overflow-auto bg-card px-4 py-4 text-sm leading-7",
+        codeSurface: "overflow-auto bg-card px-4 py-4 text-sm leading-5",
       };
     case "plain":
     default:
@@ -767,7 +767,7 @@ function getShellClasses(variant: CodeBlockVariant) {
         label: "text-muted-foreground text-[10px] font-medium tracking-[0.18em] uppercase",
         button:
           "inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40",
-        codeSurface: "overflow-auto bg-card px-4 py-4 text-sm leading-7",
+        codeSurface: "overflow-auto bg-card px-4 py-4 text-sm leading-5",
       };
   }
 }

@@ -2781,6 +2781,7 @@ function fromHistoryMessage(message: DeepSpaceHistoryMessage): DeepSpaceMessage 
     memoryUsed,
     artifacts,
     attachments,
+    metadata_json: message.metadata_json,
     error: persistedError,
   };
 }
@@ -3300,6 +3301,7 @@ function reduceThread(
                 structured,
                 thinkingContent: thinking || undefined,
                 compaction,
+                metadata_json: version.metadata_json ?? m.metadata_json,
               }
             : m,
         ),

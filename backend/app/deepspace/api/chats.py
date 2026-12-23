@@ -36,6 +36,7 @@ from app.auth.dependencies import (
 )
 from app.auth.rbac import require_permissions, resolve_permissions
 from app.auth.roles import is_admin_role
+from app.browser.service import BrowserApprovalError, BrowserAutomationService
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
@@ -518,13 +519,14 @@ def _serialize_message(message: Any) -> MessageSchema:
         for item in message.versions
     ]
     active_version = message.active_version
+    metadata = _safe_history_metadata(
+        active_version.metadata_json if active_version is not None else message.metadata_json
+    )
     return MessageSchema(
         id=message.id,
         role=message.role,
         content=(active_version.content if active_version is not None else message.content),
-        metadata_json=_safe_history_metadata(
-            active_version.metadata_json if active_version is not None else message.metadata_json
-        ),
+        metadata_json=metadata,
         created_at=message.created_at,
         active_version_id=message.active_version_id,
         active_version_index=(active_version.version_index if active_version is not None else 1),
@@ -1359,7 +1361,10 @@ async def create_conversation(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> ConversationSchema:
-    from app.deepspace.integrations.client_proxy import client_proxy_registry
+    from app.deepspace.integrations.client_proxy import (
+        INTERACTIVE_STORAGE_RPC_TIMEOUT_SECONDS,
+        client_proxy_registry,
+    )
 
     data = payload or ConversationCreateRequest()
     if client_proxy_registry.is_storage_connected(str(auth.tenant_id), str(auth.user_id)):
@@ -1373,6 +1378,7 @@ async def create_conversation(
                 "content_html": data.content_html,
                 "kind": CONVERSATION_KIND,
             },
+            timeout=INTERACTIVE_STORAGE_RPC_TIMEOUT_SECONDS,
             channel="storage",
         )
         repo = DeepSpaceChatRepository(db)
@@ -2612,13 +2618,121 @@ async def resolve_deepspace_approval(
     payload: ApprovalDecisionRequest,
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    resolved = DeepSpaceRuntimeStore(db).resolve_approval(
+    runtime_store = DeepSpaceRuntimeStore(db)
+    browser_service = BrowserAutomationService(db, settings)
+    browser_result: dict[str, Any] | None = None
+    browser_error_code: str | None = None
+
+    def _browser_api_error(exc: BrowserApprovalError) -> ApiError:
+        return ApiError(code=exc.code, message=exc.message, status_code=exc.status_code)
+
+    async def _resolve_browser_row(decision: str, note: str | None) -> dict[str, Any]:
+        return await browser_service.resolve_approval(
+            approval_id,
+            tenant_id=auth.tenant_id,
+            user_id=auth.user_id,
+            decision=decision,
+            note=note,
+            product="deepspace",
+            conversation_id=conversation_id,
+        )
+
+    async def _reconcile_browser_row(decision: str, note: str | None) -> None:
+        """Bring a still-pending browser row to the recorded runtime decision.
+
+        Terminal browser states (already resolved with either decision, or
+        expired/cancelled) are left untouched: the resume path reads the
+        actual browser state via ``continue_after_approval`` and surfaces it
+        safely, so the two records never need to pretend to agree.
+        """
+
+        try:
+            await _resolve_browser_row(decision, note)
+        except BrowserApprovalError as exc:
+            if exc.code in {"APPROVAL_ALREADY_RESOLVED", "APPROVAL_EXPIRED"}:
+                return
+            raise _browser_api_error(exc) from exc
+
+    run = runtime_store.get_run_for_approval(
+        tenant_id=auth.tenant_id,
+        user_id=auth.user_id,
+        conversation_id=conversation_id,
+        approval_id=approval_id,
+    )
+    if run is None:
+        raise ApiError(
+            code="APPROVAL_NOT_FOUND",
+            message="Approval request not found.",
+            status_code=404,
+        )
+    checkpoint = run.checkpoint if isinstance(run.checkpoint, dict) else {}
+    pending = checkpoint.get("pending_approval")
+    is_browser = isinstance(pending, dict) and bool(pending.get("browser"))
+
+    if is_browser and isinstance(pending, dict):
+        recorded_decision = str(pending.get("decision") or "")
+        if recorded_decision == "expired":
+            raise ApiError(
+                code="APPROVAL_EXPIRED",
+                message="Approval request has expired.",
+                status_code=410,
+            )
+        if recorded_decision in {"approved", "denied"}:
+            # The checkpoint decision is already recorded (for example a
+            # concurrent tab won the race): reconcile the browser row to it,
+            # then report the duplicate honestly.
+            recorded_note = pending.get("resolution_note")
+            await _reconcile_browser_row(
+                recorded_decision,
+                str(recorded_note) if isinstance(recorded_note, str) else None,
+            )
+            raise ApiError(
+                code="APPROVAL_ALREADY_RESOLVED",
+                message="Approval request was already resolved.",
+                status_code=409,
+            )
+        expires_raw = pending.get("expires_at")
+        if isinstance(expires_raw, str) and expires_raw.strip():
+            try:
+                expires_at = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
+            except ValueError:
+                expires_at = None
+            if expires_at is not None:
+                if expires_at.tzinfo is None:
+                    expires_at = expires_at.replace(tzinfo=UTC)
+                if expires_at <= datetime.now(UTC):
+                    # Expire both records together: the browser row (which
+                    # raises 410 after expiring itself) and the runtime
+                    # checkpoint/message card. Neither side stays actionable.
+                    try:
+                        await _resolve_browser_row(payload.decision, payload.note)
+                    except BrowserApprovalError:
+                        pass
+                    runtime_store.expire_approval(
+                        tenant_id=auth.tenant_id,
+                        user_id=auth.user_id,
+                        conversation_id=conversation_id,
+                        approval_id=approval_id,
+                    )
+                    raise ApiError(
+                        code="APPROVAL_EXPIRED",
+                        message="Approval request has expired.",
+                        status_code=410,
+                    )
+
+    # Record the runtime decision first. If the run is gone or already
+    # resolved, the browser row stays untouched (no divergence); the resume
+    # worker is the only path that executes anything, and it re-reads the
+    # browser approval state before acting.
+    resolved = runtime_store.resolve_approval(
         tenant_id=auth.tenant_id,
         user_id=auth.user_id,
         conversation_id=conversation_id,
         approval_id=approval_id,
         decision=payload.decision,
+        note=payload.note,
     )
     if resolved is None:
         raise ApiError(
@@ -2627,17 +2741,46 @@ async def resolve_deepspace_approval(
             status_code=404,
         )
     if resolved.get("status") == "already_resolved":
+        if is_browser:
+            recorded_decision = str(resolved.get("decision") or payload.decision)
+            if recorded_decision in {"approved", "denied"}:
+                await _reconcile_browser_row(recorded_decision, payload.note)
         raise ApiError(
             code="APPROVAL_ALREADY_RESOLVED",
             message="Approval request was already resolved.",
             status_code=409,
         )
-    return {
+
+    if is_browser:
+        try:
+            browser_result = await _resolve_browser_row(payload.decision, payload.note)
+        except BrowserApprovalError as exc:
+            # The runtime decision is already recorded and governs the resume
+            # stream; a terminal browser row (expired/cancelled/resolved
+            # concurrently) is reported by continue_after_approval on resume.
+            # Surface the code instead of pretending full convergence.
+            browser_error_code = exc.code
+
+    response = {
         "approval_id": approval_id,
         "decision": payload.decision,
         "tool_name": resolved.get("tool_name"),
         "status": "resolved",
     }
+    if is_browser:
+        response["browser"] = True
+        if browser_result is not None:
+            response.update(
+                {
+                    "kind": browser_result.get("kind"),
+                    "site": browser_result.get("site"),
+                    "note": browser_result.get("note"),
+                    "resume_prompt": browser_result.get("resume_prompt"),
+                }
+            )
+        elif browser_error_code is not None:
+            response["browser_error"] = browser_error_code
+    return response
 
 
 @router.post(

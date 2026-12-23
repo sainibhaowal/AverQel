@@ -2532,15 +2532,60 @@ export default function ChatClient({
     async (approvalId: string, decision: "approved" | "denied") => {
       const conversationId = getReadyConversationId();
       if (!conversationId || !approvalId) return;
-      const response = (await fetchWithAuth(
-        `/deepspace/chats/${conversationId}/approvals/${encodeURIComponent(approvalId)}`,
-        {
-          method: "POST",
-          body: JSON.stringify({ decision }),
-        },
-      )) as Response;
+      let response: Response;
+      try {
+        response = (await fetchWithAuth(
+          `/deepspace/chats/${conversationId}/approvals/${encodeURIComponent(approvalId)}`,
+          {
+            method: "POST",
+            body: JSON.stringify({ decision }),
+          },
+        )) as Response;
+      } catch (caught) {
+        toast.error(
+          caught instanceof Error ? caught.message : "Unable to resolve the approval request.",
+        );
+        return;
+      }
       if (!response.ok) {
-        toast.error("Unable to resolve the MCP approval request.");
+        let code = "";
+        let message = `Unable to resolve the approval request (HTTP ${response.status}).`;
+        try {
+          const payload = (await response.json()) as {
+            error?: { code?: string; message?: string };
+            code?: string;
+            message?: string;
+          };
+          code = (payload.error?.code || payload.code || "").toString();
+          message = payload.error?.message || payload.message || message;
+        } catch {
+          // Keep the status-based fallback message.
+        }
+        if (code === "APPROVAL_EXPIRED") {
+          toast.error(message || "This browser approval has expired. Request it again to continue.");
+        } else if (code === "APPROVAL_ALREADY_RESOLVED") {
+          // A concurrent tab already recorded the decision; resume so the
+          // worker can reconcile and continue safely.
+          if (getReadyConversationId() === conversationId) {
+            pendingHistorySyncRef.current = true;
+            await startScopedStream({
+              endpoint: "/deepspace/chats/stream",
+              body: {
+                conversation_id: conversationId,
+                resume_approval_id: approvalId,
+                thinking_enabled: thinkingEnabled,
+                reasoning_effort: activeReasoningEffort,
+              },
+            });
+          }
+          return;
+        } else if (code === "APPROVAL_INVALID" || code === "INVALID_DECISION") {
+          toast.error(message || "That approval decision is not valid.");
+        } else if (code === "APPROVAL_NOT_FOUND") {
+          toast.error(message || "The approval request is no longer available.");
+        } else {
+          toast.error(message || `Unable to resolve the approval request (HTTP ${response.status}).`);
+        }
         return;
       }
       if (getReadyConversationId() !== conversationId) return;
@@ -4067,6 +4112,11 @@ export default function ChatClient({
                       variant="floating"
                       currentConversationId={state.currentConversationId}
                       onConversationRenamed={onConversationRenamed}
+                      onConversationsDeleted={(ids) => {
+                        for (const id of ids) {
+                          handleConversationUnavailable(id);
+                        }
+                      }}
                       onSelectConversation={(id) => {
                         onSelectNote?.(id);
                         setHistoryOpen(false);

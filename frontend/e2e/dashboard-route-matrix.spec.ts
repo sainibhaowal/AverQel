@@ -17,6 +17,55 @@ const authenticatedRoutes = [
 test.describe("authenticated dashboard route matrix", () => {
   test.describe.configure({ timeout: 60_000 });
 
+  test("does not preload dashboard stylesheets that are never used", async ({
+    authenticatedPage,
+  }) => {
+    const unusedStylesheetWarnings: string[] = [];
+    authenticatedPage.on("console", (message) => {
+      if (
+        message.type() === "warning" &&
+        message.text().includes("was preloaded using link preload but not used") &&
+        /\/_next\/static\/chunks\/[^\s"']+\.css/.test(message.text())
+      ) {
+        unusedStylesheetWarnings.push(message.text());
+      }
+    });
+
+    await authenticatedPage.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(
+      authenticatedPage.locator('nav a[href="/dashboard"]').first(),
+    ).toBeVisible();
+    await authenticatedPage.waitForTimeout(3_500);
+
+    expect(unusedStylesheetWarnings).toEqual([]);
+  });
+
+  test("loads and animates the Aevora dashboard mark", async ({ authenticatedPage }) => {
+    await authenticatedPage.goto("/dashboard", { waitUntil: "domcontentloaded" });
+
+    const aevoraMark = authenticatedPage.locator("img.aevora-nav-orb").first();
+    await expect(aevoraMark).toBeVisible();
+    await expect
+      .poll(() => aevoraMark.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(aevoraMark).toHaveCSS("animation-name", "aevora-nav-orb-breathe");
+
+    const brokenVisibleImages = await authenticatedPage.locator("img").evaluateAll((images) =>
+      (images as HTMLImageElement[])
+        .filter((image) => {
+          const bounds = image.getBoundingClientRect();
+          const inViewport =
+            bounds.width > 0 &&
+            bounds.height > 0 &&
+            bounds.bottom > 0 &&
+            bounds.top < window.innerHeight;
+          return inViewport && (!image.complete || image.naturalWidth === 0);
+        })
+        .map((image) => image.currentSrc || image.src),
+    );
+    expect(brokenVisibleImages).toEqual([]);
+  });
+
   test("renders the requested DeepSpace logo in the aligned nav slot", async ({
     authenticatedPage,
   }) => {

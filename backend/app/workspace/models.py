@@ -1,11 +1,11 @@
-"""SQLAlchemy models for AverQel workspace todos, personas/playbooks, and pinned items."""
+"""SQLAlchemy models for AverQel workspace todos, personas/playbooks, pinned items, and briefing cache."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Index, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.ids import generate_uuid7_with_fallback
@@ -99,4 +99,40 @@ class WorkspacePin(Base):
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+
+
+class WorkspaceBriefingSnapshot(Base):
+    """Persisted AI-generated OpenUI Lang Daily Briefing per tenant and user."""
+
+    __tablename__ = "workspace_briefing_snapshots"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "user_id",
+            name="uq_workspace_briefing_snapshots_tenant_user",
+        ),
+        Index(
+            "ix_workspace_briefing_snapshots_tenant_user",
+            "tenant_id",
+            "user_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    tenant_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    openui_code: Mapped[str] = mapped_column(Text, nullable=False)
+    provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    lanes_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
     )

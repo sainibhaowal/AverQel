@@ -1237,7 +1237,7 @@ const VisualMarkdownRenderer = memo(function VisualMarkdownRenderer({
           );
         }
         return (
-          <pre className="my-4 max-h-[min(50vh,35rem)] overflow-auto overscroll-contain rounded-xl border border-white/10 bg-black/30 p-4 text-xs leading-6 text-cyan-100">
+          <pre className="my-4 max-h-[min(50vh,35rem)] overflow-auto overscroll-contain rounded-xl border border-white/10 bg-black/30 p-4 text-xs leading-5 text-cyan-100">
             <code
               className={`${className ?? ""} block min-w-max font-mono [font-variant-ligatures:none]`}
               data-code-language={fenceLanguage || "text"}
@@ -1390,7 +1390,13 @@ const VisualMarkdownRenderer = memo(function VisualMarkdownRenderer({
         </span>
       ),
     }),
-    [callbacks, compact, streaming, visualCache],
+    [
+      callbacks,
+      compact,
+      messageId,
+      streaming,
+      visualCache,
+    ],
   );
   // Stream events are already batched once per animation frame by
   // useDeepSpaceStream. Deferring a second time here caused each new delta to

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 import uuid
 from typing import Any
@@ -11,7 +12,13 @@ from urllib.parse import urlparse
 from fastapi import WebSocket
 
 from app.auth.dependencies import AuthContext
-from app.voice.services.aevora_tools import execute_aevora_tool, tool_phase_for_name
+from app.voice.services.aevora_tools import (
+    aevora_tool_result_status,
+    browser_pending_payload,
+    browser_tool_request_summary,
+    execute_aevora_tool,
+    tool_phase_for_name,
+)
 
 
 def _safe_aevora_display_url(value: Any) -> str | None:
@@ -28,6 +35,8 @@ def _safe_aevora_display_url(value: Any) -> str | None:
 def _aevora_tool_request_summary(name: str, args: dict[str, Any]) -> str:
     if name == "web_search":
         return str(args.get("query") or "Web search")[:240]
+    if name == "browser_task":
+        return browser_tool_request_summary(args)
     if name in {"read_url", "web_fetch"}:
         return _safe_aevora_display_url(args.get("url")) or "Web page"
     if name in {
@@ -52,8 +61,71 @@ def _aevora_tool_request_summary(name: str, args: dict[str, Any]) -> str:
 
 
 def _aevora_tool_display_result(name: str, result: dict[str, Any]) -> dict[str, Any] | None:
-    if result.get("error"):
+    if result.get("error") or result.get("status") == "pending_approval":
         return None
+
+    if name == "browser_task":
+        elements: list[dict[str, Any]] = []
+        raw_elements = result.get("elements")
+        if isinstance(raw_elements, list):
+            for item in raw_elements[:80]:
+                if not isinstance(item, dict):
+                    continue
+                ref = item.get("ref")
+                if not isinstance(ref, str) or not re.match(r"^e[1-9]\d{0,2}$", ref):
+                    continue
+                element: dict[str, Any] = {"ref": ref}
+                for key, limit in (
+                    ("tag", 20),
+                    ("role", 40),
+                    ("label", 200),
+                    ("input_type", 30),
+                ):
+                    value = item.get(key)
+                    if isinstance(value, str) and value.strip():
+                        element[key] = value[:limit]
+                href = _safe_aevora_display_url(item.get("href"))
+                if href:
+                    element["href"] = href
+                if isinstance(item.get("checked"), bool):
+                    element["checked"] = item["checked"]
+                if item.get("required") is True:
+                    element["required"] = True
+                raw_options = item.get("options")
+                if isinstance(raw_options, list):
+                    options = []
+                    for option in raw_options[:12]:
+                        if not isinstance(option, dict):
+                            continue
+                        options.append(
+                            {
+                                "value": str(option.get("value") or "")[:80],
+                                "label": str(option.get("label") or "")[:80],
+                            }
+                        )
+                    if options:
+                        element["options"] = options
+                elements.append(element)
+        remaining = result.get("remaining_actions")
+        return {
+            "kind": "browser",
+            "action": str(result.get("action") or "")[:40],
+            "status": str(result.get("status") or "ok")[:32],
+            "site": str(result.get("site") or "")[:253],
+            "url": _safe_aevora_display_url(result.get("url")) or "",
+            "title": str(result.get("title") or "")[:300],
+            "text": str(result.get("text") or "")[:6000],
+            "elements": elements,
+            "remaining_actions": (
+                max(0, min(int(remaining), 1000)) if isinstance(remaining, int) else 0
+            ),
+            **(
+                {"blocked_site": str(result.get("blocked_site") or "")[:253]}
+                if result.get("blocked_site")
+                else {}
+            ),
+            **({"dialog": str(result.get("dialog") or "")[:300]} if result.get("dialog") else {}),
+        }
 
     if name == "web_search":
         items = result.get("results")
@@ -157,6 +229,12 @@ def _aevora_tool_display_result(name: str, result: dict[str, Any]) -> dict[str, 
 
 
 def _aevora_tool_error_summary(name: str, result: dict[str, Any]) -> str | None:
+    if name == "browser_task":
+        if result.get("status") == "pending_approval":
+            return None
+        if result.get("status") == "blocked_site":
+            blocked = str(result.get("blocked_site") or "another site")[:120]
+            return f"Navigation to {blocked} was blocked because that site is not approved."
     error = result.get("error")
     if not error:
         return None
@@ -222,8 +300,9 @@ async def _execute_tool_with_events(
         session_id=session_id,
     )
     duration_ms = max(1, int((time.monotonic() - started) * 1000))
-    status = "error" if isinstance(result, dict) and result.get("error") else "done"
-    result_event = {
+    pending = browser_pending_payload(result)
+    status = aevora_tool_result_status(call_name, result)
+    result_event: dict[str, Any] = {
         "type": "tool_result",
         "tool_call_id": call_id,
         "name": call_name,
@@ -233,6 +312,8 @@ async def _execute_tool_with_events(
         "display_result": _aevora_tool_display_result(call_name, result),
         "error": _aevora_tool_error_summary(call_name, result),
     }
+    if pending is not None:
+        result_event["pending_approval"] = pending
     if event_send_lock is None:
         await websocket.send_json(result_event)
     else:
@@ -299,6 +380,18 @@ async def _execute_tool_batch(
 
         return list(await asyncio.gather(*(execute_limited(call) for call in calls)))
     results = []
+    pending_approval_seen = False
     for call in calls:
-        results.append(await execute(call))
+        if pending_approval_seen:
+            results.append(
+                {
+                    "status": "blocked",
+                    "error": "Skipped because a browser approval is pending.",
+                }
+            )
+            continue
+        result = await execute(call)
+        results.append(result)
+        if browser_pending_payload(result) is not None:
+            pending_approval_seen = True
     return results

@@ -56,7 +56,7 @@ export const CalendarEventCard: FC<CalendarEventCardProps> = ({
         hasAction ? "items-end justify-between" : "items-start",
         isDotted
           ? "border-2 border-dashed"
-          : "border border-slate-900/10 dark:border-white/10",
+          : "border border-border/70 dark:border-white/10",
         className,
       )}
       style={{

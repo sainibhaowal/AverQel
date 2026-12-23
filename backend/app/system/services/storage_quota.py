@@ -545,14 +545,14 @@ class StorageQuotaService:
     ) -> StorageUsage:
         """Lock the tenant row, then reject a write that would exceed its plan.
 
-        The tenant-row lock closes the check/write race for the existing
-        request transaction. It does not alter any existing tenant data.
+        A NO KEY UPDATE lock serializes quota writers for the existing request
+        transaction while allowing foreign-key checks such as audit inserts.
         """
         safe_additional = max(0, int(additional_bytes))
         safe_replacing = max(0, int(replacing_bytes))
         set_db_tenant_context(self.db, tenant_id)
         self.db.execute(
-            select(Tenant.id).where(Tenant.id == tenant_id).with_for_update()
+            select(Tenant.id).where(Tenant.id == tenant_id).with_for_update(key_share=True)
         ).scalar_one()
         plan = (
             resolve_storage_plan(roles)
@@ -638,7 +638,7 @@ class StorageQuotaService:
         ttl = max(1, min(int(ttl_seconds), 24 * 60 * 60))
         set_db_tenant_context(self.db, tenant_id)
         self.db.execute(
-            select(Tenant.id).where(Tenant.id == tenant_id).with_for_update()
+            select(Tenant.id).where(Tenant.id == tenant_id).with_for_update(key_share=True)
         ).scalar_one()
         plan = (
             resolve_storage_plan(roles)
@@ -736,7 +736,7 @@ class StorageQuotaService:
     ) -> TenantStorageAllocation:
         """Create or safely upgrade the durable tenant allocation."""
         self.db.execute(
-            select(Tenant.id).where(Tenant.id == tenant_id).with_for_update()
+            select(Tenant.id).where(Tenant.id == tenant_id).with_for_update(key_share=True)
         ).scalar_one()
         allocation = self.db.execute(
             select(TenantStorageAllocation)

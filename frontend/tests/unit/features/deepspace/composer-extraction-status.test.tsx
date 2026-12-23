@@ -83,6 +83,25 @@ describe("Composer file extraction status", () => {
     });
   });
 
+  it("renders file and Library actions as separate 32px rounded-square controls", () => {
+    render(
+      <Composer
+        conversationId="conversation-1"
+        query=""
+        isStreaming={false}
+        onQueryChange={vi.fn()}
+        onSubmit={vi.fn()}
+        onStop={vi.fn()}
+      />,
+    );
+
+    for (const label of ["Attach files from your device", "Attach an existing Library file"]) {
+      const button = screen.getByRole("button", { name: label });
+      expect(button).toHaveClass("h-8", "w-8", "rounded-lg");
+      expect(button.closest(".deepspace-attachment-actions")).toHaveClass("gap-1.5");
+    }
+  });
+
   it("shows that upload-time OCR ran on a completed image attachment", async () => {
     render(
       <Composer

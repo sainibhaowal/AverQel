@@ -13,6 +13,10 @@ from celery import Task
 from sqlalchemy import select, text
 
 from app.auth.dependencies import AuthContext
+from app.automations.models.automation import Automation
+from app.automations.models.automation_run import AutomationRun
+from app.automations.notifications import publish_run_event
+from app.automations.service import AutomationService
 from app.core.config import get_settings
 from app.deepspace.models.artifact_job import DeepSpaceArtifactJob
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
@@ -27,7 +31,11 @@ from app.deepspace.services.run_events import (
 from app.deepspace.services.runtime_store import DeepSpaceRuntimeStore
 from app.deepspace.services.task_loop import DeepSpaceTaskLoopStore
 from app.deepspace.services.turn_queue import DeepSpaceTurnQueueStore
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.platform.database.session import (
+    get_session_factory,
+    set_db_tenant_context,
+    set_db_user_context,
+)
 from app.platform.worker.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -234,6 +242,59 @@ def run_deepspace_task(
             run.completed_at = datetime.now(UTC)
         session.commit()
 
+    def update_automation_run(status: str, error: str | None = None) -> None:
+        if not request_id.startswith("automation-"):
+            return
+        # AutomationRun status is constrained; awaiting states mean the turn
+        # is still in progress from the automation's point of view.
+        effective_status = status
+        if effective_status not in {"queued", "running", "completed", "failed", "cancelled"}:
+            effective_status = "running"
+        run = session.execute(
+            select(AutomationRun).where(
+                AutomationRun.request_id == request_id,
+                AutomationRun.tenant_id == parsed_tenant_id,
+                AutomationRun.user_id == parsed_user_id,
+            )
+        ).scalar_one_or_none()
+        if run is None:
+            return
+        previous_status = run.status
+        run.status = effective_status
+        run.error = error[:2000] if error else None
+        if effective_status == "running":
+            run.started_at = datetime.now(UTC)
+        if effective_status in {"completed", "failed", "cancelled"}:
+            run.completed_at = datetime.now(UTC)
+        session.commit()
+        if (
+            effective_status in {"completed", "failed", "cancelled"}
+            and previous_status == "running"
+        ):
+            # Terminal DeepSpace turn for an automation run: announce it
+            # (realtime popup / Aevora speech) and advance the schedule.
+            # The durable DeepSpace-run notification from run_events remains
+            # the Notification Centre entry, so no duplicate is created here.
+            try:
+                automation = session.execute(
+                    select(Automation).where(
+                        Automation.id == run.automation_id,
+                        Automation.tenant_id == parsed_tenant_id,
+                        Automation.user_id == parsed_user_id,
+                    )
+                ).scalar_one_or_none()
+                if automation is not None:
+                    publish_run_event(
+                        settings=settings,
+                        automation=automation,
+                        run=run,
+                        status=effective_status,
+                    )
+                    AutomationService(session, settings).advance_next_run(automation=automation)
+            except Exception:  # noqa: BLE001 - bookkeeping must not fail the turn
+                session.rollback()
+                logger.warning("Automation run finalization failed", exc_info=True)
+
     try:
         lock_acquired = bool(lock.set(lock_key, lock_token, nx=True, ex=_WORKER_LOCK_TTL_SECONDS))
         last_lock_refresh = time.monotonic()
@@ -241,6 +302,7 @@ def run_deepspace_task(
             return "already-running"
         session.execute(text("SET ROLE aks_app"))
         set_db_tenant_context(session, parsed_tenant_id)
+        set_db_user_context(session, parsed_user_id)
         queued_turn = None
         if parsed_conversation_id is not None:
             queued_turn = session.execute(
@@ -259,6 +321,7 @@ def run_deepspace_task(
             return f"already-{queued_turn.status}"
         finalize_queue = True
         update_schedule_run("running")
+        update_automation_run("running")
         if lock.get(cancellation_key(parsed_tenant_id, parsed_user_id, request_id)):
             terminal_status = "cancelled"
             terminal_run_status = "cancelled"
@@ -281,6 +344,7 @@ def run_deepspace_task(
                     ),
                 )
             update_schedule_run("cancelled")
+            update_automation_run("cancelled")
             if resolved_conversation_id is not None:
                 # The API has already marked the durable run ``cancelling``.
                 # This early-return path does not enter ChatService, which
@@ -449,6 +513,7 @@ def run_deepspace_task(
         }:
             terminal_status = "completed"
         update_schedule_run(terminal_status)
+        update_automation_run(terminal_status)
         return terminal_status
     except Exception:  # noqa: BLE001
         terminal_status = "failed"
@@ -457,6 +522,7 @@ def run_deepspace_task(
         logger.exception("Detached DeepSpace run failed", extra={"request_id": request_id})
         try:
             update_schedule_run("failed", "DeepSpace run failed")
+            update_automation_run("failed", "DeepSpace run failed")
         except Exception:  # noqa: BLE001
             session.rollback()
         try:

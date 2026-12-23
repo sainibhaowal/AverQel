@@ -60,8 +60,8 @@ export default function WhatIsAverQelPage() {
         <p>
           The open-source repository contains optional services and integrations. A feature is
           available in a deployment only when its version, configuration, credentials, workers, and
-          dependent services are present and healthy. Release notes and deployment evidence—not a
-          source page alone—establish what is live.
+          dependent services are present and healthy. Release notes and deployment evidence, not a
+          source page alone, establish what is live.
         </p>
       </DocsSection>
     </DocsShell>

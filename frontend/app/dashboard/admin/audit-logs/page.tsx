@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import {
   ScrollText,
   Activity,
@@ -113,6 +114,18 @@ interface AuditLogItem {
   details?: Record<string, string>;
 }
 
+interface PlatformAdminAccessResponse {
+  allowed: boolean;
+  reason?:
+    | "ADMIN_ROLE_REQUIRED"
+    | "PLATFORM_ADMIN_ALLOWLIST_REQUIRED"
+    | "ADMIN_MFA_SETUP_REQUIRED"
+    | "ADMIN_MFA_REQUIRED"
+    | null;
+}
+
+type PlatformAdminAccessState = "checking" | "allowed" | "denied" | "unavailable";
+
 const SECURITY_DETAIL_KEYS = new Set([
   "auth_method",
   "email_verified",
@@ -129,9 +142,13 @@ const SECURITY_DETAIL_KEYS = new Set([
 
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
+  const [adminAccessState, setAdminAccessState] = useState<PlatformAdminAccessState>("checking");
+  const [adminAccessReason, setAdminAccessReason] = useState<string | null>(null);
+  const [adminAccessError, setAdminAccessError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [auditPermissionDenied, setAuditPermissionDenied] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [limit, setLimit] = useState(50);
   const [actionFilter, setActionFilter] = useState("");
@@ -141,6 +158,32 @@ export default function AuditLogsPage() {
   const [appliedAccountUserId, setAppliedAccountUserId] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const checkPlatformAdminAccess = useCallback(async () => {
+    try {
+      const response = (await fetchWithAuth("/admin/access")) as Response;
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(
+          payload?.error?.message || `Could not verify platform admin access (${response.status}).`,
+        );
+      }
+
+      const payload = (await response.json()) as PlatformAdminAccessResponse;
+      if (!payload.allowed) {
+        setAdminAccessReason(payload.reason ?? "FORBIDDEN");
+        setAdminAccessState("denied");
+        return;
+      }
+
+      setAdminAccessState("allowed");
+    } catch (error) {
+      setAdminAccessError(
+        error instanceof Error ? error.message : "Could not verify platform admin access.",
+      );
+      setAdminAccessState("unavailable");
+    }
+  }, []);
+
   const fetchLogs = useCallback(
     async (cursor: string | null = null, append = false) => {
       if (append) {
@@ -149,6 +192,7 @@ export default function AuditLogsPage() {
         setLoading(true);
       }
       setErrorMessage(null);
+      setAuditPermissionDenied(false);
       try {
         const params = new URLSearchParams({ limit: limit.toString() });
         if (cursor) params.append("cursor", cursor);
@@ -157,6 +201,24 @@ export default function AuditLogsPage() {
         if (appliedAccountUserId) params.append("account_user_id", appliedAccountUserId);
 
         const res = (await fetchWithAuth(`/admin/audit-logs?${params.toString()}`)) as Response;
+        if (res.status === 403) {
+          const payload = (await res.json().catch(() => null)) as {
+            error?: { details?: { missing_permissions?: unknown } };
+          } | null;
+          const missingPermissions = payload?.error?.details?.missing_permissions;
+          const missingAuditPermission =
+            Array.isArray(missingPermissions) &&
+            missingPermissions.includes("admin:audit_logs:read");
+          setAuditPermissionDenied(missingAuditPermission);
+          setErrorMessage(
+            missingAuditPermission
+              ? "This platform administrator session does not have permission to read audit logs. Ask a platform administrator to review the admin:audit_logs:read permission."
+              : "The server denied the audit-log request. Reload this page to recheck platform-admin access or ask the deployment operator for help.",
+          );
+          setLogs([]);
+          setNextCursor(null);
+          return;
+        }
         if (!res.ok) {
           throw new Error(`Failed to load audit logs (${res.status})`);
         }
@@ -186,8 +248,26 @@ export default function AuditLogsPage() {
   );
 
   useEffect(() => {
-    queueMicrotask(() => void fetchLogs());
-  }, [fetchLogs]);
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void checkPlatformAdminAccess();
+    });
+    return () => {
+      active = false;
+    };
+  }, [checkPlatformAdminAccess]);
+
+  useEffect(() => {
+    if (adminAccessState !== "allowed") return;
+
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void fetchLogs();
+    });
+    return () => {
+      active = false;
+    };
+  }, [adminAccessState, fetchLogs]);
 
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
@@ -221,6 +301,81 @@ export default function AuditLogsPage() {
       timeStyle: "medium",
     }).format(date)} UTC`;
   };
+
+  if (adminAccessState !== "allowed") {
+    return (
+      <div className="space-y-6">
+        <DashboardSectionHeader
+          title="Audit Logs"
+          subtitle="Platform-Wide Security Event History"
+          icon={ScrollText}
+          accentClassName="bg-rose-500 text-rose-500"
+          accentGlowClassName="shadow-[0_0_20px_rgba(244,63,94,0.4)]"
+          backHref="/dashboard"
+          backLabel="Back To Dashboard"
+        />
+
+        {adminAccessState === "checking" ? (
+          <section className="glass-card p-6 text-sm text-slate-400" role="status">
+            Checking platform administrator access…
+          </section>
+        ) : adminAccessState === "denied" ? (
+          <section className="glass-card space-y-3 p-6" role="status">
+            <h2 className="text-foreground text-sm font-semibold">
+              Platform administrator access required
+            </h2>
+            {adminAccessReason === "PLATFORM_ADMIN_ALLOWLIST_REQUIRED" ? (
+              <p className="text-muted-foreground text-sm leading-6">
+                This account has the admin role, but its email is not configured in the deployment’s
+                platform-admin allowlist. Ask the AverQel deployment operator to authorize this
+                account.
+              </p>
+            ) : adminAccessReason === "ADMIN_MFA_SETUP_REQUIRED" ? (
+              <div className="text-muted-foreground space-y-2 text-sm leading-6">
+                <p>Set up authenticator MFA before viewing platform-wide audit logs.</p>
+                <Link
+                  href="/dashboard/settings/profile"
+                  className="text-primary inline-flex font-medium underline-offset-4 hover:underline"
+                >
+                  Open account security settings
+                </Link>
+              </div>
+            ) : adminAccessReason === "ADMIN_MFA_REQUIRED" ? (
+              <p className="text-muted-foreground text-sm leading-6">
+                Sign out and sign in again, then complete the authenticator challenge to establish an
+                MFA-verified administrator session.
+              </p>
+            ) : (
+              <p className="text-muted-foreground text-sm leading-6">
+                This account is not authorized to view platform-wide audit logs.
+              </p>
+            )}
+          </section>
+        ) : (
+          <section className="glass-card space-y-3 p-6" role="alert">
+            <h2 className="text-foreground text-sm font-semibold">
+              Could not check platform administrator access
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              {adminAccessError ?? "The access check could not be completed."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setAdminAccessState("checking");
+                setAdminAccessReason(null);
+                setAdminAccessError(null);
+                void checkPlatformAdminAccess();
+              }}
+              className="theme-panel-muted text-foreground border-glass-border rounded-lg border px-3 py-2 text-sm"
+            >
+              Try again
+            </button>
+          </section>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -482,7 +637,7 @@ export default function AuditLogsPage() {
                     <div className="flex flex-col items-center gap-3">
                       <XCircle size={18} className="text-primary" />
                       <span className="text-sm font-bold tracking-widest text-red-400 uppercase">
-                        Failed To Load
+                        {auditPermissionDenied ? "Audit Permission Required" : "Failed To Load"}
                       </span>
                       <p className="text-muted-foreground text-xs">{errorMessage}</p>
                       <button

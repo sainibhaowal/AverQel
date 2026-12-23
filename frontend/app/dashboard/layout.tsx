@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import aevoraNavOrbStyles from "@/app/dashboard/aevora/NavOrb.module.css";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -31,6 +30,7 @@ import {
   Mail,
   Bookmark,
   Zap,
+  Clock,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -52,7 +52,8 @@ import { hasAdminRole, hasNamedRole } from "@/lib/roles";
 import DisabledOverlay from "@/components/auth/DisabledOverlay";
 import CodexRuntimeBridge from "@/components/providers/CodexRuntimeBridge";
 import { VoiceAssistantProvider } from "@/app/context/VoiceAssistantContext";
-import { AevoraGlobalFloatingPill } from "@/app/dashboard/aevora/_components/Overlay";
+import { AevoraGlobalFloatingPill } from "@/app/dashboard/aevora/_components/AevoraGlobalFloatingPill";
+import { AutomationAnnouncer } from "@/app/dashboard/automations/_components/AutomationAnnouncer";
 
 type NavLeaf = {
   name: string;
@@ -95,6 +96,11 @@ const BASE_NAV_ITEMS: NavItem[] = [
     ),
   },
   {
+    name: "Automations",
+    href: "/dashboard/automations",
+    icon: <Clock size={18} />,
+  },
+  {
     name: "Aevora",
     href: "/dashboard/aevora",
     icon: (
@@ -103,7 +109,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
         alt=""
         width={18}
         height={18}
-        className={`shrink-0 object-contain ${aevoraNavOrbStyles.orb}`}
+        className="aevora-nav-orb shrink-0 object-contain"
       />
     ),
   },
@@ -188,6 +194,12 @@ function DashboardNavLink({
   isMobile: boolean;
   onClick?: () => void;
 }) {
+  const hasHeavyRouteStyles =
+    item.href === "/dashboard/documents" ||
+    item.href === "/dashboard/briefing" ||
+    item.href === "/dashboard/query" ||
+    item.href === "/dashboard/deepspace" ||
+    item.href === "/dashboard/aevora";
   const isActive = item.exact
     ? pathname === item.href
     : pathname.startsWith(item.href) && (item.href !== "/dashboard" || pathname === "/dashboard");
@@ -203,7 +215,13 @@ function DashboardNavLink({
     .join(" ");
 
   return (
-    <Link href={item.href} data-active={isActive} onClick={onClick} className={className}>
+    <Link
+      href={item.href}
+      prefetch={hasHeavyRouteStyles ? false : undefined}
+      data-active={isActive}
+      onClick={onClick}
+      className={className}
+    >
       <motion.div
         className={`relative z-10 flex h-full w-full items-center ${!sidebarOpen && !isMobile ? "justify-center gap-0 px-0" : "gap-3 px-3"}`}
         whileTap={{ scale: 0.96 }}
@@ -610,6 +628,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <DisabledOverlay isVisible={shouldShowDisabledOverlay} />
         <WelcomeFlow />
         <AevoraGlobalFloatingPill isAevoraRoute={pathname.startsWith("/dashboard/aevora")} />
+        <AutomationAnnouncer />
       </div>
       </VoiceAssistantProvider>
     </AuthGuard>

@@ -238,6 +238,16 @@ class Settings(BaseSettings):
     deepspace_sandbox_url: str | None = None
     deepspace_sandbox_token: str | None = None
     deepspace_sandbox_timeout_seconds: int = Field(default=20, ge=1, le=30)
+    # Native browser automation is off unless the separately isolated browser
+    # worker is deployed and authenticated. The API never launches a browser,
+    # uses host/desktop sessions, or talks to target sites directly.
+    browser_worker_enabled: bool = False
+    browser_worker_url: str | None = None
+    browser_worker_token: str | None = None
+    browser_worker_timeout_seconds: int = Field(default=20, ge=5, le=30)
+    browser_worker_session_ttl_seconds: int = Field(default=300, ge=60, le=600)
+    browser_worker_approval_ttl_seconds: int = Field(default=1800, ge=300, le=86400)
+    browser_worker_handoff_ttl_seconds: int = Field(default=900, ge=60, le=3600)
 
     # Interactive DeepSpace transport safety. This bounds an idle provider
     # stream, but never limits the model's output token budget.  Keep the

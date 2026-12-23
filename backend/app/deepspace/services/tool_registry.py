@@ -18,7 +18,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 ToolMode = Literal["read", "write", "interactive"]
 
@@ -55,6 +55,46 @@ class SandboxExecuteArguments(ToolArguments):
     input: dict[str, Any] | None = None
     timeout_seconds: int | None = Field(default=None, ge=1, le=30)
     file_ids: list[str] | None = Field(default=None, max_length=5)
+
+
+class BrowserTaskArguments(ToolArguments):
+    action: Literal[
+        "open",
+        "observe",
+        "click",
+        "fill",
+        "press",
+        "select",
+        "scroll",
+        "back",
+        "wait",
+        "handoff",
+        "close",
+    ]
+    url: str | None = Field(default=None, min_length=8, max_length=2048)
+    ref: str | None = Field(default=None, min_length=2, max_length=6)
+    value: str | None = Field(default=None, max_length=4_000)
+    key: str | None = Field(default=None, max_length=30)
+    direction: Literal["up", "down", "top", "bottom"] | None = None
+    amount: int | None = Field(default=None, ge=50, le=5_000)
+    seconds: float | None = Field(default=None, ge=0.2, le=5)
+    message: str | None = Field(default=None, max_length=1_000)
+
+    @model_validator(mode="after")
+    def require_action_fields(self) -> BrowserTaskArguments:
+        if self.action == "open" and not str(self.url or "").strip():
+            raise ValueError("browser_task(open) requires url")
+        if self.action in {"click", "fill", "select"} and not str(self.ref or "").strip():
+            raise ValueError(f"browser_task({self.action}) requires ref")
+        if self.action == "fill" and self.value is None:
+            raise ValueError("browser_task(fill) requires value")
+        if self.action == "select" and not str(self.value or "").strip():
+            raise ValueError("browser_task(select) requires value")
+        if self.action == "press" and not str(self.key or "").strip():
+            raise ValueError("browser_task(press) requires key")
+        if self.action == "handoff" and not str(self.message or "").strip():
+            raise ValueError("browser_task(handoff) requires message")
+        return self
 
 
 class ArtifactCreateArguments(ToolArguments):
@@ -176,6 +216,13 @@ class AnalyzeArguments(ToolArguments):
 class DiscoverToolsArguments(ToolArguments):
     query: str = Field(min_length=2, max_length=1_000)
     tool_names: list[str] | None = Field(default=None, min_length=1, max_length=8)
+
+    @field_validator("tool_names", mode="before")
+    @classmethod
+    def normalize_empty_tool_names(cls, value: Any) -> Any:
+        if isinstance(value, list) and not any(str(item or "").strip() for item in value):
+            return None
+        return value
 
 
 class ReadArguments(ToolArguments):
@@ -320,7 +367,20 @@ class WorkspaceTodosArguments(ToolArguments):
 
 
 class WorkspaceBriefingArguments(ToolArguments):
-    pass
+    operation: (
+        Literal[
+            "get_briefing",
+            "get_schedule",
+            "create_schedule",
+            "pause_schedule",
+            "resume_schedule",
+            "delete_schedule",
+            "update_interval",
+        ]
+        | None
+    ) = None
+    name: str | None = Field(default=None, max_length=160)
+    interval_minutes: int | None = Field(default=None, ge=60, le=43_200)
 
 
 class WorkspaceMemoryArguments(ToolArguments):
@@ -366,6 +426,38 @@ class WorkspacePinsArguments(ToolArguments):
     search: str | None = Field(default=None, max_length=200)
 
 
+class WorkspaceAutomationsArguments(ToolArguments):
+    operation: Literal[
+        "list",
+        "get",
+        "draft",
+        "create",
+        "confirm",
+        "pause",
+        "resume",
+        "delete",
+        "runs",
+    ]
+    automation_id: str | None = Field(default=None, max_length=120)
+    natural_language: str | None = Field(default=None, max_length=2000)
+    name: str | None = Field(default=None, max_length=160)
+    description: str | None = Field(default=None, max_length=2000)
+    trigger_kind: Literal["time", "event"] | None = None
+    cadence: Literal["interval", "hourly", "daily", "weekly"] | None = None
+    interval_seconds: int | None = Field(default=None, ge=60, le=2_678_400)
+    timezone: str | None = Field(default=None, max_length=64)
+    run_time: str | None = Field(default=None, max_length=8)
+    weekday: int | None = Field(default=None, ge=0, le=6)
+    target_product: Literal["query", "deepspace", "aevora"] | None = None
+    target_prompt: str | None = Field(default=None, max_length=20_000)
+    target_conversation_id: str | None = Field(default=None, max_length=120)
+    trigger_slug: str | None = Field(default=None, max_length=256)
+    connected_account_id: str | None = Field(default=None, max_length=256)
+    event_filter: dict[str, Any] | None = None
+    trigger_config: dict[str, Any] | None = None
+    user_confirmed: bool | None = None
+
+
 _ARGUMENT_MODELS: dict[str, type[ToolArguments]] = {
     "get_tool_result": GetToolResultArguments,
     "discover_tools": DiscoverToolsArguments,
@@ -373,6 +465,7 @@ _ARGUMENT_MODELS: dict[str, type[ToolArguments]] = {
     "url_read": UrlReadArguments,
     "image_read": UrlReadArguments,
     "sandbox_execute": SandboxExecuteArguments,
+    "browser_task": BrowserTaskArguments,
     "artifact_create": ArtifactCreateArguments,
     "ask_user": AskUserArguments,
     "todo_write": TodoWriteArguments,
@@ -388,6 +481,7 @@ _ARGUMENT_MODELS: dict[str, type[ToolArguments]] = {
     "workspace_inbox_calendar": WorkspaceInboxCalendarArguments,
     "workspace_personas": WorkspacePersonasArguments,
     "workspace_pins": WorkspacePinsArguments,
+    "workspace_automations": WorkspaceAutomationsArguments,
 }
 
 _TOOL_MODES: dict[str, ToolMode] = {
@@ -404,14 +498,16 @@ _TOOL_MODES: dict[str, ToolMode] = {
     "edit": "write",
     "delete": "write",
     "sandbox_execute": "write",
+    "browser_task": "write",
     "artifact_create": "write",
     "ask_user": "interactive",
     "workspace_todos": "write",
-    "workspace_briefing": "read",
+    "workspace_briefing": "write",
     "workspace_memory": "write",
     "workspace_inbox_calendar": "write",
     "workspace_personas": "write",
     "workspace_pins": "write",
+    "workspace_automations": "write",
 }
 
 

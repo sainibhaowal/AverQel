@@ -149,7 +149,7 @@ def test_daily_briefing_aggregation():
 
 
 @pytest.mark.asyncio
-async def test_deepspace_and_aevora_workspace_tools_and_prompts():
+async def test_deepspace_and_aevora_workspace_tools_and_prompts(monkeypatch):
     for name in WORKSPACE_TOOL_NAMES:
         assert NATIVE_TOOL_REGISTRY.contains(name), f"Missing {name} in NATIVE_TOOL_REGISTRY"
 
@@ -255,6 +255,10 @@ async def test_deepspace_and_aevora_workspace_tools_and_prompts():
             return False
 
     orig_session_local = aevora_tools.SessionLocal
+    # This unit test uses SQLite, which has no PostgreSQL set_config function.
+    # PostgreSQL integration tests exercise the real tenant/user RLS context.
+    monkeypatch.setattr(aevora_tools, "set_db_tenant_context", lambda *_args: None)
+    monkeypatch.setattr(aevora_tools, "set_db_user_context", lambda *_args: None)
     aevora_tools.SessionLocal = lambda: _SessionCtx()  # type: ignore[assignment]
     try:
         pins_result = await aevora_tools.execute_aevora_tool(

@@ -44,6 +44,12 @@ security boundary.
 
 9. [OCR, Library-to-sandbox, RAG, and artifact output](07-ocr-rag-library-sandbox-artifacts.md)
 10. [Production end-to-end verification report](../release/02-production-e2e-verification.md)
+11. [Voice and realtime audio](11-voice-and-realtime-audio.md)
+12. [Rich Markdown, interactive cards, and QelConnect UI](12-rich-markdown-and-interactive-ui.md)
+13. [Workspace productivity, proactive briefing, and desktop controls](13-workspace-productivity-and-desktop.md)
+14. [Proactive automations, auto-linked DeepSpace sessions, and Aevora alerts](14-proactive-automations-and-aevora.md)
+15. [Native browser use (DeepSpace + Aevora)](15-native-browser-use.md)
+16. [Daily Briefing and OpenUI generation](16-daily-briefing-openui.md)
 
 The combined overview remains available in
 [10-advanced-workspace-capabilities.md](10-advanced-workspace-capabilities.md).

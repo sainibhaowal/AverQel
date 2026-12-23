@@ -2,8 +2,11 @@
 
 AverQel uses an authenticated, user-scoped realtime channel for durable UI
 state changes. The migrated surfaces are the DeepSpace conversation list,
-document status refreshes, and storage lifecycle/usage refreshes; existing
-DeepSpace response SSE and collection WebSockets remain unchanged.
+document status refreshes, storage lifecycle/usage refreshes, and automation
+run/proactive-alert announcements; existing DeepSpace response SSE and
+collection WebSockets remain unchanged. Note that the Daily Briefing page
+does **not** subscribe to this channel — worker-generated snapshots are picked
+up on full page load or manual Refresh only (capability 16 §8).
 
 ## Contract
 
@@ -58,32 +61,50 @@ DeepSpace answer-token streams are intentionally still dedicated per-run SSE
 channels. This prevents a high-volume model response from competing with
 low-volume application state events.
 
+Automation runs and proactive watchers publish on resource `automations`:
+`automation_completed`/`automation_failed` (payload includes
+`automation_id`, `run_id`, `trigger_source`, `target_product`,
+`conversation_id`, `href`, and advisory `speech_text`) and
+`proactive_todo_due`/`proactive_meeting_soon`/`proactive_daily_briefing`.
+The sole frontend consumer is `AutomationAnnouncer`
+(`frontend/app/dashboard/automations/_components/AutomationAnnouncer.tsx`,
+mounted inside `VoiceAssistantProvider`): it speaks `speech_text` through
+Aevora TTS only in voice mode, queues behind active speech, retains items
+while voice is off, and silently drops items unspoken after 120 s. The
+Aevora floating pill does not consume this resource. Contract:
+[`../capabilities/14-proactive-automations-and-aevora.md`](../capabilities/14-proactive-automations-and-aevora.md) §5.
+Publication is advisory: publish failures are swallowed and never fail the
+underlying run.
+
 ## Reconnect and failure behavior
 
-The frontend reconnects with exponential backoff up to ten seconds and obtains
-a fresh one-use ticket for each attempt. The affected REST snapshot handles a
-missed or trimmed cursor; the application does not delete local state or
-display an empty list during a transient connection failure. A browser refresh
-remains an emergency recovery action, not a normal synchronization step.
+The frontend uses a **module-level singleton** (`SharedRealtimeClient` in
+`frontend/lib/realtime.ts`): one `POST /realtime/ticket` and one
+`/realtime/ws` socket per browser tab, with fan-out to subscribers filtered by
+each subscriber's resource set (empty set = all events; the public
+`useRealtimeEvents(onEvent, resources)` hook signature and
+`connecting|connected|reconnecting|disconnected` states are unchanged).
+Reconnect uses exponential backoff starting at **1 s, doubling to 30 s** (was
+500 ms → 10 s) and obtains a fresh one-use ticket per attempt. The replay
+cursor persists in `localStorage` under
+`averqel_realtime_cursor:{tenantId}:{userId}` (tenant from `averqel_tenant_id`,
+user from the parsed `averqel_user.id`, both defaulting to `"unknown"`); the
+socket URL carries `?ticket=…&last_event_id=<cursor>`. Behavior rules:
 
-## Admin service metrics stream
+- A browser `online` event forces immediate reconnect (backoff reset);
+  while `navigator.onLine === false` the client stays `reconnecting` without
+  dialing.
+- Without `averqel_token` in storage the client reports `disconnected` and
+  does not dial.
+- The last unsubscribe closes the socket, clears the timer, and removes the
+  `online` listener; malformed frames are ignored.
+- `NEXT_PUBLIC_E2E_DISABLE_REALTIME=1` still disables the connection.
 
-`GET /api/v1/metrics/summary/stream` is restricted to allowlisted platform
-administrators. API and instrumented worker processes atomically update a fixed
-set of low-cardinality counters in Redis and publish a change signal. The stream
-sends an initial snapshot, then checks for updated totals at one-second
-intervals; it sends a heartbeat while idle and closes after five minutes so the
-browser can reconnect and reauthenticate. It is separate from the user-scoped
-workspace event gateway.
-
-The JSON summary endpoint reads the same counters. Totals are service-wide and
-cumulative from `metrics_started_at`; they reset if the Redis metrics hash is
-lost or cleared. `metrics_complete=false` means a process observed a failed
-counter write, so the UI labels the snapshot as partial. A Redis read or
-invalid stored value is reported as unavailable; it must never be displayed as
-a successful zero snapshot. The database count covers explicitly instrumented
-repository operations, not every SQL statement. Detailed per-process samples
-remain available through the internal Prometheus scrape endpoint.
+The affected REST snapshot handles a missed or trimmed cursor; the application
+does not delete local state or display an empty list during a transient
+connection failure. A browser refresh remains an emergency recovery action,
+not a normal synchronization step. Coverage:
+`frontend/tests/unit/shared/realtime-singleton.test.tsx`.
 
 ## Admin service metrics stream
 
@@ -116,6 +137,9 @@ tokens, encrypted secrets, raw provider content, or cross-tenant identifiers.
 
 The shared gateway covers the workspace surfaces that have durable mutation
 publishers: conversations, documents, storage, queues, DeepSpace run metrics,
-MCP state, and dashboard invalidation. Dedicated high-volume DeepSpace answer
-SSE and collection chat WebSockets remain unchanged. Decorative UI timers and
-visibility-triggered recovery loads are not data synchronization channels.
+MCP state, dashboard invalidation, and automations/proactive alerts.
+Dedicated high-volume DeepSpace answer SSE and collection chat WebSockets
+remain unchanged. Decorative UI timers and visibility-triggered recovery
+loads are not data synchronization channels. The Daily Briefing OpenUI page
+and the interactive browser panel are polling/REST surfaces and do not use
+this gateway (capabilities 15/16).

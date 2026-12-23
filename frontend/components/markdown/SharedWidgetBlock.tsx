@@ -252,7 +252,7 @@ export default function SharedWidgetBlock({
               <button
                 type="button"
                 onClick={handleDownloadHtml}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[11px] text-white/80 hover:text-white"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2 py-0.5 text-[11px] text-white/80 hover:text-white"
               >
                 <Download size={12} />
                 Download .html

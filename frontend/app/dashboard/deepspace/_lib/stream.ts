@@ -711,6 +711,10 @@ export interface DeepSpaceMessage {
   artifacts?: DeepSpaceMediaArtifact[];
   mediaStatus?: DeepSpaceMediaStatus;
   attachments?: DeepSpaceMessageAttachment[];
+  /**
+   * Persisted message metadata (`metadata_json` in the API contract).
+   */
+  metadata_json?: Record<string, unknown>;
 }
 
 export interface DeepSpaceMediaArtifact {

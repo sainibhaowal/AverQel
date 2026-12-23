@@ -125,6 +125,9 @@ def test_aevora_session_store_persists_conversations_messages_and_enforces_isola
                 "role": "assistant",
                 "text": "Got it, PostgreSQL.",
                 "ts": 2000,
+                "metadata_json": {
+                    "client_only_unrelated": "must not be persisted",
+                },
             },
         ],
     )
@@ -136,6 +139,7 @@ def test_aevora_session_store_persists_conversations_messages_and_enforces_isola
     assert len(reloaded) == 1
     assert reloaded[0]["session_id"] == created["session_id"]
     assert reloaded[0]["messages"][0]["text"] == "Remember I use PostgreSQL"
+    assert "metadata_json" not in reloaded[0]["messages"][1]
 
     # Cross-user isolation
     store_b = AevoraSessionStore(db, settings, tenant_id=tenant_id, user_id=user_b)
@@ -261,12 +265,22 @@ def test_aevora_session_and_workspace_route_payloads_match_frontend_client(
             "pinned": True,
             "provider_id": str(uuid.uuid4()),
             "model": "sonic-preview",
-            "messages": [{"id": "m1", "role": "user", "text": "hello", "ts": 1234}],
+            "messages": [
+                {"id": "m1", "role": "user", "text": "hello", "ts": 1234},
+                {
+                    "id": "m2",
+                    "role": "assistant",
+                    "text": "Contact form",
+                    "ts": 2345,
+                },
+            ],
         },
     )
     assert patch_resp.status_code == 200, patch_resp.text
     assert patch_resp.json()["pinned"] is True
     assert patch_resp.json()["model"] == "sonic-preview"
+    listed_sessions = client.get("/api/v1/voice/aevora/sessions")
+    assert listed_sessions.status_code == 200
 
     ws = AevoraWorkspaceService(settings, tenant_id=tenant_id, user_id=user_id)
     ws.save_file("notes.md", "alpha beta")

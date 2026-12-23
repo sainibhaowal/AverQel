@@ -2,7 +2,12 @@
 
 ## Tables
 
-The workspace module owns **three** dedicated tables. Memory persistence reuses the DeepSpace `agent_memory` and `agent_memory_preferences` tables (see `app/deepspace/models/agent_memory.py`).
+The workspace module owns **four** dedicated tables (the fourth,
+`workspace_briefing_snapshots`, was added after the original three). Memory
+persistence reuses the DeepSpace `agent_memory` and `agent_memory_preferences`
+tables (see `app/deepspace/models/agent_memory.py`). Briefing schedules are
+not a workspace table: they are `deepspace_schedules` rows with
+`kind="daily_briefing"` (see §Migration).
 
 ### `workspace_todos`
 
@@ -90,6 +95,39 @@ Defined in `backend/app/workspace/models.py` (`WorkspacePin`).
 - `ix_workspace_pins_message_id` — single-column on `message_id`
 - `ix_workspace_pins_tenant_user_created` — composite `(tenant_id, user_id, created_at)` — the hot path for list queries (ordered by `created_at DESC`)
 
+### `workspace_briefing_snapshots`
+
+Defined in `backend/app/workspace/models.py` (`WorkspaceBriefingSnapshot`),
+registered in `model_registry.py`. Stores the latest generated Daily Briefing
+OpenUI page per user. Full contract/lifecycle:
+[`../capabilities/16-daily-briefing-openui.md`](../capabilities/16-daily-briefing-openui.md) §6.
+
+| Column | Type | Nullable | Default | Index | Notes |
+|---|---|---|---|---|---|
+| `id` | `String` (UUID7-with-fallback) | NO | `_new_id()` | PK | Primary key |
+| `tenant_id` | `String` | NO | — | YES | **String, not a UUID FK** (unlike `DeepSpaceSchedule.tenant_id`); scope by equality |
+| `user_id` | `String` | NO | — | YES | String, no FK — **no cascade on tenant/user deletion** (orphans possible; no retention/deletion job exists) |
+| `openui_code` | `Text` | NO | — | — | Full merged OpenUI Lang program |
+| `provider` | `String(64)` | YES | — | — | Provider type that generated the snapshot |
+| `model` | `String(160)` | YES | — | — | Model name that generated the snapshot |
+| `lanes_json` | `JSON` | NO | `[]` (server default) | — | `[{id, label, status}]` incl. skipped lanes |
+| `snapshot_json` | `JSON` | NO | `{}` (server default) | — | Enriched compact snapshot (emails/memories/weather/news included — privacy note in capability 16 §3.2/§11) |
+| `generated_at` | `DateTime(timezone=True)` | NO | set on upsert | — | Generation time |
+| `updated_at` | `DateTime(timezone=True)` | NO | set on upsert | — | Same instant as `generated_at` per upsert |
+
+**Constraints/indexes:** unique `(tenant_id, user_id)`
+(`uq_workspace_briefing_snapshots_tenant_user`), composite index
+`ix_workspace_briefing_snapshots_tenant_user`, single-column tenant/user
+indexes. **Semantics:** one row per `(tenant_id, user_id)`, overwritten in
+place on every successful generation; no version column, no history, no TTL.
+Failed generation returns before upsert, so the previous snapshot survives.
+
+**Lane JSON shape** (`lanes_json` entries and the in-memory `BriefingLane`):
+`{id, label, prefix, score, components[], data, guidance}` in code;
+persisted as `[{id, label, status}]` with `status ∈ ready|empty|error|skipped`.
+The 14 lane ids, prefixes, score formulas, and skip reasons are specified in
+capability 16 §3.
+
 ## Migration
 
 **File:** `backend/alembic/versions/20261208_0001_workspace_productivity_tables.py`
@@ -100,6 +138,21 @@ Defined in `backend/app/workspace/models.py` (`WorkspacePin`).
 - **Downgrade:** Drops all three tables in reverse order
 
 The migration creates all columns, primary keys, and indexes listed above. JSON columns (`tags_json`, `subtasks_json`, `steps_json`, `metadata_json`) use SQLAlchemy `sa.JSON()` with no server default — the application layer always provides a value.
+
+**Subsequent briefing migrations** (source graph; current head `20261222_0001`):
+
+| Revision | Down revision | Change |
+| --- | --- | --- |
+| `20261220_0001` | `20261219_0002_automation_tables` | Adds `deepspace_schedules.kind` (`String(32)` NOT NULL, server default `"deepspace"`) + index |
+| `20261220_0002` | `20261220_0001` | Alters `deepspace_schedules.conversation_id` to nullable (briefing schedules are user-level jobs, `conversation_id=NULL`) |
+| `20261221_0001` | `20261220_0002` | Browser agent tables (capability 15 §4.6) |
+| `20261222_0001` | `20261221_0001` | Creates `workspace_briefing_snapshots` (above table) |
+
+No kind-based DB constraint prevents a `kind="deepspace"` row with NULL
+`conversation_id`; the regular dispatcher filters by kind. Apply migrations
+only via the isolated-test procedure first
+(`../security/isolated-test-runs.md`); the source graph is not evidence any
+target has applied them (see `../release/05-post-v1-8-0-change-index.md` §3).
 
 ## JSON payload shapes
 

@@ -34,6 +34,15 @@ from app.providers.services.voice_api_provider import (  # noqa: F401
     VOICE_PROVIDER_TYPES,
 )
 from app.system.services.cache_service import get_redis_client  # noqa: F401
+from app.voice.api.aevora_browser_routes import (
+    list_browser_approvals,  # noqa: F401
+    list_browser_sites,  # noqa: F401
+    resolve_browser_approval,  # noqa: F401
+    revoke_browser_site,  # noqa: F401
+)
+from app.voice.api.aevora_browser_routes import (
+    router as _browser_router,
+)
 from app.voice.api.aevora_sessions_routes import (
     create_aevora_session,  # noqa: F401
     delete_aevora_session,  # noqa: F401
@@ -71,6 +80,7 @@ from app.voice.api.aevora_workspace_routes import (
     router as _workspace_router,
 )
 from app.voice.schemas.aevora import (  # noqa: F401
+    AevoraBrowserApprovalDecisionRequest,
     AevoraFileEditRequest,
     AevoraFileWriteRequest,
     AevoraFolderCreateRequest,
@@ -140,6 +150,7 @@ from app.voice.services.hosted_streaming_stt import (
 )  # noqa: F401
 
 router = APIRouter(prefix="/voice/aevora", tags=["voice-aevora"])
+router.include_router(_browser_router)
 router.include_router(_sessions_router)
 router.include_router(_workspace_router)
 router.include_router(_voice_router)
@@ -149,6 +160,7 @@ router.include_router(_voice_router)
 __all__ = [
     "AEVORA_NAME",
     "AEVORA_SYSTEM_IDENTITY",
+    "AevoraBrowserApprovalDecisionRequest",
     "AevoraFileEditRequest",
     "AevoraFileWriteRequest",
     "AevoraFolderCreateRequest",
@@ -222,6 +234,8 @@ __all__ = [
     "httpx",
     "list_aevora_files",
     "list_aevora_sessions",
+    "list_browser_approvals",
+    "list_browser_sites",
     "list_builtin_local_stt_catalog",
     "list_builtin_local_tts_catalog",
     "list_local_stt_models",
@@ -231,6 +245,8 @@ __all__ = [
     "read_aevora_file",
     "read_aevora_file_raw",
     "rename_aevora_path",
+    "resolve_browser_approval",
+    "revoke_browser_site",
     "router",
     "save_aevora_file",
     "stream_local_tts",

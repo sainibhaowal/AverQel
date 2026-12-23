@@ -29,6 +29,9 @@ Available environment settings:
   serialization failures) return the same retryable `SERVICE_OVERLOAD` 503
   with `Retry-After`. Other database errors remain server errors and are not
   treated as transient.
+- Tenant storage quota checks serialize competing quota writes with PostgreSQL
+  `FOR NO KEY UPDATE`. This permits foreign-key checks for audit records while
+  retaining exclusive quota accounting until the write transaction ends.
 - `AKS_DATABASE_STATEMENT_TIMEOUT_SECONDS` / `AKS_DATABASE_LOCK_TIMEOUT_SECONDS`:
   per-request PostgreSQL limits (15 and 3 seconds by default). They prevent a
   blocked statement or row lock from monopolising request workers.
@@ -71,6 +74,24 @@ failure must not be interpreted as a deleted conversation by the client. The
 DeepSpace conversation collection and collection chat endpoints remain
 interactive during system resource pressure so users can still load and create
 conversations and send messages.
+
+> **Superseded — shared-chat OpenUI form state does not exist in this tree.**
+> An earlier revision of this section described
+> `PATCH …/messages/{message_id}/openui-state` endpoints (Query and DeepSpace),
+> a per-state 64 KiB limit, client-storage confirmation semantics, and an
+> Aevora `openui_state` transcript field. None of these exist in the current
+> source: there are no `openui-state`/`openui_state` routes or fields in
+> `backend/app`, `frontend/app`, `frontend/components`, or `frontend/lib`, no
+> `frontend/components/openui/` library, and no generated prompt module.
+> `backend/tests/unit/test_rich_markdown_prompt_parity.py` explicitly asserts
+> chat prompts contain no `openui-lang`. The only implemented OpenUI surface
+> is the Daily Briefing page (OpenUI Lang program rendered by
+> `frontend/features/openui/`, persisted in `workspace_briefing_snapshots`;
+> see [`../capabilities/16-daily-briefing-openui.md`](../capabilities/16-daily-briefing-openui.md)).
+> `frontend/docs/openui-integration-map.md` and the OpenUI section of
+> `frontend/README.md` describe the same non-existent shared-chat system and
+> are marked superseded there. Do not implement clients against the
+> `openui-state` contract from git history without a new, reviewed design.
 
 Query and DeepSpace history endpoints return the newest 40 messages by default
 and accept `limit` (1–100) plus `before_message_id` for keyset pagination. The

@@ -45,27 +45,7 @@ vi.mock("@/lib/workspace-api", () => ({
     createTodo: vi.fn(async () => ({ id: "todo-2" })),
     updateTodo: vi.fn(async () => ({ id: "todo-1", status: "completed" })),
     deleteTodo: vi.fn(async () => ({ deleted: true, id: "todo-1" })),
-    getBriefing: vi.fn(async () => ({
-      generated_at: "2026-12-08T05:00:00Z",
-      greeting: "Daily Workspace Briefing",
-      summary: "1 open task, 0 overdue.",
-      stats: {
-        open_todos: 1,
-        overdue_todos: 0,
-        due_today_todos: 1,
-        unread_notifications: 0,
-        active_schedules: 0,
-        pinned_items: 1,
-      },
-      overdue_todos: [],
-      due_today_todos: [],
-      top_todos: [],
-      unread_notifications: [],
-      active_schedules: [],
-      recent_pins: [],
-      connected_sources: [],
-      active_persona: null,
-    })),
+    getBriefingSchedule: vi.fn(async () => null),
     listMemories: vi.fn(async () => ({
       items: [
         {
@@ -212,8 +192,9 @@ describe("AverQel Workspace features end-to-end UI", () => {
   it("renders Proactive Daily Briefing page", async () => {
     render(<DailyBriefingPage />);
     expect(screen.getByText("Proactive Daily Briefing")).toBeTruthy();
+    expect(screen.getByText("Daily Briefing Schedule")).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getByText("1 open task, 0 overdue.")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Enable Schedule" })).toBeTruthy();
     });
   });
 

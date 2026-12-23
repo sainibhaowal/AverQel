@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import PageClient from "./_components/PageClient";
 
 export default function Page() {
-  return <PageClient />;
+  return (
+    <Suspense fallback={null}>
+      <PageClient />
+    </Suspense>
+  );
 }

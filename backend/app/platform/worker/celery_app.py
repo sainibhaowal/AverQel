@@ -27,6 +27,7 @@ celery_app = Celery(
         "app.deepspace.workers.library_uploads",
         "app.deepspace.workers.schedules",
         "app.query.workers.dataset_indexing",
+        "app.automations.workers.tasks",
     ],
 )
 
@@ -72,6 +73,11 @@ celery_app.conf.update(
         "deepspace.artifact_create": {"queue": "deepspace"},
         "deepspace.index_conversation": {"queue": "dataset_indexing"},
         "queries.index_dataset": {"queue": "grounded_query_datasets"},
+        # Global automation dispatch (short DB coordination) and execution.
+        "automations.dispatch_due": {"queue": "deepspace"},
+        "automations.run": {"queue": "deepspace"},
+        "automations.check_proactive_todos": {"queue": "deepspace"},
+        "automations.check_proactive_meetings": {"queue": "deepspace"},
     },
     beat_schedule={
         "maintenance-heartbeat": {
@@ -140,6 +146,22 @@ celery_app.conf.update(
         "deepspace-dispatch-schedules": {
             "task": "deepspace.dispatch_schedules",
             "schedule": crontab(minute="*"),
+        },
+        "deepspace-dispatch-briefing-schedules": {
+            "task": "deepspace.dispatch_briefing_schedules",
+            "schedule": crontab(minute="*"),
+        },
+        "automations-dispatch-due": {
+            "task": "automations.dispatch_due",
+            "schedule": crontab(minute="*"),
+        },
+        "automations-check-proactive-todos": {
+            "task": "automations.check_proactive_todos",
+            "schedule": crontab(minute="*/15"),
+        },
+        "automations-check-proactive-meetings": {
+            "task": "automations.check_proactive_meetings",
+            "schedule": crontab(minute="*/10"),
         },
     },
 )

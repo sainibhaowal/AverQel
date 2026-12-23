@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import aevoraNavOrbStyles from "./NavOrb.module.css";
 import {
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Flag,
+  Globe,
   GripVertical,
   Mic,
   MicOff,
@@ -96,7 +96,9 @@ export default function Page() {
         saved.rightTab === "info" ||
         saved.rightTab === "diagnostics" ||
         saved.rightTab === "settings" ||
-        saved.rightTab === "sources"
+        saved.rightTab === "sources" ||
+        saved.rightTab === "browser" ||
+        saved.rightTab === "browser-sites"
       ) {
         setRightTab(saved.rightTab);
       }
@@ -132,6 +134,7 @@ export default function Page() {
   const modelPickerRef = useRef<HTMLDivElement | null>(null);
   const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
   const resizePointerIdRef = useRef<number | null>(null);
+  const autoOpenedBrowserEventIdsRef = useRef<Set<string>>(new Set());
   const reduceMotion = useReducedMotion();
   const paneMotionDuration = reduceMotion ? 0 : 0.24;
 
@@ -219,6 +222,26 @@ export default function Page() {
     setRightTab("sources");
     setRightOpen(true);
   };
+
+  // Open the right-side sandbox browser panel (full page) when Aevora starts
+  // a browser task, matching DeepSpace's right-panel behavior. Each tool
+  // event auto-opens once, so manually closing the pane is respected after.
+  useEffect(() => {
+    for (const entry of transcriptLog) {
+      const events = entry.toolTimeline ?? entry.toolEvents ?? [];
+      for (const event of events) {
+        if (
+          event.name === "browser_task" &&
+          event.status === "running" &&
+          !autoOpenedBrowserEventIdsRef.current.has(event.id)
+        ) {
+          autoOpenedBrowserEventIdsRef.current.add(event.id);
+          setRightTab("browser");
+          setRightOpen(true);
+        }
+      }
+    }
+  }, [transcriptLog]);
 
   const normalizedModelSearch = modelSearch.trim().toLocaleLowerCase();
   const voiceModelOptions = [
@@ -578,7 +601,7 @@ export default function Page() {
               alt=""
               width={24}
               height={24}
-              className={`shrink-0 object-contain ${aevoraNavOrbStyles.orb}`}
+              className="aevora-nav-orb shrink-0 object-contain"
             />
             <h1 className="text-foreground text-sm font-bold">Aevora</h1>
             {activeSessionId ? (
@@ -597,6 +620,27 @@ export default function Page() {
             <Settings2 size={13} />
             <span className="hidden md:inline">Providers</span>
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              if (rightOpen && rightTab === "browser") {
+                setRightOpen(false);
+              } else {
+                setRightTab("browser");
+                setRightOpen(true);
+              }
+            }}
+            title="Sandbox browser"
+            aria-label="Toggle sandbox browser right panel"
+            aria-pressed={rightOpen && rightTab === "browser"}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+              rightOpen && rightTab === "browser"
+                ? "bg-emerald-500/15 text-emerald-600 hover:text-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200"
+                : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+            }`}
+          >
+            <Globe size={15} />
+          </button>
           <button
             type="button"
             onClick={() => setRightOpen((open) => !open)}
@@ -716,7 +760,7 @@ export default function Page() {
                                 alt={AEVORA_IDENTITY_NAME}
                                 width={20}
                                 height={20}
-                                className={`h-5 w-5 shrink-0 object-contain ${aevoraNavOrbStyles.orb}`}
+                                className="aevora-nav-orb h-5 w-5 shrink-0 object-contain"
                               />
                               <span className="text-foreground text-xs font-bold">
                                 {AEVORA_IDENTITY_NAME}

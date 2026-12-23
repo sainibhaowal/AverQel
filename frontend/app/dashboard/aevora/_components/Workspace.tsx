@@ -29,6 +29,7 @@ import {
   Save,
   ScanText,
   Scissors,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -37,6 +38,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
+import { closeBrowserSession } from "@/lib/browser-api";
 import AevoraMarkdown from "./Markdown";
 import {
   copyAevoraPath,
@@ -53,6 +55,8 @@ import {
   type AevoraWorkspaceFile,
   type AevoraWorkspaceFileSummary,
 } from "../_lib/api";
+import { listBrowserSites, revokeBrowserSite } from "@/lib/browser-api";
+import SandboxBrowserPanel from "@/app/dashboard/deepspace/_components/SandboxBrowserPanel";
 import {
   DEFAULT_VOICE_ORB_SETTINGS,
   loadVoiceOrbSettings,
@@ -72,7 +76,15 @@ import RoundedSelect from "@/components/ui/RoundedSelect";
 import VoiceOrbView, { type VoiceOrbState } from "./OrbView";
 import type { AevoraSourceCollection } from "../_lib/sources";
 
-export type AevoraRightTab = "start" | "files" | "info" | "diagnostics" | "settings" | "sources";
+export type AevoraRightTab =
+  | "start"
+  | "files"
+  | "browser"
+  | "info"
+  | "diagnostics"
+  | "settings"
+  | "sources"
+  | "browser-sites";
 
 function AevoraSwitch({
   checked,
@@ -160,6 +172,12 @@ const AEVORA_TAB_META: Record<
     icon: Globe2,
     accentClass: "text-cyan-500 dark:text-cyan-300",
   },
+  browser: {
+    label: "Browser",
+    description: "Full-page isolated sandbox browser for this conversation",
+    icon: Globe2,
+    accentClass: "text-cyan-500 dark:text-cyan-300",
+  },
   info: {
     label: "States",
     description: "Live voice orb states and tool activity legend",
@@ -178,15 +196,23 @@ const AEVORA_TAB_META: Record<
     icon: SlidersHorizontal,
     accentClass: "text-emerald-500 dark:text-emerald-300",
   },
+  "browser-sites": {
+    label: "Browser sites",
+    description: "Manage approved isolated-browser sites and revocations",
+    icon: ShieldCheck,
+    accentClass: "text-amber-500 dark:text-amber-300",
+  },
 };
 
 const AEVORA_SHORT_TAB_LABELS: Record<AevoraRightTab, string> = {
   start: "Start",
   files: "Files",
+  browser: "Browser",
   sources: "Sources",
   info: "States",
   diagnostics: "Logs",
   settings: "Settings",
+  "browser-sites": "Browser sites",
 };
 
 interface AevoraRightWorkspacePaneProps {
@@ -305,6 +331,7 @@ export default function AevoraRightWorkspacePane({
   const [previewOrbState, setPreviewOrbState] = useState<VoiceOrbState | null>(null);
   const [previewAudioPhase, setPreviewAudioPhase] = useState(0);
   const [openSurfaceTabs, setOpenSurfaceTabs] = useState<AevoraRightTab[]>(() => [activeTab]);
+  const [surfaceCloseError, setSurfaceCloseError] = useState<string | null>(null);
   const effectiveOpenSurfaceTabs = useMemo(
     () => (openSurfaceTabs.includes(activeTab) ? openSurfaceTabs : [...openSurfaceTabs, activeTab]),
     [activeTab, openSurfaceTabs],
@@ -331,6 +358,15 @@ export default function AevoraRightWorkspacePane({
   };
 
   const handleCloseSurfaceTab = (tab: AevoraRightTab) => {
+    setSurfaceCloseError(null);
+    if (tab === "browser") {
+      void closeBrowserSession({ product: "aevora", conversationId: ctx?.activeSessionId ?? null }).catch(
+        (error: unknown) =>
+          setSurfaceCloseError(
+            error instanceof Error ? error.message : "Unable to close the Aevora browser session.",
+          ),
+      );
+    }
     const remaining = effectiveOpenSurfaceTabs.filter((item) => item !== tab);
     if (remaining.length === 0) {
       if (tab === "start") {
@@ -347,6 +383,18 @@ export default function AevoraRightWorkspacePane({
       const nextTab = remaining[Math.max(0, closedIndex - 1)] ?? remaining[0]!;
       onTabChange(nextTab);
     }
+  };
+
+  const handleClosePane = () => {
+    setSurfaceCloseError(null);
+    if (effectiveOpenSurfaceTabs.includes("browser")) {
+      void closeBrowserSession({ product: "aevora", conversationId: ctx?.activeSessionId ?? null }).catch(
+        () => {
+          // Hiding the pane must stay responsive even when the browser service is unavailable.
+        },
+      );
+    }
+    onClose();
   };
   const [selectedFile, setSelectedFile] = useState<AevoraWorkspaceFile | null>(null);
   const [binaryPreviewUrl, setBinaryPreviewUrl] = useState<string | null>(null);
@@ -727,7 +775,7 @@ export default function AevoraRightWorkspacePane({
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
-                    handleCloseSurfaceTab(id);
+                    void handleCloseSurfaceTab(id);
                   }}
                   aria-label={`Close ${shortLabel} tab`}
                   title={`Close ${shortLabel} tab`}
@@ -751,7 +799,7 @@ export default function AevoraRightWorkspacePane({
           </button>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClosePane}
             aria-label="Close right pane"
             title="Close right pane"
             className="text-muted-foreground hover:text-foreground hover:bg-surface-2 rounded-lg p-1 transition"
@@ -760,6 +808,12 @@ export default function AevoraRightWorkspacePane({
           </button>
         </div>
       </div>
+
+      {surfaceCloseError ? (
+        <p role="alert" className="border-b border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
+          {surfaceCloseError} Close the Browser tab again to retry.
+        </p>
+      ) : null}
 
       <AnimatePresence initial={false} mode="wait">
         {activeTab === "start" ? (
@@ -786,7 +840,15 @@ export default function AevoraRightWorkspacePane({
                 <p className="text-muted-foreground px-1 font-mono text-[10px] font-semibold tracking-wider uppercase">
                   Start
                 </p>
-                {(["files", "sources", "info", "diagnostics", "settings"] as const).map((tabId) => {
+                {([
+                  "files",
+                  "browser",
+                  "sources",
+                  "info",
+                  "diagnostics",
+                  "settings",
+                  "browser-sites",
+                ] as const).map((tabId) => {
                   const meta = AEVORA_TAB_META[tabId];
                   const CardIcon = meta.icon;
                   return (
@@ -1846,7 +1908,148 @@ export default function AevoraRightWorkspacePane({
             </div>
           </motion.div>
         ) : null}
+        {activeTab === "browser" ? (
+          <SandboxBrowserPanel
+            key="aevora-browser-tab"
+            visible
+            product="aevora"
+            embedded
+            conversationId={ctx?.activeSessionId ?? null}
+            onClose={() => handleCloseSurfaceTab("browser")}
+          />
+        ) : null}
+        {activeTab === "browser-sites" ? (
+          <BrowserSitesPanel />
+        ) : null}
       </AnimatePresence>
     </aside>
+  );
+}
+
+function BrowserSitesPanel() {
+  const reduceMotion = useReducedMotion();
+  const contentTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
+  const [sites, setSites] = useState<{ site: string; created_at?: string | null }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void listBrowserSites()
+      .then((items) => {
+        if (!active) return;
+        setSites(items.map((item) => ({ site: item.site, created_at: item.created_at })));
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? `Unable to load approved browser sites: ${caught.message}`
+            : "Unable to load approved browser sites.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleRevoke = async (site: string) => {
+    setRevoking(site);
+    setNotice(null);
+    try {
+      await revokeBrowserSite(site);
+      setSites((prev) => prev.filter((item) => item.site !== site));
+      setNotice(`${site} revoked — active sessions on that site were closed.`);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? `Unable to revoke ${site}: ${caught.message}`
+          : `Unable to revoke ${site}.`,
+      );
+    } finally {
+      setRevoking(null);
+    }
+  };
+
+  return (
+    <motion.div
+      key="aevora-browser-sites-tab"
+      initial={{ opacity: 0, y: reduceMotion ? 0 : 7 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reduceMotion ? 0 : -5 }}
+      transition={contentTransition}
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4"
+    >
+      <div className="flex items-center justify-between mb-2">
+        <div>
+          <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-wider uppercase">
+            Approved isolated-browser sites
+          </p>
+          <p className="text-foreground text-sm font-semibold">
+            Approved sites ({sites.length})
+          </p>
+        </div>
+      </div>
+      {error ? (
+        <p className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 mb-3">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200 mb-3">
+          {notice}
+        </p>
+      ) : null}
+      {sites.length === 0 ? (
+        <p className="text-muted-foreground text-xs">
+          No approved isolated-browser sites yet. Approve a site when Aevora asks to open it in the
+          isolated browser.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border/70">
+          {sites.map((item) => {
+            const created = item.created_at ? new Date(item.created_at).toLocaleDateString() : "";
+            return (
+              <li key={item.site} className="px-4 py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-foreground text-xs font-mono truncate" title={item.site}>
+                      {item.site}
+                    </p>
+                    {created ? (
+                      <p className="text-muted-foreground text-[10px]">Approved {created}</p>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={revoking === item.site || loading}
+                    onClick={() => void handleRevoke(item.site)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/65 transition hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {revoking === item.site ? (
+                      <span className="flex items-center gap-1 text-[10px]">Revoking…</span>
+                    ) : (
+                      <X size={12} />
+                    )}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-4 text-[10px] text-muted-foreground">
+        Revoking a site closes any active isolated-browser sessions on that site. Sites remain
+        available for future per-site approval requests.
+      </p>
+    </motion.div>
   );
 }

@@ -5,11 +5,16 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from sqlalchemy import select
 
 from app.auth.dependencies import AuthContext
+from app.browser.actions import browser_action_summary, public_browser_arguments
+from app.browser.policy import browser_available
+from app.browser.service import BrowserAutomationService
 from app.core.config import Settings
 from app.deepspace.services.browser_reader import (
     read_url_with_browser_fallback as _read_public_url,
@@ -17,7 +22,12 @@ from app.deepspace.services.browser_reader import (
 from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.documents import DocumentsRepository
-from app.platform.database.session import SessionLocal
+from app.platform.database.session import (
+    SessionLocal,
+    managed_db_session,
+    set_db_tenant_context,
+    set_db_user_context,
+)
 from app.providers.services.google_provider import GoogleProvider
 from app.providers.services.selection_service import ProviderSelectionService
 from app.providers.services.types import WebSearchRequest
@@ -81,6 +91,73 @@ _TOOL_SPECS: list[dict[str, Any]] = [
                 },
             },
             "required": ["url"],
+        },
+    },
+    {
+        "name": "browser_task",
+        "phase": "executing",
+        "description": (
+            "Interact with public websites in AverQel's isolated sandbox browser. Use open with an "
+            "HTTPS URL first (the user must approve each site), then observe/click/fill/press/select/"
+            "scroll/back/wait using element refs from the latest observation. Fill values are never "
+            "shown or stored. Use handoff when a human must take over (CAPTCHA, MFA, payment, or "
+            "anything requiring the user), and close when finished."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "open",
+                        "observe",
+                        "click",
+                        "fill",
+                        "press",
+                        "select",
+                        "scroll",
+                        "back",
+                        "wait",
+                        "handoff",
+                        "close",
+                    ],
+                    "description": "Browser action to perform.",
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Public HTTPS URL for action=open.",
+                },
+                "ref": {
+                    "type": "string",
+                    "description": "Element ref from the latest observation (for example e3).",
+                },
+                "value": {
+                    "type": "string",
+                    "description": "Value for fill or select (fill values are never displayed or stored).",
+                },
+                "key": {
+                    "type": "string",
+                    "description": "Keyboard key for action=press.",
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": ["up", "down", "top", "bottom"],
+                    "description": "Scroll direction.",
+                },
+                "amount": {
+                    "type": "integer",
+                    "description": "Scroll amount in pixels (50-5000).",
+                },
+                "seconds": {
+                    "type": "number",
+                    "description": "Wait seconds (0.2-5).",
+                },
+                "message": {
+                    "type": "string",
+                    "description": "Reason for human handoff.",
+                },
+            },
+            "required": ["action"],
         },
     },
     {
@@ -334,7 +411,15 @@ def tool_phase_for_name(name: str) -> str:
     return "executing"
 
 
-def gemini_tool_declarations(*, non_blocking: bool = False) -> list[dict[str, Any]]:
+def _visible_tool_specs(settings: Any | None = None) -> list[dict[str, Any]]:
+    if settings is None or browser_available(settings):
+        return _TOOL_SPECS
+    return [spec for spec in _TOOL_SPECS if spec["name"] != "browser_task"]
+
+
+def gemini_tool_declarations(
+    *, non_blocking: bool = False, settings: Any | None = None
+) -> list[dict[str, Any]]:
     return [
         {
             "functionDeclarations": [
@@ -344,13 +429,13 @@ def gemini_tool_declarations(*, non_blocking: bool = False) -> list[dict[str, An
                     "parameters": GoogleProvider._gemini_schema(spec["parameters"]),
                     **({"behavior": "NON_BLOCKING"} if non_blocking else {}),
                 }
-                for spec in _TOOL_SPECS
+                for spec in _visible_tool_specs(settings)
             ]
         }
     ]
 
 
-def openai_tool_declarations() -> list[dict[str, Any]]:
+def openai_tool_declarations(*, settings: Any | None = None) -> list[dict[str, Any]]:
     """Return OpenAI Realtime function declarations (flat realtime schema)."""
     return [
         {
@@ -359,11 +444,11 @@ def openai_tool_declarations() -> list[dict[str, Any]]:
             "description": spec["description"],
             "parameters": spec["parameters"],
         }
-        for spec in _TOOL_SPECS
+        for spec in _visible_tool_specs(settings)
     ]
 
 
-def chat_completion_tool_declarations() -> list[dict[str, Any]]:
+def chat_completion_tool_declarations(*, settings: Any | None = None) -> list[dict[str, Any]]:
     """Return nested function definitions used by the provider chat interface."""
     return [
         {
@@ -374,8 +459,55 @@ def chat_completion_tool_declarations() -> list[dict[str, Any]]:
                 "parameters": spec["parameters"],
             },
         }
-        for spec in _TOOL_SPECS
+        for spec in _visible_tool_specs(settings)
     ]
+
+
+def safe_aevora_tool_arguments(name: str, arguments: Any) -> Any:
+    """Return a request-safe copy of tool arguments with browser fill values hidden."""
+    if name == "browser_task":
+        return public_browser_arguments(arguments)
+    return arguments
+
+
+def browser_pending_payload(result: Any) -> dict[str, Any] | None:
+    """Extract a sanitized browser pending-approval payload from a tool result."""
+    if not isinstance(result, dict) or result.get("status") != "pending_approval":
+        return None
+    return {
+        "status": "pending_approval",
+        "approval_id": str(result.get("approval_id") or ""),
+        "approval_kind": str(result.get("approval_kind") or result.get("kind") or "browser_site"),
+        "site": str(result.get("site") or ""),
+        "action": str(result.get("action") or "open"),
+        "message": str(result.get("message") or "")[:500],
+        "expires_at": result.get("expires_at"),
+        "tool_input": public_browser_arguments(result.get("tool_input") or {}),
+    }
+
+
+def aevora_tool_result_status(name: str, result: Any) -> str:
+    if isinstance(result, dict):
+        if result.get("status") == "pending_approval":
+            return "pending_approval"
+        if result.get("error"):
+            return "error"
+        if name == "browser_task" and result.get("status") in {"error", "blocked_site"}:
+            return "error"
+    return "done"
+
+
+def browser_tool_request_summary(arguments: Any) -> str:
+    return browser_action_summary(arguments)[:240]
+
+
+@contextmanager
+def _scoped_session(auth: AuthContext) -> Iterator[Any]:
+    """Yield a DB session bound to the authenticated tenant and user RLS context."""
+    with SessionLocal() as db:
+        set_db_tenant_context(db, auth.tenant_id)
+        set_db_user_context(db, auth.user_id)
+        yield db
 
 
 def _run_web_search(
@@ -385,7 +517,7 @@ def _run_web_search(
     auth: AuthContext,
     settings: Settings,
 ) -> dict[str, Any]:
-    with SessionLocal() as db:
+    with _scoped_session(auth) as db:
         selection_service = ProviderSelectionService(db, settings)
         selection = selection_service.resolve_web_search(
             tenant_id=auth.tenant_id,
@@ -424,7 +556,7 @@ def _run_web_search(
 
 
 def _run_list_documents(*, query: str | None, auth: AuthContext) -> dict[str, Any]:
-    with SessionLocal() as db:
+    with _scoped_session(auth) as db:
         repo = DocumentsRepository(db)
         if query and query.strip():
             docs, _total = repo.search_accessible_for_user(
@@ -458,7 +590,7 @@ def _run_read_document(*, document_id: str, auth: AuthContext) -> dict[str, Any]
     except ValueError:
         return {"error": "Invalid document_id UUID."}
 
-    with SessionLocal() as db:
+    with _scoped_session(auth) as db:
         doc = DocumentsRepository(db).get_accessible_by_id(
             tenant_id=auth.tenant_id,
             document_id=doc_uuid,
@@ -494,7 +626,7 @@ def _run_mcp_search_tools(
     settings: Settings,
     session_id: uuid.UUID,
 ) -> dict[str, Any]:
-    with SessionLocal() as db:
+    with _scoped_session(auth) as db:
         bridge = DeepSpaceMCPBridge(db, settings)
         bindings = bridge.tools_for_conversation(auth=auth, conversation_id=session_id)
         if not bindings:
@@ -564,7 +696,7 @@ async def execute_aevora_tool(
             url = str(args.get("url") or "").strip()
             if not url:
                 return {"error": "url is required."}
-            result = await asyncio.to_thread(
+            read_result = await asyncio.to_thread(
                 _read_public_url,
                 url,
                 settings=settings,
@@ -573,18 +705,35 @@ async def execute_aevora_tool(
                 allowed_domains=settings.deepspace_url_allowed_domains,
             )
             return {
-                "url": result.url,
-                "title": result.title,
-                "content": result.text[:9000],
-                "links": result.links[:8],
-                "content_type": result.content_type,
-                "truncated": result.truncated,
-                "retrieval_method": result.retrieval_method,
+                "url": read_result.url,
+                "title": read_result.title,
+                "content": read_result.text[:9000],
+                "links": read_result.links[:8],
+                "content_type": read_result.content_type,
+                "truncated": read_result.truncated,
+                "retrieval_method": read_result.retrieval_method,
             }
 
         if name == "list_documents":
             doc_query = str(args.get("query") or "").strip() or None
             return await asyncio.to_thread(_run_list_documents, query=doc_query, auth=auth)
+
+        if name == "browser_task":
+            if not browser_available(settings):
+                return {
+                    "status": "error",
+                    "error": "The isolated browser is not enabled on this deployment.",
+                    "error_code": "browser_unavailable",
+                }
+            with managed_db_session() as browser_db:
+                service = BrowserAutomationService(browser_db, settings)
+                return await service.execute(
+                    args,
+                    tenant_id=auth.tenant_id,
+                    user_id=auth.user_id,
+                    product="aevora",
+                    conversation_id=session_id,
+                )
 
         if name == "read_document":
             doc_id = str(args.get("document_id") or "").strip()
@@ -613,7 +762,7 @@ async def execute_aevora_tool(
             elif isinstance(args.get("arguments"), dict):
                 parsed_args = dict(args["arguments"])
 
-            with SessionLocal() as mcp_db:
+            with _scoped_session(auth) as mcp_db:
                 bridge = DeepSpaceMCPBridge(mcp_db, settings)
                 bindings = bridge.tools_for_conversation(auth=auth, conversation_id=session_id)
                 binding = bindings.get(tool_name) or next(
@@ -716,7 +865,7 @@ async def execute_aevora_tool(
                 scope = "user"
             if not key or not value:
                 return {"error": "Both 'key' and 'value' are required."}
-            with SessionLocal() as workspace_db:
+            with _scoped_session(auth) as workspace_db:
                 mem_svc = MemoryService(workspace_db, settings)
                 memory_id = await mem_svc.store_fact(
                     tenant_id=str(auth.tenant_id),
@@ -735,14 +884,18 @@ async def execute_aevora_tool(
             }
 
         if name in WORKSPACE_TOOL_NAMES:
-            with SessionLocal() as workspace_db:
-                return await execute_workspace_tool(
+            with _scoped_session(auth) as workspace_db:
+                workspace_result = await execute_workspace_tool(
                     db=workspace_db,
                     auth=auth,
                     tool_name=name,
                     arguments=args,
                     source_surface="aevora",
                 )
+            # Aevora's voice tool protocol expects an object result. Keep the
+            # missing-schedule state explicit without converting it into an
+            # execution error.
+            return workspace_result if workspace_result is not None else {"schedule": None}
 
         return {"error": f"Unknown tool: {name}"}
     except Exception as exc:  # noqa: BLE001
