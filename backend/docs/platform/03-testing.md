@@ -47,6 +47,13 @@ CI installs Safety 3.8.1 in a separate virtual environment so its HTTP client
 dependencies do not conflict with application dependencies. The Safety gate
 still scans both declared requirements files and fails the backend job on a
 finding or scanner error. The separate pip-audit gate scans those files too.
+The pip-audit gate currently has one version-specific, time-limited exception
+for Pillow 13.0.0 and GHSA-rr9w-vmjp-9cg9. The upstream fix is merged but no
+fixed package release is published. The application does not call Pillow's
+affected `ImageMath` operators, and sandbox code runs in its own bounded child
+process. A regression test checks that boundary and requires review by
+2027-01-09; see the [advisory record](../security/pillow-imagemath-advisory.md).
+Remove the exception and upgrade Pillow as soon as a fixed release is available.
 
 Run the database-free unit selection directly from `backend`:
 

@@ -210,7 +210,7 @@ black --check .
 mypy .
 bandit -r app -q --severity-level medium
 pytest -q -m unit_no_db --dist=loadgroup
-pip-audit -s osv -r requirements.txt -r requirements-dev.txt
+bash ../.github/scripts/run-backend-gate.sh pip-audit
 ```
 
 See the [backend testing guide](backend/docs/platform/03-testing.md) for test
