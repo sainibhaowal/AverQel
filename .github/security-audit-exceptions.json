@@ -1,0 +1,8 @@
+{
+  "GHSA-rr9w-vmjp-9cg9": {
+    "package": "pillow",
+    "affected_version": "13.0.0",
+    "review_by": "2027-01-09",
+    "reason": "The upstream fix is merged but no fixed PyPI release exists. The backend does not import PIL.ImageMath; sandbox Python executes in a per-request, resource-limited subprocess. Remove this exception as soon as a fixed Pillow release is published."
+  }
+}

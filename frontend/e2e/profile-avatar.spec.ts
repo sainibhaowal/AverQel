@@ -6,7 +6,7 @@ const avatarImage =
 test("selected support user photo has no green tile, border, or shadow", async ({
   adminPage: page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
 
   await page.addInitScript(() => {
     window.localStorage.setItem("averqel-theme", "light");

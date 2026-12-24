@@ -11,7 +11,8 @@ import {
   PanelTop,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import { buildRichWidgetHtml } from "../../_components/RichCodePreviews";
 import { downloadBlob } from "@/lib/client-export";
@@ -28,7 +29,7 @@ interface HtmlPreviewProps {
 const MIN_PREVIEW_HEIGHT = 240;
 const MAX_PREVIEW_HEIGHT = 720;
 const HTML_ACTION_CLASS =
-  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 text-[10px] text-white/75 transition hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-55";
+  "inline-flex h-6 items-center gap-1 rounded-md border border-black/12 bg-white/70 px-2 text-[11px] leading-none font-medium text-foreground/80 transition hover:bg-white hover:text-foreground disabled:cursor-wait disabled:opacity-50 dark:border-white/10 dark:bg-black/30 dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white";
 
 function safeFilename(value: string): string {
   const cleaned = value
@@ -150,11 +151,13 @@ function ModeButton({
   children,
   onClick,
   label,
+  layoutId,
 }: {
   active: boolean;
   children: ReactNode;
   onClick: () => void;
   label: string;
+  layoutId: string;
 }) {
   return (
     <button
@@ -162,12 +165,23 @@ function ModeButton({
       aria-pressed={active}
       aria-label={label}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-        active ? "bg-cyan-400/20 text-cyan-100" : "text-white/60 hover:bg-white/10 hover:text-white"
+      className={`relative inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+        active
+          ? "text-emerald-950 dark:text-cyan-50"
+          : "text-muted-foreground hover:text-foreground dark:text-white/60 dark:hover:text-white"
       }`}
     >
-      {children}
-      {label}
+      {active ? (
+        <motion.span
+          layoutId={layoutId}
+          transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.7 }}
+          className="absolute inset-0 rounded-md bg-emerald-900/12 shadow-xs dark:bg-cyan-400/20"
+        />
+      ) : null}
+      <span className="relative z-10 inline-flex items-center gap-1.5">
+        {children}
+        {label}
+      </span>
     </button>
   );
 }
@@ -180,6 +194,7 @@ export default function HtmlPreview({
 }: HtmlPreviewProps) {
   const [draftState, setDraftState] = useState({ source, draft: source });
   const draft = draftState.source === source ? draftState.draft : source;
+  const baseLayoutId = useId();
   const [mode, setMode] = useState<ViewMode>("split");
   const [previewHeight, setPreviewHeight] = useState(380);
   const [expanded, setExpanded] = useState(false);
@@ -289,20 +304,31 @@ export default function HtmlPreview({
       data-testid="deepspace-html-preview"
       className="my-4 overflow-hidden rounded-2xl border border-white/12 bg-black/30"
     >
-      <div className="flex flex-col gap-2 border-b border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
+      <div className="flex flex-col gap-2 border-b border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="inline-flex items-center gap-0.5 rounded-lg border border-black/10 bg-black/[0.03] p-0.5 dark:border-white/10 dark:bg-black/30">
           <ModeButton
+            layoutId={`${baseLayoutId}-inline`}
             active={mode === "preview"}
             label="Preview"
             onClick={() => setMode("preview")}
           >
-            <PanelTop size={13} />
+            <PanelTop size={12} />
           </ModeButton>
-          <ModeButton active={mode === "code"} label="Code" onClick={() => setMode("code")}>
-            <Code2 size={13} />
+          <ModeButton
+            layoutId={`${baseLayoutId}-inline`}
+            active={mode === "code"}
+            label="Code"
+            onClick={() => setMode("code")}
+          >
+            <Code2 size={12} />
           </ModeButton>
-          <ModeButton active={mode === "split"} label="Split" onClick={() => setMode("split")}>
-            <Expand size={13} />
+          <ModeButton
+            layoutId={`${baseLayoutId}-inline`}
+            active={mode === "split"}
+            label="Split"
+            onClick={() => setMode("split")}
+          >
+            <Expand size={12} />
           </ModeButton>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -405,23 +431,32 @@ export default function HtmlPreview({
                 HTML preview · expanded view
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                <ModeButton
-                  active={mode === "preview"}
-                  label="Preview"
-                  onClick={() => setMode("preview")}
-                >
-                  <PanelTop size={13} />
-                </ModeButton>
-                <ModeButton active={mode === "code"} label="Code" onClick={() => setMode("code")}>
-                  <Code2 size={13} />
-                </ModeButton>
-                <ModeButton
-                  active={mode === "split"}
-                  label="Split"
-                  onClick={() => setMode("split")}
-                >
-                  <Expand size={13} />
-                </ModeButton>
+                <div className="inline-flex items-center gap-0.5 rounded-lg border border-black/10 bg-black/[0.03] p-0.5 dark:border-white/10 dark:bg-black/30">
+                  <ModeButton
+                    layoutId={`${baseLayoutId}-modal`}
+                    active={mode === "preview"}
+                    label="Preview"
+                    onClick={() => setMode("preview")}
+                  >
+                    <PanelTop size={12} />
+                  </ModeButton>
+                  <ModeButton
+                    layoutId={`${baseLayoutId}-modal`}
+                    active={mode === "code"}
+                    label="Code"
+                    onClick={() => setMode("code")}
+                  >
+                    <Code2 size={12} />
+                  </ModeButton>
+                  <ModeButton
+                    layoutId={`${baseLayoutId}-modal`}
+                    active={mode === "split"}
+                    label="Split"
+                    onClick={() => setMode("split")}
+                  >
+                    <Expand size={12} />
+                  </ModeButton>
+                </div>
                 <button
                   type="button"
                   onClick={() => setExpanded(false)}

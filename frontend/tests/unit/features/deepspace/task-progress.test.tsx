@@ -282,4 +282,31 @@ describe("DeepSpace verified task progress", () => {
 
     expect(screen.getByRole("button", { name: /read document/i })).toHaveFocus();
   });
+
+  it("does not apply whitespace-pre-wrap around rendered markdown model_message steps", () => {
+    render(
+      <ThinkingPanel
+        content=""
+        isStreaming={false}
+        timeline={[
+          {
+            id: "model-msg-spacing",
+            stepId: "model-msg-spacing",
+            turnIndex: 1,
+            phase: "completed",
+            type: "model_message",
+            title: "Model message",
+            status: "completed",
+            startedAt: "2026-08-09T00:00:00Z",
+            completedAt: "2026-08-09T00:00:01Z",
+            details: "Here is what I can do:\n\n**Drafting**\n\n- Write emails\n- Draft replies",
+          },
+        ]}
+      />,
+    );
+
+    const list = screen.getByText("Write emails").closest("ul");
+    expect(list).not.toBeNull();
+    expect(list?.closest(".whitespace-pre-wrap")).toBeNull();
+  });
 });

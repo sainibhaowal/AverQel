@@ -152,6 +152,33 @@ describe("query thread reducer", () => {
     expect(finished.messages[1].status).toBe("ready");
   });
 
+  it("updates assistant message metadata without dropping existing metadata", () => {
+    const state = queryThreadReducer(initialQueryThreadState, {
+      type: "load_history",
+      conversationId: "conversation-1",
+      messages: [
+        {
+          id: "assistant-1",
+          role: "assistant",
+          content: "Fill in this form",
+          created_at: "2026-01-02T00:00:00.000Z",
+          metadata_json: { reasoning_trace: { summary: "kept" } },
+        },
+      ],
+    });
+
+    const updated = queryThreadReducer(state, {
+      type: "update_message_metadata",
+      messageId: "assistant-1",
+      patch: { custom_flag: true },
+    });
+
+    expect(updated.messages[0]?.metadata_json).toEqual({
+      reasoning_trace: { summary: "kept" },
+      custom_flag: true,
+    });
+  });
+
   it("attaches followups to the last assistant after completion", () => {
     let state = queryThreadReducer(initialQueryThreadState, {
       type: "submit_query",

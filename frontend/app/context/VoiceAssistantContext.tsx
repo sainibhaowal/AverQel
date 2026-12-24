@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import toast from "react-hot-toast";
 import { fetchWithAuth, getApiBaseUrl } from "@/lib/api";
 import {
   listProviderModels,
@@ -120,17 +121,53 @@ export type AevoraToolDisplayResult =
   | {
       kind: "memory";
       chips: Array<{ id: string; text: string; change: "added" | "updated" | "existing" }>;
+    }
+  | {
+      kind: "browser";
+      action: string;
+      status: string;
+      site: string;
+      url: string;
+      title: string;
+      text: string;
+      elements: Array<{
+        ref: string;
+        tag?: string;
+        role?: string;
+        label?: string;
+        input_type?: string;
+        href?: string;
+        checked?: boolean;
+        required?: boolean;
+        options?: Array<{ value: string; label: string }>;
+      }>;
+      remaining_actions: number;
+      blocked_site?: string;
+      dialog?: string;
     };
+
+export interface AevoraBrowserPendingApproval {
+  status: "pending_approval";
+  approval_id: string;
+  approval_kind: string;
+  kind?: string;
+  site: string;
+  action: string;
+  message: string;
+  expires_at?: string | null;
+  tool_input: Record<string, unknown>;
+}
 
 export interface AevoraToolEvent {
   id: string;
   name: string;
   phase: "searching" | "coding" | "executing";
-  status: "running" | "done" | "error";
+  status: "running" | "done" | "error" | "pending_approval";
   startedAt: number;
   durationMs?: number;
   request?: string;
   displayResult?: AevoraToolDisplayResult;
+  pendingApproval?: AevoraBrowserPendingApproval;
   error?: string;
 }
 
@@ -172,9 +209,78 @@ export interface AevoraTranscriptEntry {
   timestamp: string;
   tools?: string[];
   toolTimeline?: AevoraToolEvent[];
+  /** Legacy persisted key; normalized into toolTimeline on load. */
+  toolEvents?: AevoraToolEvent[];
   metrics?: AevoraMessageMetrics;
   feedback?: "up" | "down" | null;
   flagged?: boolean;
+  /**
+   * Session-persisted transcript metadata.
+   */
+  metadata_json?: Record<string, unknown>;
+}
+
+function safeBrowserDisplayUrl(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return "";
+    url.search = "";
+    url.hash = "";
+    return url.toString().slice(0, 1000);
+  } catch {
+    return "";
+  }
+}
+
+function sanitizeBrowserToolInput(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const input = value as Record<string, unknown>;
+  const action = typeof input.action === "string" ? input.action.slice(0, 40) : "";
+  const sanitized: Record<string, unknown> = {};
+  if (action) sanitized.action = action;
+  const safeUrl = safeBrowserDisplayUrl(input.url);
+  if (safeUrl) sanitized.url = safeUrl;
+  if (typeof input.ref === "string" && /^e[1-9]\d{0,2}$/.test(input.ref)) {
+    sanitized.ref = input.ref;
+  }
+  if (action === "fill" && "value" in input) {
+    sanitized.value = "[redacted]";
+  } else if (action === "select" && typeof input.value === "string") {
+    sanitized.value = input.value.slice(0, 240);
+  }
+  if (typeof input.key === "string") sanitized.key = input.key.slice(0, 30);
+  if (typeof input.direction === "string") sanitized.direction = input.direction.slice(0, 20);
+  if (typeof input.amount === "number") sanitized.amount = input.amount;
+  if (typeof input.seconds === "number") sanitized.seconds = input.seconds;
+  if (typeof input.message === "string") sanitized.message = input.message.slice(0, 1000);
+  return sanitized;
+}
+
+function parseAevoraPendingApproval(value: unknown): AevoraBrowserPendingApproval | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const pending = value as Record<string, unknown>;
+  const approvalId =
+    typeof pending.approval_id === "string" ? pending.approval_id.slice(0, 120) : "";
+  if (!approvalId) return undefined;
+  const kind =
+    typeof pending.approval_kind === "string" && pending.approval_kind
+      ? pending.approval_kind.slice(0, 32)
+      : typeof pending.kind === "string" && pending.kind
+        ? pending.kind.slice(0, 32)
+        : "browser_site";
+  return {
+    status: "pending_approval",
+    approval_id: approvalId,
+    approval_kind: kind,
+    kind,
+    site: typeof pending.site === "string" ? pending.site.slice(0, 253) : "",
+    action: typeof pending.action === "string" ? pending.action.slice(0, 40) : "open",
+    message: typeof pending.message === "string" ? pending.message.slice(0, 500) : "",
+    expires_at:
+      typeof pending.expires_at === "string" ? pending.expires_at.slice(0, 64) : null,
+    tool_input: sanitizeBrowserToolInput(pending.tool_input),
+  };
 }
 
 function parseAevoraToolDisplayResult(value: unknown): AevoraToolDisplayResult | undefined {
@@ -274,7 +380,98 @@ function parseAevoraToolDisplayResult(value: unknown): AevoraToolDisplayResult |
         .slice(0, 20),
     };
   }
+  if (result.kind === "browser") {
+    const rawElements = Array.isArray(result.elements) ? result.elements : [];
+    const elements = rawElements
+      .flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Record<string, unknown>;
+        if (typeof row.ref !== "string" || !/^e[1-9]\d{0,2}$/.test(row.ref)) return [];
+        const href = safeBrowserDisplayUrl(row.href);
+        const rawOptions = Array.isArray(row.options) ? row.options : [];
+        const options = rawOptions
+          .flatMap((option) => {
+            if (!option || typeof option !== "object") return [];
+            const optionRow = option as Record<string, unknown>;
+            return [
+              {
+                value: typeof optionRow.value === "string" ? optionRow.value.slice(0, 80) : "",
+                label: typeof optionRow.label === "string" ? optionRow.label.slice(0, 80) : "",
+              },
+            ];
+          })
+          .slice(0, 12);
+        return [
+          {
+            ref: row.ref,
+            ...(typeof row.tag === "string" && row.tag.trim()
+              ? { tag: row.tag.slice(0, 20) }
+              : {}),
+            ...(typeof row.role === "string" && row.role.trim()
+              ? { role: row.role.slice(0, 40) }
+              : {}),
+            ...(typeof row.label === "string" && row.label.trim()
+              ? { label: row.label.slice(0, 200) }
+              : {}),
+            ...(typeof row.input_type === "string" && row.input_type.trim()
+              ? { input_type: row.input_type.slice(0, 30) }
+              : {}),
+            ...(href ? { href } : {}),
+            ...(typeof row.checked === "boolean" ? { checked: row.checked } : {}),
+            ...(row.required === true ? { required: true } : {}),
+            ...(options.length ? { options } : {}),
+          },
+        ];
+      })
+      .slice(0, 80);
+    const remaining =
+      typeof result.remaining_actions === "number" && Number.isFinite(result.remaining_actions)
+        ? Math.max(0, Math.min(Math.trunc(result.remaining_actions), 1000))
+        : 0;
+    return {
+      kind: "browser",
+      action: typeof result.action === "string" ? result.action.slice(0, 40) : "",
+      status: typeof result.status === "string" ? result.status.slice(0, 32) : "ok",
+      site: typeof result.site === "string" ? result.site.slice(0, 253) : "",
+      url: safeBrowserDisplayUrl(result.url),
+      title: typeof result.title === "string" ? result.title.slice(0, 300) : "",
+      text: typeof result.text === "string" ? result.text.slice(0, 6000) : "",
+      elements,
+      remaining_actions: remaining,
+      ...(typeof result.blocked_site === "string" && result.blocked_site
+        ? { blocked_site: result.blocked_site.slice(0, 253) }
+        : {}),
+      ...(typeof result.dialog === "string" && result.dialog
+        ? { dialog: result.dialog.slice(0, 300) }
+        : {}),
+    };
+  }
   return undefined;
+}
+
+function normalizeLoadedAevoraToolEvent(value: AevoraToolEvent): AevoraToolEvent {
+  const displayResult = parseAevoraToolDisplayResult(value.displayResult);
+  const pendingApproval = parseAevoraPendingApproval(value.pendingApproval);
+  return {
+    ...value,
+    status: pendingApproval ? "pending_approval" : value.status,
+    ...(displayResult ? { displayResult } : {}),
+    ...(pendingApproval ? { pendingApproval } : {}),
+    ...(pendingApproval ? { error: undefined } : {}),
+  };
+}
+
+function normalizeLoadedAevoraTranscriptEntries(
+  entries: AevoraTranscriptEntry[],
+): AevoraTranscriptEntry[] {
+  return entries.map((entry) => {
+    const rawTimeline = entry.toolTimeline ?? entry.toolEvents;
+    if (!rawTimeline) return entry;
+    return {
+      ...entry,
+      toolTimeline: rawTimeline.map(normalizeLoadedAevoraToolEvent),
+    };
+  });
 }
 
 interface VoiceAssistantContextValue {
@@ -329,6 +526,7 @@ interface VoiceAssistantContextValue {
   setActiveSessionId?: (sessionId: string | null) => void;
   setEntryFeedback: (id: string, feedback: "up" | "down" | null) => void;
   toggleEntryFlag: (id: string) => void;
+  updateTranscriptEntryMetadata: (id: string, patch: Record<string, unknown>) => void;
   registerTranscriptHandler: (handler: ((text: string) => void | Promise<void>) | null) => void;
   openOverlay: () => void;
   minimizeOverlay: () => void;
@@ -444,6 +642,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   const [orbSettings, setOrbSettings] = useState<VoiceOrbSettings>(DEFAULT_VOICE_ORB_SETTINGS);
   const [liveTranscript, setLiveTranscript] = useState("");
   const [transcriptLog, setTranscriptLog] = useState<AevoraTranscriptEntry[]>([]);
+  const transcriptSaveQueuesRef = useRef(new Map<string, Promise<void>>());
   const [activeTool, setActiveTool] = useState<{ name: string; phase: string } | null>(null);
   const [activeThinking, setActiveThinking] = useState("");
   const pendingThinkingRef = useRef("");
@@ -874,7 +1073,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadTranscriptLog = useCallback((entries: AevoraTranscriptEntry[]) => {
-    setTranscriptLog(entries);
+    setTranscriptLog(normalizeLoadedAevoraTranscriptEntries(entries));
     setLiveTranscript("");
     currentAssistantEntryIdRef.current = null;
     currentUserEntryIdRef.current = null;
@@ -897,6 +1096,19 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       prev.map((entry) => (entry.id === id ? { ...entry, flagged: !entry.flagged } : entry)),
     );
   }, []);
+
+  const updateTranscriptEntryMetadata = useCallback(
+    (id: string, patch: Record<string, unknown>) => {
+      setTranscriptLog((prev) =>
+        prev.map((entry) =>
+          entry.id === id
+            ? { ...entry, metadata_json: { ...(entry.metadata_json ?? {}), ...patch } }
+            : entry,
+        ),
+      );
+    },
+    [],
+  );
 
   const sendLiveText = useCallback(
     (text: string) => {
@@ -1781,6 +1993,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               tool_call_id?: string;
               request?: string;
               display_result?: unknown;
+              pending_approval?: unknown;
               error?: string;
               metrics?: AevoraLatestTurnMetrics;
               turnId?: number;
@@ -1943,7 +2156,14 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
               return;
             }
             if (msg.type === "tool_result" && typeof msg.name === "string") {
-              const status = msg.status === "error" ? "error" : "done";
+              const pendingApproval = parseAevoraPendingApproval(msg.pending_approval);
+              const status: AevoraToolEvent["status"] = pendingApproval
+                ? "pending_approval"
+                : msg.status === "pending_approval"
+                  ? "pending_approval"
+                  : msg.status === "error"
+                    ? "error"
+                    : "done";
               const durationMs = typeof msg.duration_ms === "number" ? msg.duration_ms : undefined;
               const target = [...pendingToolEventsRef.current]
                 .reverse()
@@ -1953,13 +2173,17 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
                     (msg.tool_call_id ? item.id === msg.tool_call_id : item.name === msg.name),
                 );
               const displayResult = parseAevoraToolDisplayResult(msg.display_result);
-              const error = typeof msg.error === "string" ? msg.error.slice(0, 500) : undefined;
+              const error =
+                typeof msg.error === "string" && !pendingApproval
+                  ? msg.error.slice(0, 500)
+                  : undefined;
               if (target) {
                 const updated = {
                   ...target,
                   status,
                   ...(durationMs !== undefined ? { durationMs } : {}),
                   ...(displayResult ? { displayResult } : {}),
+                  ...(pendingApproval ? { pendingApproval } : {}),
                   ...(error ? { error } : {}),
                 } satisfies AevoraToolEvent;
                 pendingToolEventsRef.current = pendingToolEventsRef.current.map((item) =>
@@ -2636,12 +2860,30 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
     bgSaveTimerRef.current = window.setTimeout(() => {
       const firstUser = transcriptLog.find((m) => m.role === "user");
       const autoTitle = firstUser ? firstUser.text.slice(0, 48) : undefined;
-      void updateAevoraSession(activeSessionId, {
-        ...(autoTitle ? { title: autoTitle } : {}),
-        provider_id: activeProvider?.id ?? null,
-        model: selectedModel || null,
-        messages: transcriptLog,
-      }).catch(() => {});
+      const previousSave =
+        transcriptSaveQueuesRef.current.get(activeSessionId) ?? Promise.resolve();
+      const save = previousSave
+        .catch(() => undefined)
+        .then(async () => {
+          const result = await updateAevoraSession(activeSessionId, {
+            ...(autoTitle ? { title: autoTitle } : {}),
+            provider_id: activeProvider?.id ?? null,
+            model: selectedModel || null,
+            messages: transcriptLog,
+          });
+          if (!result) throw new Error("Aevora session was not found while saving transcript state.");
+        })
+        .catch(() => {
+          toast.error("Aevora session values could not be saved. Check your connection and try again.", {
+            id: `aevora-session-save-${activeSessionId}`,
+          });
+        });
+      transcriptSaveQueuesRef.current.set(activeSessionId, save);
+      void save.then(() => {
+        if (transcriptSaveQueuesRef.current.get(activeSessionId) === save) {
+          transcriptSaveQueuesRef.current.delete(activeSessionId);
+        }
+      });
     }, 650);
     return () => {
       if (bgSaveTimerRef.current !== null) window.clearTimeout(bgSaveTimerRef.current);
@@ -2701,6 +2943,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       setActiveSessionId,
       setEntryFeedback,
       toggleEntryFlag,
+      updateTranscriptEntryMetadata,
       registerTranscriptHandler,
       openOverlay,
       minimizeOverlay,
@@ -2753,6 +2996,7 @@ export function VoiceAssistantProvider({ children }: { children: ReactNode }) {
       speakText,
       stopSpeaking,
       toggleEntryFlag,
+      updateTranscriptEntryMetadata,
       toggleMic,
       setVoicePersona,
       voiceOptions,

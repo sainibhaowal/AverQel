@@ -53,15 +53,16 @@ def _validate_top_k_bounds(*, top_k: int, settings: Settings) -> None:
 def _serialize_message(message: Any) -> MessageSchema:
     versions = [MessageVersionSchema.model_validate(item) for item in message.versions]
     active_version = message.active_version
+    metadata = (
+        dict(active_version.metadata_json)
+        if active_version is not None
+        else dict(message.metadata_json or {})
+    )
     return MessageSchema(
         id=message.id,
         role=message.role,
         content=(active_version.content if active_version is not None else message.content),
-        metadata_json=(
-            dict(active_version.metadata_json)
-            if active_version is not None
-            else dict(message.metadata_json or {})
-        ),
+        metadata_json=metadata,
         created_at=message.created_at,
         active_version_id=message.active_version_id,
         active_version_index=(active_version.version_index if active_version is not None else 1),

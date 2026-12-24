@@ -37,6 +37,7 @@ export type QueryThreadAction =
   | { type: "start_edit"; messageId: string }
   | { type: "cancel_edit"; messageId: string }
   | { type: "update_edit_draft"; messageId: string; value: string }
+  | { type: "update_message_metadata"; messageId: string; patch: Record<string, unknown> }
   | { type: "commit_user_edit"; messageId: string; content: string }
   | { type: "activate_version"; messageId: string; versionId: string }
   | { type: "delete_message_local"; messageId: string }
@@ -208,6 +209,7 @@ function versionFromHistory(
     structured: assistantPayload.structured,
     error: null,
     status: "ready",
+    metadata_json: version.metadata_json,
   };
 }
 
@@ -238,6 +240,7 @@ function applyVersionToMessage(
     activeVersionId: version.id,
     activeVersionIndex: version.versionIndex,
     versionCount: message.versions.length,
+    metadata_json: version.metadata_json ?? message.metadata_json,
   };
 }
 
@@ -288,6 +291,7 @@ function fromHistoryMessage(message: QueryHistoryMessage): QueryThreadMessage {
       versions,
       isEditing: false,
       draftContent: message.role === "user" ? message.content : undefined,
+      metadata_json: message.metadata_json,
     },
     activeVersion ?? versions[0],
   );
@@ -319,6 +323,7 @@ function captureActiveVersion(message: QueryThreadMessage): QueryThreadMessageVe
     error: message.error,
     status: message.status,
     streamPhase: message.streamPhase,
+    metadata_json: message.metadata_json,
   };
 }
 
@@ -766,6 +771,12 @@ export function queryThreadReducer(
       return updateMessage(state, action.messageId, (message) => ({
         ...message,
         draftContent: action.value,
+      }));
+
+    case "update_message_metadata":
+      return updateMessage(state, action.messageId, (message) => ({
+        ...message,
+        metadata_json: { ...(message.metadata_json ?? {}), ...action.patch },
       }));
 
     case "commit_user_edit":

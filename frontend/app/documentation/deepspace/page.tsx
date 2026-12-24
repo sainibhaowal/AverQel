@@ -36,6 +36,34 @@ export default function DeepSpaceDocsPage() {
           stays available.
         </p>
       </DocsSection>
+      <DocsSection title="Use and close right-panel tabs">
+        <p>
+          The right panel opens on Start. Browser and Browser sites tabs appear when you open those
+          surfaces from Start. Select a tab to switch surfaces; its close button removes that tab.
+          Closing the last tab closes the panel. Use Hide right panel to collapse the panel while
+          keeping its open tabs for the next time you open it. Closing the Browser tab or hiding
+          the panel does not end the isolated browser session. It stays available in the same
+          conversation until it expires; use the browser tab&apos;s close control to end it.
+        </p>
+      </DocsSection>
+      <DocsSection title="Navigate in the isolated browser">
+        <p>
+          Use Back, Forward, Reload, and Home in the browser toolbar. Home opens OpenAI in the
+          isolated browser session. Addresses you enter yourself (including Home) count as your
+          approval for that site; when DeepSpace itself tries to open a new site, it asks for
+          your approval first.
+        </p>
+      </DocsSection>
+      <DocsSection title="Resize the browser panel">
+        <p>
+          Open the DeepSpace browser panel from the top bar, then drag the divider beside it to
+          change its width. You can also focus the divider and use the arrow keys; hold Shift for a
+          larger step. DeepSpace remembers the width in this browser, and the isolated page reflows
+          to the new viewport after resizing settles. On desktop, the browser panel sits beside the
+          active Chat, Notes, Library, Memory, or Schedules surface. On narrow screens it stacks
+          with the active surface and the horizontal resize divider is hidden.
+        </p>
+      </DocsSection>
       <DocsSection title="Live response formatting">
         <p>
           DeepSpace renders response Markdown as it arrives. Headings and tables appear once their
@@ -104,7 +132,7 @@ export default function DeepSpaceDocsPage() {
           When an adapter reports token usage, DeepSpace extracts input, output, reasoning, and
           cache read/write counts and calculates session cost from the model&apos;s pricing
           metadata. Adapters that do not report usage or pricing show <code>0</code> or{" "}
-          <code>—</code> rather than inventing billing numbers.
+          <code>not reported</code> rather than inventing billing numbers.
         </p>
       </DocsSection>
       <DocsSection title="Session forking, turn revert, and workspace rules">
@@ -594,27 +622,27 @@ export default function DeepSpaceDocsPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <code>workspace_todos</code> — create, update, complete, or delete persistent tasks
+            <code>workspace_todos</code>: create, update, complete, or delete persistent tasks
             with priorities, due dates, projects, and subtasks.
           </li>
           <li>
-            <code>workspace_briefing</code> — generate a daily briefing with overdue tasks, due-today
+            <code>workspace_briefing</code>: generate a daily briefing with overdue tasks, due-today
             items, unread notifications, active schedules, and connected mail/calendar status.
           </li>
           <li>
-            <code>workspace_memory</code> — list, search, remember, update, or forget explicit user
+            <code>workspace_memory</code>: list, search, remember, update, or forget explicit user
             memories (facts, preferences, ongoing projects).
           </li>
           <li>
-            <code>workspace_inbox_calendar</code> — list emails, draft replies, view calendar events,
+            <code>workspace_inbox_calendar</code>: list emails, draft replies, view calendar events,
             or convert an email into a persistent todo via connected MCP accounts.
           </li>
           <li>
-            <code>workspace_personas</code> — list, create, activate, or run custom personas and
+            <code>workspace_personas</code>: list, create, activate, or run custom personas and
             reusable playbooks. Active personas automatically shape DeepSpace responses.
           </li>
           <li>
-            <code>workspace_pins</code> — list, create, or remove pinned messages and bookmarks
+            <code>workspace_pins</code>: list, create, or remove pinned messages and bookmarks
             across DeepSpace, Grounded Query, and Aevora.
           </li>
         </ul>

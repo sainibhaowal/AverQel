@@ -7,10 +7,7 @@ import CursorSweepProvider from "@/components/layout/CursorSweepProvider";
 import { BRAND_NAME } from "@/lib/brand";
 import AverQelDialogHost from "@/components/ui/AverQelDialogHost";
 import AppTooltipLayer from "@/components/ui/AppTooltipLayer";
-import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const PRODUCT_SUMMARY =
   "AI workspace for documents, grounded answers, agent workflows, and team messaging";
@@ -66,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("scroll-smooth", "font-sans", geist.variable)}
+      className={cn("scroll-smooth", "font-sans")}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

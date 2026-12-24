@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.analytics.api import dashboard
 from app.auth import api as auth
+from app.automations.api import router as automations_router
+from app.browser.api import router as browser_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -138,6 +140,8 @@ def create_app() -> FastAPI:
     app.include_router(deepspace_sandbox.router, prefix=settings.api_prefix)
     app.include_router(deepspace_schedules.router, prefix=settings.api_prefix)
     app.include_router(deepspace_stt.router, prefix=settings.api_prefix)
+    app.include_router(automations_router, prefix=settings.api_prefix)
+    app.include_router(browser_router, prefix=settings.api_prefix)
     app.include_router(voice_aevora.router, prefix=settings.api_prefix)
     app.include_router(admin.access_router, prefix=settings.api_prefix)
     app.include_router(admin.router, prefix=settings.api_prefix)

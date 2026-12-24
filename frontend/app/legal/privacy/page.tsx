@@ -6,7 +6,7 @@ export default function PrivacyPage() {
     <PolicyLayout
       eyebrow="Privacy Policy"
       title="How AverQel processes your information"
-      intro="Last reviewed 19 October 2026. This notice describes the hosted AverQel application and the access controls present in this source version. The service operator, live hosting region, and enabled external providers depend on the deployment."
+      intro="Last updated 23 December 2026. This notice describes the public AverQel website and hosted application behavior present in this source version. The service operator, live hosting region, and enabled external providers depend on the deployment."
     >
       <PolicySection title="Information the service processes">
         <p>
@@ -23,6 +23,20 @@ export default function PrivacyPage() {
           default administrator user view. Unknown-account password failures and OAuth callback
           failures are logged as anonymous security events without the submitted email or IP
           address.
+        </p>
+        <p>
+          The public landing website can record allow-listed page and button events, the page path
+          without query parameters, a server timestamp, a truncated browser user-agent, and the
+          referring site&apos;s host. New error telemetry records only an error category; it does
+          not send the error message, stack, or source URL. Events are stored in a server-side
+          JSONL file. The deployment guide configures 13 weekly log rotations; the operator must
+          verify that retention rule on the hosted system. Records written before this change are
+          not rewritten and may retain their former fields until the configured retention removes
+          them. Visitors do not receive an analytics cookie. The private site-analytics dashboard
+          uses a one-hour HttpOnly, SameSite=Strict session cookie after an administrator enters
+          its server token. Optional GA4 or an `ANALYTICS_FORWARD_URL` collector can receive event
+          data if the operator configures them; their use and applicable notice depend on the
+          deployment.
         </p>
       </PolicySection>
 

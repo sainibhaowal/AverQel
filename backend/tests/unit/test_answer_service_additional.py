@@ -69,8 +69,10 @@ def test_build_llm_messages_preserves_prompt_json_and_context_braces() -> None:
 
         system_prompt = messages[0]["content"]
         assert context in system_prompt
-        assert 'Evaluation payload shape: {"title":"API evaluation"' in system_prompt
-        assert 'Referral payload shape: {"title":"Referral"' in system_prompt
+        assert '"title": "API evaluation"' in system_prompt
+        assert '"layout": "evaluation"' in system_prompt
+        assert '"title": "Referral"' in system_prompt
+        assert '"layout": "referral"' in system_prompt
 
 
 def test_llm_generation_enabled_guards(monkeypatch: pytest.MonkeyPatch) -> None:

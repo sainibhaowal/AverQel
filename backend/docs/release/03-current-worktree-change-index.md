@@ -5,6 +5,14 @@ contracts and separates source-code state from database and deployment state.
 The inspected checkout contains uncommitted changes. This index is not a
 production certification.
 
+> **Superseded for migration heads and post-v1.8.0 features (2026-12-23):**
+> the two-head statement and dated evidence below are historical. The current
+> single source head is `20261222_0001`, and committed/working-tree changes
+> since `v1.8.0` (native browser use, Daily Briefing/OpenUI, proactive
+> automations, realtime singleton, quota locks, Caddy routing) are indexed in
+> [`05-post-v1-8-0-change-index.md`](05-post-v1-8-0-change-index.md). Historical
+> verification records below remain valid only for their stated dates/targets.
+
 ## Product areas and implementation guides
 
 ### Documents Hub

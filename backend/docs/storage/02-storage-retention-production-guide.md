@@ -405,6 +405,22 @@ An agent is running. The user opens Settings, reloads, then returns to DeepSpace
 → This navigation neither archives nor deletes anything.
 ```
 
+## 15A. Post-v1.8.0 data outside this retention lifecycle
+
+The retention lifecycle in this guide governs DeepSpace conversations/plans
+and storage objects. The working-tree feature families add database records
+that are **not** covered by it and have no retention/purge job:
+
+| Data | Storage | Retention reality |
+| --- | --- | --- |
+| Daily Briefing snapshots | `workspace_briefing_snapshots` (one row per user, overwritten in place; contains email subjects/snippets, todo titles, memory values) | Indefinite; no TTL, no version history, no FK cascade on account deletion (capability 16 §6) |
+| Automations + runs + webhook events/subscriptions | `automations`, `automation_runs`, `automation_webhook_events`, `composio_webhook_subscriptions` | Deleted automations are soft-deleted (row + runs retained); runs retained as history. Tenant/user FK CASCADE applies at account deletion |
+| Browser approvals/sessions/site consent | `browser_approvals`, `browser_sessions`, `browser_site_approvals` | Session rows expire by TTL metadata (`active → expired/closed`); approval/site rows persist until revoke/deny or account CASCADE |
+
+Backup scope must explicitly include or exclude these tables per deployment
+policy; do not assume the conversation-centric backup/retention procedures
+above cover them. See [`../release/05-post-v1-8-0-change-index.md`](../release/05-post-v1-8-0-change-index.md).
+
 ## 16. Related documents
 
 - [DeepSpace retention and cleanup policy](../deepspace/07-deepspace-retention-policy.md)

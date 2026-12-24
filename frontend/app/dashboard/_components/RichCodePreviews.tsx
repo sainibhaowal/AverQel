@@ -12,6 +12,7 @@ export function buildRichWidgetHtml(
   const hasHtmlShell = /<!doctype|<html[\s>]/i.test(trimmed);
   const isStandaloneSvg = /^<svg[\s>]/i.test(trimmed);
   const cspMeta = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />`;
+  const errorGuardScript = `<script>(function(){window.addEventListener("error",function(e){if(e&&typeof e.preventDefault==="function"){e.preventDefault();}});window.addEventListener("unhandledrejection",function(e){if(e&&typeof e.preventDefault==="function"){e.preventDefault();}});})();</script>`;
   const resizeScript = `<script>
 (function(){
   var id = ${JSON.stringify(widgetId)};
@@ -95,12 +96,12 @@ export function buildRichWidgetHtml(
   if (hasHtmlShell) {
     let html = trimmed;
     if (/<head\b[^>]*>/i.test(html)) {
-      html = html.replace(/<head\b[^>]*>/i, (head) => `${head}\n${cspMeta}`);
+      html = html.replace(/<head\b[^>]*>/i, (head) => `${head}\n${cspMeta}\n${errorGuardScript}`);
     } else if (/<html\b[^>]*>/i.test(html)) {
-      html = html.replace(/<html\b[^>]*>/i, (root) => `${root}\n<head>${cspMeta}</head>`);
+      html = html.replace(/<html\b[^>]*>/i, (root) => `${root}\n<head>${cspMeta}\n${errorGuardScript}</head>`);
     } else {
-      html = html.replace(/^(<!doctype[^>]*>\s*)/i, `$1${cspMeta}\n`);
-      if (!html.includes(cspMeta)) html = `${cspMeta}\n${html}`;
+      html = html.replace(/^(<!doctype[^>]*>\s*)/i, `$1${cspMeta}\n${errorGuardScript}\n`);
+      if (!html.includes(cspMeta)) html = `${cspMeta}\n${errorGuardScript}\n${html}`;
     }
     if (/<\/body>/i.test(html)) {
       return html.replace(/<\/body>/i, `${resizeScript}</body>`);
@@ -113,6 +114,7 @@ export function buildRichWidgetHtml(
 <head>
 <meta charset="utf-8" />
 ${cspMeta}
+${errorGuardScript}
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 ${baseStyles}
 </head>

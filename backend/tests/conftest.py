@@ -498,6 +498,10 @@ def _truncate_test_tables() -> None:
     engine.dispose()
 
     tables_to_truncate = [
+        "automation_webhook_events",
+        "automation_runs",
+        "composio_webhook_subscriptions",
+        "automations",
         "provider_usage_records",
         "provider_health_checks",
         "provider_assignments",

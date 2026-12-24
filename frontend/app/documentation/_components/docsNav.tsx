@@ -105,11 +105,48 @@ export const docsNavGroups: NavGroup[] = [
         icon: <CalendarClock size={14} />,
       },
       { title: "Memory", href: "/documentation/memory-workspace", icon: <Layers3 size={14} /> },
-      { title: "Voice", href: "/documentation/voice", icon: <Waypoints size={14} /> },
+      { title: "Aevora voice", href: "/documentation/voice", icon: <Waypoints size={14} /> },
+    ],
+  },
+  {
+    group: "Workspace productivity",
+    items: [
       {
-        title: "Workspace productivity",
+        title: "Workspace overview",
         href: "/documentation/workspace-productivity",
         icon: <CalendarClock size={14} />,
+        items: [
+          {
+            title: "Todos & projects",
+            href: "/documentation/workspace-productivity#todos",
+            icon: <CalendarClock size={14} />,
+          },
+          {
+            title: "Daily Briefing & OpenUI",
+            href: "/documentation/workspace-productivity#daily-briefing",
+            icon: <Sparkles size={14} />,
+          },
+          {
+            title: "Inbox & Calendar",
+            href: "/documentation/workspace-productivity#inbox-calendar",
+            icon: <CalendarClock size={14} />,
+          },
+          {
+            title: "Personas & Playbooks",
+            href: "/documentation/workspace-productivity#personas-playbooks",
+            icon: <Layers3 size={14} />,
+          },
+          {
+            title: "Pinned items",
+            href: "/documentation/workspace-productivity#pinned-items",
+            icon: <FileStack size={14} />,
+          },
+          {
+            title: "Quick Spotlight",
+            href: "/documentation/workspace-productivity#quick-spotlight",
+            icon: <Zap size={14} />,
+          },
+        ],
       },
     ],
   },
@@ -131,6 +168,13 @@ export const docsNavGroups: NavGroup[] = [
         title: "MCP connectors",
         href: "/documentation/connectors-mcp",
         icon: <Waypoints size={14} />,
+        items: [
+          {
+            title: "MCP Marketplace",
+            href: "/documentation/connectors-mcp#mcp-marketplace",
+            icon: <Boxes size={14} />,
+          },
+        ],
       },
     ],
   },

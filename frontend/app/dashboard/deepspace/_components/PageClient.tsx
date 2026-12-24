@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import {
   Columns2,
   GripVertical,
+  LayoutGrid,
+  PanelRight,
   PanelRightClose,
   Bot,
   Database,
@@ -11,8 +13,12 @@ import {
   RefreshCw,
   FolderOpen,
   CalendarClock,
+  Globe,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import {
   forwardRef,
   useCallback,
@@ -24,6 +30,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { fetchWithAuth } from "@/lib/api";
+import { listBrowserSites, revokeBrowserSite } from "@/lib/browser-api";
+import SandboxBrowserPanel from "./SandboxBrowserPanel";
 import type { Transition } from "framer-motion";
 import type { StructuredBlock } from "../_lib/stream";
 import {
@@ -80,13 +88,30 @@ export interface DeepSpaceNote {
   content_html?: string | null;
 }
 
-type WorkspacePanel = "notes" | "chat" | "memory" | "schedules" | "library";
+type WorkspacePanel =
+  | "notes"
+  | "chat"
+  | "memory"
+  | "schedules"
+  | "library"
+  | "browser-sites";
 type SplitWorkspacePanel = Exclude<WorkspacePanel, "chat">;
+type RightPanelSurface = "start" | "browser" | "browser-sites";
+const RIGHT_PANEL_SURFACES = [
+  { id: "start", label: "Start", icon: LayoutGrid },
+  { id: "browser", label: "Browser", icon: Globe },
+  { id: "browser-sites", label: "Browser sites", icon: ShieldCheck },
+] as const;
 
 const STORAGE_KEY = "averqel_deepspace_draft";
 const ACTIVE_NOTE_KEY = "averqel_deepspace_active_conversation";
 const MIN_LEFT_WIDTH = 32;
 const MAX_LEFT_WIDTH = 68;
+const DEEPSPACE_BROWSER_PANE_WIDTH_KEY = "averqel_deepspace_browser_pane_width";
+const MIN_BROWSER_PANE_WIDTH = 320;
+const MAX_BROWSER_PANE_WIDTH = 720;
+const DEFAULT_BROWSER_PANE_WIDTH = 560;
+const MIN_CHAT_WIDTH_WITH_BROWSER = 400;
 const DEFAULT_NOTE_TITLE = "Untitled Note";
 const MOBILE_STACKED_BREAKPOINT = 1024;
 const DEEPSPACE_INITIAL_LOAD_GRACE_MS = 2_500;
@@ -409,6 +434,8 @@ function preserveLatestVisualBlockRevisions(
 
 export default function PageClient() {
   const [notes, setNotes] = useState<DeepSpaceNote[]>([]);
+  const searchParams = useSearchParams();
+  const requestedConversationId = searchParams.get("conversation");
   const [activeNote, setActiveNote] = useState<DeepSpaceNote | null>(null);
   const activeNoteRef = useRef<DeepSpaceNote | null>(null);
   useEffect(() => {
@@ -443,6 +470,13 @@ export default function PageClient() {
   const flushPendingNoteSavesRef = useRef<() => void>(() => {});
   const savePendingNoteRef = useRef<(conversationId: string) => Promise<void>>(async () => {});
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isBrowserOpen, setIsBrowserOpen] = useState(false);
+  const [browserPanelSurface, setBrowserPanelSurface] = useState<RightPanelSurface>("start");
+  const [browserPanelTabs, setBrowserPanelTabs] = useState<RightPanelSurface[]>(["start"]);
+  const [browserPaneWidth, setBrowserPaneWidth] = useState(DEFAULT_BROWSER_PANE_WIDTH);
+  const [maxBrowserPaneWidth, setMaxBrowserPaneWidth] = useState(MAX_BROWSER_PANE_WIDTH);
+  const [isResizingBrowserPane, setIsResizingBrowserPane] = useState(false);
+  const [browserPaneWidthHydrated, setBrowserPaneWidthHydrated] = useState(false);
   const [isSplitView, setIsSplitView] = useState(false);
   const [splitWorkspacePanel, setSplitWorkspacePanel] = useState<SplitWorkspacePanel>("notes");
   const [serviceWarnings, setServiceWarnings] = useState<string[]>([]);
@@ -453,6 +487,11 @@ export default function PageClient() {
   const [viewportWidth, setViewportWidth] = useState(0);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const activeDividerPointerIdRef = useRef<number | null>(null);
+  const browserPaneResizePointerIdRef = useRef<number | null>(null);
+  const resizeRafRef = useRef<number | null>(null);
+  const leftResizeRafRef = useRef<number | null>(null);
+  const pendingBrowserClientXRef = useRef<number | null>(null);
+  const pendingLeftClientXRef = useRef<number | null>(null);
   const [mounted, setMounted] = useState(false);
 
   const addServiceWarning = useCallback((message: string) => {
@@ -589,7 +628,7 @@ export default function PageClient() {
 
   const fetchNotes = useCallback(async () => {
     try {
-      const res = (await fetchWithAuth("/deepspace/chats", { timeoutMs: 5_000 })) as Response;
+      const res = (await fetchWithAuth("/deepspace/chats", { timeoutMs: 15_000 })) as Response;
       if (res.ok) {
         const data = await res.json();
         const items = data.items as DeepSpaceNote[];
@@ -606,7 +645,7 @@ export default function PageClient() {
     try {
       const res = (await fetchWithAuth("/deepspace/chats", {
         method: "POST",
-        timeoutMs: 5_000,
+        timeoutMs: 15_000,
         body: JSON.stringify({ title, content_html: content }),
       })) as Response;
       if (res.ok) {
@@ -741,6 +780,20 @@ export default function PageClient() {
   // Keep the selected conversation stable across route changes, refreshes,
   // browser restarts, and returning from another dashboard page. The message
   // history itself remains server-owned; this key stores only the selection.
+  useEffect(() => {
+    if (!requestedConversationId || isInitialLoading) return;
+    if (activeNoteRef.current?.id === requestedConversationId) return;
+    const match = notes.find((item) => item.id === requestedConversationId);
+    if (!match) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) activateNote(match);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activateNote, isInitialLoading, notes, requestedConversationId]);
+
   useEffect(() => {
     const selectedNote = activeNoteRef.current;
     if (selectedNote?.id) {
@@ -1256,6 +1309,79 @@ export default function PageClient() {
 
   // ── Layout & Resizing ────────────────────────────────────────────────────
 
+  const getMaximumBrowserPaneWidth = useCallback(() => {
+    const containerWidth =
+      splitContainerRef.current?.clientWidth ||
+      viewportWidth ||
+      (typeof window !== "undefined" ? window.innerWidth : 1280);
+    return Math.max(
+      MIN_BROWSER_PANE_WIDTH,
+      Math.min(
+        MAX_BROWSER_PANE_WIDTH,
+        containerWidth - MIN_CHAT_WIDTH_WITH_BROWSER,
+      ),
+    );
+  }, [viewportWidth]);
+
+  const resizeBrowserPane = useCallback(
+    (clientX: number) => {
+      pendingBrowserClientXRef.current = clientX;
+      if (resizeRafRef.current !== null) return;
+      resizeRafRef.current = window.requestAnimationFrame(() => {
+        resizeRafRef.current = null;
+        const latestX = pendingBrowserClientXRef.current;
+        if (latestX === null) return;
+        const bounds = splitContainerRef.current?.getBoundingClientRect();
+        if (!bounds) return;
+        const nextWidth = bounds.right - latestX;
+        setBrowserPaneWidth(
+          Math.max(MIN_BROWSER_PANE_WIDTH, Math.min(getMaximumBrowserPaneWidth(), nextWidth)),
+        );
+      });
+    },
+    [getMaximumBrowserPaneWidth],
+  );
+
+  useEffect(() => {
+    let savedWidth: number | null = null;
+    try {
+      const storedWidth = Number(window.localStorage.getItem(DEEPSPACE_BROWSER_PANE_WIDTH_KEY));
+      if (Number.isFinite(storedWidth) && storedWidth >= MIN_BROWSER_PANE_WIDTH) {
+        savedWidth = storedWidth;
+      }
+    } catch {
+      // Keep the default width when browser storage is unavailable.
+    }
+    queueMicrotask(() => {
+      if (savedWidth !== null) setBrowserPaneWidth(savedWidth);
+      setBrowserPaneWidthHydrated(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!browserPaneWidthHydrated || isResizingBrowserPane) return;
+    try {
+      window.localStorage.setItem(DEEPSPACE_BROWSER_PANE_WIDTH_KEY, String(browserPaneWidth));
+    } catch {
+      // Resizing remains available for this session when browser storage is unavailable.
+    }
+  }, [browserPaneWidth, browserPaneWidthHydrated, isResizingBrowserPane]);
+
+  useEffect(() => {
+    const keepBrowserPaneInBounds = () => {
+      const maxWidth = getMaximumBrowserPaneWidth();
+      setMaxBrowserPaneWidth(maxWidth);
+      setBrowserPaneWidth((width) => Math.max(MIN_BROWSER_PANE_WIDTH, Math.min(maxWidth, width)));
+    };
+    keepBrowserPaneInBounds();
+    window.addEventListener("resize", keepBrowserPaneInBounds);
+    window.visualViewport?.addEventListener("resize", keepBrowserPaneInBounds);
+    return () => {
+      window.removeEventListener("resize", keepBrowserPaneInBounds);
+      window.visualViewport?.removeEventListener("resize", keepBrowserPaneInBounds);
+    };
+  }, [getMaximumBrowserPaneWidth]);
+
   useEffect(() => {
     const updateViewport = () =>
       setViewportWidth(window.visualViewport?.width || window.innerWidth || 0);
@@ -1277,13 +1403,23 @@ export default function PageClient() {
       )
         return;
       if (event.cancelable) event.preventDefault();
-      const container = splitContainerRef.current;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const nextWidth = ((event.clientX - rect.left) / rect.width) * 100;
-      setLeftWidth(Math.min(MAX_LEFT_WIDTH, Math.max(MIN_LEFT_WIDTH, nextWidth)));
+      pendingLeftClientXRef.current = event.clientX;
+      if (leftResizeRafRef.current !== null) return;
+      leftResizeRafRef.current = window.requestAnimationFrame(() => {
+        leftResizeRafRef.current = null;
+        const latestX = pendingLeftClientXRef.current;
+        const container = splitContainerRef.current;
+        if (latestX === null || !container) return;
+        const rect = container.getBoundingClientRect();
+        const nextWidth = ((latestX - rect.left) / rect.width) * 100;
+        setLeftWidth(Math.min(MAX_LEFT_WIDTH, Math.max(MIN_LEFT_WIDTH, nextWidth)));
+      });
     };
     const stopDragging = () => {
+      if (leftResizeRafRef.current !== null) {
+        window.cancelAnimationFrame(leftResizeRafRef.current);
+        leftResizeRafRef.current = null;
+      }
       activeDividerPointerIdRef.current = null;
       setIsDragging(false);
     };
@@ -1313,11 +1449,13 @@ export default function PageClient() {
   const showChatPanel = isSplitView || panelMode === "chat";
   const showMemoryPanel = visibleWorkspacePanel === "memory";
   const showSchedulesPanel = visibleWorkspacePanel === "schedules";
+  const showBrowserSitesPanel = visibleWorkspacePanel === "browser-sites";
   const hasVisitedWorkspacePanel =
     visitedPanels.has("notes") ||
     visitedPanels.has("library") ||
     visitedPanels.has("memory") ||
-    visitedPanels.has("schedules");
+    visitedPanels.has("schedules") ||
+    visitedPanels.has("browser-sites");
   const panelTransition: Transition = {
     duration: 0.12,
     ease: "easeOut",
@@ -1328,6 +1466,41 @@ export default function PageClient() {
     rememberPanel(nextPanel);
     if (isSplitView) setSplitWorkspacePanel(nextPanel);
     else setPanelMode(nextPanel);
+  };
+
+  const closeRightPanel = () => {
+    setIsBrowserOpen(false);
+  };
+
+  const openRightPanelTab = (surface: RightPanelSurface) => {
+    setBrowserPanelTabs((tabs) => (tabs.includes(surface) ? tabs : [...tabs, surface]));
+    setBrowserPanelSurface(surface);
+    setIsBrowserOpen(true);
+  };
+
+  const closeRightPanelTab = (surface: RightPanelSurface) => {
+    const remainingTabs = browserPanelTabs.filter((tab) => tab !== surface);
+    setBrowserPanelTabs(remainingTabs);
+
+    if (browserPanelSurface === surface) {
+      setBrowserPanelSurface(remainingTabs[remainingTabs.length - 1] ?? "start");
+    }
+    if (remainingTabs.length === 0) {
+      setIsBrowserOpen(false);
+    }
+  };
+
+  const toggleRightPanel = () => {
+    if (isBrowserOpen) {
+      setIsBrowserOpen(false);
+      return;
+    }
+
+    if (browserPanelTabs.length === 0) {
+      setBrowserPanelTabs(["start"]);
+      setBrowserPanelSurface("start");
+    }
+    setIsBrowserOpen(true);
   };
 
   const toggleSplitView = () => {
@@ -1454,6 +1627,12 @@ export default function PageClient() {
                   onClick={() => selectWorkspacePanel("library")}
                 />
                 <IconTooltipButton
+                  label="Right panel"
+                  active={isBrowserOpen}
+                  icon={<PanelRight size={16} />}
+                  onClick={toggleRightPanel}
+                />
+                <IconTooltipButton
                   label="History"
                   active={isHistoryOpen}
                   icon={<History size={16} />}
@@ -1474,6 +1653,7 @@ export default function PageClient() {
           {hasVisitedWorkspacePanel ? (
             <motion.section
               key="workspace-panel"
+              id="deepspace-workspace-panel"
               initial={{ opacity: 0, y: 4, display: "none" }}
               animate={
                 visibleWorkspacePanel
@@ -1488,7 +1668,11 @@ export default function PageClient() {
                   ? isStackedLayout
                     ? "relative h-full w-full flex-[1_1_auto]"
                     : "relative h-full flex-[0_0_auto]"
-                  : "absolute inset-0 h-full w-full"
+                  : isBrowserOpen && visibleWorkspacePanel
+                    ? isStackedLayout
+                      ? "relative h-full w-full flex-[1_1_auto]"
+                      : "relative h-full flex-1"
+                    : "absolute inset-0 h-full w-full"
               }`}
               style={{
                 ...(isSplitView && !isStackedLayout ? { flexBasis: `${leftWidth}%` } : {}),
@@ -1648,6 +1832,27 @@ export default function PageClient() {
                   />
                 </motion.div>
               ) : null}
+              {visitedPanels.has("browser-sites") ? (
+                <motion.div
+                  key="browser-sites-panel"
+                  initial={{ opacity: 0, y: 4, display: "none" }}
+                  animate={
+                    showBrowserSitesPanel
+                      ? { opacity: 1, y: 0, display: "block" }
+                      : { opacity: 0, y: 4, display: "none" }
+                  }
+                  transition={panelTransition}
+                  aria-hidden={!showBrowserSitesPanel}
+                  inert={!showBrowserSitesPanel}
+                  className="absolute inset-0 overflow-auto"
+                  style={{
+                    pointerEvents: showBrowserSitesPanel ? "auto" : "none",
+                    zIndex: showBrowserSitesPanel ? 1 : 0,
+                  }}
+                >
+                  <BrowserSitesPanel />
+                </motion.div>
+              ) : null}
             </motion.section>
           ) : null}
 
@@ -1683,6 +1888,7 @@ export default function PageClient() {
 
           <motion.section
             key="chat-panel"
+            id="deepspace-chat-panel"
             initial={false}
             animate={
               showChatPanel
@@ -1693,7 +1899,7 @@ export default function PageClient() {
             aria-hidden={!showChatPanel}
             inert={!showChatPanel}
             className={`min-h-0 min-w-0 overflow-hidden ${
-              isSplitView
+              isSplitView || (isBrowserOpen && showChatPanel)
                 ? isStackedLayout
                   ? "relative h-full w-full flex-[1_1_auto]"
                   : "relative h-full flex-1"
@@ -1760,8 +1966,434 @@ export default function PageClient() {
               onSetHistoryOpen={setIsHistoryOpen}
             />
           </motion.section>
+
+          {isBrowserOpen && !isStackedLayout ? (
+            <div
+              role="separator"
+              aria-label="Resize DeepSpace browser panel"
+              aria-orientation="vertical"
+              aria-controls="deepspace-browser-panel"
+              aria-valuemin={MIN_BROWSER_PANE_WIDTH}
+              aria-valuemax={maxBrowserPaneWidth}
+              aria-valuenow={Math.round(browserPaneWidth)}
+              tabIndex={0}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                browserPaneResizePointerIdRef.current = event.pointerId;
+                setIsResizingBrowserPane(true);
+              }}
+              onPointerMove={(event) => {
+                if (browserPaneResizePointerIdRef.current === event.pointerId) {
+                  resizeBrowserPane(event.clientX);
+                }
+              }}
+              onPointerUp={(event) => {
+                if (browserPaneResizePointerIdRef.current !== event.pointerId) return;
+                browserPaneResizePointerIdRef.current = null;
+                setIsResizingBrowserPane(false);
+                if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                  event.currentTarget.releasePointerCapture(event.pointerId);
+                }
+              }}
+              onPointerCancel={() => {
+                browserPaneResizePointerIdRef.current = null;
+                setIsResizingBrowserPane(false);
+              }}
+              onLostPointerCapture={() => {
+                browserPaneResizePointerIdRef.current = null;
+                setIsResizingBrowserPane(false);
+              }}
+              onKeyDown={(event) => {
+                const step = event.shiftKey ? 64 : 24;
+                if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  setBrowserPaneWidth((width) =>
+                    Math.min(getMaximumBrowserPaneWidth(), width + step),
+                  );
+                } else if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  setBrowserPaneWidth((width) => Math.max(MIN_BROWSER_PANE_WIDTH, width - step));
+                } else if (event.key === "Home") {
+                  event.preventDefault();
+                  setBrowserPaneWidth(MIN_BROWSER_PANE_WIDTH);
+                } else if (event.key === "End") {
+                  event.preventDefault();
+                  setBrowserPaneWidth(getMaximumBrowserPaneWidth());
+                }
+              }}
+              className={`group hover:bg-primary/10 focus-visible:outline-primary relative z-30 -mr-3 flex w-3 shrink-0 cursor-col-resize touch-none items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 ${isResizingBrowserPane ? "bg-primary/10" : ""}`}
+            >
+              <GripVertical
+                size={13}
+                aria-hidden="true"
+                className={`text-muted-foreground transition-all duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 ${isResizingBrowserPane ? "text-primary opacity-100" : "opacity-0"}`}
+              />
+            </div>
+          ) : null}
+
+          <motion.aside
+            key="sandbox-browser-right-panel"
+            id="deepspace-browser-panel"
+            initial={false}
+            animate={
+              isResizingBrowserPane
+                ? { opacity: 1, x: 0 }
+                : isBrowserOpen
+                  ? {
+                      width: isStackedLayout ? "100%" : browserPaneWidth,
+                      opacity: 1,
+                      x: 0,
+                    }
+                  : {
+                      width: 0,
+                      opacity: 0,
+                      x: 24,
+                    }
+            }
+            transition={{
+              duration: isResizingBrowserPane ? 0 : 0.24,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            aria-hidden={!isBrowserOpen}
+            inert={!isBrowserOpen}
+            className={`border-glass-border bg-surface-0 relative z-20 flex h-full max-h-full min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl ${
+              isBrowserOpen
+                ? isStackedLayout
+                  ? "border-t"
+                  : "border-l"
+                : "pointer-events-none"
+            } ${isResizingBrowserPane ? "will-change-[width] select-none" : ""}`}
+            style={{
+              width:
+                isResizingBrowserPane && isBrowserOpen && !isStackedLayout
+                  ? `${browserPaneWidth}px`
+                  : undefined,
+              minWidth: isBrowserOpen && !isStackedLayout ? `${MIN_BROWSER_PANE_WIDTH}px` : 0,
+            }}
+          >
+            {isBrowserOpen ? (
+              <div className="flex h-full min-h-0 flex-1 flex-col">
+                {/* DeepSpace right-panel shell: Start / Browser / Browser sites */}
+                <div className="border-border/60 flex h-[38px] shrink-0 items-center justify-between gap-1.5 border-b px-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+                    {RIGHT_PANEL_SURFACES.filter((tab) => browserPanelTabs.includes(tab.id)).map(
+                      (tabDetails) => {
+                        const tab = tabDetails.id;
+                        const TabIcon = tabDetails.icon;
+                        const isActiveSurface = browserPanelSurface === tab;
+                        return (
+                          <div
+                            key={tab}
+                            className={`group relative inline-flex shrink-0 items-center rounded-lg text-[11px] font-semibold transition-colors ${
+                              isActiveSurface
+                                ? "text-emerald-700 dark:text-emerald-200"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {isActiveSurface ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-0 rounded-lg bg-emerald-500/15"
+                              />
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => setBrowserPanelSurface(tab)}
+                              className="relative z-[1] inline-flex items-center gap-1.5 py-1.5 pr-1 pl-2.5"
+                            >
+                              <TabIcon size={13} />
+                              <span>{tabDetails.label}</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Close ${tabDetails.label} tab`}
+                              title={`Close ${tabDetails.label} tab`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                closeRightPanelTab(tab);
+                              }}
+                              className="relative z-[1] mr-1 rounded p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
+                            >
+                              <X size={11} />
+                            </button>
+                          </div>
+                        );
+                      },
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={closeRightPanel}
+                      aria-label="Hide right panel"
+                      title="Hide right panel"
+                      className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-md transition-colors"
+                    >
+                      <PanelRightClose size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {browserPanelSurface === "start" ? (
+                  <DeepSpaceRightPanelStart
+                    onOpenBrowser={() => openRightPanelTab("browser")}
+                    onOpenBrowserSites={() => openRightPanelTab("browser-sites")}
+                    onOpenWorkspacePanel={selectWorkspacePanel}
+                    onToggleHistory={() => setIsHistoryOpen((open) => !open)}
+                  />
+                ) : null}
+
+                {browserPanelSurface === "browser" ? (
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <SandboxBrowserPanel
+                      visible
+                      embedded
+                      conversationId={activeNote?.id ?? null}
+                      onClose={() => closeRightPanelTab("browser")}
+                    />
+                  </div>
+                ) : null}
+
+                {browserPanelSurface === "browser-sites" ? <BrowserSitesPanel /> : null}
+              </div>
+            ) : null}
+          </motion.aside>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Start launcher for the DeepSpace right panel, styled after Aevora's Start
+ * surface but listing DeepSpace surfaces only (Browser, Browser sites, Notes,
+ * Library, Schedules, Memory, History) — no Aevora Settings/Diagnostics/etc.
+ */
+function DeepSpaceRightPanelStart({
+  onOpenBrowser,
+  onOpenBrowserSites,
+  onOpenWorkspacePanel,
+  onToggleHistory,
+}: {
+  onOpenBrowser: () => void;
+  onOpenBrowserSites: () => void;
+  onOpenWorkspacePanel: (panel: SplitWorkspacePanel) => void;
+  onToggleHistory: () => void;
+}) {
+  const surfaces = [
+    {
+      label: "Browser",
+      description: "Full-page isolated sandbox browser for this conversation",
+      icon: Globe,
+      accentClass: "text-cyan-600 dark:text-cyan-300",
+      onOpen: onOpenBrowser,
+    },
+    {
+      label: "Browser sites",
+      description: "Manage approved isolated-browser sites and revocations",
+      icon: ShieldCheck,
+      accentClass: "text-amber-600 dark:text-amber-300",
+      onOpen: onOpenBrowserSites,
+    },
+    {
+      label: "Notes",
+      description: "Open and edit your DeepSpace notes",
+      icon: PanelRightClose,
+      accentClass: "text-violet-600 dark:text-violet-300",
+      onOpen: () => onOpenWorkspacePanel("notes"),
+    },
+    {
+      label: "Library",
+      description: "Browse your DeepSpace library",
+      icon: FolderOpen,
+      accentClass: "text-sky-600 dark:text-sky-300",
+      onOpen: () => onOpenWorkspacePanel("library"),
+    },
+    {
+      label: "Schedules",
+      description: "Manage scheduled DeepSpace automations",
+      icon: CalendarClock,
+      accentClass: "text-emerald-600 dark:text-emerald-300",
+      onOpen: () => onOpenWorkspacePanel("schedules"),
+    },
+    {
+      label: "Memory",
+      description: "Review what DeepSpace remembers",
+      icon: Database,
+      accentClass: "text-teal-600 dark:text-teal-300",
+      onOpen: () => onOpenWorkspacePanel("memory"),
+    },
+    {
+      label: "History",
+      description: "Toggle conversation history",
+      icon: History,
+      accentClass: "text-muted-foreground",
+      onOpen: onToggleHistory,
+    },
+  ] as const;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-8">
+      <div className="w-full max-w-xs space-y-5">
+        <div className="flex flex-col items-center text-center">
+          <span className="border-glass-border bg-surface-2 mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl border text-emerald-600 shadow-sm dark:text-emerald-300">
+            <LayoutGrid size={18} />
+          </span>
+          <h2 className="text-foreground text-sm font-semibold">DeepSpace Workspace</h2>
+          <p className="text-muted-foreground mt-1 text-xs">
+            Choose a workspace surface to begin.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-muted-foreground px-1 font-mono text-[10px] font-semibold tracking-wider uppercase">
+            Start
+          </p>
+          {surfaces.map((surface) => {
+            const SurfaceIcon = surface.icon;
+            return (
+              <button
+                key={surface.label}
+                type="button"
+                onClick={surface.onOpen}
+                className="border-glass-border bg-surface-2/60 hover:bg-surface-2 flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition hover:border-emerald-500/35"
+              >
+                <span
+                  className={`bg-background/60 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${surface.accentClass}`}
+                >
+                  <SurfaceIcon size={15} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="text-foreground block text-xs font-semibold">
+                    {surface.label}
+                  </span>
+                  <span className="text-muted-foreground block truncate text-[11px]">
+                    {surface.description}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BrowserSitesPanel() {
+  const [sites, setSites] = useState<{ site: string; created_at?: string | null }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void listBrowserSites()
+      .then((items) => {
+        if (!active) return;
+        setSites(items.map((item) => ({ site: item.site, created_at: item.created_at })));
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? `Unable to load approved browser sites: ${caught.message}`
+            : "Unable to load approved browser sites.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleRevoke = async (site: string) => {
+    setRevoking(site);
+    setNotice(null);
+    try {
+      await revokeBrowserSite(site);
+      setSites((prev) => prev.filter((item) => item.site !== site));
+      setNotice(`${site} revoked — active sessions on that site were closed.`);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? `Unable to revoke ${site}: ${caught.message}`
+          : `Unable to revoke ${site}.`,
+      );
+    } finally {
+      setRevoking(null);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+      <div className="flex items-center justify-between mb-2">
+        <div>
+          <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-wider uppercase">
+            Approved isolated-browser sites
+          </p>
+          <p className="text-foreground text-sm font-semibold">
+            Approved sites ({sites.length})
+          </p>
+        </div>
+      </div>
+      {error ? (
+        <p className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 mb-3">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200 mb-3">
+          {notice}
+        </p>
+      ) : null}
+      {sites.length === 0 ? (
+        <p className="text-muted-foreground text-xs">
+          No approved isolated-browser sites yet. Approve a site when DeepSpace asks to open it in
+          the isolated browser.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border/70">
+          {sites.map((item) => {
+            const created = item.created_at ? new Date(item.created_at).toLocaleDateString() : "";
+            return (
+              <li key={item.site} className="px-4 py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-foreground text-xs font-mono truncate" title={item.site}>
+                      {item.site}
+                    </p>
+                    {created ? (
+                      <p className="text-muted-foreground text-[10px]">Approved {created}</p>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={revoking === item.site || loading}
+                    onClick={() => void handleRevoke(item.site)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/65 transition hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {revoking === item.site ? (
+                      <span className="flex items-center gap-1 text-[10px]">Revoking…</span>
+                    ) : (
+                      <X size={12} />
+                    )}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-4 text-[10px] text-muted-foreground">
+        Revoking a site closes any active isolated-browser sessions on that site. Sites remain
+        available for future per-site approval requests.
+      </p>
     </div>
   );
 }

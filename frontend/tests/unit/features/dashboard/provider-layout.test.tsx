@@ -21,8 +21,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({ href, children, prefetch }: { href: string; children: ReactNode; prefetch?: boolean }) => (
+    <a href={href} data-prefetch={prefetch === undefined ? "default" : String(prefetch)}>
+      {children}
+    </a>
   ),
 }));
 
@@ -71,6 +73,24 @@ vi.mock("@/components/auth/DisabledOverlay", () => ({ default: () => null }));
 vi.mock("@/components/providers/CodexRuntimeBridge", () => ({ default: () => null }));
 
 describe("dashboard provider route layout", () => {
+  it("does not prefetch heavy assistant routes from the persistent sidebar", () => {
+    render(
+      <DashboardLayout>
+        <div data-testid="provider-route-content" />
+      </DashboardLayout>,
+    );
+
+    for (const href of [
+      "/dashboard/documents",
+      "/dashboard/briefing",
+      "/dashboard/query",
+      "/dashboard/deepspace",
+      "/dashboard/aevora",
+    ]) {
+      expect(document.querySelector(`a[href="${href}"]`)).toHaveAttribute("data-prefetch", "false");
+    }
+  });
+
   it("uses the existing Aevora logo asset in the sidebar navigation", () => {
     const { container } = render(
       <DashboardLayout>

@@ -14,6 +14,7 @@ import {
   ChevronRight,
   X,
   AlertCircle,
+  Globe,
   ThumbsUp,
   ThumbsDown,
   Download,
@@ -36,6 +37,7 @@ import { memo, useCallback, useId, useMemo, useState, useEffect, useRef } from "
 import { createPortal } from "react-dom";
 
 import { fetchWithAuth } from "@/lib/api";
+import { useBrowserApprovalExpiry } from "@/lib/use-browser-approval-expiry";
 import { exportToDocx, exportToMarkdown, exportToPDF } from "@/lib/exportUtils";
 import DeepSpaceWormhole from "@/components/ui/DeepSpaceWormhole";
 
@@ -765,6 +767,18 @@ const MessageBubble = memo(
       pendingApprovalStep?.data ?? pendingApprovalTimeline?.data ?? ({} as Record<string, unknown>);
     const pendingApproval = pendingApprovalStep ?? pendingApprovalTimeline;
     const pendingApprovalId = String(pendingApprovalData.approval_id ?? "").trim();
+    const isBrowserApproval =
+      Boolean(pendingApprovalData.browser) || String(pendingApprovalData.approval_kind ?? "").startsWith("browser_");
+    const browserSite = String(pendingApprovalData.site ?? "").trim();
+    const browserAction = String(pendingApprovalData.action ?? "open").trim();
+    const browserExpiresAt =
+      typeof pendingApprovalData.expires_at === "string"
+        ? pendingApprovalData.expires_at
+        : null;
+    const {
+      expired: browserExpired,
+      checking: browserExpiryChecking,
+    } = useBrowserApprovalExpiry(browserExpiresAt);
     const pendingQuestion = [...(message.agentSteps ?? [])]
       .reverse()
       .find(
@@ -1135,34 +1149,60 @@ const MessageBubble = memo(
               ) : null}
 
               {pendingApproval && pendingApprovalId && onResolveApproval ? (
-                <div className="deepspace-mcp-approval motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 mb-5 rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 shadow-[0_12px_40px_-24px_rgba(251,191,36,0.8)] motion-safe:duration-300 motion-safe:ease-out">
+                <div
+                  className={
+                    "deepspace-mcp-approval motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 mb-5 rounded-2xl p-4 shadow-[0_12px_40px_-24px_rgba(251,191,36,0.8)] motion-safe:duration-300 motion-safe:ease-out" +
+                    (isBrowserApproval
+                      ? " border border-amber-400/25 bg-amber-400/[0.07]"
+                      : " border border-amber-400/25 bg-amber-400/[0.07]")
+                  }
+                >
                   <div className="flex items-start gap-3">
                     <div className="deepspace-mcp-approval-icon mt-0.5 rounded-lg border border-amber-300/20 bg-amber-300/10 p-2 text-amber-200">
-                      <ShieldCheck size={16} />
+                      {isBrowserApproval ? <Globe size={16} /> : <ShieldCheck size={16} />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="deepspace-mcp-approval-title text-sm font-semibold text-amber-100">
-                        Approval required
+                        {isBrowserApproval ? "Browser approval required" : "Approval required"}
                       </div>
                       <div className="deepspace-mcp-approval-message mt-1 text-xs text-amber-100/70 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-2 [&_ol]:my-2 [&_li]:leading-5">
                         <VisualMarkdownRenderer
                           compact
                           content={String(
                             pendingApprovalData.message ??
-                              "A connected MCP action needs your approval.",
+                              (isBrowserApproval
+                                ? "DeepSpace wants to interact with a website in the isolated browser."
+                                : "A connected MCP action needs your approval."),
                           )}
                         />
                       </div>
                       <div className="deepspace-mcp-approval-metadata mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold tracking-wide uppercase">
-                        <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 py-0.5 text-amber-100">
-                          {String(pendingApprovalData.mcp_server ?? "Connected MCP")}
+                        <span className="rounded-full border border-amber-700/25 bg-amber-100/80 px-2.5 py-0.5 text-amber-900 dark:border-amber-300/25 dark:bg-amber-300/10 dark:text-amber-100">
+                          {isBrowserApproval ? "Isolated browser" : String(pendingApprovalData.mcp_server ?? "Connected MCP")}
                         </span>
-                        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-amber-100/85 normal-case">
+                        <span className="rounded-full border border-stone-900/15 bg-stone-900/5 px-2.5 py-0.5 font-mono text-stone-800 normal-case dark:border-white/10 dark:bg-white/5 dark:text-amber-100/85">
                           {String(
-                            pendingApprovalData.mcp_tool ?? pendingApproval?.toolName ?? "Tool",
+                            isBrowserApproval
+                              ? pendingApprovalData.tool_name ?? pendingApprovalData.action ?? "browser_task"
+                              : pendingApprovalData.mcp_tool ?? pendingApproval?.toolName ?? "Tool",
                           )}
                         </span>
-                        <span className="rounded-full border border-rose-400/25 bg-rose-500/10 px-2.5 py-0.5 text-rose-200">
+                        {isBrowserApproval && browserSite ? (
+                          <span className="rounded-full border border-stone-900/15 bg-stone-900/5 px-2.5 py-0.5 font-mono text-stone-800 normal-case dark:border-white/10 dark:bg-white/5 dark:text-amber-100/85">
+                            {browserSite}
+                          </span>
+                        ) : null}
+                        {isBrowserApproval && browserAction ? (
+                          <span className="rounded-full border border-stone-900/15 bg-stone-900/5 px-2.5 py-0.5 font-mono text-stone-800 normal-case dark:border-white/10 dark:bg-white/5 dark:text-amber-100/85">
+                            {browserAction}
+                          </span>
+                        ) : null}
+                        {isBrowserApproval && browserExpired ? (
+                          <span className="rounded-full border border-rose-700/30 bg-rose-100/90 px-2.5 py-0.5 text-rose-800 dark:border-rose-400/25 dark:bg-rose-500/10 dark:text-rose-200">
+                            Expired
+                          </span>
+                        ) : null}
+                        <span className="rounded-full border border-rose-700/30 bg-rose-100/90 px-2.5 py-0.5 text-rose-800 dark:border-rose-400/25 dark:bg-rose-500/10 dark:text-rose-200">
                           {String(pendingApprovalData.risk_level ?? "protected")}
                         </span>
                       </div>
@@ -1171,10 +1211,15 @@ const MessageBubble = memo(
                           {JSON.stringify(pendingApprovalData.tool_input, null, 2)}
                         </pre>
                       ) : null}
+                      {isBrowserApproval && browserExpired ? (
+                        <p className="mt-3 text-xs font-semibold text-rose-700 dark:text-rose-200">
+                          This browser approval has expired. Ask DeepSpace to request it again.
+                        </p>
+                      ) : null}
                       <div className="mt-3 flex gap-2">
                         <button
                           type="button"
-                          disabled={approvalBusy}
+                          disabled={approvalBusy || browserExpired || browserExpiryChecking}
                           onClick={async () => {
                             setApprovalBusy(true);
                             try {
@@ -1185,11 +1230,20 @@ const MessageBubble = memo(
                           }}
                           className="deepspace-mcp-approval-approve inline-flex items-center gap-1.5 rounded-lg bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/25 disabled:cursor-wait disabled:opacity-50"
                         >
-                          <Check size={13} /> Approve
+                          <Check size={13} />
+                          {isBrowserApproval
+                            ? browserExpiryChecking
+                              ? "Checking…"
+                              : browserExpired
+                              ? "Expired"
+                              : browserAction === "handoff"
+                                ? "Handoff done"
+                                : "Approve site"
+                            : "Approve"}
                         </button>
                         <button
                           type="button"
-                          disabled={approvalBusy}
+                          disabled={approvalBusy || browserExpired || browserExpiryChecking}
                           onClick={async () => {
                             setApprovalBusy(true);
                             try {
@@ -1200,7 +1254,14 @@ const MessageBubble = memo(
                           }}
                           className="deepspace-mcp-approval-deny inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/65 transition hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
                         >
-                          <X size={13} /> Deny
+                          <X size={13} />
+                          {isBrowserApproval
+                            ? browserExpiryChecking
+                              ? "Checking…"
+                              : browserExpired
+                                ? "Expired"
+                                : "Deny"
+                            : "Deny"}
                         </button>
                       </div>
                     </div>

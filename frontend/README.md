@@ -171,6 +171,24 @@ unambiguous visual payload are promoted to the matching surface automatically. F
 remain recoverable research results, and diagram raster exports sanitize external SVG resources and
 show an inline error if the browser still blocks PNG/PDF conversion.
 
+**OpenUI (Daily Briefing only).** DeepSpace, Grounded Query, and Aevora do **not**
+render OpenUI Lang in chat — there is no `openui-lang` fence handling, no shared chat
+library, no `openui_state` persistence, and no generated prompt constant in this tree
+(`backend/tests/unit/test_rich_markdown_prompt_parity.py` asserts chat prompts contain no
+`openui-lang`). An earlier revision of this section described such a system; that description
+is superseded and removed. The only implemented OpenUI surface is the Daily Briefing page:
+
+- **Renderer/library:** `@openuidev/react-lang` `Renderer` with
+  `frontend/features/openui/library.tsx` (38 components, root `BriefingPage`; chart
+  primitives from `@openuidev/react-ui`). See `frontend/docs/openui-integration-map.md`.
+- **Format/transport:** OpenUI Lang positional programs (no Markdown fences), generated
+  server-side in 14 lanes and streamed per finished lane over SSE
+  (`POST /api/v1/workspace/briefing/openui/stream`); the page loads the persisted snapshot
+  first (`GET /api/v1/workspace/briefing/openui/latest`) and Refresh regenerates.
+- **Contract:** `backend/docs/capabilities/16-daily-briefing-openui.md` (lanes, schedule
+  semantics, persistence, validation limits). Chat surfaces keep using the rich-Markdown
+  fences above; no API, storage, or streaming contracts change for chat.
+
 ### DeepSpace Library and generated media
 
 Each DeepSpace conversation has a **DeepSpace Library** drawer for separate files only. The active

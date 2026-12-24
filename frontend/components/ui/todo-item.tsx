@@ -44,7 +44,7 @@ export const TodoItem: FC<TodoItemProps> = ({
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-900/10 bg-white/80 p-3 transition-colors dark:border-white/10 dark:bg-zinc-900/75",
+        "rounded-xl border border-slate-900/10 bg-surface-1/75 p-3 transition-colors dark:border-white/10 dark:bg-zinc-900/75",
         className,
       )}
       data-todo-item="true"

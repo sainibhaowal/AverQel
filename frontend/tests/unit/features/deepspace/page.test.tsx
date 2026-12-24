@@ -11,6 +11,7 @@ import {
 } from "@/app/dashboard/deepspace/_lib/note-drafts";
 
 const fetchWithAuthMock = vi.fn();
+const DEEPSPACE_BROWSER_PANE_WIDTH_KEY = "averqel_deepspace_browser_pane_width";
 let serverNotes: Array<{
   id: string;
   title: string;
@@ -22,6 +23,18 @@ let mismatchNotePatch = false;
 
 vi.mock("@/lib/api", () => ({
   fetchWithAuth: (...args: Parameters<typeof fetchWithAuthMock>) => fetchWithAuthMock(...args),
+}));
+
+vi.mock("next/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/navigation")>();
+  return {
+    ...actual,
+    useSearchParams: () => new URLSearchParams(window.location.search),
+  };
+});
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/app/dashboard/deepspace/_components/ChatClient", () => ({
@@ -61,6 +74,10 @@ vi.mock("@/app/dashboard/deepspace/_components/MemoryPanel", () => ({
 
 vi.mock("@/app/dashboard/deepspace/_components/SchedulesPanel", () => ({
   default: () => <div data-testid="mock-deepspace-schedules">Mock DeepSpace Schedules</div>,
+}));
+
+vi.mock("@/app/dashboard/deepspace/_components/SandboxBrowserPanel", () => ({
+  default: () => <div data-testid="mock-deepspace-browser">Mock DeepSpace Browser</div>,
 }));
 
 vi.mock("@/app/dashboard/deepspace/_components/Editor", () => {
@@ -171,6 +188,7 @@ class ResizeObserverMock {
 
 describe("deepspace page", () => {
   beforeEach(() => {
+    window.localStorage.removeItem(DEEPSPACE_BROWSER_PANE_WIDTH_KEY);
     serverNotes = [];
     failNotePatch = false;
     mismatchNotePatch = false;
@@ -282,6 +300,7 @@ describe("deepspace page", () => {
     headerControls?.remove();
     headerControls = null;
     window.sessionStorage.clear();
+    window.localStorage.removeItem(DEEPSPACE_BROWSER_PANE_WIDTH_KEY);
   });
 
   it("enters and exits the split shell without changing the active workspace", async () => {
@@ -314,6 +333,140 @@ describe("deepspace page", () => {
       ).not.toBeNull(),
     );
     expect(screen.getByLabelText(/writing canvas editor/i)).toBeInTheDocument();
+  });
+
+  it.each(["Notes", "Library", "Memory", "Schedules"])(
+    "reserves a side-by-side pane when the right panel opens over %s",
+    async (surface) => {
+      render(<PageClient />);
+      fireEvent.click(await screen.findByRole("button", { name: surface }));
+      fireEvent.click(screen.getByRole("button", { name: "Right panel" }));
+
+      expect(document.getElementById("deepspace-workspace-panel")).toHaveClass(
+        "relative",
+        "h-full",
+        "flex-1",
+      );
+      expect(document.getElementById("deepspace-chat-panel")).toHaveClass("absolute", "inset-0");
+      expect(document.getElementById("deepspace-browser-panel")).toBeInTheDocument();
+    },
+  );
+
+  it("resizes the DeepSpace browser panel by dragging its divider", async () => {
+    observedWidth = 1280;
+    window.innerWidth = observedWidth;
+    window.dispatchEvent(new Event("resize"));
+    render(<PageClient />);
+    fireEvent.click(await screen.findByRole("button", { name: "Right panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Browser Full-page/i }));
+
+    const divider = await screen.findByRole("separator", {
+      name: /resize deepspace browser panel/i,
+    });
+    const setPointerCapture = vi.fn();
+    const hasPointerCapture = vi.fn(() => true);
+    const releasePointerCapture = vi.fn();
+    Object.defineProperties(divider, {
+      setPointerCapture: { configurable: true, value: setPointerCapture },
+      hasPointerCapture: { configurable: true, value: hasPointerCapture },
+      releasePointerCapture: { configurable: true, value: releasePointerCapture },
+    });
+
+    const dispatchPointerEvent = (
+      type: "pointerdown" | "pointermove" | "pointerup",
+      properties: { pointerId: number; clientX?: number },
+    ) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(event, properties);
+      fireEvent(divider, event);
+    };
+    dispatchPointerEvent("pointerdown", { pointerId: 7, clientX: 720 });
+    dispatchPointerEvent("pointermove", { pointerId: 7, clientX: 680 });
+    await waitFor(() => expect(divider).toHaveAttribute("aria-valuenow", "600"));
+    dispatchPointerEvent("pointerup", { pointerId: 7 });
+    expect(setPointerCapture).toHaveBeenCalledWith(7);
+    expect(releasePointerCapture).toHaveBeenCalledWith(7);
+  });
+
+  it("resizes the DeepSpace browser panel with the keyboard and restores its width", async () => {
+    observedWidth = 1280;
+    window.innerWidth = observedWidth;
+    window.dispatchEvent(new Event("resize"));
+    const firstRender = render(<PageClient />);
+    fireEvent.click(await screen.findByRole("button", { name: "Right panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Browser Full-page/i }));
+
+    const firstDivider = await screen.findByRole("separator", {
+      name: /resize deepspace browser panel/i,
+    });
+    const initialWidth = Number(firstDivider.getAttribute("aria-valuenow"));
+    fireEvent.keyDown(firstDivider, { key: "ArrowLeft" });
+
+    await waitFor(() => {
+      expect(Number(firstDivider.getAttribute("aria-valuenow"))).toBe(initialWidth + 24);
+      expect(window.localStorage.getItem(DEEPSPACE_BROWSER_PANE_WIDTH_KEY)).toBe(
+        String(initialWidth + 24),
+      );
+    });
+
+    firstRender.unmount();
+    render(<PageClient />);
+    fireEvent.click(await screen.findByRole("button", { name: "Right panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Browser Full-page/i }));
+    const restoredDivider = await screen.findByRole("separator", {
+      name: /resize deepspace browser panel/i,
+    });
+    expect(Number(restoredDivider.getAttribute("aria-valuenow"))).toBe(initialWidth + 24);
+  });
+
+  it("opens the right panel Start launcher with DeepSpace surfaces only", async () => {
+    render(<PageClient />);
+    fireEvent.click(await screen.findByRole("button", { name: "Right panel" }));
+
+    expect(await screen.findByText("DeepSpace Workspace")).toBeInTheDocument();
+    expect(document.getElementById("deepspace-browser-panel")).toHaveClass("rounded-2xl");
+    expect(screen.getByRole("button", { name: "Close Start tab" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close Browser tab" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Close Browser sites tab" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Browser sites Manage/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Notes Open/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /diagnostics/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Settings/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Browser Full-page/i }));
+    expect(await screen.findByTestId("mock-deepspace-browser")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close Browser tab" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Close Browser sites tab" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close Browser tab" }));
+    expect(await screen.findByText("DeepSpace Workspace")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close Browser tab" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Browser Full-page/i }));
+    expect(await screen.findByTestId("mock-deepspace-browser")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Start$/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^Browser sites Manage/i }));
+    expect(await screen.findByText("Approved isolated-browser sites")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close Browser sites tab" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close Browser tab" }));
+    expect(await screen.findByText("Approved isolated-browser sites")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close Browser tab" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close Browser sites tab" }));
+    expect(await screen.findByText("DeepSpace Workspace")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Close Browser sites tab" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close Start tab" }));
+    await waitFor(() =>
+      expect(screen.queryByText("DeepSpace Workspace")).not.toBeInTheDocument(),
+    );
   });
 
   it("keeps visited workspace panels mounted while switching between tabs", async () => {

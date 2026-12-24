@@ -104,10 +104,10 @@ Both IDs are coerced to `str` — the ORM models store them as `String`, not `UU
 Aggregates data from multiple sources into a single briefing object:
 
 1. **Todos:** Calls `list_todos(status="all", limit=100)`, filters to `pending`/`in_progress`, classifies into `overdue_todos` (due_at < now) and `due_today_todos` (due_at <= now+24h).
-2. **Notifications:** If tenant/user IDs parse as UUIDs, queries `UserNotification` for unread, non-dismissed rows (limit 10), groups by `(title, message)` to collapse duplicates with a `count` field.
-3. **Schedules:** Queries `DeepSpaceSchedule` for active schedules ordered by `next_run_at`.
+2. **Notifications:** If tenant/user IDs parse as UUIDs, queries `UserNotification` for unread, non-dismissed rows (limit 10), groups by `(title, message)` to collapse duplicates with a `count` field. Note `stats.unread_notifications` derives from these capped rows — it is not a true unread total.
+3. **Schedules:** Queries all active `DeepSpaceSchedule` rows (all kinds) ordered by `next_run_at`, limit 10.
 4. **MCP servers:** Queries `MCPServer` for enabled servers with mail/calendar keywords in the name.
-5. **Pins:** Calls `list_pins(limit=5)`.
+5. **Pins:** Calls `list_pins(limit=5)`. `stats.pinned_items` is the length of this capped list, not a true pin total.
 6. **Active persona:** Calls `get_active_persona()`.
 
 Returns:
@@ -134,6 +134,18 @@ Returns:
 ```
 
 All DB queries in the briefing are wrapped in `try/except` — failures are logged at `debug` level and the briefing returns partial data rather than raising.
+
+### `ensure_briefing_schedule()` / `get_briefing_schedule()` / `update_briefing_schedule()` / `delete_briefing_schedule()`
+
+These methods manage the user's proactive daily briefing schedule, stored as a `DeepSpaceSchedule` row with `kind="daily_briefing"` and `conversation_id=NULL`.
+
+- **`get_briefing_schedule()`** — Returns the existing `daily_briefing` schedule dict, or `None` if none exists. Tenant- and user-scoped.
+- **`ensure_briefing_schedule(name=None, interval_minutes=None, timezone=None, run_time=None)`** — Creates a `daily_briefing` schedule (default 1440-minute interval, `status="active"`) if none exists; `next_run_at=now` when no `run_time` is set, otherwise the next local `run_time` occurrence. **On an existing row it delegates to `update_briefing_schedule(status="active", interval_minutes=<existing or supplied>, …)`** — i.e. it re-activates a paused schedule and, because a non-`None` interval counts as a timing change, recomputes `next_run_at`. Called automatically by `build_live_daily_briefing` whenever mail/calendar sources are connected (see `build_live_daily_briefing` below), and exposed via `POST /workspace/briefing/schedule`. The REST create path for a fresh row stores `metadata{kind, auto_created: false, enabled, timezone?, run_time?}` and the prompt `"Run the daily workspace briefing: …"` (the worker ignores the stored prompt — capability 16 §5).
+- **`update_briefing_schedule(status=None, interval_minutes=None, name=None, timezone=None, run_time=None)`** — Pause/resume (`status: "active"\|"paused"`), rename, or retime. Any timezone/interval/run_time change recomputes `next_run_at` via `compute_next_briefing_run_at(now, interval_minutes, metadata)` (`run_time` set → next local wall-clock occurrence, interval ignored; otherwise `now + interval`). Exposed via `PATCH /workspace/briefing/schedule`; note the router maps a swallowed service error (e.g. invalid timezone) to a misleading `404 BRIEFING_SCHEDULE_NOT_FOUND` (capability 16 §7).
+- **`delete_briefing_schedule()`** — Deletes the `daily_briefing` schedule. Exposed via `DELETE /workspace/briefing/schedule` (empty 204).
+- **`compute_next_briefing_run_at(now, interval_minutes, metadata)`** — Module-level helper implementing the timing rules above; timezone defaults to `UTC`, validated via `ZoneInfo`; DST gap/ambiguity is not specially handled.
+
+All operations are wrapped in `try/except` — failures are logged at `debug` level and return `None`/`False` rather than raising. Exactly one briefing schedule per `(tenant_id, user_id)` is assumed (`scalar_one_or_none`); duplicates raise inside getters and are swallowed to `None`.
 
 ### `format_active_persona_instruction(db, tenant_id, user_id, mode="deepspace")`
 
@@ -234,8 +246,28 @@ Creates a `WorkspaceTodo` via `WorkspaceService.create_todo()`:
 Module-level async function that:
 
 1. Calls `WorkspaceService.build_daily_briefing()` for the base briefing.
-2. Runs `InboxCalendarService.list_inbox(limit=6)` and `list_calendar_events(limit=6)` concurrently via `asyncio.gather`.
+2. Runs `InboxCalendarService.list_inbox(limit=6)` and `list_calendar_events(limit=6)` concurrently via `asyncio.gather` (8 s timeout each).
 3. Merges results: adds `recent_emails`, `upcoming_events`, updates `connected_sources`, `stats.recent_emails`, `stats.upcoming_events`, and appends a summary sentence.
+4. **Side effect:** when `connected_sources` is non-empty, calls `ensure_briefing_schedule()`. As documented under the schedule methods above, this auto-creates the schedule if missing and **re-activates a paused schedule while recomputing `next_run_at`** if one exists. Every live briefing build (`GET /briefing`, the OpenUI stream, the worker) with a connected source therefore un-pauses the schedule — current code behavior (capability 16 §5.1), to be stated plainly wherever briefing pause semantics are described.
+
+## Daily Briefing OpenUI generation (`briefing_openui/`)
+
+`backend/app/workspace/briefing_openui/` (`service.py`, `lanes.py`,
+`enrichment.py`, `prompt.py`, `storage.py`) turns the briefing snapshot into
+the persisted OpenUI Lang page rendered at `/dashboard/briefing`:
+
+- `compact_briefing_snapshot()` bounds snapshot fields (todos ≤ 12, emails ≤ 12, etc.; persona reduced to `{name}`).
+- `enrich_briefing_snapshot()` adds automations activity, memory context, drafts-ready state synchronously from the database, and weather (Open-Meteo), news, and discover items (SearXNG) concurrently; every enrichment failure degrades to an empty value independently.
+- `plan_briefing_lanes()` selects among 14 lanes (summary always first; dynamic lanes by score) with per-lane component allowlists, data, and guidance; `merge_lane_programs()` namespaces lane variables, orders wide/compact lanes into `SectionGrid` rows, appends a hardcoded footer, and emits `root = BriefingPage([...])` first (forward references rely on OpenUI Lang hoisting).
+- `stream_briefing_openui_events()` (SSE `meta`/`lane`/`done`/`error`) and `generate_and_persist_briefing_openui()` (worker) share lane generation: provider candidates `[0]` only, buffered per lane (temperature 0.25, reasoning disabled), no component-allowlist enforcement or retry in the backend normalizer.
+- `upsert_briefing_snapshot()` / `get_latest_briefing_snapshot()` persist one row per `(tenant_id, user_id)` in `workspace_briefing_snapshots` (§02 data model); failed generation never overwrites the previous snapshot.
+
+Legacy helpers `build_briefing_openui_messages()` and
+`build_briefing_openui_snapshot_program()` in `prompt.py` have no production
+caller (the live path uses `build_lane_messages()` in `lanes.py`); the
+frontend-sent `library_prompt` is explicitly discarded server-side. Full
+contract, lane table, API, and limitations:
+[`../capabilities/16-daily-briefing-openui.md`](../capabilities/16-daily-briefing-openui.md).
 
 ## Helper functions (`inbox_calendar_service.py`)
 

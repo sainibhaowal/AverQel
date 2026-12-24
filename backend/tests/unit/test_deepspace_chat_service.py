@@ -4554,7 +4554,9 @@ def test_connected_service_routing_matches_gmail_and_ignores_generic_connector_n
 
 @pytest.mark.asyncio
 @pytest.mark.unit_no_db
-async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -> None:
+async def test_mcp_read_only_policy_denial_is_explained_without_external_execution(
+    monkeypatch,
+) -> None:
     server_id = uuid4()
     tool_ref = f"mcp_{server_id.hex[:10]}_send_email"
     binding = DeepSpaceMCPTool(
@@ -4580,6 +4582,7 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
 
     class _Bridge:
         execute_calls = 0
+        policy_calls = 0
 
         def __init__(self, _db, _settings):
             pass
@@ -4591,6 +4594,7 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
             return {tool_ref: binding}
 
         def policy_for_tool(self, **_kwargs):
+            type(self).policy_calls += 1
             return SimpleNamespace(
                 allowed=False,
                 reason="MCP tool is blocked by read-only mode.",
@@ -4610,6 +4614,15 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
 
         async def stream_generate_events(self, _request):
             type(self).calls += 1
+            if type(self).calls >= 4:
+                yield {
+                    "type": "delta",
+                    "text": (
+                        "The email action was blocked by read-only policy. "
+                        "No external action was performed."
+                    ),
+                }
+                return
             operation = {1: "search", 2: "schema", 3: "call"}.get(type(self).calls)
             arguments = {
                 "search": {"operation": "search", "query": "Gmail send email"},
@@ -4672,8 +4685,10 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _Registry)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _FakeTaskStore)
     monkeypatch.setattr(chat_service_module, "DeepSpaceMCPBridge", _Bridge)
+    monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
     _Provider.calls = 0
     _Bridge.execute_calls = 0
+    _Bridge.policy_calls = 0
 
     service = DeepSpaceChatService(
         db=SimpleNamespace(commit=lambda: None, rollback=lambda: None),
@@ -4691,7 +4706,8 @@ async def test_mcp_read_only_policy_denial_stops_without_retrying(monkeypatch) -
         )
     ]
 
-    assert _Provider.calls == 3
+    assert _Provider.calls >= 4
+    assert _Bridge.policy_calls == 1
     assert _Bridge.execute_calls == 0
     assert runtime.finished[-1]["status"] == "blocked"
     assert any(frame.startswith("event: tool_error") for frame in frames)

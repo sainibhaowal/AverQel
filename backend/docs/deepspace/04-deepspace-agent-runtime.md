@@ -200,6 +200,56 @@ limits, DNS/IP private-network blocking, domain allowlists, response-size
 limits, and provider/user rate limiting. The model never receives shell,
 terminal, arbitrary cURL, filesystem, or file-explorer access.
 
+### Workspace tools, browser tool, and discovery/policy refinements
+
+- **Workspace tools (7, all `write`):** `workspace_todos`, `workspace_briefing`,
+  `workspace_memory`, `workspace_inbox_calendar`, `workspace_personas`,
+  `workspace_pins`, and `workspace_automations` are mode `write` in both
+  `tool_registry.py` and `runtime_policy.py` with `write_serial` concurrency
+  (approval-gated). `workspace_briefing` previously had no parameters and
+  `read` mode; it now carries
+  `operation` (`get_briefing|get_schedule|create_schedule|pause_schedule|resume_schedule|delete_schedule|update_interval`),
+  `name?`, `interval_minutes?` (60–43200) — no timezone/run_time (REST-only).
+  `get_briefing` returns live briefing JSON; it does not generate the OpenUI
+  page. Contracts:
+  [`../workspace/04-deepspace-and-aevora-integration.md`](../workspace/04-deepspace-and-aevora-integration.md),
+  [`../capabilities/16-daily-briefing-openui.md`](../capabilities/16-daily-briefing-openui.md),
+  [`../capabilities/14-proactive-automations-and-aevora.md`](../capabilities/14-proactive-automations-and-aevora.md).
+- **Interactive browser (`browser_task`):** a single write-mode tool for
+  navigating public HTTPS sites through the isolated headless worker —
+  actions `open`, `observe`, `click`, `fill`, `press`, `select`, `scroll`,
+  `back`, `wait`, plus backend-only `handoff` and `close`. Offered only when
+  `browser_available(settings)` is true; the model must `discover_tools`
+  first. New sites require a per-site approval that pauses the turn
+  (runtime checkpoint carries `browser`, `approval_kind`, `site`,
+  `expires_at`); resume is server-side via `resume_approval_id` →
+  `continue_after_approval`, with the runtime checkpoint resolved before the
+  browser row so the records cannot diverge. `fill` values are redacted from
+  durable inputs; `select` values are not (documented limitation). The
+  right-sidebar panel shares the same worker session. Full contract:
+  [`../capabilities/15-native-browser-use.md`](../capabilities/15-native-browser-use.md).
+  This is distinct from read-only `url_read` research rendering
+  (capability 03).
+- **Native `discover_tools` budget:** at most
+  `deepspace_native_max_discovery_calls_per_turn` (default 6 via a
+  `getattr(settings, …)` fallback — that setting name does not currently
+  appear in `config.py`, so the fallback value applies unless defined
+  elsewhere) discovery calls per turn; duplicate `(query, sorted tool_names)`
+  signatures within a turn and over-budget calls are rejected with a
+  budget-error message returned to the model. `DiscoverToolsArguments`
+  normalizes an all-blank `tool_names` list to `None` (mode `before`).
+- **MCP policy blocks are no longer terminal:** at both decision time and
+  execution time, a policy-blocked MCP call now returns the policy error to
+  the model as a tool error instead of clearing the turn, setting
+  `terminal_status="blocked"`, and forcing the canned stop answer. The
+  blocked action is still never executed.
+- **Answer-shape refinements:** the clarification-only detector keeps long or
+  structured answers (length > 360, ≥ 4 newlines, list items, or headings) in
+  the main bubble instead of isolating them as clarifications; citation
+  appending repairs empty/unclosed code fences (collapsing ```` ```\n``` ````
+  artifacts, closing an odd fence count) before appending `### Sources`
+  (max 8).
+
 ### Current-turn Library attachments
 
 Before a chat request uses an attachment, DeepSpace verifies that the file

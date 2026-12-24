@@ -1,0 +1,321 @@
+/* Scoped theme layer for AverQel OpenUI surfaces (Daily Briefing and future OpenUI pages).
+ * Intentionally imported only inside frontend/features/openui so DeepSpace, Aevora,
+ * and Grounded Query styles remain completely untouched.
+ */
+@import "@openuidev/react-ui/layered/styles/index.css";
+
+.openui-briefing-scope {
+  --openui-background: var(--surface-0);
+  --openui-foreground: var(--surface-0);
+  --openui-popover-background: var(--surface-0);
+  --openui-card-background: color-mix(in srgb, var(--surface-0) 94%, #0f766e 2.5%);
+  --openui-sunk-light: color-mix(in srgb, var(--surface-1) 92%, #0f766e 2%);
+  --openui-sunk: color-mix(in srgb, var(--surface-1) 88%, #0f766e 3%);
+  --openui-sunk-deep: var(--surface-2);
+  --openui-elevated: color-mix(in srgb, var(--surface-0) 96%, #0f766e 2%);
+  --openui-border-default: var(--border);
+  --openui-border-interactive: color-mix(in srgb, #0f766e 32%, var(--border));
+  --openui-text-neutral-primary: var(--foreground);
+  --openui-text-neutral-secondary: color-mix(in srgb, var(--foreground) 72%, transparent);
+  --openui-text-neutral-tertiary: color-mix(in srgb, var(--foreground) 54%, transparent);
+  --openui-interactive-accent-default: #0f766e;
+  --openui-interactive-accent-hover: #0d625c;
+  --openui-interactive-accent-pressed: #0a4f4a;
+  --openui-text-accent-primary: #ffffff;
+  color: var(--foreground);
+}
+
+.openui-briefing-scope .openui-card,
+.openui-briefing-scope .openui-callout {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  background: color-mix(in srgb, var(--surface-0) 94%, #0f766e 2.5%) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 1px 2px rgba(18, 36, 29, 0.05) !important;
+}
+
+.openui-briefing-scope .openui-card-header-title {
+  color: var(--foreground) !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+}
+
+.openui-briefing-scope [role="tab"][data-state="active"],
+.openui-briefing-scope .openui-tabs-trigger[data-state="active"] {
+  background-color: #0f766e;
+  color: #ffffff;
+}
+
+/* Realistic animated weather vector keyframes (scoped to OpenUI surfaces) */
+@keyframes wx-float {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-4px) translateX(3px);
+  }
+}
+
+@keyframes wx-drift {
+  0%,
+  100% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes wx-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wx-rain-fall {
+  0% {
+    transform: translate(0, -6px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-5px, 16px);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-snow-fall {
+  0% {
+    transform: translate(0, -4px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(6px, 18px);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes wx-bolt {
+  0%,
+  82%,
+  100% {
+    opacity: 0.25;
+  }
+  86%,
+  92% {
+    opacity: 1;
+  }
+  89% {
+    opacity: 0.4;
+  }
+}
+
+.wx-anim-float {
+  animation: wx-float 5.5s ease-in-out infinite;
+}
+
+.wx-anim-drift {
+  animation: wx-drift 8s ease-in-out infinite;
+}
+
+.wx-anim-spin-slow {
+  transform-origin: center;
+  animation: wx-spin-slow 26s linear infinite;
+}
+
+.wx-anim-rain {
+  animation: wx-rain-fall 1.35s linear infinite;
+}
+
+.wx-anim-snow {
+  animation: wx-snow-fall 3.2s ease-in-out infinite;
+}
+
+.wx-anim-twinkle {
+  transform-origin: center;
+  animation: wx-twinkle 2.8s ease-in-out infinite;
+}
+
+.wx-anim-bolt {
+  animation: wx-bolt 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-anim-float,
+  .wx-anim-drift,
+  .wx-anim-spin-slow,
+  .wx-anim-rain,
+  .wx-anim-snow,
+  .wx-anim-twinkle,
+  .wx-anim-bolt {
+    animation: none !important;
+  }
+}
+
+/* Explicit high-contrast weather card surfaces — immune to global light-mode text-white overrides */
+html .openui-briefing-scope .wx-atmos-dark {
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-text-strong {
+  color: #ffffff !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-text-muted {
+  color: rgba(226, 232, 240, 0.86) !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-text-rain {
+  color: #7dd3fc !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-glass-tile {
+  background: rgba(15, 23, 42, 0.34) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #f8fafc !important;
+  backdrop-filter: blur(10px);
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-day-tile {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-input {
+  background: rgba(15, 23, 42, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-input::placeholder {
+  color: rgba(226, 232, 240, 0.68) !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-input:focus {
+  border-color: #5eead4 !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-unit-btn {
+  color: rgba(226, 232, 240, 0.88) !important;
+  background: transparent !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-unit-btn[data-active="true"] {
+  background: #0f766e !important;
+  color: #ffffff !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-chart-shell {
+  background: rgba(15, 23, 42, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-chart-shell text,
+html .openui-briefing-scope .wx-atmos-dark .wx-chart-shell .recharts-cartesian-axis-tick-value,
+html .openui-briefing-scope .wx-atmos-dark .wx-chart-shell .recharts-legend-item-text,
+html .openui-briefing-scope .wx-atmos-dark .wx-chart-shell span {
+  fill: #e2e8f0 !important;
+  color: #e2e8f0 !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-chart-shell .recharts-cartesian-grid line {
+  stroke: rgba(255, 255, 255, 0.12) !important;
+}
+
+html .openui-briefing-scope .wx-atmos-dark .wx-range-track {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Light atmospheric weather cards (clear day / partly cloudy / snow / fog) */
+html .openui-briefing-scope .wx-atmos-light {
+  color: #0f172a !important;
+  border-color: rgba(15, 118, 110, 0.22) !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-text-strong {
+  color: #0f172a !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-text-muted {
+  color: #334155 !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-text-rain {
+  color: #0369a1 !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-glass-tile {
+  background: rgba(255, 255, 255, 0.62) !important;
+  border: 1px solid rgba(15, 118, 110, 0.16) !important;
+  color: #0f172a !important;
+  backdrop-filter: blur(8px);
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-day-tile {
+  background: rgba(255, 255, 255, 0.66) !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  color: #0f172a !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-input {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border: 1px solid rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-input::placeholder {
+  color: #64748b !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-input:focus {
+  border-color: #0f766e !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-unit-btn {
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-unit-btn[data-active="true"] {
+  background: #0f766e !important;
+  color: #ffffff !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-chart-shell {
+  background: rgba(255, 255, 255, 0.68) !important;
+  border: 1px solid rgba(15, 118, 110, 0.14) !important;
+  color: #0f172a !important;
+}
+
+html .openui-briefing-scope .wx-atmos-light .wx-range-track {
+  background: rgba(15, 23, 42, 0.12) !important;
+}

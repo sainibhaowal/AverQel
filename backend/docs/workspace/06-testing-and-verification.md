@@ -10,6 +10,18 @@
 | `backend/tests/unit/test_aevora_workspace_widget_save.py` | Aevora widget | `unit_no_db` | — | Aevora workspace widget save flow |
 | `frontend/tests/unit/features/workspace/features.test.tsx` | Frontend unit | — | — | Workspace UI components, wake word matching/listener errors, spotlight |
 | `frontend/tests/unit/features/aevora/wake-word-permission.test.tsx` | Frontend unit | — | 5 tests | No startup microphone/wake-word start, explicit permission requests, denial handling, provider-refresh stability |
+| `backend/tests/unit/test_briefing_openui.py` | Unit | `unit_no_db` | 5 tests | Compact-snapshot bounds, snippet cleaning, no-provider stream error, parallel stream persist (mocked lanes) |
+| `backend/tests/unit/test_briefing_openui_lanes.py` | Unit | `unit_no_db` | 8 tests | Lane planning (empty → summary only; full → all 14), namespacing, `CardSection` normalization, merge root/footer, prompt scoping, thumbnail/URL helpers |
+| `backend/tests/unit/test_briefing_worker.py` | Unit (SQLite) | `unit_no_db` | 3 tests | Due schedule runs, draft creation + dedupe, proactive alert, retime math (Europe/Berlin); worker OpenUI generation only incidental |
+| `backend/tests/unit/test_workspace_briefing_schedule.py` | Unit | `unit_no_db` | 18 tests | Schedule get/ensure/pause/resume/retime/delete, tenant isolation, agent-tool ops, registry mode `write`/`write_serial` |
+| `frontend/tests/unit/features/openui/briefing-openui.test.tsx` | Frontend unit | — | 2 tests | Library root `BriefingPage`, required component subset, generated prompt contents (subset omits several real components) |
+| `frontend/e2e/briefing-schedule.spec.ts` | Browser e2e (route-mocked) | — | 1 test | Enable → Pause → Resume → Remove via accessible names; does not mock/assert `openui/latest` or `openui/stream` |
+
+Related suites outside the workspace folder: automations
+(`test_automations_*.py`, `test_proactive_automations.py`, integration
+`test_automations_crud.py`), browser (`test_browser_policy.py`,
+`test_browser_service.py`, frontend panel/workspace-tabs tests) — see
+capabilities 14 §13, 15 §10, 16 §13 for coverage and explicit untested paths.
 
 ## `test_workspace_productivity.py`
 
@@ -45,8 +57,8 @@
 
 ### `test_deepspace_and_aevora_workspace_tools_and_prompts()` (async)
 
-- Verifies all 6 workspace tools are in `WORKSPACE_TOOL_NAMES`
-- Verifies `NATIVE_TOOL_REGISTRY` has typed argument models for all 6 tools
+- Verifies all 7 workspace tools are in `WORKSPACE_TOOL_NAMES` (incl. `workspace_automations`)
+- Verifies `NATIVE_TOOL_REGISTRY` has typed argument models for all 7 tools (all mode `write` including `workspace_briefing`, which gained `operation`/`name`/`interval_minutes` arguments)
 - Verifies `_TOOL_MODES` classification (read vs write)
 - Calls `execute_workspace_tool()` for each tool with various operations
 - Verifies `gemini_tool_declarations()` and `openai_tool_declarations()` include workspace tools
@@ -140,7 +152,9 @@ pnpm test tests/unit/features/workspace/features.test.tsx
 | `InboxCalendarService.list_calendar_events()` | ⚠️ Partial |
 | `InboxCalendarService.convert_email_to_todo()` | ✅ e2e test |
 | `build_live_daily_briefing()` | ⚠️ Partial (base briefing tested, live enrichment not) |
-| `execute_workspace_tool()` — all 6 tools | ✅ `test_deepspace_and_aevora_workspace_tools_and_prompts` |
+| `execute_workspace_tool()` — all 7 tools | ✅ `test_deepspace_and_aevora_workspace_tools_and_prompts` |
+| Briefing OpenUI lanes/merge/compact | ✅ `test_briefing_openui.py`, `test_briefing_openui_lanes.py` (mocked providers; no real-DB storage or HTTP-route coverage) |
+| Briefing schedule service + worker | ✅ `test_workspace_briefing_schedule.py`, `test_briefing_worker.py` (worker snapshot persistence not asserted) |
 | DeepSpace tool registry contracts | ✅ Same |
 | Aevora tool declarations | ✅ Same |
 | Persona mode filtering | ✅ Same |

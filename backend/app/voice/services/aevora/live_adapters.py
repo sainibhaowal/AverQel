@@ -24,6 +24,7 @@ from app.voice.services.aevora.constants import (
 from app.voice.services.aevora.stt_tts import _groq_duplex_turn
 from app.voice.services.aevora.tool_events import _execute_tool_batch
 from app.voice.services.aevora_tools import (
+    browser_pending_payload,
     gemini_tool_declarations,
     openai_tool_declarations,
 )
@@ -112,6 +113,7 @@ def _build_gemini_live_setup(
     include_thinking_level: bool,
     non_blocking_tools: bool = False,
     system_instruction: str = AEVORA_SYSTEM_IDENTITY,
+    settings: Any | None = None,
 ) -> dict[str, Any]:
     generation_config: dict[str, Any] = {
         "responseModalities": ["AUDIO"],
@@ -127,7 +129,7 @@ def _build_gemini_live_setup(
             "model": model_name,
             "generationConfig": generation_config,
             "systemInstruction": {"parts": [{"text": system_instruction}]},
-            "tools": gemini_tool_declarations(non_blocking=non_blocking_tools),
+            "tools": gemini_tool_declarations(non_blocking=non_blocking_tools, settings=settings),
             "inputAudioTranscription": {},
             "outputAudioTranscription": {},
         }
@@ -143,7 +145,10 @@ def _openai_ws_url(base_url: str, model: str) -> str:
 
 
 def _build_openai_realtime_session_update(
-    *, voice_name: str, system_instruction: str = AEVORA_SYSTEM_IDENTITY
+    *,
+    voice_name: str,
+    system_instruction: str = AEVORA_SYSTEM_IDENTITY,
+    settings: Any | None = None,
 ) -> dict[str, Any]:
     """Build the GA Realtime session shape (the beta wire format is retired)."""
     return {
@@ -163,7 +168,7 @@ def _build_openai_realtime_session_update(
                     "voice": voice_name,
                 },
             },
-            "tools": openai_tool_declarations(),
+            "tools": openai_tool_declarations(settings=settings),
             "tool_choice": "auto",
         },
     }
@@ -171,6 +176,23 @@ def _build_openai_realtime_session_update(
 
 def _openai_ws_headers(api_key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {api_key}"}
+
+
+def _live_model_tool_result(result: Any) -> tuple[Any, bool]:
+    """Return a model-safe tool result and whether browser approval is pending."""
+    pending = browser_pending_payload(result)
+    if pending is None:
+        return result, False
+    return (
+        {
+            **pending,
+            "note": (
+                "Waiting for the user to approve or deny this browser request in the AverQel "
+                "UI. Do not retry the browser action until the user responds."
+            ),
+        },
+        True,
+    )
 
 
 async def _run_groq_live_websocket(
@@ -339,6 +361,7 @@ async def _run_gemini_live_websocket(
                     include_thinking_level=with_thinking,
                     non_blocking_tools=extended_thinking,
                     system_instruction=effective_system_instruction,
+                    settings=settings,
                 )
             )
         )
@@ -473,12 +496,13 @@ async def _run_gemini_live_websocket(
                             )
                             responses: list[dict[str, Any]] = []
                             for call, result in zip(calls, results, strict=True):
+                                model_result, _pending = _live_model_tool_result(result)
                                 responses.append(
                                     {
                                         "id": call["id"],
                                         "name": call["name"],
                                         "response": {
-                                            "result": result,
+                                            "result": model_result,
                                             **(
                                                 {"scheduling": "INTERRUPT"}
                                                 if extended_thinking
@@ -628,6 +652,7 @@ async def _run_openai_live_websocket(
                 _build_openai_realtime_session_update(
                     voice_name=openai_voice,
                     system_instruction=effective_system_instruction,
+                    settings=settings,
                 )
             )
         )
@@ -754,7 +779,10 @@ async def _run_openai_live_websocket(
                         session_id=session_id,
                         event_send_lock=tool_event_send_lock,
                     )
+                    approval_pending = False
                     for call, result in zip(calls, results, strict=True):
+                        model_result, pending = _live_model_tool_result(result)
+                        approval_pending = approval_pending or pending
                         await openai_ws.send(
                             json.dumps(
                                 {
@@ -762,12 +790,13 @@ async def _run_openai_live_websocket(
                                     "item": {
                                         "type": "function_call_output",
                                         "call_id": call["id"],
-                                        "output": json.dumps(result),
+                                        "output": json.dumps(model_result),
                                     },
                                 }
                             )
                         )
-                    await openai_ws.send(json.dumps({"type": "response.create"}))
+                    if not approval_pending:
+                        await openai_ws.send(json.dumps({"type": "response.create"}))
                 elif evt == "error":
                     err = data.get("error") or {}
                     msg = (

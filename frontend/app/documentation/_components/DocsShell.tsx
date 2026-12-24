@@ -4,10 +4,40 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Zap } from "lucide-react";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import ParticleBackground from "@/components/marketing/ParticleBackground";
 import AverQelLogo from "@/components/ui/AverQelLogo";
 import { docsNavGroups } from "./docsNav";
+
+const DESKTOP_DOCS_NAV_SCROLL_KEY = "averqel.documentation-nav.desktop-scroll";
+const MOBILE_DOCS_NAV_SCROLL_KEY = "averqel.documentation-nav.mobile-scroll";
+
+function trackNavigationScroll(element: HTMLElement | null, storageKey: string) {
+  if (!element) return;
+
+  try {
+    const savedPosition = Number(window.sessionStorage.getItem(storageKey));
+    if (Number.isFinite(savedPosition) && savedPosition > 0) {
+      element.scrollTop = savedPosition;
+    }
+  } catch {
+    // Keep navigation usable when browser storage is unavailable.
+  }
+
+  const savePosition = () => {
+    try {
+      window.sessionStorage.setItem(storageKey, String(element.scrollTop));
+    } catch {
+      // Scroll state is optional and must not block navigation.
+    }
+  };
+
+  element.addEventListener("scroll", savePosition, { passive: true });
+  return () => {
+    savePosition();
+    element.removeEventListener("scroll", savePosition);
+  };
+}
 
 export function DocsShell({
   title,
@@ -19,6 +49,18 @@ export function DocsShell({
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const desktopNavigationRef = useRef<HTMLElement | null>(null);
+  const mobileNavigationRef = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(
+    () => trackNavigationScroll(desktopNavigationRef.current, DESKTOP_DOCS_NAV_SCROLL_KEY),
+    [],
+  );
+
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    return trackNavigationScroll(mobileNavigationRef.current, MOBILE_DOCS_NAV_SCROLL_KEY);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -30,7 +72,9 @@ export function DocsShell({
   }, [menuOpen]);
 
   return (
-    <main className="bg-background text-foreground relative min-h-[100svh] overflow-hidden lg:h-[100dvh]">
+    <main
+      className="docs-shell docs-content dark bg-background text-foreground relative min-h-[100svh] overflow-hidden lg:h-[100dvh]"
+    >
       {/* Background Intelligence Mesh - Lower Opacity for Docs */}
       <div className="pointer-events-none absolute inset-0 opacity-[0.08] lg:opacity-[0.15]">
         <ParticleBackground />
@@ -52,13 +96,18 @@ export function DocsShell({
           </button>
         </header>
 
-        <aside className="hidden w-full lg:sticky lg:top-5 lg:block lg:h-[calc(100dvh-2.5rem)] lg:w-[280px] lg:flex-shrink-0">
-          <Link href="/" className="group mb-8 flex items-center gap-3">
+        <aside className="hidden w-full min-h-0 flex-col overflow-hidden lg:sticky lg:top-5 lg:flex lg:h-[calc(100dvh_-_2.5rem)] lg:w-[280px] lg:flex-shrink-0">
+          <Link href="/" className="group mb-8 flex shrink-0 items-center gap-3">
             <AverQelLogo size="footer" />
           </Link>
-          <nav className="theme-panel docs-scrollbar bg-background/50 flex h-[calc(100%-4rem)] flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-2xl border p-4 backdrop-blur-xl">
+          <nav
+            ref={desktopNavigationRef}
+            aria-label="Documentation sections"
+            tabIndex={0}
+            className="theme-panel docs-scrollbar bg-background/50 flex min-h-0 flex-col gap-4 overflow-x-hidden overflow-y-scroll overscroll-contain rounded-2xl border p-4 backdrop-blur-xl lg:h-[calc(100dvh_-_6.5rem)] lg:flex-none"
+          >
             {docsNavGroups.map((group) => (
-              <div key={group.group} className="space-y-1">
+              <div key={group.group} className="shrink-0 space-y-1">
                 <h4 className="text-muted-foreground/50 mb-1 px-4 text-[9px] font-black tracking-wider uppercase">
                   {group.group}
                 </h4>
@@ -89,7 +138,7 @@ export function DocsShell({
                             <Link
                               key={subItem.href}
                               href={subItem.href}
-                              className="hover:text-primary block py-1.5 text-[11px] font-semibold text-slate-500 transition-colors"
+                              className="text-muted-foreground/80 hover:text-primary block py-1.5 text-[11px] font-semibold transition-colors"
                             >
                               {subItem.title}
                             </Link>
@@ -182,7 +231,12 @@ export function DocsShell({
                 </button>
               </div>
 
-              <nav className="docs-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+              <nav
+                ref={mobileNavigationRef}
+                aria-label="Mobile documentation sections"
+                tabIndex={0}
+                className="docs-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1"
+              >
                 {docsNavGroups.map((group) => (
                   <div key={group.group} className="space-y-1">
                     <h4 className="text-muted-foreground/50 mb-1 px-4 text-[9px] font-black tracking-wider uppercase">
@@ -210,7 +264,7 @@ export function DocsShell({
                                   key={subItem.href}
                                   href={subItem.href}
                                   onClick={() => setMenuOpen(false)}
-                                  className="hover:text-primary block py-1.5 text-[11px] font-semibold text-slate-500 transition-colors"
+                                  className="text-muted-foreground/80 hover:text-primary block py-1.5 text-[11px] font-semibold transition-colors"
                                 >
                                   {subItem.title}
                                 </Link>
@@ -231,9 +285,20 @@ export function DocsShell({
   );
 }
 
-export function DocsSection({ title, children }: { title: string; children: ReactNode }) {
+export function DocsSection({
+  title,
+  children,
+  id,
+}: {
+  title: string;
+  children: ReactNode;
+  id?: string;
+}) {
   return (
-    <section className="theme-panel border-glass-border bg-background/40 hover:border-primary/20 rounded-3xl border p-8 backdrop-blur-md transition-all">
+    <section
+      id={id}
+      className="theme-panel border-glass-border bg-background/40 hover:border-primary/20 scroll-mt-24 rounded-3xl border p-8 backdrop-blur-md transition-all"
+    >
       <h2 className="text-foreground mb-6 flex items-center gap-3 text-2xl font-black">
         <div className="bg-primary h-6 w-1.5 rounded-sm" />
         {title}
@@ -248,7 +313,7 @@ export function DocsSection({ title, children }: { title: string; children: Reac
 export function DocsCards({
   items,
 }: {
-  items: Array<{ title: string; body: string; href?: string }>;
+  items: Array<{ title: string; body: string; href?: string; id?: string }>;
 }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -267,6 +332,7 @@ export function DocsCards({
         return item.href ? (
           <Link
             key={item.href}
+            id={item.id}
             href={item.href}
             className="theme-panel border-glass-border bg-background/40 group hover:border-primary/40 hover:shadow-primary/5 relative overflow-hidden rounded-3xl border p-8 backdrop-blur-md transition-all hover:-translate-y-1 hover:shadow-2xl"
           >
@@ -275,6 +341,7 @@ export function DocsCards({
         ) : (
           <div
             key={item.title}
+            id={item.id}
             className="theme-panel border-glass-border bg-background/40 rounded-3xl border p-8 backdrop-blur-md"
           >
             {content}

@@ -1,7 +1,17 @@
-import { parseSseFrames, parseStructuredAnswer } from "@/app/dashboard/query/_lib/stream-protocol";
+import {
+  isServerMessageId,
+  parseSseFrames,
+  parseStructuredAnswer,
+} from "@/app/dashboard/query/_lib/stream-protocol";
 import { parseVisualChart } from "@/app/dashboard/query/_lib/chart-parser";
 
 describe("query stream protocol", () => {
+  it("recognizes persisted UUID message IDs but not optimistic client IDs", () => {
+    expect(isServerMessageId("0195a7b2-48c1-7f10-a1dd-e2253f06b944")).toBe(true);
+    expect(isServerMessageId("assistant_1771652880123_abc123")).toBe(false);
+    expect(isServerMessageId(undefined)).toBe(false);
+  });
+
   it("parses multiple SSE frames and preserves remainder", () => {
     const input = [
       'event: start\ndata: {"message_id":"m1","conversation_id":"c1","started_at":"2026-03-09T00:00:00Z"}\n\n',

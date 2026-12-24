@@ -4,21 +4,23 @@ export default function WorkspaceProductivityDocsPage() {
   return (
     <DocsShell
       title="Workspace Productivity, Briefing & Desktop"
-      intro="AverQel brings persistent tasks, proactive daily briefings, explicit user memory, unified mail and calendar triage, custom personas and playbooks, pinned bookmarks, desktop quick spotlight, and hands-free Aevora wake-word activation into one cohesive workspace—controllable manually in the UI or naturally through DeepSpace and Aevora."
+      intro="AverQel brings persistent tasks, proactive daily briefings, explicit user memory, unified mail and calendar triage, custom personas and playbooks, pinned bookmarks, desktop quick spotlight, and hands-free Aevora wake-word activation into one workspace. Control these features in the UI or use DeepSpace and Aevora."
     >
       <DocsCards
         items={[
           {
             title: "Persistent Todo & Project Workspace",
+            id: "todos",
             body: "Track tasks across sessions at /dashboard/todos with priorities, due dates, project tags, subtasks, and completion history. Ask DeepSpace or Aevora to create, update, or complete tasks at any time.",
           },
           {
             title: "Proactive Daily Briefing",
-            body: "The dashboard Today panel loads the DB-only briefing summary so your home view stays fast and never calls live mail or calendar tools. Open /dashboard/briefing—or ask DeepSpace or Aevora for your daily briefing—to review overdue and upcoming tasks, unread notifications, active schedules, pinned findings, and connected mail/calendar status.",
+            id: "daily-briefing",
+            body: "The dashboard Today panel loads a database-only briefing summary, so your home view stays fast and does not call live mail or calendar tools. Open /dashboard/briefing to view a generated OpenUI page with summary KPIs, inbox highlights, tasks, calendar, visual analytics, alerts and schedules, pins, today's focus plan, automation activity, memory context, ready drafts, live weather, news headlines, and discover stories. The page is saved in the database, so it loads across devices. Use Refresh to regenerate it. Ask DeepSpace or Aevora for a text or JSON briefing summary instead of the rendered page. OpenUI Lang powers the Daily Briefing page. It does not render every DeepSpace, Query, or Aevora chat response. When mail or calendar MCP is connected, AverQel creates a pausable morning triage schedule. Each cycle builds the live briefing, saves the page, prepares reply drafts, posts a workspace notification, and can announce it through Aevora. The worker never sends drafts. Manage the schedule at /dashboard/briefing. Loading a live briefing while mail or calendar is connected reactivates a paused schedule.",
           },
           {
             title: "Unified Dashboard Workspace",
-            body: "The dashboard at /dashboard brings together Document Organization, Qel Connect spaces, Todos, Daily Briefing, Memory, Inbox & Calendar, Personas & Playbooks, Pins, Quick Spotlight, and Aevora alongside notifications, storage and plan usage, DeepSpace operational health, and MCP saved-versus-connected status. Each widget loads and retries independently. Opening the dashboard never requests microphone access—voice starts only after you open Aevora and explicitly start voice or enable Wake Word.",
+            body: "The dashboard at /dashboard brings together Document Organization, Qel Connect spaces, Todos, Daily Briefing, Memory, Inbox & Calendar, Personas & Playbooks, Pins, Quick Spotlight, and Aevora alongside notifications, storage and plan usage, DeepSpace operational health, and MCP saved-versus-connected status. Each widget loads and retries independently. Opening the dashboard never requests microphone access. Voice starts only after you open Aevora and explicitly start voice or enable Wake Word.",
           },
           {
             title: "Explicit User Memory Manager",
@@ -26,23 +28,27 @@ export default function WorkspaceProductivityDocsPage() {
           },
           {
             title: "Unified Mail & Calendar",
+            id: "inbox-calendar",
             body: "Connect Gmail, Outlook, or Google Calendar in MCP Servers to triage your inbox, draft replies, view upcoming events, and turn any email into a persistent todo in one click at /dashboard/inbox.",
           },
           {
             title: "Custom Personas & Playbooks",
+            id: "personas-playbooks",
             body: "Switch assistant tone and instructions (such as Executive Assistant, Deep Researcher, or Senior Code Reviewer) or save and run multi-step playbooks at /dashboard/personas (or via workspace_personas run_playbook). Active personas automatically shape DeepSpace and Aevora.",
           },
           {
             title: "Pinned Messages & Bookmarks",
+            id: "pinned-items",
             body: "Save important findings, snippets, and answers across DeepSpace, Grounded Query, and Aevora in /dashboard/pins for instant recall.",
           },
           {
             title: "Quick Spotlight Launcher",
-            body: "In AverQel Desktop, press Ctrl+Shift+Space (Linux/Windows) or Cmd+Shift+Space (macOS)—or visit /dashboard/quick-ask—to open a compact always-on-top spotlight window for instant DeepSpace prompts, Grounded Query searches, or quick todo capture.",
+            id: "quick-spotlight",
+            body: "In AverQel Desktop, press Ctrl+Shift+Space (Linux/Windows) or Cmd+Shift+Space (macOS), or visit /dashboard/quick-ask, to open a compact always-on-top spotlight window for DeepSpace prompts, Grounded Query searches, or quick todo capture.",
           },
           {
             title: "Dual Browser + Server Aevora Wake Word",
-            body: "Wake Word is off by default. Enable it in Aevora (/dashboard/aevora), where the browser asks for microphone permission, to activate live voice hands-free by saying \"Hey Aevora\", \"Hi Aevora\", \"Aevora\", or your custom assistant name—with trailing commands extracted automatically and backend wake-word gating as a fallback. Reloading the dashboard does not auto-start microphone listening.",
+            body: "Wake Word is off by default. Enable it in Aevora (/dashboard/aevora), where the browser asks for microphone permission. Then say \"Hey Aevora\", \"Hi Aevora\", \"Aevora\", or your custom assistant name to activate live voice hands-free. Trailing commands are extracted automatically, with backend wake-word gating as a fallback. Reloading the dashboard does not auto-start microphone listening.",
           },
         ]}
       />

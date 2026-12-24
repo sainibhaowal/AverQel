@@ -29,8 +29,16 @@ class DeepSpaceToolPolicy:
         "edit": "write",
         "delete": "write",
         "sandbox_execute": "write",
+        "browser_task": "write",
         "artifact_create": "write",
         "ask_user": "interactive",
+        "workspace_todos": "write",
+        "workspace_briefing": "write",
+        "workspace_memory": "write",
+        "workspace_inbox_calendar": "write",
+        "workspace_personas": "write",
+        "workspace_pins": "write",
+        "workspace_automations": "write",
     }
 
     def decide(self, tool_name: str, arguments: dict[str, Any]) -> ToolPolicyDecision:

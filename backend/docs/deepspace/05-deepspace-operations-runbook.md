@@ -192,11 +192,55 @@ exposes `url_read` alongside `web_search`, and direct HTTPS URLs can use it
 without search-provider selection.
 
 For JavaScript-heavy public pages, deploy and smoke-test the optional
-`research-browser` profile. Static extraction calls it only when the page looks
-like an empty JavaScript shell. Keep cookies, logins, downloads, private-network
+`research-browser` profile. Static extraction calls it when the page looks
+like an empty JavaScript shell, on static-read errors, or on
+Cloudflare/anti-bot challenges. Keep cookies, logins, downloads, private-network
 targets, and side effects blocked. If the renderer is unavailable, static
 evidence is retained when available; otherwise the UI must say that the source
 was not fetched rather than presenting a search snippet as page content.
+**Do not confuse this read-only renderer (port 3010, profile
+`research-browser`) with the interactive browser worker (port 3030, profile
+`browser-use`)** in the next section; they have separate tokens, Squid
+policies, and settings families.
+
+## Interactive browser worker (`browser-use` profile)
+
+The DeepSpace/Aevora `browser_task` tool and the right-sidebar browser panel
+execute in `browser-worker` + `browser-egress-proxy`, disabled by default.
+Enable per environment only after a smoke test (capability 15 §9):
+
+```bash
+AKS_BROWSER_WORKER_ENABLED=true
+AKS_BROWSER_WORKER_URL=http://browser-worker:3030
+AKS_BROWSER_WORKER_TOKEN=<random secret, at least 32 characters>
+docker compose --profile browser-use up -d browser-worker browser-egress-proxy
+curl -s http://browser-worker:3030/health   # internal network only; unauthenticated by design
+```
+
+Operator facts:
+
+- The worker launches Chromium **headless only** (hardcoded; no headful
+  mode). The sidebar panel polls JPEG frames every 1.8 s — there is no
+  screencast/CDP stream. Closing the DeepSpace Browser tab/panel does not
+  close the server session (it expires by TTL); in Aevora it does.
+- Session capacity is a **process-global** cap (`BROWSER_MAX_SESSIONS`,
+  default 4; `session_limit` 429 when exhausted) — it is not per tenant/user.
+  Action budget defaults to 60 per session (`BROWSER_MAX_ACTIONS`). Session
+  TTL default 300 s with a 900 s hard cap; each action/input extends expiry by
+  30 s. No CPU/memory/PID limits are set for these two containers.
+- A token shorter than 32 characters makes the worker throw at startup and
+  restart-loop; check `docker compose logs browser-worker` first on failure.
+  There are no retries: transient failures surface to the model as
+  `browser_unavailable`. Action timeouts (20 s race) do not cancel the
+  underlying Playwright action.
+- Worker/Squid have no published host ports and no route to PostgreSQL/Redis;
+  egress is HTTPS/443 only through Squid deny-private ACLs. DNS-rebinding
+  protection rests on Squid resolved-IP ACLs, not worker DNS checks
+  (capability 15 §6).
+- Approvals/sites/sessions are owner-only-RLS tables applied by migration
+  `20261221_0001`; there is no `AuditLog` trail for browser actions beyond
+  those rows. Full contract and troubleshooting:
+  [`../capabilities/15-native-browser-use.md`](../capabilities/15-native-browser-use.md).
 
 ## Staging load validation
 

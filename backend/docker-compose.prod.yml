@@ -150,6 +150,9 @@ services:
       AKS_DEEPSPACE_SANDBOX_ENABLED: ${AKS_DEEPSPACE_SANDBOX_ENABLED:-false}
       AKS_DEEPSPACE_SANDBOX_URL: ${AKS_DEEPSPACE_SANDBOX_URL:-http://sandbox-executor:3020}
       AKS_DEEPSPACE_SANDBOX_TOKEN: ${AKS_DEEPSPACE_SANDBOX_TOKEN:-}
+      AKS_BROWSER_WORKER_ENABLED: ${AKS_BROWSER_WORKER_ENABLED:-false}
+      AKS_BROWSER_WORKER_URL: ${AKS_BROWSER_WORKER_URL:-http://browser-worker:3030}
+      AKS_BROWSER_WORKER_TOKEN: ${AKS_BROWSER_WORKER_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -177,6 +180,7 @@ services:
       - default
       - research_renderer
       - sandbox_internal
+      - browser_worker
 
   frontend:
     container_name: averqel-frontend
@@ -259,6 +263,9 @@ services:
       AKS_DEEPSPACE_SANDBOX_ENABLED: ${AKS_DEEPSPACE_SANDBOX_ENABLED:-false}
       AKS_DEEPSPACE_SANDBOX_URL: ${AKS_DEEPSPACE_SANDBOX_URL:-http://sandbox-executor:3020}
       AKS_DEEPSPACE_SANDBOX_TOKEN: ${AKS_DEEPSPACE_SANDBOX_TOKEN:-}
+      AKS_BROWSER_WORKER_ENABLED: ${AKS_BROWSER_WORKER_ENABLED:-false}
+      AKS_BROWSER_WORKER_URL: ${AKS_BROWSER_WORKER_URL:-http://browser-worker:3030}
+      AKS_BROWSER_WORKER_TOKEN: ${AKS_BROWSER_WORKER_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -277,6 +284,7 @@ services:
     networks:
       - default
       - sandbox_internal
+      - browser_worker
 
   deepspace-control-worker:
     extends:
@@ -535,6 +543,59 @@ services:
       - research_renderer
       - research_egress
 
+  # Native interactive browser automation. The Playwright worker is isolated on
+  # its own internal network and can only reach the public web through Squid,
+  # which rejects private/internal destinations and non-443 traffic. The API
+  # talks to it with a bearer token; no public port is published.
+  browser-worker:
+    container_name: averqel-browser-worker
+    profiles: ["browser-use"]
+    build:
+      context: ./browser-worker
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    environment:
+      PORT: "3030"
+      BROWSER_WORKER_TOKEN: ${AKS_BROWSER_WORKER_TOKEN:-}
+      BROWSER_EGRESS_PROXY: http://browser-egress-proxy:3128
+    expose:
+      - "3030"
+    networks:
+      - browser_worker
+    depends_on:
+      browser-egress-proxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3030/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  browser-egress-proxy:
+    container_name: averqel-browser-egress-proxy
+    profiles: ["browser-use"]
+    image: ubuntu/squid:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["SETUID", "SETGID"]
+    tmpfs:
+      - /var/spool/squid:size=64m,mode=1777
+      - /var/log/squid:size=32m,mode=1777
+      - /run:size=8m,mode=1777
+    volumes:
+      - ./browser-worker/squid.conf:/etc/squid/squid.conf:ro
+    expose:
+      - "3128"
+    networks:
+      - browser_worker
+      - browser_egress
+
 volumes:
   postgres_data:
   redis_data:
@@ -547,3 +608,6 @@ networks:
   research_egress:
   sandbox_internal:
     internal: true
+  browser_worker:
+    internal: true
+  browser_egress:

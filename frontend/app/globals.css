@@ -1,3 +1,4 @@
+@import "../.generated/blocknote-styles.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "tw-shimmer";
@@ -14,10 +15,149 @@
 }
 @plugin "@tailwindcss/typography";
 @import "katex/dist/katex.min.css";
-@import "../node_modules/@blocknote/mantine/src/mantineStyles.css";
-@import "@blocknote/mantine/blocknoteStyles.css";
 @import "./dashboard/deepspace/animations.css";
 @import "../components/ui/message-bubble.css";
+
+.aevora-nav-orb {
+  filter: drop-shadow(0 0 1px rgba(37, 99, 235, 0.55));
+  transform-origin: center;
+  animation: aevora-nav-orb-breathe 3.2s ease-in-out infinite;
+}
+
+.averqel-logo-pulse-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.averqel-logo-pulse-overlay--nav {
+  transform: translateX(-8px);
+}
+
+.averqel-logo-pulse {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: averqel-connection-node-pulse 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.averqel-logo-pulse--center {
+  animation-delay: 1.2s;
+}
+
+.averqel-logo-pulse--last {
+  animation-delay: 2.4s;
+}
+
+@keyframes averqel-connection-node-pulse {
+  0%,
+  3% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+
+  7% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+
+  25% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .averqel-logo-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes aevora-nav-orb-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 1px rgba(37, 99, 235, 0.45));
+  }
+
+  50% {
+    transform: translateY(-1px) scale(1.08);
+    filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.78));
+  }
+}
+
+@keyframes waveSpinnerPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes waveSpinnerFade {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes waveSpinnerBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.6;
+  }
+
+  50% {
+    transform: translateY(-25%) scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes waveSpinnerGrow {
+  0%,
+  100% {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aevora-nav-orb {
+    animation: none;
+  }
+
+  [data-wave-dot="true"] {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    opacity: 0.7 !important;
+    transform: scale(1) !important;
+  }
+}
 
 html {
   font-size: 100%;
@@ -158,11 +298,13 @@ video {
   max-width: 100%;
 }
 
-input,
-textarea,
-select,
-button {
-  font: inherit;
+@layer base {
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
 }
 
 :root {
@@ -235,7 +377,7 @@ button {
   --light-gradient-start: #176b49;
   --light-gradient-mid: #a2720b;
   --light-gradient-end: #14583c;
-  --light-neutral-overlay: rgba(232, 239, 231, 0.96);
+  --light-neutral-overlay: rgba(236, 230, 218, 0.96);
 
   /* Specialized Tokens */
   --token-bg: color-mix(in srgb, hsl(var(--primary)) 12%, transparent);
@@ -243,13 +385,13 @@ button {
   --token-text: #15583d;
 
   --accent-soft: rgba(23, 107, 73, 0.08);
-  --hero-surface: linear-gradient(135deg, #f6f8f3 0%, #edf3e9 55%, #e1ebdf 100%);
+  --hero-surface: linear-gradient(135deg, #f4efe4 0%, #eae4d7 55%, #dfd8c9 100%);
   --hero-overlay: radial-gradient(circle at 70% 30%, rgba(23, 107, 73, 0.08), transparent 50%);
 
-  --panel-soft: rgba(246, 248, 243, 0.94);
-  --panel-muted: rgba(235, 241, 233, 0.94);
-  --panel-strong: rgba(248, 250, 245, 0.98);
-  --panel-inset: rgba(225, 234, 222, 0.94);
+  --panel-soft: rgba(244, 239, 228, 0.94);
+  --panel-muted: rgba(234, 228, 215, 0.94);
+  --panel-strong: rgba(248, 244, 236, 0.98);
+  --panel-inset: rgba(223, 216, 201, 0.94);
 
   --chip-bg: rgba(232, 240, 231, 0.96);
   --chip-border: rgba(31, 92, 59, 0.26);
@@ -2379,6 +2521,21 @@ html:not(.dark) .library-preview-canvas {
   overflow: hidden;
 }
 
+.theme-panel.docs-scrollbar {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.docs-shell {
+  color-scheme: dark;
+}
+
+.docs-content p,
+.docs-content li {
+  text-align: justify;
+  text-align-last: start;
+}
+
 .theme-panel-muted {
   position: relative;
   background: var(--panel-muted);
@@ -2490,10 +2647,17 @@ html:not(.dark) .library-preview-canvas {
 }
 
 .visual-block-action {
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--surface-1) 90%, var(--foreground) 10%);
-  border: 1px solid color-mix(in srgb, var(--foreground) 28%, transparent);
-  border-radius: 0.65rem;
+  color: color-mix(in srgb, var(--foreground) 84%, transparent);
+  background: color-mix(in srgb, var(--surface-0) 76%, var(--foreground) 4%);
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  border-radius: 0.45rem;
+  min-height: 1.625rem !important;
+  height: 1.625rem;
+  padding-inline: 0.5rem !important;
+  padding-block: 0 !important;
+  font-size: 0.6875rem !important;
+  line-height: 1 !important;
+  font-weight: 500;
   transition:
     color 140ms ease,
     background-color 140ms ease,
@@ -2502,7 +2666,7 @@ html:not(.dark) .library-preview-canvas {
 }
 
 .visual-export-action {
-  border-radius: 0.45rem;
+  border-radius: 0.4rem;
 }
 
 .visual-chart-title {
@@ -2510,8 +2674,9 @@ html:not(.dark) .library-preview-canvas {
 }
 
 .visual-block-action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--surface-1) 78%, hsl(var(--primary)) 22%);
-  border-color: color-mix(in srgb, hsl(var(--primary)) 58%, var(--foreground) 12%);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--surface-0) 88%, hsl(var(--primary)) 12%);
+  border-color: color-mix(in srgb, hsl(var(--primary)) 40%, var(--foreground) 10%);
 }
 
 .visual-block-action:focus-visible,
@@ -2522,17 +2687,20 @@ html:not(.dark) .library-preview-canvas {
 
 .visual-block-action:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
-.visual-block-action--active {
-  color: #fff;
+.visual-block-action--active,
+.visual-block-action-segment.visual-block-action--active,
+.visual-block-action-segment[aria-pressed="true"] {
+  color: #ffffff !important;
   background: #0f766e;
   border-color: #0f766e;
 }
 
-.visual-block-action--active:hover:not(:disabled) {
-  color: #fff;
+.visual-block-action--active:hover:not(:disabled),
+.visual-block-action-segment.visual-block-action--active:hover:not(:disabled) {
+  color: #ffffff !important;
   background: #115e59;
   border-color: #115e59;
 }
@@ -2540,22 +2708,30 @@ html:not(.dark) .library-preview-canvas {
 .visual-block-action-group {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid color-mix(in srgb, var(--foreground) 20%, transparent);
-  border-radius: 0.8rem;
-  background: color-mix(in srgb, var(--surface-1) 88%, var(--foreground) 12%);
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--surface-0) 76%, var(--foreground) 5%);
 }
 
 .visual-block-view-slider {
   background: #0f766e;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 18%);
+  border-radius: 0.35rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 14%);
 }
 
 .visual-block-action-segment {
-  color: color-mix(in srgb, var(--foreground) 78%, transparent);
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
   border: 1px solid transparent;
-  border-radius: 0.55rem;
+  border-radius: 0.35rem;
+  min-height: 1.375rem !important;
+  height: 1.375rem;
+  padding-inline: 0.5rem !important;
+  padding-block: 0 !important;
+  font-size: 0.6875rem !important;
+  line-height: 1 !important;
+  font-weight: 500;
   transition:
     color 140ms ease,
     background-color 140ms ease,
@@ -2564,7 +2740,7 @@ html:not(.dark) .library-preview-canvas {
 
 .visual-block-action-segment:hover:not(:disabled):not(.visual-block-action--active) {
   color: var(--foreground);
-  background: color-mix(in srgb, var(--surface-1) 75%, hsl(var(--primary)) 25%);
+  background: color-mix(in srgb, var(--surface-0) 82%, hsl(var(--primary)) 12%);
 }
 
 .theme-accent-pill {
@@ -2826,7 +3002,10 @@ html:not(.dark) .library-preview-canvas {
   color: #94a3b8;
 }
 
-html:not(.dark) .text-white {
+html:not(.dark)
+  .text-white:where(
+    :not([class*="bg-[#0f766e]"]):not([class*="bg-teal-"]):not([class*="bg-emerald-"]):not([class*="bg-primary"]):not([class*="bg-rose-600"]):not([class*="bg-sky-600"]):not(.visual-block-action-segment[aria-pressed="true"]):not(.visual-block-action--active)
+  ) {
   color: var(--text-strong) !important;
 }
 
@@ -2914,35 +3093,30 @@ html:not(.dark) .deepspace-composer-control {
   color: #334155 !important;
 }
 
-/* Composer attachments are a compact, consistently aligned rounded-square
-   control group. Keep the light surface emerald-forward and the dark surface
-   deep green—never the legacy sky-blue chip treatment. */
+/* Composer attachment actions match the adjacent 32px rounded-square controls.
+   Keep each action independent while retaining the emerald light/dark theme. */
 .deepspace-attachment-actions {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
-  padding: 3px;
-  border: 1px solid color-mix(in srgb, #059669 22%, var(--border-strong));
-  border-radius: 12px;
-  background: color-mix(in srgb, #ecfdf5 78%, var(--surface-0));
+  min-height: 2rem;
 }
 
 .deepspace-attachment-action {
   position: relative;
   display: grid;
-  height: 2.125rem;
-  width: 2.125rem;
-  min-width: 2.125rem;
+  height: 2rem;
+  width: 2rem;
+  min-width: 2rem;
   place-items: center;
   padding: 0;
   line-height: 0;
   align-items: center;
   justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, #059669 22%, var(--border-strong));
+  border-radius: 0.5rem;
   color: #087f5b;
-  background: transparent;
+  background: color-mix(in srgb, #ecfdf5 78%, var(--surface-0));
   will-change: transform;
   transition:
     color 160ms ease,
@@ -2971,21 +3145,35 @@ html:not(.dark) .deepspace-composer-control {
   transform: translateY(0) scale(0.93);
   transition-duration: 70ms;
 }
+
+@keyframes averqel-grid4x4-pulse {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.76);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.averqel-grid4x4-cell {
+  animation: averqel-grid4x4-pulse 1.05s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .averqel-grid4x4-cell {
+    animation: none;
+    opacity: 0.7;
+  }
+}
 .deepspace-attachment-action:disabled {
   cursor: not-allowed;
   opacity: 0.42;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .deepspace-attachment-actions {
-    transition:
-      border-color 180ms ease,
-      box-shadow 180ms ease;
-  }
-  .deepspace-attachment-actions:focus-within {
-    border-color: rgba(5, 150, 105, 0.42);
-    box-shadow: 0 4px 16px rgba(5, 150, 105, 0.1);
-  }
   .deepspace-attachment-action:hover:not(:disabled) > svg {
     animation: deepspace-attachment-icon-settle 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -3003,13 +3191,10 @@ html:not(.dark) .deepspace-composer-control {
   }
 }
 
-.dark .deepspace-attachment-actions {
-  border-color: rgba(52, 211, 153, 0.25);
-  background: rgba(6, 43, 32, 0.78);
-}
-
 .dark .deepspace-attachment-action {
+  border-color: rgba(52, 211, 153, 0.25);
   color: #6ee7b7;
+  background: rgba(6, 43, 32, 0.78);
 }
 .dark .deepspace-attachment-action:hover:not(:disabled),
 .dark .deepspace-attachment-action:focus-visible {
@@ -3020,8 +3205,7 @@ html:not(.dark) .deepspace-composer-control {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deepspace-attachment-action,
-  .deepspace-attachment-actions {
+  .deepspace-attachment-action {
     transition: none;
   }
 }
@@ -5124,30 +5308,60 @@ html:not(.dark) .deepspace-theme-scope .matte-panel {
   background:
     radial-gradient(
       circle at 100% 0%,
-      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      color-mix(in srgb, var(--light-cool-ink) 6%, transparent),
       transparent 32%
     ),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(232, 247, 248, 0.78)) !important;
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--surface-0) 94%, #0f766e 3%),
+      color-mix(in srgb, var(--surface-1) 92%, #0f766e 4%)
+    ) !important;
   box-shadow:
-    0 12px 30px color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    0 12px 30px color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--surface-0) 72%, transparent) !important;
 }
 
 html:not(.dark) .deepspace-theme-scope [class*="bg-surface-1/"] {
-  background-color: rgba(239, 250, 250, 0.76) !important;
+  background-color: color-mix(in srgb, var(--surface-1) 90%, #0f766e 3%) !important;
 }
 
 html:not(.dark) .deepspace-theme-scope [class*="bg-surface-0/"] {
-  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-color: color-mix(in srgb, var(--surface-0) 92%, #0f766e 2.5%) !important;
 }
 
 html:not(.dark) .deepspace-theme-scope [class*="bg-black/"] {
-  background: rgba(255, 255, 255, 0.92) !important;
+  background: color-mix(in srgb, var(--surface-0) 92%, var(--foreground) 3%) !important;
   color: var(--text-body) !important;
 }
 
-html:not(.dark) .deepspace-theme-scope [class*="text-white"] {
+html:not(.dark)
+  .deepspace-theme-scope
+  [class*="text-white"]:where(
+    :not([class*="bg-[#0f766e]"]):not([class*="bg-teal-"]):not([class*="bg-emerald-"]):not([class*="bg-primary"]):not([class*="bg-rose-600"]):not([class*="bg-sky-600"]):not(.visual-block-action-segment[aria-pressed="true"]):not(.visual-block-action--active)
+  ) {
   color: var(--text-strong) !important;
+}
+
+html:not(.dark) .text-white[class*="bg-[#0f766e]"],
+html:not(.dark) .text-white[class*="bg-teal-600"],
+html:not(.dark) .text-white[class*="bg-teal-700"],
+html:not(.dark) .text-white[class*="bg-emerald-600"],
+html:not(.dark) .text-white[class*="bg-emerald-700"],
+html:not(.dark) .visual-block-action-segment[aria-pressed="true"],
+html:not(.dark) .visual-block-action-segment[aria-pressed="true"] > span,
+html:not(.dark) .visual-block-action-segment[aria-pressed="true"] > svg,
+html:not(.dark) .visual-block-action--active,
+html:not(.dark) .visual-block-action--active > span,
+html:not(.dark) .visual-block-action--active > svg,
+html:not(.dark) .deepspace-theme-scope .text-white[class*="bg-[#0f766e]"],
+html:not(.dark) .deepspace-theme-scope .visual-block-action-segment[aria-pressed="true"],
+html:not(.dark) .deepspace-theme-scope .visual-block-action-segment[aria-pressed="true"] > span,
+html:not(.dark) .deepspace-theme-scope .visual-block-action-segment[aria-pressed="true"] > svg,
+html:not(.dark) .deepspace-theme-scope .visual-block-action--active,
+html:not(.dark) .deepspace-theme-scope .visual-block-action--active > span,
+html:not(.dark) .deepspace-theme-scope .visual-block-action--active > svg,
+html:not(.dark) .deepspace-theme-scope button[class*="bg-[#0f766e]"] {
+  color: #ffffff !important;
 }
 
 /* Keep timeline icons readable in light mode without drawing a badge behind

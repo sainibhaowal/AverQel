@@ -214,7 +214,7 @@ export const WorkflowCard: FC<WorkflowCardProps> = ({
       className={cn(
         "group relative z-[1] flex h-full min-h-fit w-full flex-col gap-2.5 rounded-3xl border border-slate-900/10 bg-white/85 p-4 shadow-sm backdrop-blur-md transition-all select-none dark:border-white/10 dark:bg-zinc-900/85",
         onClick &&
-          "cursor-pointer hover:bg-white dark:hover:bg-zinc-800/90",
+          "cursor-pointer hover:bg-surface-0/85 dark:hover:bg-zinc-800/90",
         className,
       )}
       data-workflow-card="true"

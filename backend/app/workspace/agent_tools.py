@@ -76,14 +76,46 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "function": {
             "name": "workspace_briefing",
             "description": (
-                "Generate the user's Proactive Daily Briefing: overdue & due-today persistent todos, "
-                "unread notifications, active scheduled automations, recent pins, active persona, and "
-                "connected mail/calendar status."
+                "Generate the user's Proactive Daily Briefing and manage its automatic schedule. "
+                "Without an operation, returns the live briefing (overdue/due-today todos, unread "
+                "notifications, active schedules, recent pins, connected mail/calendar status). "
+                "With an operation, manages the daily briefing schedule: get_schedule, create_schedule, "
+                "pause_schedule, resume_schedule, delete_schedule, or update_interval. "
+                "Reply drafts are drafts only — never sends."
             ),
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
-                "properties": {},
+                "properties": {
+                    "operation": {
+                        "type": "string",
+                        "enum": [
+                            "get_briefing",
+                            "get_schedule",
+                            "create_schedule",
+                            "pause_schedule",
+                            "resume_schedule",
+                            "delete_schedule",
+                            "update_interval",
+                        ],
+                        "description": (
+                            "Operation to perform. Defaults to get_briefing (returns the live briefing). "
+                            "Schedule operations manage the automatic daily briefing schedule."
+                        ),
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "description": "Schedule name (for create_schedule / update_interval).",
+                    },
+                    "interval_minutes": {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 43_200,
+                        "description": "Repeat interval in minutes (default 1440 = daily).",
+                    },
+                },
+                "required": [],
             },
         },
     },
@@ -220,6 +252,65 @@ WORKSPACE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "workspace_automations",
+            "description": (
+                "Draft, create, list, inspect, pause, resume, delete, and confirm AverQel "
+                "time-based or event-triggered automations (/dashboard/automations). "
+                "Use operation='draft' with natural_language to turn plain English into a draft. "
+                "External event triggers created with operation='create' ALWAYS start in "
+                "'pending_confirmation' and never run until explicitly confirmed. Ask the user "
+                "to confirm before calling operation='confirm' with user_confirmed=true."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "operation": {
+                        "type": "string",
+                        "enum": [
+                            "list",
+                            "get",
+                            "draft",
+                            "create",
+                            "confirm",
+                            "pause",
+                            "resume",
+                            "delete",
+                            "runs",
+                        ],
+                    },
+                    "automation_id": {"type": "string", "maxLength": 120},
+                    "natural_language": {"type": "string", "maxLength": 2000},
+                    "name": {"type": "string", "maxLength": 160},
+                    "description": {"type": "string", "maxLength": 2000},
+                    "trigger_kind": {"type": "string", "enum": ["time", "event"]},
+                    "cadence": {
+                        "type": "string",
+                        "enum": ["interval", "hourly", "daily", "weekly"],
+                    },
+                    "interval_seconds": {"type": "integer", "minimum": 60, "maximum": 2678400},
+                    "timezone": {"type": "string", "maxLength": 64},
+                    "run_time": {"type": "string", "maxLength": 8},
+                    "weekday": {"type": "integer", "minimum": 0, "maximum": 6},
+                    "target_product": {
+                        "type": "string",
+                        "enum": ["query", "deepspace", "aevora"],
+                    },
+                    "target_prompt": {"type": "string", "maxLength": 20000},
+                    "target_conversation_id": {"type": "string", "maxLength": 120},
+                    "trigger_slug": {"type": "string", "maxLength": 256},
+                    "connected_account_id": {"type": "string", "maxLength": 256},
+                    "event_filter": {"type": "object"},
+                    "trigger_config": {"type": "object"},
+                    "user_confirmed": {"type": "boolean"},
+                },
+                "required": ["operation"],
+            },
+        },
+    },
 ]
 
 WORKSPACE_TOOL_NAMES = frozenset(item["function"]["name"] for item in WORKSPACE_TOOL_DEFINITIONS)
@@ -231,6 +322,12 @@ def _parse_due(raw: str | None) -> datetime | None:
     return datetime.fromisoformat(str(raw).strip().replace("Z", "+00:00"))
 
 
+def _require_briefing_schedule(schedule: dict[str, Any] | None, operation: str) -> dict[str, Any]:
+    if schedule is None:
+        raise ValueError(f"No daily briefing schedule exists; create one before {operation}.")
+    return schedule
+
+
 async def execute_workspace_tool(
     *,
     db: Session,
@@ -238,7 +335,7 @@ async def execute_workspace_tool(
     tool_name: str,
     arguments: dict[str, Any],
     source_surface: str = "deepspace",
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     """Execute any AverQel workspace tool with strict tenant/user scoping."""
     ws = WorkspaceService(db, auth.tenant_id, auth.user_id)
 
@@ -298,7 +395,41 @@ async def execute_workspace_tool(
         raise ValueError(f"Unsupported workspace_todos operation: {op}")
 
     if tool_name == "workspace_briefing":
-        return await build_live_daily_briefing(db, auth)
+        op = str(arguments.get("operation") or "get_briefing").strip().lower()
+        if op == "get_briefing":
+            return await build_live_daily_briefing(db, auth)
+        if op == "get_schedule":
+            return ws.get_briefing_schedule()
+        if op == "create_schedule":
+            name = arguments.get("name")
+            interval = arguments.get("interval_minutes")
+            return _require_briefing_schedule(
+                ws.ensure_briefing_schedule(
+                    name=name,
+                    interval_minutes=int(interval) if interval is not None else None,
+                ),
+                "creating it",
+            )
+        if op == "pause_schedule":
+            return _require_briefing_schedule(
+                ws.update_briefing_schedule(status="paused"), "pausing it"
+            )
+        if op == "resume_schedule":
+            return _require_briefing_schedule(
+                ws.update_briefing_schedule(status="active"), "resuming it"
+            )
+        if op == "update_interval":
+            interval = arguments.get("interval_minutes")
+            if interval is None:
+                raise ValueError("workspace_briefing(update_interval) requires interval_minutes.")
+            return _require_briefing_schedule(
+                ws.update_briefing_schedule(interval_minutes=int(interval)),
+                "changing its interval",
+            )
+        if op == "delete_schedule":
+            deleted = ws.delete_briefing_schedule()
+            return {"deleted": deleted}
+        raise ValueError(f"Unsupported workspace_briefing operation: {op}")
 
     if tool_name == "workspace_memory":
         op = str(arguments.get("operation") or "list").strip().lower()
@@ -451,5 +582,148 @@ async def execute_workspace_tool(
                 raise ValueError("workspace_pins(unpin) requires pin_id.")
             return ws.delete_pin(pin_id)
         raise ValueError(f"Unsupported workspace_pins operation: {op}")
+
+    if tool_name == "workspace_automations":
+        import uuid as _uuid
+
+        from app.automations.drafter import draft_automation_with_optional_llm
+        from app.automations.schemas import AutomationCreate
+        from app.automations.service import AutomationService
+
+        op = str(arguments.get("operation") or "list").strip().lower()
+        automation_svc = AutomationService(db, get_settings())
+
+        if op == "list":
+            automation_items = automation_svc.list_automations(auth=auth)
+            return {"items": [item.serialize() for item in automation_items[:50]]}
+
+        if op == "get":
+            raw_id = str(arguments.get("automation_id") or "").strip()
+            if not raw_id:
+                raise ValueError("workspace_automations(get) requires automation_id.")
+            return automation_svc.get_automation(
+                auth=auth, automation_id=_uuid.UUID(raw_id)
+            ).serialize()
+
+        if op == "draft":
+            text = str(
+                arguments.get("natural_language") or arguments.get("target_prompt") or ""
+            ).strip()
+            if not text:
+                raise ValueError("workspace_automations(draft) requires natural_language.")
+            catalog_items: list[dict[str, Any]] = []
+            account_items: list[dict[str, Any]] = []
+            try:
+                catalog_items = list(
+                    automation_svc.composio.list_trigger_types(
+                        tenant_id=auth.tenant_id, user_id=auth.user_id, limit=100
+                    ).get("items")
+                    or []
+                )
+            except Exception:  # noqa: BLE001 - draft still works without Composio
+                catalog_items = []
+            try:
+                account_items = list(
+                    automation_svc.composio.list_connected_accounts(
+                        tenant_id=auth.tenant_id, user_id=auth.user_id, limit=100
+                    ).get("items")
+                    or []
+                )
+            except Exception:  # noqa: BLE001 - draft still works without Composio
+                account_items = []
+            return draft_automation_with_optional_llm(
+                text,
+                timezone=str(arguments.get("timezone") or "UTC"),
+                trigger_catalog=catalog_items,
+                connected_accounts=account_items,
+                db=db,
+                settings=get_settings(),
+                tenant_id=auth.tenant_id,
+                user_id=auth.user_id,
+            )
+
+        if op == "create":
+            raw_target_conv = arguments.get("target_conversation_id")
+            parsed_target_conv = (
+                _uuid.UUID(str(raw_target_conv).strip()) if raw_target_conv else None
+            )
+            trigger_kind = str(arguments.get("trigger_kind") or "time").strip().lower()
+            target_product = str(arguments.get("target_product") or "query").strip().lower()
+            name = str(arguments.get("name") or "").strip()
+            target_prompt = str(arguments.get("target_prompt") or "").strip()
+            if not name or not target_prompt:
+                raise ValueError("workspace_automations(create) requires name and target_prompt.")
+            payload = AutomationCreate(
+                name=name,
+                description=arguments.get("description"),
+                trigger_kind=trigger_kind,
+                cadence=arguments.get("cadence"),
+                interval_seconds=arguments.get("interval_seconds"),
+                timezone=arguments.get("timezone") or "UTC",
+                run_time=arguments.get("run_time"),
+                weekday=arguments.get("weekday"),
+                target_product=target_product,
+                target_prompt=target_prompt,
+                target_conversation_id=parsed_target_conv,
+                trigger_slug=arguments.get("trigger_slug"),
+                connected_account_id=arguments.get("connected_account_id"),
+                event_filter=arguments.get("event_filter"),
+                trigger_config=arguments.get("trigger_config"),
+            )
+            created = automation_svc.create_automation(auth=auth, payload=payload)
+            serialized = created.serialize()
+            if created.trigger_kind == "event":
+                return {
+                    **serialized,
+                    "confirmation_required": True,
+                    "confirmation_prompt": (
+                        f"Draft event automation '{created.name}' was saved in "
+                        "'pending_confirmation'. Confirm to enable this trigger?"
+                    ),
+                }
+            return {**serialized, "confirmation_required": False}
+
+        if op == "confirm":
+            raw_id = str(arguments.get("automation_id") or "").strip()
+            if not raw_id:
+                raise ValueError("workspace_automations(confirm) requires automation_id.")
+            if arguments.get("user_confirmed") is not True:
+                raise ValueError(
+                    "Confirming an external event trigger requires explicit user "
+                    "confirmation (user_confirmed=true). Ask the user first."
+                )
+            confirmed = automation_svc.confirm_automation(
+                auth=auth, automation_id=_uuid.UUID(raw_id)
+            )
+            return confirmed.serialize()
+
+        if op in {"pause", "resume"}:
+            raw_id = str(arguments.get("automation_id") or "").strip()
+            if not raw_id:
+                raise ValueError(f"workspace_automations({op}) requires automation_id.")
+            automation_update = automation_svc.pause_resume_automation(
+                auth=auth,
+                automation_id=_uuid.UUID(raw_id),
+                status="paused" if op == "pause" else "active",
+            )
+            return automation_update.serialize()
+
+        if op == "delete":
+            raw_id = str(arguments.get("automation_id") or "").strip()
+            if not raw_id:
+                raise ValueError("workspace_automations(delete) requires automation_id.")
+            automation_svc.delete_automation(auth=auth, automation_id=_uuid.UUID(raw_id))
+            return {"deleted": True, "automation_id": raw_id}
+
+        if op == "runs":
+            raw_id = str(arguments.get("automation_id") or "").strip()
+            if not raw_id:
+                raise ValueError("workspace_automations(runs) requires automation_id.")
+            parsed_id = _uuid.UUID(raw_id)
+            automation_svc.get_automation(auth=auth, automation_id=parsed_id)
+            runs = automation_svc.list_runs(auth=auth, automation_id=parsed_id, limit=25)
+            return {"items": [r.serialize() for r in runs]}
+
+        raise ValueError(f"Unsupported workspace_automations operation: {op}")
 
     raise ValueError(f"Unknown workspace tool: {tool_name}")

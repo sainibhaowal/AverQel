@@ -27,10 +27,11 @@ explains that distinction and the release path.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Documents Hub                 | Private document upload, malware scanning, OCR and extraction, indexing, search, previews, version history, sharing, collaboration, organization, and recovery workflows. | Requires the API, ingestion workers, private object storage, and configured malware scanner. See the [user guide](backend/docs/library/09-documents-hub-user-guide.md) and [production contract](backend/docs/library/05-documents-production.md).                                                                                   |
 | Query                         | Retrieval-first questions over documents the authenticated user is allowed to access, with source references and query history.                                           | Depends on successfully processed sources and a configured answer provider; retrieval and generated answers can be incomplete. See [Grounded Query in the in-app documentation](frontend/app/documentation/grounded-query/page.tsx).                                                                                                 |
-| DeepSpace                     | Durable AI conversations, provider selection, tool use, approvals, queued work, retries, memory, document context, research, and generated artifacts.                     | Model calls require a configured provider. Sandboxed execution, browser rendering, scheduled tasks, and voice have additional service or deployment requirements. See the [runtime guide](backend/docs/deepspace/04-deepspace-agent-runtime.md) and [operations runbook](backend/docs/deepspace/05-deepspace-operations-runbook.md). |
+| DeepSpace                     | Durable AI conversations, provider selection, tool use, approvals, queued work, retries, memory, document context, research, and generated artifacts.                     | Model calls require a configured provider. Sandboxed execution, interactive headless browser use, scheduled tasks, and voice have additional service or deployment requirements. See the [runtime guide](backend/docs/deepspace/04-deepspace-agent-runtime.md), [operations runbook](backend/docs/deepspace/05-deepspace-operations-runbook.md), and [native browser use](backend/docs/capabilities/15-native-browser-use.md). |
 | Aevora voice assistant        | Real-time voice companion with native Live and cross-platform STT-LLM-TTS pipeline modes, on-device wake word, WebGL2 orb, offline composer dictation, and voice provider integrations. | Runs natively in the FastAPI backend and Next.js/Electron frontend over WebSocket PCM16 streaming with no external LiveKit SFU server. Interactive voice requires a configured voice provider (Gemini Live, OpenAI Live, or Cartesia); offline dictation uses built-in CPU ONNX models. See the [Aevora architecture](backend/docs/aevora/README.md) and [voice guide](backend/docs/capabilities/11-voice-and-realtime-audio.md). |
-| Workspace productivity        | Persistent todos, proactive daily briefing, explicit user memory manager, unified mail and calendar triage, custom personas and playbooks, pinned bookmarks, desktop quick spotlight, and hands-free Aevora wake word. | All workspace endpoints enforce tenant and user isolation. Mail and calendar triage connect through configured MCP accounts; local workspace features work out of the box. See the [workspace productivity guide](backend/docs/capabilities/13-workspace-productivity-and-desktop.md) and [in-app documentation](frontend/app/documentation/workspace-productivity/page.tsx). |
+| Workspace productivity        | Persistent todos, proactive daily briefing (OpenUI-rendered page assembled from 14 data lanes), explicit user memory manager, unified mail and calendar triage, custom personas and playbooks, pinned bookmarks, desktop quick spotlight, and hands-free Aevora wake word. | All workspace endpoints enforce tenant and user isolation. Mail and calendar triage connect through configured MCP accounts; local workspace features work out of the box. See the [workspace productivity guide](backend/docs/capabilities/13-workspace-productivity-and-desktop.md), [Daily Briefing OpenUI](backend/docs/capabilities/16-daily-briefing-openui.md), and [in-app documentation](frontend/app/documentation/workspace-productivity/page.tsx). |
 | Qel Connect and collaboration | Membership and invitations, shared documents, Qel Connect chat, notifications, blocking, user-submitted reports, and moderation history.                                   | Qel Connect rooms are documented as experimental beta pending external staging and real-device verification. See the [Qel Connect guide](backend/docs/library/12-collection-rooms.md) and [hardening and release boundaries](backend/docs/release/collection-bridge-hardening.md).                                                     |
+| Proactive automations         | Time-based and Composio event-triggered workflows, plain-English drafting, fail-closed event confirmation, dedicated isolated DeepSpace sessions, Query, and Aevora run targets, plus proactive todo, meeting, and briefing announcements. | Requires `AVERQEL_PUBLIC_ORIGIN` for Composio webhook delivery and Celery Beat with the `deepspace` queue. Automation runs are tenant and user scoped; confirmation is explicit and fail-closed. See [proactive automations](backend/docs/capabilities/14-proactive-automations-and-aevora.md) and [scheduled jobs](backend/docs/capabilities/05-scheduled-jobs.md). |
 | MCP app connections           | Composio's live app/tool catalog, per-account encrypted project keys, user-owned app sessions, tool policies, and approval for writes, deletions, and external messages. | Each user supplies a Composio project key; OAuth apps also need the deployment callback origin. See the [MCP guide](backend/docs/capabilities/06-mcp-connections.md) and [Composio setup](backend/docs/capabilities/mcp/03-composio-hosted-mcp.md). |
 | Feedback and support          | Feedback submissions and campaigns, support tickets, public replies, internal notes, status and priority workflows, attachments, notifications, and admin queues.         | Email notifications require SMTP configuration, a running worker, and Celery Beat. There is no paid-subscription or payment lifecycle integration. See [feedback, support, and notifications](backend/docs/platform/05-feedback-support-notifications.md).                                                                           |
 | Identity and administration   | Tenant and role-aware workspace access, account and session controls, security settings, and authorized admin surfaces for operations and governance.                     | Optional identity providers need configuration; platform administration requires allowlisting, TOTP, and route permissions. See the [OAuth and MFA guide](backend/docs/platform/02-auth-oauth-login.md) and [admin modules guide](backend/docs/platform/06-platform-administration.md). |
@@ -67,8 +68,9 @@ outputs. These areas have separate routes, data lifecycles, and permissions;
 the DeepSpace Library is not another name for Documents Hub. See the
 [in-app product documentation](frontend/app/documentation/page.tsx) for the
 user-facing navigation map. Optional capabilities such as email, voice,
-sandboxing, browser rendering, push, and scheduled execution require their
-respective deployment services and configuration.
+sandboxing, interactive headless browser use, push, proactive automations, and
+scheduled execution require their respective deployment services and
+configuration; they are disabled or not externally reachable until configured.
 
 ## Architecture
 
@@ -89,8 +91,10 @@ Browser or Electron client
       |   |   |  \--------> SearXNG and isolated research renderer
       |   |   |
       |   |   +-----------> PostgreSQL with pgvector
-      |   +---------------> Redis queues and event coordination
-      +-------------------> MinIO private objects + ClamAV scanning
+      |   |   +-----------> Redis queues and event coordination
+      |   |   +-----------> MinIO private objects + ClamAV scanning
+      |   +---------------> browser-worker (headless Chromium, browser-use profile)
+      |   +---------------> browser-egress-proxy (Squid HTTPS egress, browser-use profile)
           |
           +--------------- Celery worker roles:
                             DeepSpace, light/heavy ingestion, Library, dataset,
@@ -106,6 +110,7 @@ Browser or Electron client
 | `postgres`, `redis`, `minio`, `clamav`                                    | Durable relational and vector data, queues and coordination, private object storage, and malware scanning.                                                       |
 | `inference`, `searxng`                                                    | Local model inference and server-side search services used by configured paths.                                                                                  |
 | `sandbox-executor`, `research-renderer`, `research-egress-proxy`          | Isolated execution and browser research services defined in production Compose. Keep their network and environment settings aligned with the security runbooks.  |
+| `browser-worker`, `browser-egress-proxy`                                 | Isolated headless Chromium automation worker and Squid HTTPS egress proxy, `browser-use` Compose profile only, disabled by default. See [native browser use](backend/docs/capabilities/15-native-browser-use.md). |
 | External providers                                                        | Model, OAuth, MCP, mail, push, and voice services are external boundaries and require feature-specific credentials and setup.                                    |
 
 Aevora voice runs natively inside the FastAPI backend and Next.js/Electron
@@ -205,7 +210,7 @@ black --check .
 mypy .
 bandit -r app -q --severity-level medium
 pytest -q -m unit_no_db --dist=loadgroup
-pip-audit -s osv -r requirements.txt -r requirements-dev.txt
+bash ../.github/scripts/run-backend-gate.sh pip-audit
 ```
 
 See the [backend testing guide](backend/docs/platform/03-testing.md) for test
@@ -348,6 +353,9 @@ a public issue; use a private GitHub Security Advisory.
 - [Aevora native voice architecture](backend/docs/aevora/README.md)
 - [Voice and realtime audio](backend/docs/capabilities/11-voice-and-realtime-audio.md)
 - [Workspace productivity and desktop controls](backend/docs/capabilities/13-workspace-productivity-and-desktop.md)
+- [Daily Briefing OpenUI](backend/docs/capabilities/16-daily-briefing-openui.md)
+- [Proactive automations and Aevora alerts](backend/docs/capabilities/14-proactive-automations-and-aevora.md)
+- [Native browser use (DeepSpace + Aevora)](backend/docs/capabilities/15-native-browser-use.md)
 - [Documents Hub user guide](backend/docs/library/09-documents-hub-user-guide.md)
 - [DeepSpace runtime](backend/docs/deepspace/04-deepspace-agent-runtime.md)
 - [Qel Connect chat and rooms](backend/docs/library/11-collection-chat.md)

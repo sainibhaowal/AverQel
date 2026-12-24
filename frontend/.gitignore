@@ -20,6 +20,7 @@
 /.next/
 /.next*/
 /out/
+/.generated/
 
 # production
 /build

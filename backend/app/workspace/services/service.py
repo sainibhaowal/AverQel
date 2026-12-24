@@ -592,6 +592,244 @@ class WorkspaceService:
             "active_persona": active_persona,
         }
 
+    # ------------------------------------------------------------------
+    # Daily briefing schedule (proactive morning triage + drafts)
+    # ------------------------------------------------------------------
+
+    def get_briefing_schedule(self) -> dict[str, Any] | None:
+        """Return the user's daily_briefing schedule, if one exists."""
+        try:
+            t_uuid = _parse_uuid(self.tenant_id)
+            u_uuid = _parse_uuid(self.user_id)
+            if t_uuid is None or u_uuid is None:
+                return None
+            row = (
+                self.db.execute(
+                    select(DeepSpaceSchedule).where(
+                        DeepSpaceSchedule.tenant_id == t_uuid,
+                        DeepSpaceSchedule.user_id == u_uuid,
+                        DeepSpaceSchedule.kind == "daily_briefing",
+                    )
+                )
+            ).scalar_one_or_none()
+            if row is None:
+                return None
+            return _briefing_schedule_to_dict(row)
+        except Exception:  # noqa: BLE001
+            logger.debug("Briefing schedule lookup skipped", exc_info=True)
+            return None
+
+    def ensure_briefing_schedule(
+        self,
+        name: str | None = None,
+        interval_minutes: int | None = None,
+        timezone: str | None = None,
+        run_time: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Create a daily_briefing schedule if none exists, then return it.
+
+        Used when a mail/calendar MCP server connects so the proactive
+        daily briefing schedule is auto-created (pausable by the user).
+        Accepts optional name, interval_minutes, timezone (IANA), and
+        run_time (``HH:MM`` local morning hour).
+        """
+        existing = self.get_briefing_schedule()
+        if existing is not None:
+            # Re-enable / retime / rename the existing schedule.
+            return self.update_briefing_schedule(
+                status="active",
+                interval_minutes=interval_minutes or existing["interval_minutes"],
+                name=name or existing["name"],
+                timezone=timezone,
+                run_time=run_time,
+            )
+        try:
+            t_uuid = _parse_uuid(self.tenant_id)
+            u_uuid = _parse_uuid(self.user_id)
+            if t_uuid is None or u_uuid is None:
+                return None
+            from datetime import UTC, datetime
+
+            now = datetime.now(UTC)
+            effective_interval = interval_minutes or 1440
+            metadata: dict[str, Any] = {
+                "kind": "daily_briefing",
+                "auto_created": True,
+            }
+            if timezone:
+                metadata["timezone"] = _validate_tz_name(timezone)
+            if run_time:
+                metadata["run_time"] = run_time.strip()
+            next_run_at = (
+                compute_next_briefing_run_at(now, effective_interval, metadata)
+                if metadata.get("run_time")
+                else now
+            )
+            schedule = DeepSpaceSchedule(
+                tenant_id=t_uuid,
+                user_id=u_uuid,
+                conversation_id=None,
+                name=(name or "Daily Briefing").strip(),
+                prompt="Run the daily workspace briefing: overdue/due-today todos, unread "
+                "notifications, connected mail/calendar highlights, and active schedules.",
+                kind="daily_briefing",
+                interval_minutes=effective_interval,
+                status="active",
+                next_run_at=next_run_at,
+                metadata_json=metadata,
+            )
+            self.db.add(schedule)
+            self.db.commit()
+            self.db.refresh(schedule)
+            return _briefing_schedule_to_dict(schedule)
+        except Exception:  # noqa: BLE001
+            self.db.rollback()
+            logger.debug("Briefing schedule auto-create skipped", exc_info=True)
+            return None
+
+    def update_briefing_schedule(
+        self,
+        status: str | None = None,
+        interval_minutes: int | None = None,
+        name: str | None = None,
+        timezone: str | None = None,
+        run_time: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Pause/resume, retime, or rename the daily_briefing schedule."""
+        schedule_row = self._get_briefing_schedule_row()
+        if schedule_row is None:
+            return None
+        try:
+            from datetime import UTC, datetime
+
+            from sqlalchemy.orm.attributes import flag_modified
+
+            metadata = dict(schedule_row.metadata_json or {})
+            schedule_time_changed = False
+            if status is not None:
+                schedule_row.status = status
+            if timezone is not None:
+                metadata["timezone"] = _validate_tz_name(timezone)
+                schedule_time_changed = True
+            if run_time is not None:
+                metadata["run_time"] = run_time.strip()
+                schedule_time_changed = True
+            if schedule_time_changed:
+                schedule_row.metadata_json = metadata
+                flag_modified(schedule_row, "metadata_json")
+            if interval_minutes is not None:
+                schedule_row.interval_minutes = interval_minutes
+                schedule_time_changed = True
+            if schedule_time_changed:
+                schedule_row.next_run_at = compute_next_briefing_run_at(
+                    datetime.now(UTC), schedule_row.interval_minutes, metadata
+                )
+            if name is not None:
+                schedule_row.name = name.strip()
+            self.db.commit()
+            self.db.refresh(schedule_row)
+            return _briefing_schedule_to_dict(schedule_row)
+        except Exception:  # noqa: BLE001
+            self.db.rollback()
+            logger.debug("Briefing schedule update skipped", exc_info=True)
+            return None
+
+    def delete_briefing_schedule(self) -> bool:
+        """Delete the daily_briefing schedule."""
+        schedule_row = self._get_briefing_schedule_row()
+        if schedule_row is None:
+            return False
+        try:
+            self.db.delete(schedule_row)
+            self.db.commit()
+            return True
+        except Exception:  # noqa: BLE001
+            self.db.rollback()
+            logger.debug("Briefing schedule delete skipped", exc_info=True)
+            return False
+
+    def _get_briefing_schedule_row(self) -> DeepSpaceSchedule | None:
+        try:
+            t_uuid = _parse_uuid(self.tenant_id)
+            u_uuid = _parse_uuid(self.user_id)
+            if t_uuid is None or u_uuid is None:
+                return None
+            return (
+                self.db.execute(
+                    select(DeepSpaceSchedule).where(
+                        DeepSpaceSchedule.tenant_id == t_uuid,
+                        DeepSpaceSchedule.user_id == u_uuid,
+                        DeepSpaceSchedule.kind == "daily_briefing",
+                    )
+                )
+            ).scalar_one_or_none()
+        except Exception:  # noqa: BLE001
+            logger.debug("Briefing schedule row lookup skipped", exc_info=True)
+            return None
+
+
+def _validate_tz_name(raw: str) -> str:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    name = str(raw or "").strip() or "UTC"
+    try:
+        ZoneInfo(name)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Unknown timezone: {name}") from exc
+    return name
+
+
+def compute_next_briefing_run_at(
+    now: datetime,
+    interval_minutes: int,
+    metadata_json: dict[str, Any] | None = None,
+) -> datetime:
+    """Return the next UTC run time for a daily_briefing schedule.
+
+    When ``metadata_json`` specifies ``run_time`` (``HH:MM``) and optional IANA
+    ``timezone`` (defaults to ``UTC``), schedules at the next occurrence of that
+    local wall-clock time. Otherwise falls back to ``now + interval_minutes``.
+    """
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    meta = metadata_json if isinstance(metadata_json, dict) else {}
+    run_time = str(meta.get("run_time") or "").strip()
+    tz_name = str(meta.get("timezone") or "UTC").strip() or "UTC"
+    if run_time and len(run_time) == 5 and run_time[2] == ":":
+        try:
+            hour_s, minute_s = run_time.split(":", 1)
+            hour, minute = int(hour_s), int(minute_s)
+            if 0 <= hour <= 23 and 0 <= minute <= 59:
+                try:
+                    tz = ZoneInfo(tz_name)
+                except ZoneInfoNotFoundError:
+                    tz = ZoneInfo("UTC")
+                local_now = now.astimezone(tz)
+                candidate = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                if candidate <= local_now:
+                    candidate = candidate + timedelta(days=1)
+                return candidate.astimezone(UTC)
+        except ValueError:
+            pass
+    return now + timedelta(minutes=interval_minutes)
+
+
+def _briefing_schedule_to_dict(row: DeepSpaceSchedule) -> dict[str, Any]:
+    meta = row.metadata_json if isinstance(row.metadata_json, dict) else {}
+    return {
+        "id": str(row.id),
+        "name": row.name,
+        "kind": row.kind,
+        "interval_minutes": row.interval_minutes,
+        "status": row.status,
+        "timezone": meta.get("timezone"),
+        "run_time": meta.get("run_time"),
+        "next_run_at": row.next_run_at.isoformat() if row.next_run_at else None,
+        "last_run_at": row.last_run_at.isoformat() if row.last_run_at else None,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
 
 def format_active_persona_instruction(
     db: Session, tenant_id: Any, user_id: Any, *, mode: str = "deepspace"

@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceAgentStep
+from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.message import Message
 from app.system.services.storage_lifecycle import StorageLifecycleService
 from app.system.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
@@ -400,6 +401,38 @@ class DeepSpaceRuntimeStore:
                 continue
             payload = dict(step.result_json or {})
             success = bool(payload.get("success", step.status == "completed"))
+            if step.step_type == "approval_requested":
+                # Preserve the approval identity (and browser site/kind/expiry
+                # when present) so history reload can rebuild the actionable
+                # card from durable steps alone, not only message metadata.
+                approval_step: dict[str, object] = {
+                    "type": "permission_request",
+                    "step_id": f"runtime_{step.run_id}_{step.sequence}",
+                    "tool_id": step.tool_call_id,
+                    "tool_name": step.tool_name,
+                    "tool_input": dict(step.input_json or {}),
+                    "approval_id": str(payload.get("approval_id") or ""),
+                    "risk_level": str(payload.get("risk_level") or "protected"),
+                    "message": str(payload.get("message") or ""),
+                    "success": False,
+                    "status": step.status,
+                    "started_at": step.created_at.isoformat(),
+                    "completed_at": (step.completed_at or step.created_at).isoformat(),
+                }
+                for approval_key in (
+                    "mcp_server",
+                    "mcp_tool",
+                    "browser",
+                    "approval_kind",
+                    "site",
+                    "expires_at",
+                    "action",
+                    "permission_level",
+                ):
+                    if payload.get(approval_key) is not None:
+                        approval_step[approval_key] = payload[approval_key]
+                result.append(approval_step)
+                continue
             result.append(
                 {
                     "type": (
@@ -648,6 +681,7 @@ class DeepSpaceRuntimeStore:
         conversation_id: uuid.UUID,
         approval_id: str,
         decision: str,
+        note: str | None = None,
     ) -> dict[str, object] | None:
         """Persist an approval decision without executing the remote tool."""
         if decision not in {"approved", "denied"}:
@@ -671,12 +705,85 @@ class DeepSpaceRuntimeStore:
             return {**pending, "status": "already_resolved"}
         pending["decision"] = decision
         pending["resolved_at"] = datetime.now(UTC).isoformat()
+        normalized_note = str(note or "").strip()[:1000]
+        if normalized_note:
+            pending["resolution_note"] = normalized_note
         checkpoint["pending_approval"] = pending
         checkpoint["phase"] = "approval_resolved"
         run.checkpoint = checkpoint
         run.status = "running" if decision == "approved" else "blocked"
         run.updated_at = datetime.now(UTC)
         self.db.add(run)
+        self.db.commit()
+        return pending
+
+    def expire_approval(
+        self,
+        *,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        approval_id: str,
+    ) -> dict[str, object] | None:
+        """Expire a still-pending approval so its card does not look actionable.
+
+        This is the runtime-side counterpart of expiring the browser approval
+        row: the checkpoint decision becomes ``expired`` (never resumable as
+        approved/denied) and the paused assistant message stops advertising a
+        pending approval in durable history.
+        """
+
+        run = self.get_run_for_approval(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            approval_id=approval_id,
+        )
+        if run is None:
+            return None
+        raw_checkpoint = run.checkpoint
+        checkpoint: dict[str, object] = (
+            dict(raw_checkpoint) if isinstance(raw_checkpoint, dict) else {}
+        )
+        raw_pending = checkpoint.get("pending_approval")
+        pending: dict[str, object] = dict(raw_pending) if isinstance(raw_pending, dict) else {}
+        current_decision = str(pending.get("decision") or "")
+        if current_decision and current_decision != "pending":
+            return {**pending, "status": "already_resolved"}
+        now = datetime.now(UTC)
+        pending["decision"] = "expired"
+        pending["resolved_at"] = now.isoformat()
+        checkpoint["pending_approval"] = pending
+        checkpoint["phase"] = "approval_expired"
+        run.checkpoint = checkpoint
+        run.status = "blocked"
+        run.updated_at = now
+        run.heartbeat_at = None
+        self.db.add(run)
+        if run.assistant_message_id is not None:
+            assistant = self.db.execute(
+                select(Message)
+                .join(Conversation, Conversation.id == Message.conversation_id)
+                .where(
+                    Message.id == run.assistant_message_id,
+                    Message.conversation_id == conversation_id,
+                    Conversation.tenant_id == tenant_id,
+                    Conversation.user_id == user_id,
+                )
+            ).scalar_one_or_none()
+            if assistant is not None:
+                metadata = dict(assistant.metadata_json or {})
+                metadata.pop("pending_approval", None)
+                metadata["status"] = "blocked"
+                metadata["runtime_active"] = False
+                assistant.metadata_json = metadata
+                active_version = getattr(assistant, "active_version", None)
+                if active_version is not None:
+                    version_metadata = dict(active_version.metadata_json or {})
+                    version_metadata.pop("pending_approval", None)
+                    version_metadata["status"] = "blocked"
+                    version_metadata["runtime_active"] = False
+                    active_version.metadata_json = version_metadata
         self.db.commit()
         return pending
 

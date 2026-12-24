@@ -18,8 +18,8 @@ content path.
 
 - Reducer state in `_lib/thread-reducer.ts` is the source of truth for streamed query state.
 - Markdown owns text, headings, lists, tables, math, images, code fences, rich `chart`, `card`,
-  `graph`, and `gallery` fences, and Mermaid fences. Structured cards render with safe Markdown,
-  source links, metrics, copy, and download actions. A `gantt` or `mmd` fence label is normalized
+  `graph`, and `gallery` fences, and Mermaid fences. Structured cards render with safe
+  Markdown, source links, metrics, copy, and download actions. A `gantt` or `mmd` fence label is normalized
   to the Mermaid renderer for diagram preview and export.
 - Charts use the shared SVG renderer for line, bar, area, scatter, and pie views. Completed charts
   can be edited and recalculated from a safe equation language, downloaded as JSON, and saved as

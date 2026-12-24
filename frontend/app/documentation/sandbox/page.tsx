@@ -41,8 +41,8 @@ export default function SandboxDocsPage() {
           <li>Execution time and generated output are capped; failures return a visible status.</li>
           <li>Network access, host filesystem access, secrets, and unsafe imports are blocked.</li>
           <li>
-            Use this for calculations, transformations, validation, and charts—not arbitrary server
-            administration.
+            Use this for calculations, transformations, validation, and charts. Do not use it for
+            arbitrary server administration.
           </li>
         </ol>
       </DocsSection>

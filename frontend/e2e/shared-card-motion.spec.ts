@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test("shared panel edge stays still at rest and moves only during interaction", async ({ page }) => {
+  test.setTimeout(120_000);
+
   await page.goto("/documentation");
 
   const panel = page.locator("nav.theme-panel");

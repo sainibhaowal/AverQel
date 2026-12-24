@@ -27,7 +27,20 @@ export default function ConnectorsMcpDocsPage() {
         ]}
       />
 
-      <DocsSection title="Connect an app">
+      <DocsSection id="mcp-marketplace" title="MCP Marketplace">
+        <p>
+          The marketplace loads Composio&apos;s current app and tool catalog on request. Search or
+          browse the app cards, open details to inspect the available tools and authentication
+          requirements, and continue only when the requested access is appropriate for your account.
+        </p>
+        <p>
+          The catalog changes over time. Availability and tool lists depend on Composio and your
+          project; a marketplace listing does not mean that an app is already connected or that its
+          actions are enabled for your account.
+        </p>
+      </DocsSection>
+
+      <DocsSection id="connect-an-app" title="Connect an app">
         <ol className="list-decimal space-y-2 pl-6">
           <li>
             Open <strong>Dashboard → Providers → MCP</strong>, choose <strong>+</strong> to browse

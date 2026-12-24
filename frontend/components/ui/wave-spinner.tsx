@@ -1,7 +1,5 @@
 "use client";
 
-import "./wave-spinner.css";
-
 import type { FC } from "react";
 
 import { cn } from "@/lib/utils";

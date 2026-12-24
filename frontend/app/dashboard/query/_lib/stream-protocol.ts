@@ -486,6 +486,8 @@ export interface QueryThreadMessageVersion {
   status: "ready" | "streaming" | "error";
   streamPhase?: "searching" | "grounding" | "answering";
   metrics?: MessageMetrics;
+  /** Persisted version metadata (`metadata_json` in the API contract). */
+  metadata_json?: Record<string, unknown>;
 }
 
 export interface QueryThreadMessage {
@@ -531,11 +533,21 @@ export interface QueryThreadMessage {
   versions: QueryThreadMessageVersion[];
   isEditing?: boolean;
   draftContent?: string;
+  /**
+   * Persisted message metadata (`metadata_json` in the API contract).
+   */
+  metadata_json?: Record<string, unknown>;
 }
 
 export function createClientMessageId(prefix: "user" | "assistant"): string {
   const randomPart = Math.random().toString(36).slice(2, 10);
   return `${prefix}_${Date.now()}_${randomPart}`;
+}
+
+const SERVER_MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export function isServerMessageId(messageId: string | null | undefined): messageId is string {
+  return typeof messageId === "string" && SERVER_MESSAGE_ID_PATTERN.test(messageId);
 }
 
 function unwrapStructuredJsonCandidate(raw: string): string {

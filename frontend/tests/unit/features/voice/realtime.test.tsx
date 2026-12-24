@@ -116,7 +116,7 @@ describe("useRealtimeEvents", () => {
 
     await act(async () => {
       firstSocket.onclose?.();
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(1_000);
     });
 
     expect(fetchWithAuthMock).toHaveBeenCalledTimes(2);

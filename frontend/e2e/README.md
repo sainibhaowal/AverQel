@@ -4,6 +4,10 @@ The browser suite is an isolated contract harness. Playwright starts a fresh
 loopback Next server for each command, the server never reuses a developer
 process, and API calls are fulfilled by the test fixtures or sent to a closed
 loopback sink. It does not use a production, staging, or developer database.
+The E2E launcher excludes ignored generated assets from its source snapshot and
+regenerates BlockNote styles in that disposable snapshot before starting Next.
+This keeps browser tests independent of files left by a local development or
+production build.
 
 ## Commands
 

@@ -1,8 +1,16 @@
 export function normalizeMarkdown(content: string): string {
   if (!content) return "";
-  const unwrapped = content.replace(/^```(?:markdown|md)\s*\n([\s\S]*?)\n?```$/i, "$1");
-  return unwrapped
+  const unwrapped = content
+    .replace(/^```(?:markdown|md)\s*\n([\s\S]*?)\n?```$/i, "$1")
     .replace(/\r\n?/g, "\n")
+    // Collapse accidental double closing fences (``` \n ```) and stray `` lines
+    // emitted by some models so trailing text/Sources are never swallowed into
+    // a raw code block.
+    .replace(/^#{1,6}[ \t]+(```[a-zA-Z0-9_-]*)[ \t]*$/gm, "$1")
+    .replace(/^```[ \t]*\n+```[ \t]*$/gm, "```")
+    .replace(/(^```[ \t]*\n)``[ \t]*(?=\n|$)/gm, "$1")
+    .replace(/\n+``[ \t]*$/g, "");
+  return unwrapped
     .split(/(```[\s\S]*?```)/g)
     .map((segment, index) =>
       index % 2 === 1

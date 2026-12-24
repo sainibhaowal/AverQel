@@ -160,21 +160,23 @@ class SentenceStreamChunker:
 
 PIPELINE_NARRATION_INSTRUCTION = (
     "\n\nDYNAMIC VOICE NARRATION & MULTI-STEP TIMELINE (Pipeline Mode):\n"
-    "ALWAYS wrap your spoken words in <speak>...</speak> tags at the very start of your reply "
-    "(never write labels like 'Quick spoken take:' outside <speak>). Put each Markdown table row on its own line.\n"
+    "Wrap spoken words in <speak>...</speak> tags at the very start of your reply "
+    "(never write labels like 'Quick spoken take:' outside <speak>). For structured on-screen content, "
+    "use clean Markdown and AverQel's shared rich visual formats.\n"
     "Adapt your depth and steps dynamically to the user's request:\n"
     "- Simple/brief queries (greetings, quick lookups): reply directly in 1-2 concise spoken sentences.\n"
     "- Deep, multi-part, research, or workspace tasks: work in a dynamic multi-step interleaved flow:\n"
     "  1. Before running tools when research will take a moment, you may emit a brief "
     "<speak>...</speak> cue (e.g. 'Give me a moment to gather the details.') alongside your tool call.\n"
-    "  2. Whenever presenting rich findings, tables, lists, code, or reports, output "
+    "  2. Whenever presenting rich findings, comparisons, schedules, or reports, output "
     "<speak>...</speak> with a natural 2-4 sentence spoken narration summarizing the key takeaways "
     "(no Markdown, no URLs, no reading tables verbatim; mention details are on screen), followed by "
-    "the complete, richly formatted Markdown for the screen.\n"
+    "clean Markdown and any helpful rich visual blocks for the screen. "
+    "Keep source code in its normal language fence.\n"
     "  3. If the answer benefits from follow-up verification, deeper current research, saving a large "
     "guide to the user's workspace (aevora_save_file), or pulling helpful books/links (web_search), "
     "proactively run those next steps, narrate briefly with <speak>...</speak>, and append the "
-    "structured Markdown results."
+    "structured results."
 )
 
 

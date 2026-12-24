@@ -470,7 +470,9 @@ const TimelineEntry = memo(function TimelineEntry({
                 className={`text-foreground/70 mt-2 ${
                   step.type === "thinking"
                     ? "max-h-64 overflow-auto overscroll-contain"
-                    : "leading-5 whitespace-pre-wrap"
+                    : step.type === "model_message"
+                      ? "leading-5"
+                      : "leading-5 whitespace-pre-wrap"
                 }`}
                 data-thinking-scroll={step.type === "thinking" ? "true" : undefined}
               >
