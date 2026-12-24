@@ -68,9 +68,27 @@ def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
     assert "org.opencontainers.image.revision" in workflow_text
     assert "/app/.next/server /app/.next/static" in workflow_text
     assert "docker inspect averqel-frontend --format" in workflow_text
+    assert "/app/public/dashboard/deployment/$SHA.json" in workflow_text
+    assert (
+        'PUBLIC_FRONTEND_MANIFEST_URL="${PUBLIC_ORIGIN_BASE}/dashboard/deployment/${SHA}.json"'
+        in workflow_text
+    )
     assert "PUBLIC_FRONTEND_STATUS=" in workflow_text
+    assert "FRONTEND_RELEASE_MANIFEST=" in workflow_text
+    assert """grep -Fq '"git_sha":"'"$SHA"'"'""" in workflow_text
+    public_api_check = workflow_text.split('PUBLIC_RESPONSE="$(curl', 1)[1].split(
+        "# The public origin root", 1
+    )[0]
+    assert "grep -Eq" in public_api_check
+    assert '"git_sha"' in public_api_check
+    assert '"$SHA"' in public_api_check
+    assert 'PUBLIC_ORIGIN_BASE="${PUBLIC_ORIGIN%/}"' in workflow_text
     assert '"git_sha"' in workflow_text
-    assert "${SHA:0:7}" in workflow_text
+    dockerfile = (ROOT / "frontend/Dockerfile").read_text(encoding="utf-8")
+    assert "public/dashboard/deployment/${GIT_SHA}.json" in dockerfile
+
+    caddy = (ROOT / "backend/ops/caddy/Caddyfile").read_text(encoding="utf-8")
+    assert "@appPaths path /auth /auth/* /dashboard /dashboard/*" in caddy
 
 
 def test_production_frontend_has_a_compose_readiness_check() -> None:
@@ -94,7 +112,7 @@ def test_minio_uses_pullable_silo_image_with_existing_data_contract() -> None:
         assert "http://localhost:9000/minio/health/live" in " ".join(minio["healthcheck"]["test"])
 
 
-def test_cleanup_waits_for_public_health_and_never_prunes_volumes_or_images() -> None:
+def test_cleanup_waits_for_public_frontend_manifest_and_never_prunes_volumes_or_images() -> None:
     workflow = _workflow()
     deploy = next(
         step["with"]["script"]
@@ -103,10 +121,12 @@ def test_cleanup_waits_for_public_health_and_never_prunes_volumes_or_images() ->
     )
 
     assert (
-        deploy.index("PUBLIC_FRONTEND_STATUS=")
+        deploy.index("PUBLIC_FRONTEND_MANIFEST_URL=")
         < deploy.index("--remove-orphans")
         < deploy.index("docker image rm")
     )
+    assert '"$PUBLIC_ORIGIN/"' not in deploy
+    assert '"$PUBLIC_FRONTEND_MANIFEST_URL"' in deploy
     for forbidden in (
         "docker system prune",
         "docker builder prune",

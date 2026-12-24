@@ -162,6 +162,16 @@ jobs:
             echo "::error::Frontend image revision is $FRONTEND_SHA; expected $SHA"
             exit 1
           }
+          FRONTEND_RELEASE_MANIFEST="$(docker run --rm --entrypoint cat "$FRONTEND_IMAGE" "/app/public/dashboard/deployment/$SHA.json")"
+          printf '%s\n' "$FRONTEND_RELEASE_MANIFEST"
+          echo "$FRONTEND_RELEASE_MANIFEST" | grep -Fq '"version":"'"$VERSION"'"' || {
+            echo "::error::Frontend release manifest does not contain version $VERSION"
+            exit 1
+          }
+          echo "$FRONTEND_RELEASE_MANIFEST" | grep -Fq '"git_sha":"'"$SHA"'"' || {
+            echo "::error::Frontend release manifest does not contain commit $SHA"
+            exit 1
+          }
           docker run --rm --entrypoint sh "$FRONTEND_IMAGE" -ec '
             grep -r -F -- "$1" /app/.next/server /app/.next/static >/dev/null || {
               echo "Frontend browser/server bundles do not contain the expected version: $1" >&2
@@ -615,22 +625,33 @@ jobs:
             PUBLIC_RESPONSE="$(curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-connrefused "$PUBLIC_ORIGIN/api/v1/health/ready")"
             echo "$PUBLIC_RESPONSE"
             echo "$PUBLIC_RESPONSE" | grep -Eq '"version"[[:space:]]*:[[:space:]]*"'"$VERSION"'"'
-
-            # The API readiness endpoint does not prove which frontend the
-            # public origin serves. Keep the healthy VPS release in place if
-            # a proxy/cache still serves old web assets, but fail this run so
-            # the mismatch is visible to the operator.
-            # The frontend root redirects into the app (there is no landing
-            # page in this frontend), so version+SHA are verified on the
-            # readiness JSON above and public frontend reachability is
-            # verified by a 2xx response after redirects.
-            SKIP_ROLLBACK="1"
-            PUBLIC_FRONTEND_STATUS="$(curl --location --silent --output /dev/null --write-out '%{http_code}' --retry 12 --retry-delay 5 --retry-connrefused "$PUBLIC_ORIGIN/")"
-            if [[ ! "$PUBLIC_FRONTEND_STATUS" =~ ^2[0-9][0-9]$ ]] \
-              || ! echo "$PUBLIC_RESPONSE" | grep -Eq '"git_sha"[[:space:]]*:[[:space:]]*"'"${SHA:0:7}"'"'; then
-              echo "::error::Public frontend does not serve version $VERSION from commit ${SHA:0:7}. The VPS container is healthy; not rolling it back while checking proxy or cache routing."
+            if ! echo "$PUBLIC_RESPONSE" | grep -Eq '"git_sha"[[:space:]]*:[[:space:]]*"'"$SHA"'"'; then
+              echo "::error::Public API readiness does not report the expected commit $SHA."
               exit 1
             fi
+
+            # The public origin root belongs to the standalone landing site
+            # on port 1035. Probe the immutable deployment manifest below
+            # /dashboard, which Caddy routes to the Docker frontend. This
+            # verifies the exact public frontend version and source SHA.
+            SKIP_ROLLBACK="1"
+            PUBLIC_ORIGIN_BASE="${PUBLIC_ORIGIN%/}"
+            PUBLIC_FRONTEND_MANIFEST_URL="${PUBLIC_ORIGIN_BASE}/dashboard/deployment/${SHA}.json"
+            PUBLIC_FRONTEND_STATUS="$(curl --location --silent --output /dev/null --write-out '%{http_code}' --retry 12 --retry-delay 5 --retry-connrefused --header 'Cache-Control: no-cache' "$PUBLIC_FRONTEND_MANIFEST_URL" || true)"
+            if [[ ! "$PUBLIC_FRONTEND_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+              echo "::error::Public frontend deployment manifest returned HTTP $PUBLIC_FRONTEND_STATUS at /dashboard/deployment/${SHA}.json; the VPS frontend container is healthy, but the app route is not reachable through the public gateway. Not rolling back while checking proxy routing."
+              exit 1
+            fi
+            if ! PUBLIC_FRONTEND_MANIFEST="$(curl --fail --silent --show-error --location --retry 12 --retry-delay 5 --retry-connrefused --header 'Cache-Control: no-cache' "$PUBLIC_FRONTEND_MANIFEST_URL")"; then
+              echo "::error::Could not retrieve the public frontend deployment manifest after it returned HTTP $PUBLIC_FRONTEND_STATUS. Not rolling back while checking proxy routing."
+              exit 1
+            fi
+            if ! echo "$PUBLIC_FRONTEND_MANIFEST" | grep -Fq '"version":"'"$VERSION"'"' \
+              || ! echo "$PUBLIC_FRONTEND_MANIFEST" | grep -Fq '"git_sha":"'"$SHA"'"'; then
+              echo "::error::Public frontend manifest at /dashboard/deployment/${SHA}.json does not match version $VERSION and commit $SHA. The VPS frontend container is healthy; not rolling back while checking proxy or cache routing."
+              exit 1
+            fi
+            echo "Public frontend manifest confirms version $VERSION from commit $SHA (HTTP $PUBLIC_FRONTEND_STATUS)"
             SKIP_ROLLBACK="0"
 
             # Remove stale Compose-owned services only after the selected
