@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -63,48 +64,76 @@ def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     assert 'if [[ "$CURRENT_MAIN_SHA" != "$EXPECTED_SHA" ]]' in recheck
 
 
-def _git(cwd: Path, *args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, check=True, text=True)
-    return result.stdout.strip()
-
-
-def _empty_commit(cwd: Path, message: str) -> str:
-    _git(cwd, "commit", "--allow-empty", "-m", message)
-    return _git(cwd, "rev-parse", "HEAD")
+def _mock_git_environment(
+    tmp_path: Path,
+    *,
+    expected_sha: str,
+    pointed_tags: str = "",
+    merged_tags: str = "",
+) -> dict[str, str]:
+    """Provide only the Git queries used by the resolver, without requiring Git."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(parents=True)
+    fake_git = bin_dir / "git"
+    fake_git.write_text(
+        """#!/bin/sh
+set -eu
+case "$1:$2" in
+  cat-file:-e)
+    [ "$3" = "${MOCK_GIT_EXPECTED_SHA}^{commit}" ]
+    ;;
+  tag:--points-at)
+    [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
+    printf '%s\\n' "$MOCK_GIT_POINTED_TAGS"
+    ;;
+  tag:--merged)
+    [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
+    printf '%s\\n' "$MOCK_GIT_MERGED_TAGS"
+    ;;
+  *)
+    exit 2
+    ;;
+esac
+""",
+        encoding="utf-8",
+    )
+    fake_git.chmod(0o755)
+    env = os.environ.copy()
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["MOCK_GIT_EXPECTED_SHA"] = expected_sha
+    env["MOCK_GIT_POINTED_TAGS"] = pointed_tags
+    env["MOCK_GIT_MERGED_TAGS"] = merged_tags
+    return env
 
 
 def test_deploy_version_uses_exact_or_latest_reachable_release_tag(tmp_path: Path) -> None:
-    repo = tmp_path / "repo-with-release-tags"
-    repo.mkdir()
-    _git(repo, "init", "--initial-branch=main")
-    _git(repo, "config", "user.name", "Deployment test")
-    _git(repo, "config", "user.email", "deployment-test@example.invalid")
-
-    _empty_commit(repo, "base")
-    _git(repo, "tag", "v1.7.0")
-    release_sha = _empty_commit(repo, "release")
-    _git(repo, "tag", "v1.8.0")
-    main_sha = _empty_commit(repo, "untagged main build")
-
-    # A tag on a later, unrelated commit must never become the build's base.
-    _git(repo, "checkout", "-b", "future-release")
-    _empty_commit(repo, "future release")
-    _git(repo, "tag", "v9.9.9")
-
+    main_sha = "a" * 40
+    release_sha = "b" * 40
     resolver = ROOT / ".github/scripts/resolve-deploy-version.sh"
     main_result = subprocess.run(
         ["bash", str(resolver), main_sha],
-        cwd=repo,
+        cwd=tmp_path,
         capture_output=True,
         check=True,
         text=True,
+        env=_mock_git_environment(
+            tmp_path / "main-build",
+            expected_sha=main_sha,
+            merged_tags="v1.7.0\nv1.8.0",
+        ),
     )
     exact_result = subprocess.run(
         ["bash", str(resolver), release_sha],
-        cwd=repo,
+        cwd=tmp_path,
         capture_output=True,
         check=True,
         text=True,
+        env=_mock_git_environment(
+            tmp_path / "tagged-release",
+            expected_sha=release_sha,
+            pointed_tags="v1.8.0",
+            merged_tags="v1.7.0\nv1.8.0",
+        ),
     )
 
     assert main_result.stdout.strip() == f"v1.8.0-main.{main_sha[:12]}"
@@ -114,20 +143,15 @@ def test_deploy_version_uses_exact_or_latest_reachable_release_tag(tmp_path: Pat
 def test_deploy_version_keeps_zero_base_only_when_no_release_tag_exists(
     tmp_path: Path,
 ) -> None:
-    repo = tmp_path / "repo-without-release-tags"
-    repo.mkdir()
-    _git(repo, "init", "--initial-branch=main")
-    _git(repo, "config", "user.name", "Deployment test")
-    _git(repo, "config", "user.email", "deployment-test@example.invalid")
-    commit_sha = _empty_commit(repo, "first build")
-
+    commit_sha = "c" * 40
     resolver = ROOT / ".github/scripts/resolve-deploy-version.sh"
     result = subprocess.run(
         ["bash", str(resolver), commit_sha],
-        cwd=repo,
+        cwd=tmp_path,
         capture_output=True,
         check=True,
         text=True,
+        env=_mock_git_environment(tmp_path / "first-build", expected_sha=commit_sha),
     )
 
     assert result.stdout.strip() == f"v0.0.0-main.{commit_sha[:12]}"
