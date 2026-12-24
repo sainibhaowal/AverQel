@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from app.core.config import get_settings
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.ingestion.services.embedding_service import EmbeddingService
-from app.platform.database.session import get_session_factory, set_db_tenant_context
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import (

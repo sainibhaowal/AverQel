@@ -16,6 +16,7 @@ from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge
 from app.deepspace.services.mcp_tool_broker import MCPToolBroker
+from app.infra.database.session import set_db_tenant_context, set_db_user_context
 from app.integrations.catalog.mcp_official_providers import CURATED_MCP_CATALOG_SOURCE
 from app.integrations.models.composio_credential import ComposioCredential
 from app.integrations.models.mcp_connection_policy import MCPConnectionPolicy
@@ -26,7 +27,6 @@ from app.integrations.services.composio_service import (
     composio_user_id,
 )
 from app.integrations.services.mcp_runtime import MCPConnectorRuntime
-from app.platform.database.session import set_db_tenant_context, set_db_user_context
 from tests.conftest import SeededUser
 
 

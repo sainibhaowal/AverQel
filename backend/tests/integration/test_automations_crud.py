@@ -235,7 +235,7 @@ def test_deepspace_automation_creates_target_and_aevora_requires_one(
     from sqlalchemy import select
 
     from app.deepspace.models.conversation import Conversation
-    from app.platform.database.session import set_db_tenant_context, set_db_user_context
+    from app.infra.database.session import set_db_tenant_context, set_db_user_context
 
     seeded: SeededUser = seed_user(
         "tenant-automation-targets",
@@ -619,7 +619,9 @@ def test_worker_completion_creates_notification_and_announcement(
             published.append((key, fields))
             return "1-0"
 
-    monkeypatch.setattr("app.automations.notifications.get_redis_client", lambda: _FakeRedis())
+    monkeypatch.setattr(
+        "app.automations.services.notifications.get_redis_client", lambda: _FakeRedis()
+    )
 
     result = automation_tasks.run_automation_task.apply(
         kwargs={"run_id": str(run_uuid), "tenant_id": str(seeded.tenant_id)}

@@ -25,7 +25,7 @@ from app.deepspace.services.tts_service import (  # noqa: F401
     stream_local_tts,
     synthesize_local_tts,
 )
-from app.platform.database.session import SessionLocal, get_db  # noqa: F401
+from app.infra.database.session import SessionLocal, get_db  # noqa: F401
 from app.providers.repositories.configs import ProviderConfigsRepository  # noqa: F401
 from app.providers.services.secret_service import ProviderSecretService  # noqa: F401
 from app.providers.services.voice_api_provider import (  # noqa: F401

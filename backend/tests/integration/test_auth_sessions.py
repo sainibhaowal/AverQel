@@ -15,7 +15,7 @@ from app.auth.models.refresh_token import RefreshToken
 from app.auth.models.session import AuthSession
 from app.auth.models.user import User
 from app.core.config import get_settings
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.system.workers.tasks_maintenance import retention_cleanup
 from tests.conftest import SeededUser
 

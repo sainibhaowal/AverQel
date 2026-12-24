@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.models.user import User
 from app.core.config import get_settings
-from app.platform.database.session import managed_db_session, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
+from app.infra.database.session import managed_db_session, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 from app.system.models.notification_delivery import NotificationDelivery
 from app.system.models.support_ticket import SupportTicket
 from app.system.models.user_notification import UserNotification

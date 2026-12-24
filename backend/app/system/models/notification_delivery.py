@@ -17,7 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 
 
 class NotificationDelivery(Base):

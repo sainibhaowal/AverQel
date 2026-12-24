@@ -13,7 +13,7 @@ from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.workers import library_uploads as upload_workers
-from app.platform.database.session import (
+from app.infra.database.session import (
     get_session_factory,
     set_db_tenant_context,
     set_db_user_context,

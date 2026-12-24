@@ -8,7 +8,7 @@ from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, String, Text,
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 

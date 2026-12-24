@@ -18,9 +18,9 @@ from app.core.config import get_settings
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.organization import DocumentWebhookDelivery, DocumentWebhookSubscription
 from app.documents.services.webhook_security import WebhookEndpointError, validate_webhook_endpoint
+from app.infra.database.session import get_session_factory, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
-from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 

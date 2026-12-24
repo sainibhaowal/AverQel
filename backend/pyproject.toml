@@ -60,7 +60,7 @@ ignore_errors = true
 [[tool.mypy.overrides]]
 module = [
     "app.providers.services.lmstudio_provider",
-    "app.platform.worker.celery_app",
+    "app.infra.worker.celery_app",
     "app.ingestion.workers.tasks",
     "app.system.workers.tasks_maintenance",
     "app.system.services.storage_service",

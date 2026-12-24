@@ -9,8 +9,8 @@ from sqlalchemy import text
 
 from app.auth.models.tenant import Tenant
 from app.core.config import get_settings
-from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
+from app.infra.database.session import get_session_factory, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 from app.system.models.storage_lifecycle import StorageRetentionRun
 from app.system.services.metrics_service import (
     STORAGE_RETENTION_ITEMS_TOTAL,

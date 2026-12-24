@@ -45,10 +45,10 @@ from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.collection import CollectionChatMessage, DocumentCollection
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
+from app.infra.database.session import set_db_tenant_context
 from app.integrations.models.connector import Connector
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.mcp_server import MCPEvent, MCPOAuthToken, MCPServer
-from app.platform.database.session import set_db_tenant_context
 from app.providers.models.config import ProviderConfig
 from app.providers.models.secret import ProviderSecret
 from app.query.models.query import Query

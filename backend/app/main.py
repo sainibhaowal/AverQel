@@ -21,8 +21,8 @@ from app.deepspace.api import sandbox as deepspace_sandbox
 from app.deepspace.api import schedules as deepspace_schedules
 from app.deepspace.api import stt as deepspace_stt
 from app.documents.api import collection_security, collections, documents, organization
+from app.infra.database.session import get_engine
 from app.integrations.api import integrations, mcp
-from app.platform.database.session import get_engine
 from app.providers.api import providers
 from app.query.api import chats, intelligence, queries
 from app.realtime.api import router as realtime_router

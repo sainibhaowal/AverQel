@@ -11,7 +11,7 @@ from app.documents.repositories.chunks import ChunksRepository
 from app.documents.services.query_search_index import (
     backfill_query_search_vectors_batch,
 )
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 
 pytestmark = pytest.mark.db
 

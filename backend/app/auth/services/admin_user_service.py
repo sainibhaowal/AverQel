@@ -37,8 +37,8 @@ from app.documents.models.organization import (
     DocumentSmartCollectionEvaluation,
     DocumentWebhookSubscription,
 )
+from app.infra.database.session import set_db_tenant_context
 from app.integrations.models.mcp_server import MCPEvent
-from app.platform.database.session import set_db_tenant_context
 from app.query.models.dataset_index import QueryDatasetIndex
 from app.query.models.query import Query
 from app.system.models.app_feedback_message import AppFeedbackMessage

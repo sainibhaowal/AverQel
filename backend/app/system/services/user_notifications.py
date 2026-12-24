@@ -12,7 +12,7 @@ from app.auth.models.role import Role
 from app.auth.models.user import User
 from app.auth.models.user_role import UserRole
 from app.core.config import get_settings
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.system.models.notification_delivery import NotificationDelivery
 from app.system.models.user_notification import UserNotification
 from app.system.models.user_notification_preference import UserNotificationPreference

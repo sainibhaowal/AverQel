@@ -15,7 +15,7 @@ from app.deepspace.services.chat_service import (
     DEEPSPACE_AGENT_POLICY,
     NATIVE_TOOL_REGISTRY,
 )
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY
 from app.voice.services.aevora_tools import (
     gemini_tool_declarations,

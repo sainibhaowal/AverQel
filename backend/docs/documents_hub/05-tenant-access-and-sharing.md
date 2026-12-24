@@ -93,5 +93,5 @@ user-specific preview.
 - `backend/app/documents/api/collections.py`
 - `backend/app/documents/api/collection_security.py`
 - `backend/app/auth/rbac.py`
-- `backend/app/platform/database/session.py`
+- `backend/app/infra/database/session.py`
 - [Documents Hub workflow contract](../library/07-documents-hub-workflows.md)

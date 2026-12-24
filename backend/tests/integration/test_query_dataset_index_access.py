@@ -10,7 +10,7 @@ from app.auth.models.user import User
 from app.core.config import get_settings
 from app.documents.models.document import Document
 from app.documents.repositories.documents import DocumentsRepository
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.query.models.dataset_index import QueryDatasetIndex
 from app.query.services.dataset_indexing import QueryDatasetIndexService, execute_dataset_plan
 from app.query.workers.dataset_indexing import index_grounded_query_dataset

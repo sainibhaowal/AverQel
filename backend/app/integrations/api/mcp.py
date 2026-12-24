@@ -15,6 +15,7 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.core.config import get_settings
 from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
+from app.infra.database.session import get_db, set_db_tenant_context, set_db_user_context
 from app.integrations.catalog.mcp_official_providers import CURATED_MCP_CATALOG_SOURCE
 from app.integrations.models.mcp_connection_policy import MCPConnectionPolicy
 from app.integrations.models.mcp_server import (
@@ -64,7 +65,6 @@ from app.integrations.services.mcp_endpoint_security import (
 from app.integrations.services.mcp_oauth_service import MCPServerOAuthService
 from app.integrations.services.mcp_provider_auth import get_mcp_provider_profile
 from app.integrations.workers.tasks_mcp import refresh_server_catalog
-from app.platform.database.session import get_db, set_db_tenant_context, set_db_user_context
 from app.query.models.conversation import Conversation
 from app.realtime.event_bus import publish_event_sync
 from app.system.services.cache_service import get_redis_client

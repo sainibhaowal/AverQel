@@ -15,7 +15,7 @@ from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
 from app.deepspace.models.queue_control import DeepSpaceQueueControl
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.models.schedule import DeepSpaceSchedule
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.system.models.storage_lifecycle import (
     StorageArchiveManifest,
     StorageLifecycleItem,

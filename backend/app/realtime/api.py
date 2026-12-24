@@ -19,7 +19,7 @@ from app.deepspace.api.chats import (
     _authenticate_websocket_auth_context,
     _require_websocket_permissions,
 )
-from app.platform.database.session import SessionLocal
+from app.infra.database.session import SessionLocal
 from app.realtime.event_bus import decode_event, stream_key
 from app.system.services.cache_service import get_redis_client
 

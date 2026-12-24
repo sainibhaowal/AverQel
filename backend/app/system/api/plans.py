@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.roles import is_admin_role
 from app.core.config import Settings, get_settings
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.system.schemas.plans import (
     BetaNoticeSchema,
     CurrentPlanSchema,

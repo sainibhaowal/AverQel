@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext
 from app.auth.rbac import require_permissions
 from app.core.config import get_settings
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.system.api.admin import require_platform_admin_access
 from app.system.schemas.metrics_summary import MetricsSummaryResponse
 from app.system.services.audit_service import AuditService

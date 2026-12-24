@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.platform.database.session import get_session_factory
+from app.infra.database.session import get_session_factory
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.selection_service import ProviderSelectionService

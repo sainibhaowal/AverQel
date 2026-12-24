@@ -1,6 +1,6 @@
 """DB-free unit tests for automation Celery task routing."""
 
-from app.platform.worker.celery_app import celery_app
+from app.infra.worker.celery_app import celery_app
 
 
 def test_automations_dispatch_due_routed_to_deepspace_queue():

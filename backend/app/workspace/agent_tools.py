@@ -586,9 +586,9 @@ async def execute_workspace_tool(
     if tool_name == "workspace_automations":
         import uuid as _uuid
 
-        from app.automations.drafter import draft_automation_with_optional_llm
         from app.automations.schemas import AutomationCreate
-        from app.automations.service import AutomationService
+        from app.automations.services.drafter import draft_automation_with_optional_llm
+        from app.automations.services.service import AutomationService
 
         op = str(arguments.get("operation") or "list").strip().lower()
         automation_svc = AutomationService(db, get_settings())

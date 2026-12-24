@@ -15,7 +15,7 @@ from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.documents.models.collection_notification import CollectionNotification
 from app.documents.repositories.collection_notifications import CollectionNotificationsRepository
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.system.models.app_feedback import AppFeedback
 from app.system.models.audit_log import AuditLog
 from app.system.models.storage_cleanup import StorageCleanupJob

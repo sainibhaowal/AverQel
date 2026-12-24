@@ -9,8 +9,8 @@ from celery import Task
 from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
+from app.infra.database.session import get_session_factory, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 from app.query.services.dataset_indexing import QueryDatasetIndexService
 
 logger = logging.getLogger(__name__)

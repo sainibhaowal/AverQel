@@ -29,8 +29,8 @@ from app.deepspace.services.library_uploads import (
     finalize_upload,
     unique_library_filename,
 )
-from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
+from app.infra.database.session import get_session_factory, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 from app.system.services.metrics_service import (
     increment_worker_dead_letter,
     increment_worker_retry,

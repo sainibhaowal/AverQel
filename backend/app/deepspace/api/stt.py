@@ -26,7 +26,7 @@ from app.deepspace.services.stt_service import (
     SttUnavailableError,
     get_online_recognizer,
 )
-from app.platform.database.session import SessionLocal
+from app.infra.database.session import SessionLocal
 from app.system.services.cache_service import get_redis_client
 
 logger = logging.getLogger(__name__)

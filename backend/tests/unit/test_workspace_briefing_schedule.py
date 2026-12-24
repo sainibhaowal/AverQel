@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.auth.dependencies import AuthContext
 from app.deepspace.models.schedule import DeepSpaceSchedule
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 from app.system.models.user_notification import UserNotification
 from app.workspace.agent_tools import execute_workspace_tool
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo

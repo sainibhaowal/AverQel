@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from app.infra.worker.celery_app import celery_app
 from app.ingestion.services.service import IngestionService
-from app.platform.worker.celery_app import celery_app
 
 
 @pytest.mark.parametrize("filename", ["docker-compose.yml", "docker-compose.prod.yml"])

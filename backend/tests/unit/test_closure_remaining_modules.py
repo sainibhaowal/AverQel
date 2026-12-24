@@ -34,10 +34,10 @@ from app.documents.models.data_deletion import DataDeletion
 from app.documents.repositories.chunks import ChunksRepository
 from app.documents.repositories.data_deletions import DataDeletionsRepository
 from app.documents.services.deletion_service import DeletionService
+from app.infra.database import session as session_module
 from app.ingestion.services.chunking_service import ChunkingService
 from app.ingestion.services.parser_service import ParserService
 from app.ingestion.services.security.malware_scan_service import MalwareScanService
-from app.platform.database import session as session_module
 from app.query.api import queries as queries_api
 from app.query.repositories.queries import QueriesRepository
 from app.system.api import health as health_api

@@ -23,7 +23,7 @@ from app.documents.models.collection import (
 from app.documents.models.data_deletion import DataDeletion
 from app.documents.models.document import Document
 from app.documents.services.deletion_service import DeletionService
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.query.models.comment import Comment
 from app.query.models.conversation import Conversation
 from app.query.models.message import Message

@@ -1,4 +1,4 @@
-from app.platform.worker.celery_app import celery_app
+from app.infra.worker.celery_app import celery_app
 
 
 def test_collection_push_outbox_is_routed_to_its_dedicated_worker() -> None:

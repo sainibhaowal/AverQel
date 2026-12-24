@@ -36,11 +36,11 @@ from app.documents.schemas.collection_security import (
     CollectionReportRequest,
     CollectionReportStatusUpdate,
 )
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.integrations.services.connector_secret_crypto import (
     ConnectorSecretCrypto,
     ConnectorSecretCryptoError,
 )
-from app.platform.database.session import get_db, set_db_tenant_context
 from app.system.services.audit_service import AuditService
 from app.system.services.rate_limit_service import RateLimitService
 from app.system.services.user_notifications import notify_role_assignees

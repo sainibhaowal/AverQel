@@ -12,7 +12,7 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.tenancy import TenantContext, get_tenant_context
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.system.models.notification_delivery import NotificationDelivery
 from app.system.models.user_notification import UserNotification
 from app.system.models.user_notification_preference import UserNotificationPreference

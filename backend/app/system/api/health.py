@@ -6,8 +6,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
+from app.infra.database.session import get_engine
 from app.ingestion.services.security.malware_scan_service import MalwareScanService
-from app.platform.database.session import get_engine
 from app.system.schemas.common import HealthResponse
 from app.system.services.cache_service import get_redis_client
 

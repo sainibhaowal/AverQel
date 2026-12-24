@@ -13,7 +13,7 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.deepspace.memory.service import MemoryService
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.workspace.briefing_openui import (
     get_latest_briefing_snapshot,
     stream_briefing_openui_events,

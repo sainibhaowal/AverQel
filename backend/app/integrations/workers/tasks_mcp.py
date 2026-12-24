@@ -10,6 +10,8 @@ import anyio
 from sqlalchemy import select, text
 
 from app.core.config import get_settings
+from app.infra.database.session import SessionLocal, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 from app.integrations.models.mcp_server import MCPServer
 from app.integrations.repositories.mcp_events import MCPEventsRepository
 from app.integrations.services.composio_service import (
@@ -23,8 +25,6 @@ from app.integrations.services.mcp_runtime import (
     mcp_tool_catalog_fingerprint,
     next_mcp_tool_catalog_revision,
 )
-from app.platform.database.session import SessionLocal, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
 from app.realtime.event_bus import publish_event_sync
 from app.system.services.cache_service import get_redis_client
 

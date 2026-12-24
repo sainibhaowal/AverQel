@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.auth.tenancy import TenantContext, get_tenant_context
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.system.api.admin import require_platform_admin_access
 from app.system.models.support_encryption_key import SupportEncryptionKey
 from app.system.schemas.support_encryption import (

@@ -8,11 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.infra.database.session import set_db_tenant_context
 from app.integrations.models.mcp_server import MCPEvent, MCPOAuthToken, MCPServer
 from app.integrations.services import mcp_oauth_service
 from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
 from app.integrations.services.mcp_oauth_service import MCPServerOAuthService
-from app.platform.database.session import set_db_tenant_context
 from tests.conftest import SeededUser
 
 

@@ -22,8 +22,8 @@ from app.deepspace.services.turn_queue import DeepSpaceTurnQueueStore
 from app.deepspace.workers.tasks import dispatch_deepspace_turn_queue
 from app.documents.models.collection import CollectionChatMedia
 from app.documents.services.deletion_service import DeletionService
-from app.platform.database.session import get_session_factory
-from app.platform.worker.celery_app import celery_app  # type: ignore[attr-defined]
+from app.infra.database.session import get_session_factory
+from app.infra.worker.celery_app import celery_app  # type: ignore[attr-defined]
 from app.system.models.app_feedback import AppFeedback
 from app.system.models.storage_cleanup import StorageCleanupJob
 from app.system.models.support_ticket import SupportTicket

@@ -19,7 +19,7 @@ from app.deepspace.services.run_events import (
     load_events,
     timeline_events,
 )
-from app.platform.database.session import managed_db_session
+from app.infra.database.session import managed_db_session
 from app.realtime.event_bus import decode_event, stream_key
 from app.system.models.user_notification import UserNotification
 

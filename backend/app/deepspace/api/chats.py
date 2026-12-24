@@ -36,7 +36,7 @@ from app.auth.dependencies import (
 )
 from app.auth.rbac import require_permissions, resolve_permissions
 from app.auth.roles import is_admin_role
-from app.browser.service import BrowserApprovalError, BrowserAutomationService
+from app.browser.services.service import BrowserApprovalError, BrowserAutomationService
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
@@ -103,7 +103,7 @@ from app.deepspace.workers.tasks import (
     dispatch_deepspace_turn_queue,
     run_deepspace_task,
 )
-from app.platform.database.session import (
+from app.infra.database.session import (
     get_db,
     managed_db_session,
     set_db_tenant_context,

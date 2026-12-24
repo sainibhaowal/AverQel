@@ -11,7 +11,7 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.roles import is_admin_role
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.realtime.event_bus import publish_event_sync
 from app.system.schemas.plans import (
     CurrentPlanSchema,

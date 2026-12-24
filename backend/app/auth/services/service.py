@@ -39,7 +39,7 @@ from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.collection import CollectionPermission
 from app.documents.models.document import Document
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.providers.services.secret_crypto import (
     ProviderSecretCrypto,
     ProviderSecretCryptoError,

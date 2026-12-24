@@ -2,7 +2,7 @@ import asyncio
 
 from sqlalchemy import select
 
-from app.platform.database.session import get_session_factory
+from app.infra.database.session import get_session_factory
 from app.providers.models.config import ProviderConfig
 
 

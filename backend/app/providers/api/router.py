@@ -17,7 +17,7 @@ from app.auth.rbac import require_permissions
 from app.auth.tenancy import require_request_tenant_id
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
-from app.platform.database.session import get_db, managed_db_session
+from app.infra.database.session import get_db, managed_db_session
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import ProviderAssignmentsRepository
 from app.providers.schemas import (

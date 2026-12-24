@@ -39,7 +39,7 @@ from app.documents.services.smart_collection_service import (
 from app.documents.services.smart_collection_service import (
     evaluate_smart_collection as evaluate_smart_collection_page,
 )
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.infra.database.session import get_db, set_db_tenant_context
 
 router = APIRouter(prefix="/documents/organization", tags=["documents-organization"])
 

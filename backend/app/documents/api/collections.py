@@ -71,8 +71,8 @@ from app.documents.services.collection_chat_encryption import (
 from app.documents.services.collection_chat_encryption import (
     shred_epochs as shred_chat_epochs,
 )
+from app.infra.database.session import get_db
 from app.ingestion.services.extraction_quality import confidence_band
-from app.platform.database.session import get_db
 from app.system.models.storage_cleanup import StorageCleanupJob
 from app.system.models.user_notification_preference import UserNotificationPreference
 from app.system.services.cache_service import get_redis_client

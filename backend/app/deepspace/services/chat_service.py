@@ -24,9 +24,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.dependencies import AuthContext
-from app.browser.actions import public_browser_arguments
-from app.browser.policy import browser_available
-from app.browser.service import BrowserAutomationService
+from app.browser.services.actions import public_browser_arguments
+from app.browser.services.policy import browser_available
+from app.browser.services.service import BrowserAutomationService
 from app.core.config import Settings
 from app.core.rich_markdown_prompt import SHARED_RICH_MARKDOWN_PROMPT
 from app.deepspace.memory.service import MemoryService
@@ -10418,7 +10418,7 @@ class DeepSpaceChatService:
             # Search indexing is derived, asynchronous work. It must never add
             # latency to the live model stream or make a completed answer fail.
             try:
-                from app.platform.worker.celery_app import celery_app
+                from app.infra.worker.celery_app import celery_app
 
                 celery_app.send_task(
                     "deepspace.index_conversation",

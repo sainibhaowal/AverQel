@@ -29,7 +29,7 @@ from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.collection import CollectionChatMessage, DocumentCollection
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.query.models.query import Query
 from app.system.models.storage_lifecycle import (
     StorageLifecycleItem,

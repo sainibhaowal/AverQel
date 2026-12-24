@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import JSON, Column, DateTime, Integer, String, Text
 
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 
 
 class AgentTodo(Base):

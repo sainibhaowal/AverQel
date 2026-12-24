@@ -11,7 +11,7 @@ from app.analytics.schemas.dashboard import (
 from app.analytics.services.dashboard_service import DashboardService
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.tenancy import TenantContext, get_tenant_context
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 

@@ -17,7 +17,7 @@ from app.auth.models.user import User
 from app.auth.rbac import require_permissions
 from app.auth.tenancy import TenantContext, get_tenant_context
 from app.core.config import get_settings
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.system.api.admin import require_platform_admin_access
 from app.system.models.storage_cleanup import StorageCleanupJob
 from app.system.models.support_encryption_key import SupportEncryptionKey

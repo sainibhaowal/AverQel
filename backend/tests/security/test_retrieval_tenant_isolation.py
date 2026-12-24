@@ -13,7 +13,7 @@ from app.auth.models.user_role import UserRole
 from app.auth.roles import canonicalize_role_name
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.system.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser, _generate_test_collection_code
 

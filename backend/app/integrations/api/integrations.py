@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.documents.models.document import Document
 from app.documents.schemas.documents import DocumentMetadataResponse
+from app.infra.database.session import get_db
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.integration import Integration
@@ -32,7 +33,6 @@ from app.integrations.schemas.connectors import (
 from app.integrations.services.connector_oauth_service import ConnectorOAuthService
 from app.integrations.services.connector_orchestrator import ConnectorOrchestrator
 from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
-from app.platform.database.session import get_db
 from app.system.models.audit_log import AuditLog
 from app.system.services.storage_quota import StorageQuotaService
 
@@ -78,7 +78,7 @@ def _increment_counter(breakdown: dict[str, int], key: str | None) -> None:
 
 
 def _schedule_oauth_sync(connector_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
-    from app.platform.database.session import get_session_factory
+    from app.infra.database.session import get_session_factory
 
     with get_session_factory()() as session:
         ConnectorOrchestrator(session).sync_connector(connector_id, tenant_id)

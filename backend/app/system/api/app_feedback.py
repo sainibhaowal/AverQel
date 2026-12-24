@@ -15,7 +15,7 @@ from app.auth.dependencies import (
 from app.auth.rbac import require_permissions
 from app.auth.tenancy import TenantContext, get_tenant_context
 from app.core.config import get_settings
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.system.api.admin import require_platform_admin_access
 from app.system.models.app_feedback import AppFeedback, FeedbackCampaign
 from app.system.models.app_feedback_message import AppFeedbackMessage

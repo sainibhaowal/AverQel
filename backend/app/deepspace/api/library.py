@@ -54,9 +54,9 @@ from app.deepspace.workers.library_uploads import (
     finalize_library_upload,
     profile_library_dataset,
 )
+from app.infra.database.session import get_db
 from app.ingestion.services.conversion_service import ConversionService
 from app.ingestion.services.office_writer import text_to_docx, text_to_pptx, text_to_xlsx
-from app.platform.database.session import get_db
 from app.query.schemas.visual_document import VisualDocument
 from app.query.services.visual_blocks import validate_visual_block_payload
 from app.system.services.storage_lifecycle import StorageLifecycleService

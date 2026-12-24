@@ -13,8 +13,8 @@ from sqlalchemy.schema import SchemaItem
 
 from alembic import context
 from alembic.runtime.migration import MigrationContext
-from app.platform.database import model_registry  # noqa: F401
-from app.platform.database.base import Base
+from app.infra.database import model_registry  # noqa: F401
+from app.infra.database.base import Base
 
 # ============================================================
 # Environment bootstrap

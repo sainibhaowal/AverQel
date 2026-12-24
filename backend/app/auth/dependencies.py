@@ -20,7 +20,7 @@ from app.core.config import Settings, get_settings
 from app.core.context import set_tenant_id, set_user_id
 from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.infra.database.session import get_db, set_db_tenant_context
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 

@@ -49,7 +49,7 @@ async def _record_application_error_notification(request: Request, event_code: s
 
         from starlette.concurrency import run_in_threadpool
 
-        from app.platform.database.session import managed_db_session, set_db_tenant_context
+        from app.infra.database.session import managed_db_session, set_db_tenant_context
         from app.system.services.user_notifications import add_user_notification
 
         tenant_id, user_id = uuid.UUID(tenant_raw), uuid.UUID(user_raw)
@@ -88,7 +88,7 @@ async def _record_storage_quota_notification(request: Request) -> None:
 
         from starlette.concurrency import run_in_threadpool
 
-        from app.platform.database.session import managed_db_session, set_db_tenant_context
+        from app.infra.database.session import managed_db_session, set_db_tenant_context
         from app.system.services.user_notifications import add_user_notification
 
         tenant_id, user_id = uuid.UUID(tenant_raw), uuid.UUID(user_raw)

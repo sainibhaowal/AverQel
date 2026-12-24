@@ -35,7 +35,7 @@ stateDiagram-v2
 3. APIs: `backend/app/deepspace/api/schedules.py`.
 4. UI: `frontend/app/dashboard/deepspace/_components/SchedulesPanel.tsx`.
 5. Dispatcher: `backend/app/deepspace/workers/schedules.py`.
-6. Beat registration: `backend/app/platform/worker/celery_app.py`.
+6. Beat registration: `backend/app/infra/worker/celery_app.py`.
 7. Migrations: `20260913_0001`, `20260913_0002`, and `20260913_0003` (DeepSpace
    schedules); briefing schedule kind/conversation changes in `20261220_0001`
    and `20261220_0002` (§7.1).
@@ -120,7 +120,7 @@ and add event-based triggers via Composio. Existing DeepSpace schedules
    asymmetric with manual (run failed + 503) and webhook (run deleted + 503)
    queue-failure handling.
 6. Migrations: `20261219_0001_merge_heads`, `20261219_0002_automation_tables`.
-7. Beat registration: `backend/app/platform/worker/celery_app.py`.
+7. Beat registration: `backend/app/infra/worker/celery_app.py`.
 8. Router registration: `backend/app/main.py`.
 
 Time automations claim due rows with `SKIP LOCKED`, advance `next_run_at`

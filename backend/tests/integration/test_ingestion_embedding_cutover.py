@@ -8,7 +8,7 @@ from sqlalchemy import select, text
 
 from app.core.config import Settings
 from app.documents.models.chunk_embedding import ChunkEmbedding
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import (

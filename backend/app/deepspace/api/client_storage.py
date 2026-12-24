@@ -11,7 +11,7 @@ from app.deepspace.integrations.client_proxy import (
     STORAGE_REQUEST_PREFIX,
     client_proxy_registry,
 )
-from app.platform.database.session import SessionLocal
+from app.infra.database.session import SessionLocal
 
 logger = logging.getLogger(__name__)
 
