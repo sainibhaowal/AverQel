@@ -121,6 +121,10 @@ services:
       AKS_API_WORKERS: ${AKS_API_WORKERS:-2}
       AKS_API_LIMIT_CONCURRENCY: ${AKS_API_LIMIT_CONCURRENCY:-200}
       AKS_API_KEEP_ALIVE_SECONDS: ${AKS_API_KEEP_ALIVE_SECONDS:-30}
+      # The API serves parallel dashboard reads alongside long-lived DeepSpace
+      # streams. Keep its larger pool isolated from Celery worker pools.
+      AKS_DATABASE_POOL_SIZE: ${AKS_API_DATABASE_POOL_SIZE:-12}
+      AKS_DATABASE_MAX_OVERFLOW: ${AKS_API_DATABASE_MAX_OVERFLOW:-8}
       AKS_DATABASE_URL: postgresql+psycopg://${AVERQEL_POSTGRES_USER}:${AVERQEL_POSTGRES_PASSWORD}@postgres:5432/${AVERQEL_POSTGRES_DB:-knowledge}
       AKS_REDIS_URL: redis://:${AVERQEL_REDIS_PASSWORD}@redis:6379/0
       AKS_MINIO_ENDPOINT: minio:9000
