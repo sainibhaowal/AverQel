@@ -255,10 +255,13 @@ successful `CI Passed` check and that the selected commit is still `main`.
 Uncommitted changes and commits on another branch are not deployed. A
 canonical `vX.Y.Z` tag on the commit supplies the image version; otherwise the
 workflow uses the immutable `v0.0.0-main.<sha12>` identifier.
-The workflow checks that the frontend bundle, running VPS container, and public
-homepage match the selected commit's version and Git SHA. If the container is
-healthy but the public page is stale, the run reports the mismatch without
-rolling back the new container, so proxy or cache routing can be fixed directly.
+The workflow checks that the frontend bundle and running VPS container match
+the selected commit, then verifies the public API readiness response and the
+immutable frontend manifest at `/dashboard/deployment/<sha>.json`. The origin
+root belongs to the separate landing site and is not used as the app release
+check. If the frontend container is healthy but its public app route serves a
+missing or stale manifest, the run reports the mismatch without rolling back
+the new container so gateway routing can be investigated directly.
 After the image build, the workflow rechecks that `main` has not moved. The
 production Compose file waits for the frontend's HTTP health check before it
 reports the service ready. The current
