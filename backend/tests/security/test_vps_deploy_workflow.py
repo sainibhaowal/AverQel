@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -37,7 +38,10 @@ def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in resolve_script
     assert 'if [[ "$SHA" != "$MAIN_SHA" ]]' in resolve_script
     assert 'bash .github/scripts/wait-for-ci-passed.sh "$SHA"' in resolve_script
-    assert 'RELEASE_VERSION="v0.0.0-main.${SHA:0:12}"' in resolve_script
+    assert (
+        'RELEASE_VERSION="$(bash .github/scripts/resolve-deploy-version.sh "$SHA")"'
+        in resolve_script
+    )
     assert "release_version=$RELEASE_VERSION" in resolve_script
 
     workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(encoding="utf-8")
@@ -58,6 +62,97 @@ def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     assert "git fetch origin main --no-tags --force" in recheck
     assert 'CURRENT_MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in recheck
     assert 'if [[ "$CURRENT_MAIN_SHA" != "$EXPECTED_SHA" ]]' in recheck
+
+
+def _mock_git_environment(
+    tmp_path: Path,
+    *,
+    expected_sha: str,
+    pointed_tags: str = "",
+    merged_tags: str = "",
+) -> dict[str, str]:
+    """Mock the resolver's Git queries without an installed Git executable."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    bash_env = tmp_path / "mock-git.bash"
+    bash_env.write_text(
+        """git() {
+  case "$1:$2" in
+    cat-file:-e)
+      [ "$3" = "${MOCK_GIT_EXPECTED_SHA}^{commit}" ]
+      ;;
+    tag:--points-at)
+      [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
+      printf '%s\\n' "$MOCK_GIT_POINTED_TAGS"
+      ;;
+    tag:--merged)
+      [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
+      printf '%s\\n' "$MOCK_GIT_MERGED_TAGS"
+      ;;
+    *)
+      return 2
+      ;;
+  esac
+}
+""",
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["BASH_ENV"] = str(bash_env)
+    env["MOCK_GIT_EXPECTED_SHA"] = expected_sha
+    env["MOCK_GIT_POINTED_TAGS"] = pointed_tags
+    env["MOCK_GIT_MERGED_TAGS"] = merged_tags
+    return env
+
+
+def test_deploy_version_uses_exact_or_latest_reachable_release_tag(tmp_path: Path) -> None:
+    main_sha = "a" * 40
+    release_sha = "b" * 40
+    resolver = ROOT / ".github/scripts/resolve-deploy-version.sh"
+    main_result = subprocess.run(
+        ["bash", str(resolver), main_sha],
+        cwd=tmp_path,
+        capture_output=True,
+        check=True,
+        text=True,
+        env=_mock_git_environment(
+            tmp_path / "main-build",
+            expected_sha=main_sha,
+            merged_tags="v1.7.0\nv1.8.0",
+        ),
+    )
+    exact_result = subprocess.run(
+        ["bash", str(resolver), release_sha],
+        cwd=tmp_path,
+        capture_output=True,
+        check=True,
+        text=True,
+        env=_mock_git_environment(
+            tmp_path / "tagged-release",
+            expected_sha=release_sha,
+            pointed_tags="v1.8.0",
+            merged_tags="v1.7.0\nv1.8.0",
+        ),
+    )
+
+    assert main_result.stdout.strip() == f"v1.8.0-main.{main_sha[:12]}"
+    assert exact_result.stdout.strip() == "v1.8.0"
+
+
+def test_deploy_version_keeps_zero_base_only_when_no_release_tag_exists(
+    tmp_path: Path,
+) -> None:
+    commit_sha = "c" * 40
+    resolver = ROOT / ".github/scripts/resolve-deploy-version.sh"
+    result = subprocess.run(
+        ["bash", str(resolver), commit_sha],
+        cwd=tmp_path,
+        capture_output=True,
+        check=True,
+        text=True,
+        env=_mock_git_environment(tmp_path / "first-build", expected_sha=commit_sha),
+    )
+
+    assert result.stdout.strip() == f"v0.0.0-main.{commit_sha[:12]}"
 
 
 def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
