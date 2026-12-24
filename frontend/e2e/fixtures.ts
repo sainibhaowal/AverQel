@@ -22,6 +22,18 @@ const LOCAL_E2E_TOKEN = `e30.${Buffer.from(
 async function configureAuthenticatedPage(page: Page, localRoles: string[]) {
   const externalRun =
     process.env.DEEPSPACE_E2E_ALLOW_EXTERNAL === "1" && Boolean(process.env.DEEPSPACE_E2E_BASE_URL);
+  if (!externalRun) {
+    // @openuidev/react-lang auto-mounts its development inspector as a second
+    // React root. Its separate ReactDOM instance can claim the document's
+    // delegated event listeners before Next's root in dev E2E, leaving normal
+    // UI clicks inert. Keep the inspector out of browser tests so they exercise
+    // the application controls users actually interact with.
+    await page.addInitScript(() => {
+      Object.defineProperty(globalThis, Symbol.for("openui.devtools.autoMount"), {
+        value: true,
+      });
+    });
+  }
   const token = externalRun ? process.env.DEEPSPACE_E2E_AUTH_TOKEN : LOCAL_E2E_TOKEN;
   const tenantId = externalRun ? process.env.DEEPSPACE_E2E_TENANT_ID : LOCAL_E2E_TENANT_ID;
   const userId = externalRun ? process.env.DEEPSPACE_E2E_USER_ID : LOCAL_E2E_USER_ID;
