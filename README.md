@@ -253,8 +253,12 @@ publication does not update the web app or backend. The VPS workflow has no
 dispatch inputs and deploys the exact current `main` commit after verifying a
 successful `CI Passed` check and that the selected commit is still `main`.
 Uncommitted changes and commits on another branch are not deployed. A
-canonical `vX.Y.Z` tag on the commit supplies the image version; otherwise the
-workflow uses the immutable `v0.0.0-main.<sha12>` identifier.
+canonical `vX.Y.Z` tag on the commit supplies the image version. For an
+untagged commit, the workflow uses the highest canonical tag reachable from
+that commit plus the immutable `-main.<sha12>` suffix; if there is no earlier
+release tag, the base is `v0.0.0`. The dashboard badge shows the base release,
+`main`, and the short commit SHA, while image tags and health/manifests retain
+the full immutable build identifier.
 The workflow checks that the frontend bundle and running VPS container match
 the selected commit, then verifies the public API readiness response and the
 immutable frontend manifest at `/dashboard/deployment/<sha>.json`. The origin

@@ -37,7 +37,10 @@ def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     assert 'MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in resolve_script
     assert 'if [[ "$SHA" != "$MAIN_SHA" ]]' in resolve_script
     assert 'bash .github/scripts/wait-for-ci-passed.sh "$SHA"' in resolve_script
-    assert 'RELEASE_VERSION="v0.0.0-main.${SHA:0:12}"' in resolve_script
+    assert (
+        'RELEASE_VERSION="$(bash .github/scripts/resolve-deploy-version.sh "$SHA")"'
+        in resolve_script
+    )
     assert "release_version=$RELEASE_VERSION" in resolve_script
 
     workflow_text = (ROOT / ".github/workflows/deploy-vps.yml").read_text(encoding="utf-8")
@@ -58,6 +61,76 @@ def test_deploy_runs_directly_from_current_main_without_inputs() -> None:
     assert "git fetch origin main --no-tags --force" in recheck
     assert 'CURRENT_MAIN_SHA="$(git rev-parse FETCH_HEAD)"' in recheck
     assert 'if [[ "$CURRENT_MAIN_SHA" != "$EXPECTED_SHA" ]]' in recheck
+
+
+def _git(cwd: Path, *args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, check=True, text=True)
+    return result.stdout.strip()
+
+
+def _empty_commit(cwd: Path, message: str) -> str:
+    _git(cwd, "commit", "--allow-empty", "-m", message)
+    return _git(cwd, "rev-parse", "HEAD")
+
+
+def test_deploy_version_uses_exact_or_latest_reachable_release_tag(tmp_path: Path) -> None:
+    repo = tmp_path / "repo-with-release-tags"
+    repo.mkdir()
+    _git(repo, "init", "--initial-branch=main")
+    _git(repo, "config", "user.name", "Deployment test")
+    _git(repo, "config", "user.email", "deployment-test@example.invalid")
+
+    _empty_commit(repo, "base")
+    _git(repo, "tag", "v1.7.0")
+    release_sha = _empty_commit(repo, "release")
+    _git(repo, "tag", "v1.8.0")
+    main_sha = _empty_commit(repo, "untagged main build")
+
+    # A tag on a later, unrelated commit must never become the build's base.
+    _git(repo, "checkout", "-b", "future-release")
+    _empty_commit(repo, "future release")
+    _git(repo, "tag", "v9.9.9")
+
+    resolver = ROOT / ".github/scripts/resolve-deploy-version.sh"
+    main_result = subprocess.run(
+        ["bash", str(resolver), main_sha],
+        cwd=repo,
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    exact_result = subprocess.run(
+        ["bash", str(resolver), release_sha],
+        cwd=repo,
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+
+    assert main_result.stdout.strip() == f"v1.8.0-main.{main_sha[:12]}"
+    assert exact_result.stdout.strip() == "v1.8.0"
+
+
+def test_deploy_version_keeps_zero_base_only_when_no_release_tag_exists(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo-without-release-tags"
+    repo.mkdir()
+    _git(repo, "init", "--initial-branch=main")
+    _git(repo, "config", "user.name", "Deployment test")
+    _git(repo, "config", "user.email", "deployment-test@example.invalid")
+    commit_sha = _empty_commit(repo, "first build")
+
+    resolver = ROOT / ".github/scripts/resolve-deploy-version.sh"
+    result = subprocess.run(
+        ["bash", str(resolver), commit_sha],
+        cwd=repo,
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+
+    assert result.stdout.strip() == f"v0.0.0-main.{commit_sha[:12]}"
 
 
 def test_frontend_image_is_built_and_verified_for_the_selected_sha() -> None:
