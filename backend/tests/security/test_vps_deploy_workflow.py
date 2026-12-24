@@ -71,35 +71,33 @@ def _mock_git_environment(
     pointed_tags: str = "",
     merged_tags: str = "",
 ) -> dict[str, str]:
-    """Provide only the Git queries used by the resolver, without requiring Git."""
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir(parents=True)
-    fake_git = bin_dir / "git"
-    fake_git.write_text(
-        """#!/bin/sh
-set -eu
-case "$1:$2" in
-  cat-file:-e)
-    [ "$3" = "${MOCK_GIT_EXPECTED_SHA}^{commit}" ]
-    ;;
-  tag:--points-at)
-    [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
-    printf '%s\\n' "$MOCK_GIT_POINTED_TAGS"
-    ;;
-  tag:--merged)
-    [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
-    printf '%s\\n' "$MOCK_GIT_MERGED_TAGS"
-    ;;
-  *)
-    exit 2
-    ;;
-esac
+    """Mock the resolver's Git queries without an installed Git executable."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    bash_env = tmp_path / "mock-git.bash"
+    bash_env.write_text(
+        """git() {
+  case "$1:$2" in
+    cat-file:-e)
+      [ "$3" = "${MOCK_GIT_EXPECTED_SHA}^{commit}" ]
+      ;;
+    tag:--points-at)
+      [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
+      printf '%s\\n' "$MOCK_GIT_POINTED_TAGS"
+      ;;
+    tag:--merged)
+      [ "$3" = "$MOCK_GIT_EXPECTED_SHA" ]
+      printf '%s\\n' "$MOCK_GIT_MERGED_TAGS"
+      ;;
+    *)
+      return 2
+      ;;
+  esac
+}
 """,
         encoding="utf-8",
     )
-    fake_git.chmod(0o755)
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["BASH_ENV"] = str(bash_env)
     env["MOCK_GIT_EXPECTED_SHA"] = expected_sha
     env["MOCK_GIT_POINTED_TAGS"] = pointed_tags
     env["MOCK_GIT_MERGED_TAGS"] = merged_tags
