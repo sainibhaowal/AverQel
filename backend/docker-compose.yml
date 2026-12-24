@@ -401,7 +401,7 @@ services:
       SEARXNG_SECRET: ${SEARXNG_SECRET:-averqel-local-searxng-secret-change-in-production}
       FORCE_OWNERSHIP: "false"
     volumes:
-      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - ./services/searxng/settings.yml:/etc/searxng/settings.yml:ro
       - searxng_cache:/var/cache/searxng
     expose:
       - "8080"
@@ -414,7 +414,7 @@ services:
     container_name: averqel-browser-worker
     profiles: ["browser-use"]
     build:
-      context: ./browser-worker
+      context: ./services/browser-worker
     restart: unless-stopped
     init: true
     read_only: true
@@ -452,7 +452,7 @@ services:
       - /var/log/squid:size=32m,mode=1777
       - /run:size=8m,mode=1777
     volumes:
-      - ./browser-worker/squid.conf:/etc/squid/squid.conf:ro
+      - ./services/browser-worker/squid.conf:/etc/squid/squid.conf:ro
     expose:
       - "3128"
     networks:

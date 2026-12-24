@@ -60,7 +60,7 @@ execution.
 1. CodeMirror already supports Python and SQL editing.
 2. DeepSpace already has tenant authentication, Library storage, Celery, and
    structured tool dispatch.
-3. The new isolated service is `backend/sandbox-executor/`.
+3. The new isolated service is `backend/services/sandbox-executor/`.
 
 ## 4. Exact implementation
 
@@ -69,7 +69,7 @@ execution.
    `backend/app/deepspace/api/sandbox.py`.
 3. Assistant tool: `sandbox_execute` in
    `backend/app/deepspace/services/chat_service.py`.
-4. Container policy: `backend/sandbox-executor/Dockerfile` and
+4. Container policy: `backend/services/sandbox-executor/Dockerfile` and
    `backend/docker-compose.prod.yml`.
 5. Configuration: `deepspace_sandbox_*` settings and the environment examples.
 

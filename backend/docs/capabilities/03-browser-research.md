@@ -8,12 +8,12 @@
    side-effecting interactions.
 
 > **Two browser systems — do not conflate.** This document covers the
-> **read-only research renderer** (`backend/research-renderer/`, internal port
+> **read-only research renderer** (`backend/services/research-renderer/`, internal port
 > 3010, Compose profile `research-browser`, settings
 > `AKS_DEEPSPACE_RESEARCH_BROWSER_*`, expose-only health semantics: HTTP 404
 > expected on `/`). Interactive, side-effecting browser use (forms, logins,
 > clicking, the in-app sidebar panel) is a separate capability with its own
-> worker (`backend/browser-worker/`, port 3030, profile `browser-use`,
+> worker (`backend/services/browser-worker/`, port 3030, profile `browser-use`,
 > settings `AKS_BROWSER_WORKER_*`, unauthenticated `GET /health`): see
 > [15-native-browser-use.md](15-native-browser-use.md). The renderer in this
 > document backs `read_url`/`web_fetch` fallback only (including Aevora's
@@ -41,8 +41,8 @@ flowchart LR
 ## 2. Exact implementation
 
 1. Adapter: `backend/app/deepspace/services/browser_reader.py`.
-2. Renderer: `backend/research-renderer/server.mjs`.
-3. Egress policy: `backend/research-renderer/squid.conf`.
+2. Renderer: `backend/services/research-renderer/server.mjs`.
+3. Egress policy: `backend/services/research-renderer/squid.conf`.
 4. Deployment profile: `research-browser` in
    `backend/docker-compose.prod.yml`.
 5. Static public-page extraction: `backend/app/deepspace/services/url_reader.py`

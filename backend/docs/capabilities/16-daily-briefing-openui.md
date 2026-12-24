@@ -485,7 +485,7 @@ configuration:
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `AKS_SEARXNG_BASE_URL` (`searxng_base_url`) | `http://searxng:8080` | SearXNG base URL for news/discover enrichment. Note: compose files set the unprefixed `SEARXNG_BASE_URL`; under the `AKS_` settings prefix that name is ignored by `Settings` and the default (coincidentally identical) applies. Verify before relying on compose-level override |
-| `SEARXNG_SECRET` | — (service secret) | Secret for the SearXNG service itself (`backend/searxng/settings.yml`); briefing code never reads it |
+| `SEARXNG_SECRET` | — (service secret) | Secret for the SearXNG service itself (`backend/services/searxng/settings.yml`); briefing code never reads it |
 | Provider selection (database-stored) | `candidates[0]` only | Briefing generation always uses the first resolved chat candidate with live model discovery disabled. No briefing-specific model/provider env override exists |
 
 Hardcoded (no env control): default weather city `Berlin`; Open-Meteo,
