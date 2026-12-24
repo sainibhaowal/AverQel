@@ -8,7 +8,7 @@ from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.core.errors import ApiError
-from app.realtime import api as realtime_api
+from app.realtime.api import routes as realtime_api
 
 
 def test_realtime_websocket_rejects_auth_before_accept(monkeypatch: pytest.MonkeyPatch) -> None:

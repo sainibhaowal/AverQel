@@ -24,15 +24,15 @@ from app.documents.models.collection import CollectionChatMedia
 from app.documents.services.deletion_service import DeletionService
 from app.infra.database.session import get_session_factory
 from app.infra.worker.celery_app import celery_app  # type: ignore[attr-defined]
-from app.system.models.app_feedback import AppFeedback
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.models.support_ticket import SupportTicket
-from app.system.models.support_ticket_attachment import SupportTicketAttachment
-from app.system.models.user_notification import UserNotification
+from app.notifications.models.user_notification import UserNotification
+from app.observability.services.metrics_service import MAINTENANCE_JOB_EVENTS_TOTAL
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StorageService
+from app.support.models.app_feedback import AppFeedback
+from app.support.models.support_ticket import SupportTicket
+from app.support.models.support_ticket_attachment import SupportTicketAttachment
 from app.system.services.audit_service import AuditService
 from app.system.services.cache_service import get_redis_client
-from app.system.services.metrics_service import MAINTENANCE_JOB_EVENTS_TOTAL
-from app.system.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

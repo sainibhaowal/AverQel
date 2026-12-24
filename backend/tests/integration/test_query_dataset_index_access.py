@@ -14,7 +14,7 @@ from app.infra.database.session import get_session_factory, set_db_tenant_contex
 from app.query.models.dataset_index import QueryDatasetIndex
 from app.query.services.dataset_indexing import QueryDatasetIndexService, execute_dataset_plan
 from app.query.workers.dataset_indexing import index_grounded_query_dataset
-from app.system.services.storage_service import StorageService
+from app.storage.services.storage_service import StorageService
 from tests.conftest import SeededUser
 
 

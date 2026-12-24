@@ -4,11 +4,11 @@ import uuid
 
 from sqlalchemy import select
 
+from app.observability.services.metrics_service import observe_db_query
 from app.query.models.comment import Comment
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
 from app.system.repositories.base import BaseRepository
-from app.system.services.metrics_service import observe_db_query
 
 
 class WorkspaceRepository(BaseRepository):

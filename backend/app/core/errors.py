@@ -11,9 +11,9 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.core.context import get_tenant_id, get_trace_id, get_user_id
+from app.observability.services.metrics_service import API_ERRORS_TOTAL
+from app.storage.services.storage_quota import StorageQuotaExceededError
 from app.system.schemas.errors import is_known_error_code
-from app.system.services.metrics_service import API_ERRORS_TOTAL
-from app.system.services.storage_quota import StorageQuotaExceededError
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
@@ -50,7 +50,7 @@ async def _record_application_error_notification(request: Request, event_code: s
         from starlette.concurrency import run_in_threadpool
 
         from app.infra.database.session import managed_db_session, set_db_tenant_context
-        from app.system.services.user_notifications import add_user_notification
+        from app.notifications.services.user_notifications import add_user_notification
 
         tenant_id, user_id = uuid.UUID(tenant_raw), uuid.UUID(user_raw)
         trace_id = get_trace_id() or str(uuid.uuid4())
@@ -89,7 +89,7 @@ async def _record_storage_quota_notification(request: Request) -> None:
         from starlette.concurrency import run_in_threadpool
 
         from app.infra.database.session import managed_db_session, set_db_tenant_context
-        from app.system.services.user_notifications import add_user_notification
+        from app.notifications.services.user_notifications import add_user_notification
 
         tenant_id, user_id = uuid.UUID(tenant_raw), uuid.UUID(user_raw)
         month = datetime.now(UTC).strftime("%Y-%m")

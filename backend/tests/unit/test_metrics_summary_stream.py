@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from app.system.api import metrics as metrics_api
-from app.system.services import metrics_service
+from app.observability.api import metrics as metrics_api
+from app.observability.services import metrics_service
 
 pytestmark = pytest.mark.unit_no_db
 

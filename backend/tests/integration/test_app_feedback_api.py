@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.infra.database.session import set_db_tenant_context
-from app.system.models.app_feedback import AppFeedback, FeedbackCampaign
+from app.support.models.app_feedback import AppFeedback, FeedbackCampaign
 from app.system.models.audit_log import AuditLog
 from tests.conftest import SeededUser
 from tests.helpers.auth import mfa_verified_headers

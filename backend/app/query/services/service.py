@@ -15,6 +15,7 @@ from typing import Any, cast
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
+from app.billing.services.billing_service import BillingService
 from app.core.config import Settings
 from app.core.context import get_trace_id
 from app.core.errors import ApiError
@@ -23,6 +24,10 @@ from app.documents.repositories.chunks import ChunksRepository
 from app.documents.repositories.collections import CollectionsRepository
 from app.documents.repositories.documents import DocumentsRepository
 from app.ingestion.repositories.jobs import IngestionJobsRepository
+from app.observability.services.metrics_service import (
+    QUERY_CACHE_EVENTS_TOTAL,
+    QUERY_PIPELINE_DURATION_SECONDS,
+)
 from app.providers.services.selection_service import ProviderSelectionService
 from app.providers.services.types import ProviderSelectionCandidate
 from app.query.models.citation import QueryCitation
@@ -43,12 +48,7 @@ from app.query.services.followup_service import FollowupService
 from app.query.services.retrieval_service import RetrievalService, RetrievedChunk
 from app.query.services.snippet_service import SnippetService
 from app.query.services.trace_service import TraceCollector
-from app.system.services.billing_service import BillingService
 from app.system.services.cache_service import QueryCacheService
-from app.system.services.metrics_service import (
-    QUERY_CACHE_EVENTS_TOTAL,
-    QUERY_PIPELINE_DURATION_SECONDS,
-)
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

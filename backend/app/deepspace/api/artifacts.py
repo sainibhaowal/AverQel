@@ -20,8 +20,8 @@ from app.deepspace.models.artifact_job import DeepSpaceArtifactJob
 from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
 from app.deepspace.workers.tasks import create_artifact_task
 from app.infra.database.session import get_db
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_service import StorageService, StorageServiceError
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_service import StorageService, StorageServiceError
 
 router = APIRouter(prefix="/deepspace/artifacts", tags=["deepspace-artifacts"])
 _RANGE_PATTERN = re.compile(r"^bytes=(\d*)-(\d*)$")

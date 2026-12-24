@@ -25,7 +25,7 @@ from app.integrations.services.mcp_runtime import (
     mcp_tool_catalog_fingerprint,
     next_mcp_tool_catalog_revision,
 )
-from app.realtime.event_bus import publish_event_sync
+from app.realtime.services.event_bus import publish_event_sync
 from app.system.services.cache_service import get_redis_client
 
 logger = logging.getLogger(__name__)

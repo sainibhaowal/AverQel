@@ -22,7 +22,7 @@ from app.deepspace.models.schedule_run import DeepSpaceScheduleRun
 from app.deepspace.workers.tasks import run_deepspace_task
 from app.infra.database.session import get_session_factory
 from app.infra.worker.celery_app import celery_app
-from app.system.models.user_notification import UserNotification
+from app.notifications.models.user_notification import UserNotification
 from app.workspace.schemas import EmailDraftRequest
 from app.workspace.services.inbox_calendar_service import (
     InboxCalendarService,

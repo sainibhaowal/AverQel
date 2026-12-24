@@ -8,8 +8,8 @@ from sqlalchemy import select
 
 from app.auth.models.user import User
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
-from app.system.models.tenant_storage_allocation import TenantStorageAllocation
-from app.system.services.storage_quota import StorageQuotaExceededError
+from app.storage.models.tenant_storage_allocation import TenantStorageAllocation
+from app.storage.services.storage_quota import StorageQuotaExceededError
 from tests.conftest import SeededUser
 
 

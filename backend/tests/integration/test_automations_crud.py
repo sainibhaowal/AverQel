@@ -567,7 +567,7 @@ def test_worker_completion_creates_notification_and_announcement(
 
     from app.automations.models.automation_run import AutomationRun
     from app.automations.workers import tasks as automation_tasks
-    from app.system.models.user_notification import UserNotification
+    from app.notifications.models.user_notification import UserNotification
 
     seeded: SeededUser = seed_user(
         "tenant-automation-notify",

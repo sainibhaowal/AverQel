@@ -19,8 +19,8 @@ from app.core.config import Settings
 from app.deepspace.models.agent_runtime import DeepSpaceRunEvent
 from app.deepspace.services.reasoning_privacy import redact_reasoning_text
 from app.infra.database.session import get_session_factory, set_db_tenant_context
-from app.system.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
-from app.system.services.user_notifications import add_user_notification
+from app.notifications.services.user_notifications import add_user_notification
+from app.storage.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
 
 logger = logging.getLogger(__name__)
 

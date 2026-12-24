@@ -16,7 +16,7 @@ from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
 )
-from app.system.services.storage_service import StorageService
+from app.storage.services.storage_service import StorageService
 from tests.conftest import SeededUser
 
 

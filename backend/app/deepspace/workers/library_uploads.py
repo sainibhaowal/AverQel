@@ -31,12 +31,12 @@ from app.deepspace.services.library_uploads import (
 )
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.infra.worker.celery_app import celery_app
-from app.system.services.metrics_service import (
+from app.observability.services.metrics_service import (
     increment_worker_dead_letter,
     increment_worker_retry,
     observe_worker_stage,
 )
-from app.system.services.storage_service import StorageService
+from app.storage.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 

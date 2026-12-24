@@ -17,6 +17,9 @@ from uuid import UUID
 
 from app.core.brand import APP_ASSISTANT_NAME, APP_BRAND_NAME, APP_ENGINE_NAME
 from app.core.config import LOCAL_LLM_PROVIDERS, Settings
+from app.observability.services.metrics_service import (
+    LLM_PROVIDER_LATENCY_SECONDS,
+)
 from app.providers.services import (
     ChatGenerateRequest,
     ProviderRegistry,
@@ -39,9 +42,6 @@ from app.query.services.retrieval_service import RetrievedChunk
 from app.query.services.snippet_service import SnippetService
 from app.query.services.visual_blocks import normalize_visual_markdown
 from app.system.services.cache_service import get_redis_client
-from app.system.services.metrics_service import (
-    LLM_PROVIDER_LATENCY_SECONDS,
-)
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

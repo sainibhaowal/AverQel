@@ -5,8 +5,8 @@ import uuid
 from sqlalchemy import select, text
 
 from app.integrations.models.mcp_server import MCPEvent
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.repositories.base import BaseRepository
-from app.system.services.storage_quota import StorageQuotaService
 
 
 class MCPEventsRepository(BaseRepository):

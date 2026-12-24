@@ -66,9 +66,9 @@ from app.integrations.services.mcp_oauth_service import MCPServerOAuthService
 from app.integrations.services.mcp_provider_auth import get_mcp_provider_profile
 from app.integrations.workers.tasks_mcp import refresh_server_catalog
 from app.query.models.conversation import Conversation
-from app.realtime.event_bus import publish_event_sync
+from app.realtime.services.event_bus import publish_event_sync
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.services.cache_service import get_redis_client
-from app.system.services.storage_quota import StorageQuotaService
 
 router = APIRouter(prefix="/mcp", tags=["mcp"])
 logger = logging.getLogger(__name__)

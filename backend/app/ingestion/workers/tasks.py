@@ -14,7 +14,7 @@ from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
 )
-from app.system.services.metrics_service import (
+from app.observability.services.metrics_service import (
     WORKER_JOB_TRANSITIONS_TOTAL,
     WORKER_STAGE_DURATION_SECONDS,
 )

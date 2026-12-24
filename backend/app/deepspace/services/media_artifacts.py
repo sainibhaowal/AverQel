@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
-from app.system.services.storage_service import StorageService
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_service import StorageService
 
 
 class DeepSpaceMediaArtifactService:

@@ -20,8 +20,8 @@ from app.deepspace.models.schedule import DeepSpaceSchedule
 from app.infra.database.base import Base
 from app.infra.database.session import get_db
 from app.main import app
-from app.system.models.user_notification import UserNotification
-from app.system.services.storage_quota import StorageQuotaService
+from app.notifications.models.user_notification import UserNotification
+from app.storage.services.storage_quota import StorageQuotaService
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.services.service import (
     WorkspaceService,

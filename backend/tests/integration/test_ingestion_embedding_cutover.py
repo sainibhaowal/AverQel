@@ -16,7 +16,7 @@ from app.providers.repositories.assignments import (
 )
 from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.system.services.storage_service import StorageService, StoredObject
+from app.storage.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser
 
 

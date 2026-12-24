@@ -490,8 +490,8 @@ def check_proactive_todos() -> int:
     Centre entry and broadcasts a proactive realtime event so Aevora can
     speak a natural reminder when voice mode is active.
     """
+    from app.notifications.services.user_notifications import add_user_notification
     from app.system.services.cache_service import get_redis_client
-    from app.system.services.user_notifications import add_user_notification
     from app.workspace.models import WorkspaceTodo
 
     settings = get_settings()
@@ -604,8 +604,8 @@ def check_proactive_meetings() -> int:
     meeting window.
     """
     from app.integrations.models.mcp_server import MCPServer
+    from app.notifications.services.user_notifications import add_user_notification
     from app.system.services.cache_service import get_redis_client
-    from app.system.services.user_notifications import add_user_notification
     from app.workspace.services.connected_sources import CALENDAR_KEYWORDS as _CALENDAR_KEYWORDS
     from app.workspace.services.inbox_calendar_service import InboxCalendarService
 

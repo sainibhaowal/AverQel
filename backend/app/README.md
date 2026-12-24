@@ -1,6 +1,6 @@
 # backend/app - AverQel backend package map
 
-Master index for all 17 packages under `backend/app/`. Each package also has its own `README.md`
+Master index for all 22 packages under `backend/app/`. Each package also has its own `README.md`
 covering purpose, layout, public API, data models, workers, dependencies, security, tests, and docs.
 
 ## Architecture at a glance
@@ -12,7 +12,7 @@ covering purpose, layout, public API, data models, workers, dependencies, securi
 - Standard layered domain layout: `api/`, `models/`, `repositories/`, `schemas/`, `services/`,
   `workers/` (domains omit layers they do not own).
 
-## Package index (17 packages)
+## Package index (22 packages)
 
 | Package | Role | Layout style | Registered in `app/main.py` |
 | --- | --- | --- | --- |
@@ -20,17 +20,22 @@ covering purpose, layout, public API, data models, workers, dependencies, securi
 | [`auth/`](auth/README.md) | Authentication, sessions, OAuth, API keys, RBAC, tenancy | Mixed (flat helpers + `models`, `repositories`, `schemas`, `services`) | Yes |
 | [`automations/`](automations/README.md) | Proactive automations, drafting, notifications, workers | Layered (`api`, `models`, `schemas`, `services`, `workers`) | Yes |
 | [`browser/`](browser/README.md) | Browser automation actions, policy, client, API | Layered (`api`, `models`, `services`) | Yes |
+| [`billing/`](billing/README.md) | Subscription plans, usage records, and billing service | Layered (`api`, `models`, `schemas`, `services`) | Yes |
 | [`core/`](core/README.md) | Shared config, context, errors, IDs, logging, middleware | Flat (cross-cutting utilities) | Direct imports |
 | [`deepspace/`](deepspace/README.md) | DeepSpace agent runtime, chats, artifacts, sandbox, schedules | Layered + `integrations`, `memory` | Yes |
 | [`documents/`](documents/README.md) | Documents, collections, sharing, security, organization | Layered | Yes |
 | [`inference/`](inference/README.md) | Standalone CPU ONNX embedding & rerank service | Standalone (`main.py`, `runtime.py`, `schemas/`) | **No** (separate process) |
 | [`ingestion/`](ingestion/README.md) | Background document extraction, chunking, embedding pipeline | Layered (no `api/`) | **No** (internal pipeline) |
 | [`integrations/`](integrations/README.md) | External integrations and MCP server/tool connections | Layered + `catalog/` | Yes |
+| [`notifications/`](notifications/README.md) | User notifications, preferences, delivery tracking, SMTP | Layered (`api`, `models`, `schemas`, `services`, `workers`) | Yes |
+| [`observability/`](observability/README.md) | Health checks, Prometheus metrics, OpenTelemetry, quality, vitals | Layered (`api`, `schemas`, `services`) | Yes |
 | [`infra/`](infra/README.md) | Database session/model registry and Celery worker runtime (renamed from `platform/`) | Infra (`database/`, `worker/`) | `get_engine` import |
 | [`providers/`](providers/README.md) | LLM/embedding/rerank/voice provider configs, secrets, routing | Layered + `data/` | Yes |
 | [`query/`](query/README.md) | Grounded query, retrieval, conversations, citations | Layered | Yes |
-| [`realtime/`](realtime/README.md) | WebSocket event stream and Redis Streams event bus | Flat (`api.py`, `event_bus.py`) | Yes (`/realtime`) |
-| [`system/`](system/README.md) | Health, admin, billing, support, storage, metrics, audit | Layered + `assets/` | Yes |
+| [`realtime/`](realtime/README.md) | WebSocket event stream and Redis Streams event bus | Layered (`api/`, `services/`) | Yes (`/realtime`) |
+| [`storage/`](storage/README.md) | Object storage, quotas, lifecycle policies, retention workers | Layered (`api`, `models`, `services`, `workers`) | Yes |
+| [`support/`](support/README.md) | Support tickets, encryption, feedback, public contact, logo asset | Layered + `assets/` | Yes |
+| [`system/`](system/README.md) | Core admin, capabilities, audit, break-glass, idempotency, cache, rate limits | Layered (`api`, `models`, `repositories`, `schemas`, `services`, `workers`) | Yes |
 | [`voice/`](voice/README.md) | Aevora live voice pipeline, sessions, workspace & browser routes | Layered (`api`, `schemas`, `services/aevora/`) | Yes (`/voice/aevora`) |
 | [`workspace/`](workspace/README.md) | Todos, personas, pins, memory, Daily Briefing, inbox/calendar | Layered (`api`, `models`, `schemas`, `services`, `briefing_openui`, `agent_tools.py`) | Yes (`/workspace`) |
 
@@ -43,7 +48,7 @@ covering purpose, layout, public API, data models, workers, dependencies, securi
 | `workspace/` | 22 | **Done.** Moved `models.py` -> `models/workspace.py` and `schemas.py` -> `schemas/workspace.py` with package `__init__.py` re-exports. |
 | `core/` | 360 | **Kept flat by design.** Cross-cutting utility modules (`config.py`, `errors.py`, etc.). |
 | `ingestion/` | 75 | **Kept without `api/` by design.** Internal processing pipeline; HTTP routes belong in `documents/api/`. |
-| `realtime/` | 14 | **Kept flat by design.** Only 2 modules (`api.py`, `event_bus.py`). |
+| `realtime/` | 14 | **Done.** Refactored into `api/routes.py` + `services/event_bus.py` (`api/__init__.py` re-exports `router`). Kept at root because `api/routes.py` imports `auth`, `deepspace`, `infra`, and `system`. |
 | `infra/` | 265 | **Done.** Renamed from `platform/` to avoid shadowing stdlib `platform`; all 265 Python files and 25 config/script/doc files updated. |
 
 ### Safe refactoring rules (when executing any phase)

@@ -73,11 +73,11 @@ from app.documents.services.collection_chat_encryption import (
 )
 from app.infra.database.session import get_db
 from app.ingestion.services.extraction_quality import confidence_band
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.models.user_notification_preference import UserNotificationPreference
+from app.notifications.models.user_notification_preference import UserNotificationPreference
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_lifecycle import StorageLifecycleService
 from app.system.services.cache_service import get_redis_client
 from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.storage_lifecycle import StorageLifecycleService
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/collections", tags=["collections"])
@@ -2614,7 +2614,7 @@ from fastapi import File, UploadFile  # noqa: E402
 from fastapi.responses import StreamingResponse  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
-from app.system.services.storage_service import StorageService  # noqa: E402
+from app.storage.services.storage_service import StorageService  # noqa: E402
 
 
 @router.post("/{collection_id}/chats/media")

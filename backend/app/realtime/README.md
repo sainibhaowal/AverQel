@@ -8,9 +8,13 @@ publishers used by domain APIs and background workers.
 ## Layout
 ```
 realtime/
-├── __init__.py   Package docstring ("Authenticated application-wide realtime events.")
-├── api.py        APIRouter (prefix /realtime): ticket minting and /ws WebSocket endpoint
-└── event_bus.py  Redis Streams helpers (stream_key, build_event, publish_event, publish_event_sync, decode_event)
+├── __init__.py          Package docstring ("Authenticated application-wide realtime events.")
+├── api/
+│   ├── __init__.py      Re-exports `router`
+│   └── routes.py        APIRouter (prefix /realtime): ticket minting and /ws WebSocket endpoint
+└── services/
+    ├── __init__.py      Service package marker
+    └── event_bus.py     Redis Streams helpers (stream_key, build_event, publish_event, publish_event_sync, decode_event)
 ```
 
 ## Public API / entry points
@@ -21,7 +25,7 @@ Router prefix `/realtime` (`tags=["realtime"]`):
 - `POST /ticket` -> mints a short-lived ticket for the authenticated user
 - `WS /ws` -> authenticates via ticket (`_authenticate_realtime_ticket`) and streams events from Redis
 
-Event bus helpers in `event_bus.py`:
+Event bus helpers in `services/event_bus.py`:
 - `stream_key(tenant_id, user_id)`
 - `build_event(...)`
 - `publish_event(...)` (async) and `publish_event_sync(...)` (for sync routes and Celery workers)

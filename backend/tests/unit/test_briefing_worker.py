@@ -13,7 +13,7 @@ from sqlalchemy.orm import sessionmaker
 from app.deepspace.models.schedule import DeepSpaceSchedule
 from app.deepspace.workers.schedules import dispatch_briefing_schedules
 from app.infra.database.base import Base
-from app.system.models.user_notification import UserNotification
+from app.notifications.models.user_notification import UserNotification
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.services.service import compute_next_briefing_run_at
 

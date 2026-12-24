@@ -14,10 +14,10 @@ from app.documents.models.collection import (
 )
 from app.documents.models.document import Document
 from app.infra.database.session import set_db_tenant_context
+from app.observability.services.metrics_service import observe_db_query
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.repositories.base import BaseRepository
-from app.system.services.metrics_service import observe_db_query
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
 
 
 class CollectionPermissionPayload(TypedDict):

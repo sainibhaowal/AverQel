@@ -31,8 +31,8 @@ from app.query.models.message_version import MessageVersion
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
 from app.query.repositories.chat import ChatRepository
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.services.storage_service import StorageService, StoredObject
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser, _generate_test_collection_code
 
 

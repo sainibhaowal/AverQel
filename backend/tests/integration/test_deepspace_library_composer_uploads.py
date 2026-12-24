@@ -18,7 +18,7 @@ from app.infra.database.session import (
     set_db_tenant_context,
     set_db_user_context,
 )
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_quota import StorageQuotaService
 
 
 def test_composer_can_upload_same_named_files_as_distinct_library_records(

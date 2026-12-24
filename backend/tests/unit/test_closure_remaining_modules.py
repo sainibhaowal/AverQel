@@ -38,9 +38,9 @@ from app.infra.database import session as session_module
 from app.ingestion.services.chunking_service import ChunkingService
 from app.ingestion.services.parser_service import ParserService
 from app.ingestion.services.security.malware_scan_service import MalwareScanService
+from app.observability.api import health as health_api
 from app.query.api import queries as queries_api
 from app.query.repositories.queries import QueriesRepository
-from app.system.api import health as health_api
 from app.system.repositories.audit_logs import AuditLogsRepository
 from app.system.services.audit_service import AuditService
 

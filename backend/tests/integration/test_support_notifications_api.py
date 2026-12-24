@@ -16,12 +16,12 @@ from app.core.config import get_settings
 from app.documents.models.collection_notification import CollectionNotification
 from app.documents.repositories.collection_notifications import CollectionNotificationsRepository
 from app.infra.database.session import set_db_tenant_context
-from app.system.models.app_feedback import AppFeedback
+from app.notifications.models.user_notification import UserNotification
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.support.models.app_feedback import AppFeedback
+from app.support.models.support_ticket import SupportTicket
+from app.support.models.support_ticket_attachment import SupportTicketAttachment
 from app.system.models.audit_log import AuditLog
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.models.support_ticket import SupportTicket
-from app.system.models.support_ticket_attachment import SupportTicketAttachment
-from app.system.models.user_notification import UserNotification
 from tests.conftest import SeededUser
 from tests.helpers.auth import mfa_verified_headers
 from tests.helpers.support_encryption import (
@@ -74,7 +74,7 @@ def _start_local_smtp_sink() -> tuple[_LocalSMTPServer, threading.Thread]:
 
 
 def test_assigned_admin_sla_notice_uses_recipient_tenant(monkeypatch) -> None:
-    from app.system.workers import tasks_notifications
+    from app.notifications.workers import tasks_notifications
 
     ticket_owner_tenant = uuid4()
     admin_tenant = uuid4()
@@ -282,8 +282,8 @@ def test_support_ticket_thread_and_durable_notifications(
     assert muted_feed.status_code == 200
     assert all(item["event_domain"] != "support" for item in muted_feed.json())
 
-    from app.system.api import support as support_api
-    from app.system.services.storage_service import StoredObject
+    from app.storage.services.storage_service import StoredObject
+    from app.support.api import support as support_api
 
     attachment_bytes = b"e" * 64
 
@@ -620,7 +620,7 @@ def test_opted_in_notification_uses_retryable_email_outbox(
     )
     assert ticket.status_code == 200
 
-    from app.system.workers import tasks_notifications
+    from app.notifications.workers import tasks_notifications
 
     smtp_server, smtp_thread = _start_local_smtp_sink()
     monkeypatch.setattr(settings, "notification_smtp_port", smtp_server.server_address[1])
@@ -672,7 +672,7 @@ def test_opt_out_suppresses_queued_notification_email(
     )
     assert disabled.status_code == 200
 
-    from app.system.workers import tasks_notifications
+    from app.notifications.workers import tasks_notifications
 
     sent: list[dict[str, str]] = []
     monkeypatch.setattr(tasks_notifications, "_send_email", lambda **kwargs: sent.append(kwargs))

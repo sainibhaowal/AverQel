@@ -16,9 +16,9 @@ from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.models.workspace_folder import DeepSpaceWorkspaceFolder
 from app.deepspace.services.library_storage import safe_archive_entries, safe_extraction_status
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
-from app.system.services.storage_service import StorageService, StorageServiceError
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
+from app.storage.services.storage_service import StorageService, StorageServiceError
 
 TASK_STATUSES = {"pending", "in_progress", "completed", "blocked", "failed"}
 MAX_TASKS = 40

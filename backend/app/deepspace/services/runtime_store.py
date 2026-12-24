@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceAgentStep
 from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.message import Message
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService, ensure_capacity_if_supported
 
 DEFAULT_RETAINED_STEPS = 10_000
 ACTIVE_RUN_STATUSES = {"running", "awaiting_user", "awaiting_approval", "cancelling"}

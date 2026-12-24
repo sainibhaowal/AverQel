@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.analytics.api import dashboard
 from app.auth import api as auth
 from app.automations.api import router as automations_router
+from app.billing.api import plans
 from app.browser.api import router as browser_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
@@ -23,27 +24,27 @@ from app.deepspace.api import stt as deepspace_stt
 from app.documents.api import collection_security, collections, documents, organization
 from app.infra.database.session import get_engine
 from app.integrations.api import integrations, mcp
-from app.providers.api import providers
-from app.query.api import chats, intelligence, queries
-from app.realtime.api import router as realtime_router
-from app.system.api import (
-    admin,
-    app_feedback,
-    capabilities,
-    contact,
-    feedback,
-    health,
-    metrics,
-    notifications,
-    plans,
-    storage,
-    support,
-    support_encryption,
-)
-from app.system.services.otel import (
+from app.notifications.api import notifications
+from app.observability.api import health, metrics
+from app.observability.services.otel import (
     configure_telemetry,
     instrument_sqlalchemy,
     telemetry_span,
+)
+from app.providers.api import providers
+from app.query.api import chats, intelligence, queries
+from app.realtime.api import router as realtime_router
+from app.storage.api import storage
+from app.support.api import (
+    app_feedback,
+    contact,
+    feedback,
+    support,
+    support_encryption,
+)
+from app.system.api import (
+    admin,
+    capabilities,
 )
 from app.voice.api import aevora as voice_aevora
 from app.workspace.api.router import router as workspace_router

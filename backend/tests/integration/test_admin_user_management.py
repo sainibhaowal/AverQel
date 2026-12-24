@@ -17,9 +17,9 @@ from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.document import Document
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.ingestion.models.job import IngestionJob
+from app.storage.models.storage_cleanup import StorageCleanupJob
 from app.system.models.audit_log import AuditLog
 from app.system.models.break_glass_grant import BreakGlassGrant
-from app.system.models.storage_cleanup import StorageCleanupJob
 from tests.conftest import SeededUser, _generate_test_collection_code
 
 pytestmark = pytest.mark.db_commit
@@ -405,6 +405,7 @@ def test_admin_account_erasure_removes_owned_restrict_rows_and_preserves_shared_
     client: TestClient,
     seed_user,
 ) -> None:
+    from app.billing.models.usage_record import UsageRecord
     from app.documents.models.collection_notification import CollectionNotification
     from app.documents.models.data_deletion import DataDeletion
     from app.documents.models.organization import (
@@ -417,7 +418,6 @@ def test_admin_account_erasure_removes_owned_restrict_rows_and_preserves_shared_
     )
     from app.integrations.models.mcp_server import MCPEvent, MCPServer
     from app.query.models.query import Query
-    from app.system.models.usage_record import UsageRecord
 
     owner = seed_user(
         "tenant-admin-account-erasure",

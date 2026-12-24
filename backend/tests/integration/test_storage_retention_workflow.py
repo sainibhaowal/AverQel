@@ -16,14 +16,14 @@ from app.documents.models.document import Document
 from app.documents.repositories.collections import CollectionsRepository
 from app.documents.repositories.documents import DocumentsRepository
 from app.query.repositories.queries import QueriesRepository
-from app.system.models.storage_lifecycle import (
+from app.storage.models.storage_lifecycle import (
     StorageArchiveManifest,
     StorageLifecycleItem,
     StorageRetentionRun,
 )
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
-from app.system.services.storage_service import StorageService
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_service import StorageService
 from tests.conftest import SeededUser
 
 

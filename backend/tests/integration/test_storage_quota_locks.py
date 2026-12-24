@@ -5,8 +5,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from app.infra.database.session import get_session_factory
+from app.storage.services.storage_quota import PLANS, StorageQuotaService
 from app.system.services.audit_service import AuditService
-from app.system.services.storage_quota import PLANS, StorageQuotaService
 
 
 @pytest.mark.db

@@ -38,10 +38,11 @@ from app.ingestion.services.extractors.base import ExtractionResult
 from app.ingestion.services.extractors.router import ExtractorRouter
 from app.ingestion.services.parser_service import ParserService, sanitize_document_text
 from app.ingestion.services.security.malware_scan_service import MalwareScanService
-from app.realtime.event_bus import publish_event_sync
-from app.system.repositories.idempotency_keys import IdempotencyKeysRepository
-from app.system.services.idempotency_service import IdempotencyService
-from app.system.services.metrics_service import (
+from app.notifications.services.user_notifications import (
+    add_user_notification,
+    notify_platform_admins,
+)
+from app.observability.services.metrics_service import (
     EXTRACTION_FAILURE_TOTAL,
     EXTRACTION_FALLBACK_TOTAL,
     EXTRACTION_LOW_CONFIDENCE_TOTAL,
@@ -53,9 +54,11 @@ from app.system.services.metrics_service import (
     WORKER_STAGE_DURATION_SECONDS,
     observe_extraction_stage,
 )
-from app.system.services.storage_quota import StorageQuotaExceededError, StorageQuotaService
-from app.system.services.storage_service import StorageService, StorageServiceError
-from app.system.services.user_notifications import add_user_notification, notify_platform_admins
+from app.realtime.services.event_bus import publish_event_sync
+from app.storage.services.storage_quota import StorageQuotaExceededError, StorageQuotaService
+from app.storage.services.storage_service import StorageService, StorageServiceError
+from app.system.repositories.idempotency_keys import IdempotencyKeysRepository
+from app.system.services.idempotency_service import IdempotencyService
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

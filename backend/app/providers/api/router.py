@@ -18,6 +18,10 @@ from app.auth.tenancy import require_request_tenant_id
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.infra.database.session import get_db, managed_db_session
+from app.notifications.services.user_notifications import (
+    add_user_notification,
+    notify_platform_admins,
+)
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import ProviderAssignmentsRepository
 from app.providers.schemas import (
@@ -75,7 +79,6 @@ from app.providers.services.reasoning_capability_discovery import (
 )
 from app.providers.services.registry import ProviderRegistry
 from app.providers.services.secret_service import ProviderSecretService
-from app.system.services.user_notifications import add_user_notification, notify_platform_admins
 
 logger = logging.getLogger(__name__)
 

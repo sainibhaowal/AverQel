@@ -11,7 +11,7 @@ from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.infra.database.session import get_session_factory, set_db_tenant_context
-from app.system.services.storage_service import StorageService, StoredObject
+from app.storage.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser
 
 

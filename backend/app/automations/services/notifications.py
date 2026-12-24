@@ -22,9 +22,9 @@ from app.automations.models.automation import Automation
 from app.automations.models.automation_run import AutomationRun
 from app.core.config import Settings
 from app.infra.database.session import set_db_tenant_context, set_db_user_context
-from app.realtime.event_bus import publish_event_sync
+from app.notifications.services.user_notifications import add_user_notification
+from app.realtime.services.event_bus import publish_event_sync
 from app.system.services.cache_service import get_redis_client
-from app.system.services.user_notifications import add_user_notification
 
 logger = logging.getLogger(__name__)
 

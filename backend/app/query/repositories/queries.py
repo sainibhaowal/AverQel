@@ -5,12 +5,12 @@ from typing import Any
 
 from sqlalchemy import select
 
+from app.observability.services.metrics_service import observe_db_query
 from app.query.models.citation import QueryCitation
 from app.query.models.query import Query
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.repositories.base import BaseRepository
-from app.system.services.metrics_service import observe_db_query
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
 
 
 class QueriesRepository(BaseRepository):

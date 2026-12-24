@@ -23,7 +23,7 @@ from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.services.turn_queue import DeepSpaceTurnQueueStore
-from app.system.models.storage_cleanup import StorageCleanupJob
+from app.storage.models.storage_cleanup import StorageCleanupJob
 
 
 def _seed_deepspace_conversation_with_runtime(
@@ -528,7 +528,7 @@ def test_delete_conversation_atomic_nonexistent_returns_404(client, db_session, 
 
 
 def test_storage_cleanup_job_created_on_storage_failure(db_session, seed_user):
-    from app.system.services.storage_service import StorageService
+    from app.storage.services.storage_service import StorageService
 
     seeded = seed_user(
         "DelStorageRetryTenant", "del_storage@test.com", "SecurePassword123!", ("user",)

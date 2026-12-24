@@ -41,9 +41,9 @@ from app.integrations.services.connector_secret_crypto import (
     ConnectorSecretCrypto,
     ConnectorSecretCryptoError,
 )
+from app.notifications.services.user_notifications import notify_role_assignees
 from app.system.services.audit_service import AuditService
 from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.user_notifications import notify_role_assignees
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/collections", tags=["collection-security"])

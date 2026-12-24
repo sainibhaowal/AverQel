@@ -9,8 +9,8 @@ import redis.asyncio as aioredis
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
-from app.system.api import metrics as metrics_api
-from app.system.services.metrics_service import (
+from app.observability.api import metrics as metrics_api
+from app.observability.services.metrics_service import (
     RUNTIME_METRICS_UPDATE_CHANNEL,
     increment_runtime_metric,
     read_runtime_metrics_summary_async,

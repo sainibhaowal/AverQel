@@ -24,7 +24,7 @@ from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.integration import Integration
 from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
 from app.integrations.services.mcp_http_client import build_safe_sync_client
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_quota import StorageQuotaService
 
 try:  # pragma: no cover - optional runtime dependency
     from mcp.client.auth.utils import (

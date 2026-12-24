@@ -14,8 +14,8 @@ from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.services.temporary_assets import cleanup_expired_temporary_assets
 from app.infra.database.session import set_db_tenant_context
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.services.storage_service import StoredObject
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StoredObject
 
 
 def _headers(seeded) -> dict[str, str]:
