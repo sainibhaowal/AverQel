@@ -584,12 +584,41 @@ jobs:
             export AVERQEL_GIT_SHA="$SHA"
             export AVERQEL_BUILD_TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
+            read_env_value() {
+              local key="$1"
+              awk -F= -v key="$key" '$1 == key { sub(/^[^=]*=/, ""); value=$0 } END { print value }' "$ENV_FILE"
+            }
+            EXPECTED_API_POOL_SIZE="$(read_env_value AKS_API_DATABASE_POOL_SIZE)"
+            EXPECTED_API_POOL_SIZE="${EXPECTED_API_POOL_SIZE:-12}"
+            EXPECTED_API_POOL_OVERFLOW="$(read_env_value AKS_API_DATABASE_MAX_OVERFLOW)"
+            EXPECTED_API_POOL_OVERFLOW="${EXPECTED_API_POOL_OVERFLOW:-8}"
+            [[ "$EXPECTED_API_POOL_SIZE" =~ ^[1-9][0-9]*$ ]] || {
+              echo "Invalid AKS_API_DATABASE_POOL_SIZE in $ENV_FILE"
+              exit 1
+            }
+            [[ "$EXPECTED_API_POOL_OVERFLOW" =~ ^[0-9]+$ ]] || {
+              echo "Invalid AKS_API_DATABASE_MAX_OVERFLOW in $ENV_FILE"
+              exit 1
+            }
+
             compose config --quiet
             compose pull api worker deepspace-control-worker maintenance-worker mcp-worker ingestion-worker scheduler inference frontend
             # Keep orphan containers until the new release passes its health
             # checks. This update still uses the current fixed-name Compose
             # services; it is not a blue/green traffic switch.
             compose up -d --no-build --wait --wait-timeout 180
+
+            RUNNING_API_POOL_SIZE="$(docker inspect averqel-api --format '{{range .Config.Env}}{{println .}}{{end}}' | awk -F= '$1 == "AKS_DATABASE_POOL_SIZE" {sub(/^[^=]*=/, ""); print; exit}')"
+            RUNNING_API_POOL_OVERFLOW="$(docker inspect averqel-api --format '{{range .Config.Env}}{{println .}}{{end}}' | awk -F= '$1 == "AKS_DATABASE_MAX_OVERFLOW" {sub(/^[^=]*=/, ""); print; exit}')"
+            test "$RUNNING_API_POOL_SIZE" = "$EXPECTED_API_POOL_SIZE" || {
+              echo "API container pool size is $RUNNING_API_POOL_SIZE; expected $EXPECTED_API_POOL_SIZE"
+              exit 1
+            }
+            test "$RUNNING_API_POOL_OVERFLOW" = "$EXPECTED_API_POOL_OVERFLOW" || {
+              echo "API container pool overflow is $RUNNING_API_POOL_OVERFLOW; expected $EXPECTED_API_POOL_OVERFLOW"
+              exit 1
+            }
+            echo "API database pool verified: $RUNNING_API_POOL_SIZE pooled + $RUNNING_API_POOL_OVERFLOW overflow per worker"
 
             EXPECTED_FRONTEND_IMAGE="$IMAGE_PREFIX-frontend:$SHA"
             EXPECTED_FRONTEND_IMAGE_ID="$(docker image inspect "$EXPECTED_FRONTEND_IMAGE" --format '{{.Id}}')"

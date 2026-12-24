@@ -196,6 +196,34 @@ def test_production_frontend_has_a_compose_readiness_check() -> None:
     assert healthcheck["retries"] == "12"
 
 
+def test_production_api_database_pool_is_burst_safe_and_api_scoped() -> None:
+    compose = _yaml(ROOT / "backend/docker-compose.prod.yml")
+    api_environment = compose["services"]["api"]["environment"]
+    worker_environment = compose["services"]["worker"]["environment"]
+    env_example = (ROOT / "backend/.env.vps.example").read_text(encoding="utf-8")
+    deploy_workflow = _workflow()
+    deploy_script = next(
+        step["with"]["script"]
+        for step in _all_steps(deploy_workflow)
+        if step.get("name") == "SSH deploy without touching VPS-owned files"
+    )
+
+    assert api_environment["AKS_API_WORKERS"] == "${AKS_API_WORKERS:-2}"
+    assert api_environment["AKS_DATABASE_POOL_SIZE"] == "${AKS_API_DATABASE_POOL_SIZE:-12}"
+    assert api_environment["AKS_DATABASE_MAX_OVERFLOW"] == ("${AKS_API_DATABASE_MAX_OVERFLOW:-8}")
+    assert "AKS_DATABASE_POOL_SIZE" not in worker_environment
+    assert "AKS_DATABASE_MAX_OVERFLOW" not in worker_environment
+    assert "AKS_API_DATABASE_POOL_SIZE=12" in env_example
+    assert "AKS_API_DATABASE_MAX_OVERFLOW=8" in env_example
+    assert "read_env_value AKS_API_DATABASE_POOL_SIZE" in deploy_script
+    assert "read_env_value AKS_API_DATABASE_MAX_OVERFLOW" in deploy_script
+    assert 'RUNNING_API_POOL_SIZE="$(docker inspect averqel-api' in deploy_script
+    assert 'RUNNING_API_POOL_OVERFLOW="$(docker inspect averqel-api' in deploy_script
+
+    # Keep the default API ceiling explicit: two workers times 12 + 8 each.
+    assert 2 * (12 + 8) == 40
+
+
 def test_minio_uses_pullable_silo_image_with_existing_data_contract() -> None:
     for relative_path in ("backend/docker-compose.prod.yml", "backend/docker-compose.yml"):
         compose = _yaml(ROOT / relative_path)
