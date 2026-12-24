@@ -83,12 +83,17 @@ tar -C "$FRONTEND_DIR" \
   --exclude='./.git' \
   --exclude='./node_modules' \
   --exclude='./.next' \
+  --exclude='./.generated' \
   --exclude='./.local' \
   --exclude='./.env*' \
   -cf - . | tar -C "$PROJECT_DIR" -xf -
 ln -s "$FRONTEND_DIR/node_modules" "$PROJECT_DIR/node_modules"
 
 cd "$PROJECT_DIR"
+# Playwright invokes Next directly, so the package's predev hook does not run.
+# Recreate ignored generated styles inside the disposable snapshot instead of
+# depending on a developer's or another CI job's build artifacts.
+node "$PROJECT_DIR/scripts/prepare-blocknote-styles.mjs"
 set +e
 setsid env -i \
   PATH="$PATH" \
