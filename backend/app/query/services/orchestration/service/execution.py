@@ -321,11 +321,27 @@ class QueryExecutionMixin(QueryServiceMixinBase):
             retrieval_duration_ms = (time.perf_counter() - retrieval_phase_start) * 1000
 
             answer_start = time.perf_counter()
+            from app.skills.services.prompt_injection import format_enabled_skills_prompt
+
+            active_skills_prompt = format_enabled_skills_prompt(
+                self.db,
+                auth.tenant_id,
+                auth.user_id,
+                user_query=query_text,
+            )
+            effective_previous = (
+                [
+                    {"role": "system", "content": active_skills_prompt},
+                    *list(previous_messages or []),
+                ]
+                if active_skills_prompt
+                else previous_messages
+            )
             answer_result = self.answer.synthesize(
                 retrieved_chunks=retrieved_chunks,
                 query_text=query_text,
                 tenant_id=auth.tenant_id,
-                previous_messages=previous_messages,
+                previous_messages=effective_previous,
                 query_type=QueryClassifier.classify(query_text),
                 provider_candidates=provider_candidates,
             )

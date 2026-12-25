@@ -123,6 +123,7 @@ from app.query.models.dataset_index import QueryDatasetIndex  # noqa: F401
 from app.query.models.feedback import Feedback
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
+from app.skills.models.skill import AgentSkill  # noqa: F401
 from app.storage.models.storage_cleanup import StorageCleanupJob
 from app.storage.models.storage_lifecycle import (
     StorageArchiveManifest,
