@@ -223,7 +223,7 @@ class SessionsMixin(BrowserServiceMixinBase):
         user_id: uuid.UUID,
     ) -> dict[str, Any]:
         try:
-            return await self.worker.act(record.worker_session_id, action)
+            return dict(await self.worker.act(record.worker_session_id, action))
         except BrowserWorkerError as exc:
             if exc.code == "session_not_found":
                 await self._expire_session_record(record, tenant_id=tenant_id, user_id=user_id)

@@ -458,11 +458,12 @@ class ExecutionMixin(BrowserServiceMixinBase):
         if record is None:
             raise BrowserAutomationError("session_not_found", "No active browser session.")
         try:
-            return await self.worker.screenshot(
+            raw_shot: tuple[bytes, str, str] = await self.worker.screenshot(
                 record.worker_session_id,
                 width=width,
                 height=height,
             )
+            return raw_shot
         except BrowserWorkerError as exc:
             if exc.code == "session_not_found":
                 await self._expire_session_record(record, tenant_id=tenant_id, user_id=user_id)
@@ -490,7 +491,7 @@ class ExecutionMixin(BrowserServiceMixinBase):
         self._bind(tenant_id, user_id)
         self._touch_session(record)
         self.db.commit()
-        return res
+        return dict(res)
 
     async def panel_close(
         self,

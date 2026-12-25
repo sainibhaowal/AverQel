@@ -97,14 +97,7 @@ ignore_errors = true
 module = [
     # These modules integrate dynamic SDKs, Redis payloads, or large mixed
     # endpoints. Keep them explicitly quarantined until their planned splits.
-    "app.deepspace.autonomy.controller",
-    "app.deepspace.execution.tool_contracts",
     "app.deepspace.integrations.client_proxy",
-    "app.deepspace.integrations.voice_agent",
-    "app.deepspace.missions.mission_registry",
-    "app.deepspace.proactive.trigger_runner",
-    "app.deepspace.runtime.runtime_observability",
-    "app.deepspace.api.workspace",
     "app.deepspace.api.client_storage",
     "app.documents.api.collections.*",
     "app.documents.repositories.collections",
@@ -125,29 +118,11 @@ module = [
     # DeepSpace typing is being hardened incrementally. Keep the dynamic
     # LLM/tooling modules quarantined, but do not hide typed registry/policy
     # modules behind a package-wide wildcard.
-    "app.deepspace.execution.agent_executor",
-    "app.deepspace.execution.agent_tools",
-    "app.deepspace.orchestration.deepspace_service",
     "app.deepspace.integrations.export_service",
     "app.deepspace.memory.service.*",
-    "app.deepspace.planning.mission_planner",
     "app.deepspace.models.*",
     "app.deepspace.api.chats.*",
     "app.deepspace.api.export",
     "app.integrations.workers.tasks_connectors",
-]
-ignore_errors = true
-
-[[tool.mypy.overrides]]
-module = [
-    # Split mixin packages whose internal stubs live in _base.py; typed
-    # contracts remain enforced at their public package boundaries.
-    "app.providers.services.adapters.opencode_zen_provider.*",
-    "app.providers.services.management.management_service.*",
-    "app.browser.services.service.*",
-    "app.integrations.services.connectors.connector_orchestrator.*",
-    "app.integrations.services.composio.composio_service.*",
-    "app.deepspace.services.chat.turn_queue.*",
-    "app.auth.services.service.*",
 ]
 ignore_errors = true

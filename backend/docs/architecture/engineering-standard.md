@@ -124,11 +124,10 @@ Rules:
 - Split all 19 multi-function/class Tier-1, Tier-2, and Tier-3 monoliths (`chat_service/`, `tools/`, `orchestration/service/`, `answer_service/`, `openai_compatible/`, `chats/`, `library/`, `documents/`, `collections/`, `management_service/`, `memory/service/`, `mcp_runtime/`, `organization/`, `pipeline/service/`, `connector_orchestrator/`, `mcp/`, `auth/services/service/`, `browser/services/service/`, `providers/api/router/`, `turn_queue/`, `composio_service/`, `opencode_zen_provider/`) with descriptive domain filenames (zero `part1..4` names).
 
 ### Future backlog (separate PRs after merging)
-1. **Refactor `deepspace/services/chat/chat_service/stream_turn.py` (5,469L):** extract a `TurnState` dataclass and phase functions (`prepare_turn`, `run_model_loop`, `finalize_turn`) with full DB streaming integration tests.
-2. **Refactor `deepspace/services/chat/chat_service/tools/productivity.py` (1,232L):** replace the large `if/elif tool_name == ...` dispatch with a handler map of focused tool functions.
-3. **Refactor `query/services/orchestration/service/streaming.py` (1,309L):** decompose `stream_execute()` (787L) into explicit phase helpers.
-4. **Refactor `voice/services/aevora/pipeline/pipeline_ws.py` (1,231L):** decompose the WebSocket loop into session setup, frame dispatch, and teardown helpers.
-5. **Gradually tighten mypy overrides** in `backend/pyproject.toml` as dynamic modules gain explicit typing.
+1. **Refactor `deepspace/services/chat/chat_service/stream_turn.py` (5,469L):** single async generator sharing mutable locals across lines 1513–5220; requires introducing a `TurnState` dataclass and phase sub-generators (`prepare_turn`, `run_model_loop`, `finalize_turn`) with full DB streaming tests. See the phase map in `chat_service/README.md`.
+2. **Refactor `voice/services/aevora/pipeline/pipeline_ws.py` (1,231L):** nested closures inside `_run_pipeline_websocket` (with `_run_pipeline_turn` at lines 287–911); note `tests/unit/test_aevora_alignment.py:42` also reads this file directly by path.
+3. **Gradually tighten mypy overrides** in `backend/pyproject.toml` (42 active entries remain after removing 11 stale pre-refactor paths and unquarantining all 7 split mixin packages).
+4. **Avoid fragile monkeypatching in tests:** prefer dependency injection or patching public class/service boundaries rather than private module-level imports inside split packages, so future internal refactors do not break tests.
 
 ## Related docs
 - [backend/docs/architecture/app-layout.md](app-layout.md)

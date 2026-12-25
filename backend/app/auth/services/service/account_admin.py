@@ -82,7 +82,7 @@ class AccountAdminMixin(AuthServiceMixinBase):
                 message="Two-factor authentication secret could not be loaded.",
                 status_code=500,
             ) from exc
-        return plaintext.decode("utf-8")
+        return str(plaintext.decode("utf-8"))
 
     def _mint_pending_2fa_token(
         self,

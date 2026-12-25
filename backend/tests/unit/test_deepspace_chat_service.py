@@ -67,6 +67,18 @@ def _patch_chat_service(monkeypatch, name, value):
     from app.deepspace.services.chat.chat_service.tools import (
         productivity as _cs_tools_productivity,
     )
+    from app.deepspace.services.chat.chat_service.tools.productivity import (
+        discovery_and_mcp as _cs_prod_discovery,
+    )
+    from app.deepspace.services.chat.chat_service.tools.productivity import (
+        documents as _cs_prod_documents,
+    )
+    from app.deepspace.services.chat.chat_service.tools.productivity import (
+        web_and_media as _cs_prod_web,
+    )
+    from app.deepspace.services.chat.chat_service.tools.productivity import (
+        workspace_files as _cs_prod_workspace,
+    )
 
     for _mod in (
         _cs_pkg,
@@ -82,6 +94,10 @@ def _patch_chat_service(monkeypatch, name, value):
         _cs_tools_mcp_web,
         _cs_tools_parsing,
         _cs_tools_productivity,
+        _cs_prod_discovery,
+        _cs_prod_documents,
+        _cs_prod_web,
+        _cs_prod_workspace,
     ):
         if hasattr(_mod, name):
             monkeypatch.setattr(_mod, name, value)

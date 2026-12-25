@@ -10,6 +10,6 @@ Split from the 2,268-line `tools.py` module into 5 focused sub-mixins while pres
 | `lifecycle.py` | 10 | Task lifecycle, implicit web tool, clarification detection, MCP target detection, chart/memory helpers |
 | `mcp_web.py` | 9 | MCP binding refresh/approval checks, domain allowlist, web search, citations, browser preflight/continuation |
 | `execution.py` | 2 | `_run_tool_call` and `_image_read_unavailable` |
-| `productivity.py` | 1 | `_execute_productivity_tool` |
+| `productivity/` | 1 | `ChatToolsProductivityMixin` package dispatching to 4 domain handler modules (see `productivity/README.md`) |
 
 See [chat_service/README.md](../README.md).
