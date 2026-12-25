@@ -30,6 +30,9 @@
     "build:mac:arm64": "pnpm run prepare:brand-assets && electron-builder --publish never --mac dmg --arm64",
     "build:mac": "pnpm run prepare:brand-assets && electron-builder --publish never --mac dmg --universal"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "devDependencies": {
     "electron": "44.0.0",
     "electron-builder": "^26.0.12"
@@ -112,6 +115,10 @@
     "dmg": {
       "title": "AverQel"
     },
-    "publish": null
+    "publish": {
+      "provider": "github",
+      "owner": "sainibhaowal",
+      "repo": "AverQel"
+    }
   }
 }

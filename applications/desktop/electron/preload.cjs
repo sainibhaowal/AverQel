@@ -268,6 +268,36 @@ contextBridge.exposeInMainWorld("electron", {
   toggleQuickPopup: () => ipcRenderer.invoke("workspace:toggle-quick-popup"),
   openInMain: (targetPath) =>
     ipcRenderer.invoke("workspace:open-in-main", targetPath),
+  desktop: {
+    getLaunchAtLogin: () => ipcRenderer.invoke("desktop:get-launch-at-login"),
+    setLaunchAtLogin: (enabled) =>
+      ipcRenderer.invoke("desktop:set-launch-at-login", Boolean(enabled)),
+  },
+  updater: {
+    getState: () => ipcRenderer.invoke("desktop:updater-get-state"),
+    check: () => ipcRenderer.invoke("desktop:updater-check"),
+    download: () => ipcRenderer.invoke("desktop:updater-download"),
+    installAndRestart: () => ipcRenderer.invoke("desktop:updater-install"),
+    onStateChange: (callback) => {
+      if (typeof callback !== "function") return () => undefined;
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on("desktop:updater-state", listener);
+      return () => ipcRenderer.removeListener("desktop:updater-state", listener);
+    },
+  },
+  bridge: {
+    getStatus: () => ipcRenderer.invoke("bridge:get-status"),
+    updateConfig: (patch) => ipcRenderer.invoke("bridge:update-config", patch),
+    addSharedFolder: () => ipcRenderer.invoke("bridge:add-shared-folder"),
+    connect: (payload) => ipcRenderer.invoke("bridge:connect", payload),
+    disconnect: () => ipcRenderer.invoke("bridge:disconnect"),
+    onStatusChange: (callback) => {
+      if (typeof callback !== "function") return () => undefined;
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on("bridge:status-changed", listener);
+      return () => ipcRenderer.removeListener("bridge:status-changed", listener);
+    },
+  },
   codex: {
     status: () => ipcRenderer.invoke("codex:status"),
     connect: (accountId, source) =>
