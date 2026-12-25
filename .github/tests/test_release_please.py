@@ -15,14 +15,13 @@ SPEC.loader.exec_module(VALIDATOR)
 
 
 class ReleasePleaseContractTests(unittest.TestCase):
-    def test_workflow_runs_official_action_manually_from_ci_green_main(self):
+    def test_workflow_runs_official_action_manually_from_main(self):
         workflow = yaml.safe_load(
             (ROOT / ".github/workflows/release-please.yml").read_text()
         )
         triggers = workflow.get("on", workflow.get(True))
         self.assertEqual(set(triggers), {"workflow_dispatch"})
-        self.assertEqual(workflow["permissions"]["checks"], "read")
-        self.assertEqual(workflow["jobs"]["release-please"]["timeout-minutes"], 130)
+        self.assertEqual(workflow["jobs"]["release-please"]["timeout-minutes"], 15)
         self.assertNotIn("if", workflow["jobs"]["release-please"])
         self.assertEqual(workflow["permissions"]["contents"], "write")
         self.assertEqual(workflow["permissions"]["pull-requests"], "write")
@@ -31,10 +30,6 @@ class ReleasePleaseContractTests(unittest.TestCase):
         names = [step.get("name") for step in steps]
         self.assertLess(
             names.index("Require protected main"),
-            names.index("Run the official Release Please action"),
-        )
-        self.assertLess(
-            names.index("Wait for CI Passed on the selected main commit"),
             names.index("Run the official Release Please action"),
         )
         action = next(
@@ -51,7 +46,7 @@ class ReleasePleaseContractTests(unittest.TestCase):
         self.assertEqual(
             action["with"]["manifest-file"], ".release-please-manifest.json"
         )
-        self.assertIn(
+        self.assertNotIn(
             "wait-for-ci-passed.sh", "\n".join(step.get("run", "") for step in steps)
         )
 
