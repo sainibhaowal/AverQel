@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import MCPProviderPage from "@/app/dashboard/mcp/providers/[entryId]/page";
 const { startMCPServerOAuth } = vi.hoisted(() => ({ startMCPServerOAuth: vi.fn() }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ entryId: "provider-1" }) }));
-vi.mock("@/lib/mcp-api", () => ({
+vi.mock("@/lib/api/mcp-api", () => ({
   getMarketplaceEntry: vi.fn().mockResolvedValue({
     id: "provider-1",
     name: "Community Mail",

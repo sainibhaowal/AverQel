@@ -1,0 +1,110 @@
+/* Utility animations */
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-marquee {
+  animation: marquee 35s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 8 12;
+  animation: dash-flow 1.5s linear infinite;
+}
+
+.section-separator {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-muted) 35%, transparent),
+    transparent
+  );
+  margin: 0 auto;
+  max-width: 70%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .transition-all {
+    transition-property:
+      opacity, transform, background-color, border-color, color, box-shadow !important;
+  }
+
+  .mesh-bg,
+  .dark .mesh-bg {
+    animation: none;
+    background-size: 100% 100%;
+  }
+
+  .backdrop-blur-sm,
+  .backdrop-blur,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl,
+  .backdrop-blur-3xl {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .theme-hero-overlay {
+    filter: none;
+  }
+
+  .theme-panel,
+  .theme-panel-muted,
+  .theme-panel-strong,
+  .theme-card,
+  .glass-card,
+  .card-default,
+  .card-elevated,
+  .card-accent,
+  .card-danger,
+  .matte-panel,
+  .settings-card,
+  .theme-hero {
+    backdrop-filter: none;
+  }
+
+  .theme-card:hover,
+  .glass-card:hover,
+  .card-default:hover,
+  .card-elevated:hover,
+  .card-accent:hover,
+  .card-danger:hover,
+  .matte-panel:hover,
+  .settings-card:hover,
+  .theme-panel-muted:hover {
+    transform: none;
+  }
+}
+
+/* Streaming Text Cursor */
+.is-streaming-text::after {
+  content: " ";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: middle;
+  background-color: var(--accent-cyan);
+  animation: typewriter-cursor 0.8s step-end infinite;
+  border-radius: 1px;
+}
+
+.dark .is-streaming-text::after {
+  background-color: var(--primary);
+}

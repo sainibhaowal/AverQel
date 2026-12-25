@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AudioLines, Cable, Check, Mic, MicOff, Play, RotateCcw, Square } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
-import { useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
+import { useVoiceAssistant } from "@/providers/VoiceAssistantContext";
 import VoiceOrbView, {
   type VoiceOrbBands,
   type VoiceOrbState,

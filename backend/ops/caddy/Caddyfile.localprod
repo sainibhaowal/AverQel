@@ -60,7 +60,7 @@ https://{$AVERQEL_DOMAIN}, https://localhost, https://127.0.0.1 {
   }
 
   # Main-app page routes stay on the frontend; the origin root belongs to the standalone site.
-  @appPaths path /auth /auth/* /dashboard /dashboard/* /documentation /documentation/* /legal /legal/* /share /share/*
+  @appPaths path /auth /auth/* /dashboard /dashboard/* /legal /legal/* /share /share/*
   handle @appPaths {
     reverse_proxy frontend:1030 {
       transport http {
@@ -76,7 +76,7 @@ https://{$AVERQEL_DOMAIN}, https://localhost, https://127.0.0.1 {
   }
 
   # Main-app build assets and app-only public files stay on the frontend.
-  @frontendAssets path /_next/* /favicon.ico /icon.svg /providers/* /worklets/* /mcp/* /collection-push-sw.js "/AverQel Logo/*" "/DeepSpace Logo/*" /aevora/* /brand/AverQel_Text.svg /brand/AverQel_Animated_Letters.svg
+  @frontendAssets path /_next/* /favicon.ico /icon.svg /query/* /providers/* /worklets/* /mcp/* /collection-push-sw.js "/AverQel Logo/*" "/DeepSpace Logo/*" /aevora/* /brand/AverQel_Text.svg /brand/AverQel_Animated_Letters.svg
   handle @frontendAssets {
     reverse_proxy frontend:1030 {
       transport http {

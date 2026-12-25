@@ -1,10 +1,17 @@
 .next
 .next*
+.generated
+.local
+out
 node_modules
 public/static
 dist
 build
+coverage
 .vercel
 package-lock.json
 pnpm-lock.yaml
 test-results
+playwright-report
+blob-report
+next-env.d.ts

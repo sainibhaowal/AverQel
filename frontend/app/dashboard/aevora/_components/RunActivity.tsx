@@ -12,14 +12,14 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { resolveBrowserApproval } from "@/lib/browser-api";
-import { useBrowserApprovalExpiry } from "@/lib/use-browser-approval-expiry";
+import { resolveBrowserApproval } from "@/lib/api/browser-api";
+import { useBrowserApprovalExpiry } from "@/hooks/use-browser-approval-expiry";
 import {
   useVoiceAssistant,
   type AevoraToolDisplayResult,
   type AevoraTranscriptEntry,
   type AevoraToolEvent,
-} from "@/app/context/VoiceAssistantContext";
+} from "@/providers/VoiceAssistantContext";
 import AevoraMarkdown from "./Markdown";
 import { FileTree } from "./assistant-ui/file-tree";
 import { ImageGeneration } from "./assistant-ui-media/image-generation";

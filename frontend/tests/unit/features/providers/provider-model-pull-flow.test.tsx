@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
 import ModelsPanel from "@/components/providers/ModelsPanel";
-import type { ProviderConfig } from "@/lib/providers-api";
+import type { ProviderConfig } from "@/lib/api/providers-api";
 
 const ollamaProvider: ProviderConfig = {
   id: "provider-ollama",

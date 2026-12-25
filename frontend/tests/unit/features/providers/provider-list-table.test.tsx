@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import Table from "@/components/providers/Table";
-import type { ProviderConfig } from "@/lib/providers-api";
+import type { ProviderConfig } from "@/lib/api/providers-api";
 
 const provider: ProviderConfig = {
   id: "provider-1",

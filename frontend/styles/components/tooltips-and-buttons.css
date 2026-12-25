@@ -1,0 +1,187 @@
+/* AverQel tooltip: compact rounded-square workspace callout. */
+.ui-tooltip {
+  position: relative;
+}
+
+.ui-tooltip[data-tooltip]:not([data-tooltip=""])::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--tooltip-border);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-fg);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: normal;
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 24px));
+  box-shadow: var(--tooltip-shadow);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+  z-index: 9999;
+}
+
+.ui-tooltip-top[data-tooltip]:not([data-tooltip=""])::before {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.ui-tooltip-end[data-tooltip]:not([data-tooltip=""])::before {
+  left: auto;
+  right: 0;
+  transform: none;
+  text-align: left;
+}
+
+.ui-tooltip-start[data-tooltip]:not([data-tooltip=""])::before {
+  left: 0;
+  right: auto;
+  transform: none;
+  text-align: left;
+}
+
+.averqel-tooltip-surface,
+[role="tooltip"],
+.workspace-icon-tooltip,
+.deepspace-message-tooltip {
+  border: 1px solid var(--tooltip-border) !important;
+  border-radius: 12px !important;
+  background: var(--tooltip-bg) !important;
+  color: var(--tooltip-fg) !important;
+  box-shadow: var(--tooltip-shadow) !important;
+  overflow-wrap: anywhere;
+}
+
+.ui-tooltip[data-tooltip]:not([data-tooltip=""]):hover::before,
+.ui-tooltip[data-tooltip]:not([data-tooltip=""]):focus-visible::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ui-tooltip-end[data-tooltip]:not([data-tooltip=""]):hover::before,
+.ui-tooltip-end[data-tooltip]:not([data-tooltip=""]):focus-visible::before,
+.ui-tooltip-start[data-tooltip]:not([data-tooltip=""]):hover::before,
+.ui-tooltip-start[data-tooltip]:not([data-tooltip=""]):focus-visible::before {
+  transform: none;
+}
+
+/* Disabled old sweep system */
+.cursor-sweep,
+.sweep-btn {
+  position: relative;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.cursor-sweep::before,
+.cursor-sweep::after,
+.sweep-btn::before,
+.sweep-btn::after {
+  content: none !important;
+}
+
+/* Buttons */
+.ui-btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.ui-btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.btn-ghost:active,
+.btn-danger:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #0f7d9d 0%, #0b5f79 52%, #0a4258 100%);
+  color: white;
+  border-color: color-mix(in srgb, var(--accent-cyan) 58%, #03131b);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.28),
+    0 12px 26px rgba(8, 145, 178, 0.34);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #1392b6 0%, #0e708d 50%, #0a4d63 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(207, 250, 254, 0.34),
+    0 16px 30px rgba(8, 145, 178, 0.42);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--surface-1);
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-2);
+  box-shadow: var(--elevation-1);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-body);
+  border-color: var(--border-subtle);
+}
+
+.btn-ghost:hover {
+  background: color-mix(in srgb, var(--surface-2) 75%, transparent);
+  color: var(--text-strong);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  background: var(--status-danger);
+  color: #fff;
+  border-color: color-mix(in srgb, var(--status-danger) 76%, #000);
+}
+
+.btn-danger:hover {
+  background: color-mix(in srgb, var(--status-danger) 90%, white 10%);
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--status-danger) 28%, transparent);
+  transform: translateY(-1px);
+}
+
+.ui-btn:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-ghost:disabled,
+.btn-danger:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}

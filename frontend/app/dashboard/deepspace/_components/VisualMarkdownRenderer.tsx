@@ -69,8 +69,8 @@ import type {
   StreamInfographicBlock,
   StructuredBlock,
 } from "../_lib/stream";
-import { exportDiagramPdf, exportDiagramPng, exportDiagramSvg } from "@/lib/client-export";
-import { useTheme } from "../../../context/ThemeContext";
+import { exportDiagramPdf, exportDiagramPng, exportDiagramSvg } from "@/lib/export/client-export";
+import { useTheme } from "@/providers/ThemeContext";
 
 import { RichInfoCard } from "./RichContent";
 import { stripDeepSpaceSourcesSection } from "./SourcesDrawer";

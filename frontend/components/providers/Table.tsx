@@ -3,7 +3,7 @@
 import { Minus } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ProviderConfig } from "@/lib/providers-api";
+import type { ProviderConfig } from "@/lib/api/providers-api";
 import HealthBadge from "@/components/providers/HealthBadge";
 import Logo from "@/components/providers/Logo";
 import { providerMatchesInventoryTab } from "@/components/providers/visibility";

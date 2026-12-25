@@ -7,8 +7,8 @@ import { useVisibilityAwareInterval } from "@/hooks/useVisibilityAwareInterval";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { hasProviderAccess } from "@/lib/roles";
 
-import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "@/providers/AuthContext";
+import { useTheme } from "@/providers/ThemeContext";
 import { DashboardActivitySection } from "./_components/DashboardActivity";
 import { CoreDestinations, SettingsShortcutsPanel } from "./_components/DashboardDestinations";
 import { DashboardHero } from "./_components/DashboardHero";

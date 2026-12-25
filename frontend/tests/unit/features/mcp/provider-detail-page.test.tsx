@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ entryId: "provider-1" }),
 }));
-vi.mock("@/lib/mcp-api", () => ({
+vi.mock("@/lib/api/mcp-api", () => ({
   getMarketplaceEntry: vi.fn().mockResolvedValue({
     id: "provider-1",
     name: "Community Mail",

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Plus, Check, Trash2, Play, ArrowRight } from "lucide-react";
-import { workspaceApi, type WorkspacePersonaItem } from "@/lib/workspace-api";
-import { RoundedSelect } from "@/components/ui/rounded-select";
+import { workspaceApi, type WorkspacePersonaItem } from "@/lib/api/workspace-api";
+import { RoundedSelect } from "@/components/ui/compact-select";
 
 const PERSONA_KIND_OPTIONS = [
   { value: "persona" as const, label: "Custom Persona", dotClassName: "bg-primary" },

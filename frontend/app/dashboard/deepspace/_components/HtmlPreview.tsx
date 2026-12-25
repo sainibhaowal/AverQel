@@ -15,7 +15,7 @@ import { motion } from "framer-motion";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import { buildRichWidgetHtml } from "../../_components/RichCodePreviews";
-import { downloadBlob } from "@/lib/client-export";
+import { downloadBlob } from "@/lib/export/client-export";
 
 type ViewMode = "preview" | "code" | "split";
 

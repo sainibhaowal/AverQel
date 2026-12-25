@@ -10,9 +10,9 @@ import {
   startMCPServerOAuth,
   type MCPConnection,
   type MCPMarketplaceEntry,
-} from "@/lib/mcp-api";
+} from "@/lib/api/mcp-api";
 
-import MCPProviderDetails from "../../_components/MCPProviderDetails";
+import MCPProviderDetails from "@/features/mcp/components/MCPProviderDetails";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 
 export default function MCPProviderPageClient() {

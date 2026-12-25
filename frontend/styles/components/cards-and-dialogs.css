@@ -1,0 +1,238 @@
+/* Card system */
+.glass-card,
+.card-default,
+.card-elevated,
+.card-accent,
+.card-danger,
+.matte-panel {
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--elevation-1);
+  overflow: hidden;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 320ms ease,
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.card-elevated {
+  box-shadow: var(--elevation-2);
+}
+
+.card-accent {
+  border-color: color-mix(in srgb, var(--accent-blue) 46%, var(--glass-border));
+  background: color-mix(in srgb, var(--glass-bg) 82%, var(--accent-blue) 18%);
+}
+
+.card-danger {
+  border-color: color-mix(in srgb, var(--status-danger) 50%, var(--glass-border));
+  background: color-mix(in srgb, var(--glass-bg) 85%, var(--status-danger) 15%);
+}
+
+.matte-panel {
+  background: var(--surface-1);
+  border-color: var(--border-subtle);
+  backdrop-filter: none;
+}
+
+.glass-card:hover,
+.card-default:hover,
+.card-elevated:hover,
+.card-accent:hover,
+.card-danger:hover,
+.matte-panel:hover {
+  border-color: color-mix(in srgb, hsl(var(--accent)) 16%, var(--border-strong));
+  transform: translateY(-2px) scale(1.002);
+  box-shadow:
+    var(--elevation-2),
+    0 0 26px -18px color-mix(in srgb, hsl(var(--accent)) 12%, transparent);
+}
+
+.glass-card:focus-within,
+.card-default:focus-within,
+.card-elevated:focus-within,
+.card-accent:focus-within,
+.card-danger:focus-within,
+.matte-panel:focus-within {
+  outline: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent),
+    var(--elevation-2);
+}
+
+/* Preserve the amber hover language on surfaces that explicitly opt into it. */
+.theme-panel-muted.hover-yellow:hover,
+.theme-panel-strong.hover-yellow:hover,
+.glass-card.hover-yellow:hover,
+.card-default.hover-yellow:hover,
+.card-elevated.hover-yellow:hover,
+.card-accent.hover-yellow:hover,
+.card-danger.hover-yellow:hover,
+.matte-panel.hover-yellow:hover,
+.theme-card.hover-yellow:hover {
+  background: color-mix(in srgb, hsl(var(--accent)) 6%, var(--glass-bg));
+  border-color: color-mix(in srgb, hsl(var(--accent)) 24%, var(--border-strong));
+  box-shadow:
+    var(--elevation-2),
+    0 0 30px -18px color-mix(in srgb, hsl(var(--accent)) 16%, transparent);
+}
+
+.theme-panel-muted.hover-yellow::before,
+.theme-panel-strong.hover-yellow::before,
+.glass-card.hover-yellow::before,
+.card-default.hover-yellow::before,
+.card-elevated.hover-yellow::before,
+.card-accent.hover-yellow::before,
+.card-danger.hover-yellow::before,
+.matte-panel.hover-yellow::before,
+.theme-card.hover-yellow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 84% 64% at 20% 0%,
+    color-mix(in srgb, hsl(var(--accent)) 12%, transparent),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 420ms ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.theme-panel-muted.hover-yellow::after,
+.theme-panel-strong.hover-yellow::after,
+.glass-card.hover-yellow::after,
+.card-default.hover-yellow::after,
+.card-elevated.hover-yellow::after,
+.card-accent.hover-yellow::after,
+.card-danger.hover-yellow::after,
+.matte-panel.hover-yellow::after,
+.theme-card.hover-yellow::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, hsl(var(--accent)) 24%, transparent) 30%,
+    color-mix(in srgb, hsl(var(--accent)) 16%, transparent) 70%,
+    transparent
+  );
+}
+
+.theme-panel-muted.hover-yellow:hover::before,
+.theme-panel-strong.hover-yellow:hover::before,
+.glass-card.hover-yellow:hover::before,
+.card-default.hover-yellow:hover::before,
+.card-elevated.hover-yellow:hover::before,
+.card-accent.hover-yellow:hover::before,
+.card-danger.hover-yellow:hover::before,
+.matte-panel.hover-yellow:hover::before,
+.theme-card.hover-yellow:hover::before,
+.theme-panel-muted.hover-yellow:hover::after,
+.theme-panel-strong.hover-yellow:hover::after,
+.glass-card.hover-yellow:hover::after,
+.card-default.hover-yellow:hover::after,
+.card-elevated.hover-yellow:hover::after,
+.card-accent.hover-yellow:hover::after,
+.card-danger.hover-yellow:hover::after,
+.matte-panel.hover-yellow:hover::after,
+.theme-card.hover-yellow:hover::after {
+  opacity: 1;
+}
+
+/* Keep legacy classes safe without custom hacks */
+.dark .text-white {
+  color: #ffffff;
+}
+
+.dark .text-slate-600 {
+  color: #94a3b8;
+}
+
+html:not(.dark)
+  .text-white:where(
+    :not([class*="bg-[#0f766e]"]):not([class*="bg-teal-"]):not([class*="bg-emerald-"]):not([class*="bg-primary"]):not([class*="bg-rose-600"]):not([class*="bg-sky-600"]):not(.visual-block-action-segment[aria-pressed="true"]):not(.visual-block-action--active)
+  ) {
+  color: var(--text-strong) !important;
+}
+
+/* Keep confirmation-dialog colors explicit so theme-wide utility overrides
+   cannot make its text blend into the surface. */
+.confirmation-modal-title {
+  color: #f8fafc;
+}
+
+.confirmation-modal-message {
+  color: #cbd5e1;
+}
+
+.confirmation-modal-cancel {
+  color: #f8fafc;
+}
+
+.confirmation-modal-close {
+  color: #94a3b8;
+}
+
+.confirmation-modal-close:hover {
+  color: #ffffff;
+}
+
+html:not(.dark) .confirmation-modal {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  background: var(--surface-0) !important;
+  color: #0f172a !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24) !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-icon {
+  border: 1px solid rgba(220, 38, 38, 0.16);
+  background-color: rgba(220, 38, 38, 0.08) !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-icon.text-danger {
+  color: #b91c1c !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-title {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-message {
+  color: #475569 !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-cancel {
+  border-color: #cbd5e1 !important;
+  background-color: #f8fafc !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-cancel:hover:not(:disabled) {
+  background-color: #e2e8f0 !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-close {
+  color: #475569 !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-close:hover {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-confirm.text-white {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-confirm.bg-danger {
+  background-color: #b91c1c !important;
+}
+
+html:not(.dark) .confirmation-modal .confirmation-modal-confirm.bg-danger:hover {
+  background-color: #991b1b !important;
+}

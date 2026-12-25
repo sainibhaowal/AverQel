@@ -6,7 +6,7 @@ import { ArrowRightLeft, BrainCircuit, Globe2, Layers3, SearchCheck, Sparkles } 
 import Dropdown from "@/components/providers/Dropdown";
 import Logo from "@/components/providers/Logo";
 import ModelPicker from "@/components/providers/ModelPicker";
-import type { ProviderAssignment, ProviderConfig, ProviderModel } from "@/lib/providers-api";
+import type { ProviderAssignment, ProviderConfig, ProviderModel } from "@/lib/api/providers-api";
 
 const FEATURE_SCOPES = [
   "chat",

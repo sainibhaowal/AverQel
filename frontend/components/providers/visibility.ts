@@ -1,4 +1,4 @@
-import type { ProviderConfig } from "@/lib/providers-api";
+import type { ProviderConfig } from "@/lib/api/providers-api";
 
 export type ProviderInventoryTab = "chat" | "embedding" | "reranker" | "web" | "voice" | "all";
 

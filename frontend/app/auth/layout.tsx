@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AuthVideoBackground from "@/components/auth/AuthVideoBackground";
-import AverQelExactBrand from "@/components/ui/AverQelExactBrand";
+import AverQelExactBrand from "@/components/brand/AverQelExactBrand";
 
 /**
  * Shared persistent layout for /auth/* routes so the animated background video

@@ -18,7 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { hasAdminRole, hasDocumentOrganizationAdvancedAccess } from "@/lib/roles";
 import { averqelConfirm, averqelPrompt } from "@/components/ui/AverQelDialogHost";
 import RoundedSelect from "@/components/ui/RoundedSelect";

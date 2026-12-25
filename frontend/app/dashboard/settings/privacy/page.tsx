@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { fetchWithAuth } from "@/lib/api";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 

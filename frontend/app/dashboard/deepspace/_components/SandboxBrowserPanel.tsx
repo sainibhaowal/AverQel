@@ -35,7 +35,7 @@ import {
   openBrowserSessionUrl,
   sendBrowserSessionInput,
   type BrowserSessionState,
-} from "@/lib/browser-api";
+} from "@/lib/api/browser-api";
 
 interface SandboxBrowserPanelProps {
   visible: boolean;

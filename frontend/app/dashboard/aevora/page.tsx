@@ -30,7 +30,7 @@ import {
   AEVORA_IDENTITY_NAME,
   useVoiceAssistant,
   type AevoraTranscriptEntry,
-} from "@/app/context/VoiceAssistantContext";
+} from "@/providers/VoiceAssistantContext";
 import AevoraRightWorkspacePane, { type AevoraRightTab } from "./_components/Workspace";
 import PipelinePicker, { AevoraModeToggle } from "./_components/PipelinePicker";
 import RunActivity from "./_components/RunActivity";
@@ -45,7 +45,7 @@ import {
   updateAevoraSession,
   type AevoraSession,
 } from "./_lib/api";
-import { refreshProviderModels } from "@/lib/providers-api";
+import { refreshProviderModels } from "@/lib/api/providers-api";
 import {
   loadAevoraUiLayout,
   resolveOrbThemeBands,

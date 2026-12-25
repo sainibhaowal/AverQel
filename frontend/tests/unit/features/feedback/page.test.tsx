@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({
   fetchWithAuth: (...args: unknown[]) => fetchWithAuthMock(...args),
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     loading: false,
     profileReady: true,

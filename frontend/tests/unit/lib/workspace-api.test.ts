@@ -6,7 +6,7 @@ const { fetchWithAuthMock } = vi.hoisted(() => ({
 
 vi.mock("@/lib/api", () => ({ fetchWithAuth: fetchWithAuthMock }));
 
-import { workspaceApi } from "@/lib/workspace-api";
+import { workspaceApi } from "@/lib/api/workspace-api";
 
 describe("workspace briefing schedule API", () => {
   beforeEach(() => {

@@ -16,8 +16,8 @@ import {
   type TodoPriority,
   type TodoStatus,
   type WorkspaceTodoItem,
-} from "@/lib/workspace-api";
-import { RoundedSelect } from "@/components/ui/rounded-select";
+} from "@/lib/api/workspace-api";
+import { RoundedSelect } from "@/components/ui/compact-select";
 
 const PRIORITY_OPTIONS: ReadonlyArray<{
   value: TodoPriority;

@@ -7,9 +7,9 @@ import {
   getBrowserSessionState,
   openBrowserSessionUrl,
   sendBrowserSessionInput,
-} from "@/lib/browser-api";
+} from "@/lib/api/browser-api";
 
-vi.mock("@/lib/browser-api", () => ({
+vi.mock("@/lib/api/browser-api", () => ({
   closeBrowserSession: vi.fn(),
   fetchBrowserSessionFrame: vi.fn(),
   getBrowserSessionState: vi.fn(),

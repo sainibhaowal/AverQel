@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/mcp-context", () => ({
   readMCPActiveContext: () => ({ conversation_id: "conversation-1", deepspace_id: "deepspace-1" }),
 }));
-vi.mock("@/lib/mcp-api", () => ({
+vi.mock("@/lib/api/mcp-api", () => ({
   getMCPInspector: vi.fn().mockResolvedValue({
     server: {
       id: "server-1",

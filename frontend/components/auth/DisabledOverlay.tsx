@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldAlert, LogOut, MessageSquare } from "lucide-react";
 import Link from "next/link";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 
 export default function DisabledOverlay({ isVisible }: { isVisible: boolean }) {
   const { logout } = useAuth();

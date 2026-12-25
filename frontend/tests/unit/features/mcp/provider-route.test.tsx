@@ -36,7 +36,7 @@ const { providerEntry } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/lib/mcp-api", () => ({
+vi.mock("@/lib/api/mcp-api", () => ({
   getMarketplaceEntry: vi.fn().mockResolvedValue(providerEntry),
   listMCPServers: vi.fn().mockResolvedValue([]),
   connectMarketplaceEntry: vi.fn(),

@@ -15,7 +15,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { fetchWithAuth } from "@/lib/api";
-import { downloadBlob } from "@/lib/client-export";
+import { downloadBlob } from "@/lib/export/client-export";
 
 export interface GalleryItem {
   src: string;

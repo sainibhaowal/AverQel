@@ -37,7 +37,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fetchWithAuth } from "@/lib/api";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { hasDocumentOrganizationAdvancedAccess } from "@/lib/roles";
@@ -46,163 +46,30 @@ import {
   getDocumentStatusRetryDelay,
   getRealtimeStatusRefreshDelay,
   isTerminalDocumentStatus,
-} from "../_lib/status-polling";
+} from "@/features/documents/lib/status-polling";
 import { saveDocumentContentToDeepSpace } from "@/lib/deepspace-document-notes";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { averqelAlert, averqelConfirm, averqelPrompt } from "@/components/ui/AverQelDialogHost";
 
-interface DocumentMetadata {
-  document_id: string;
-  filename: string;
-  content_type: string;
-  size_bytes: number;
-  sha256_hash: string;
-  storage_bucket: string;
-  storage_object_key: string;
-  status: string;
-  processing_progress: number;
-  extraction_method: string | null;
-  extraction_coverage_score: number | null;
-  extraction_ocr_used: boolean;
-  extraction_vision_used: boolean;
-  extraction_warnings: string[];
-  version: number;
-  parent_document_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-interface VersionHistory {
-  document_id: string;
-  version: number;
-  created_at: string;
-  sha256_hash: string;
-  status: string;
-}
-
-interface VersionsResponse {
-  root_document_id: string;
-  versions: VersionHistory[];
-}
-
-interface VersionDiffResponse {
-  from_version: number;
-  to_version: number;
-  changed: boolean;
-  unified_diff: string;
-}
-
-interface DocumentStatus {
-  document_id: string;
-  status: string;
-  processing_progress: number;
-  active_stage: string;
-  stage_progress: number;
-  ingestion_job_id: string | null;
-  ingestion_status: string | null;
-  attempt_count: number | null;
-  max_attempts: number | null;
-  last_error_code: string | null;
-  last_error_message: string | null;
-  dead_lettered_at: string | null;
-  extraction_method: string | null;
-  extraction_coverage_score: number | null;
-  extraction_ocr_used: boolean;
-  extraction_vision_used: boolean;
-  extraction_warnings: string[];
-  embedding_provider: string | null;
-  embedding_model: string | null;
-  security_scan_result: string | null;
-  security_scan_reason: string | null;
-  security_scanned_at: string | null;
-  security_scan_required: boolean;
-  total_chunk_count: number;
-  embedded_chunk_count: number;
-  recovery_available: boolean;
-  recovery_stage: string | null;
-  recovery_reason: string | null;
-  last_checkpoint_at: string | null;
-  remaining_chunk_count: number;
-  resume_count: number;
-}
-
-interface ChunkPreview {
-  chunk_index: number;
-  content: string;
-  metadata?: Record<string, unknown>;
-}
-
-interface ChunksResponse {
-  document_id: string;
-  total_chunks: number;
-  offset: number;
-  limit: number;
-  has_more: boolean;
-  chunks: ChunkPreview[];
-}
-
-interface QualityReport {
-  extraction_method: string | null;
-  extraction_coverage_score: number | null;
-  ocr_used: boolean;
-  vision_used: boolean;
-  warnings: string[];
-  total_chunks: number;
-  low_quality_chunks: number;
-  page_numbers: number[];
-  missing_page_numbers: number[];
-}
-
-interface ClassificationHistoryItem {
-  id: string;
-  rule_name: string;
-  source: string;
-  status: string;
-  actions: Record<string, boolean>;
-  error_message?: string | null;
-  created_at: string;
-}
-
-interface DocumentComment {
-  id: string;
-  content: string;
-  user_id: string;
-  created_at: string;
-  mentions?: string[];
-}
-
-const CHUNK_PAGE_SIZE = 25;
-
-function textToSafeNoteHtml(value: string): string {
-  const escaped = value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-  return escaped
-    .split(/\n{2,}/)
-    .map((paragraph) => `<p>${paragraph.replace(/\n/g, "<br/>")}</p>`)
-    .join("");
-}
-
-function extractMentionIds(value: string): string[] {
-  return [...new Set(value.match(/@[0-9a-f]{8}-[0-9a-f-]{27,}/gi) ?? [])].map((value) =>
-    value.slice(1),
-  );
-}
-
-async function getDocumentApiErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const payload = await response.clone().json();
-    const message = payload?.error?.message ?? payload?.detail ?? payload?.message;
-    if (typeof message === "string" && message.trim()) return message.trim().slice(0, 300);
-  } catch {
-    // Keep a safe status-based fallback for non-JSON or malformed responses.
-  }
-  return `${fallback} (HTTP ${response.status})`;
-}
+import {
+  CHUNK_PAGE_SIZE,
+  extractMentionIds,
+  getDocumentApiErrorMessage,
+  textToSafeNoteHtml,
+} from "@/features/documents/detail/helpers";
+import type {
+  ChunkPreview,
+  ChunksResponse,
+  ClassificationHistoryItem,
+  DocumentComment,
+  DocumentMetadata,
+  DocumentStatus,
+  QualityReport,
+  VersionDiffResponse,
+  VersionHistory,
+  VersionsResponse,
+} from "@/features/documents/detail/types";
 
 export default function DocumentDetailPage() {
   const params = useParams<{ id: string }>();

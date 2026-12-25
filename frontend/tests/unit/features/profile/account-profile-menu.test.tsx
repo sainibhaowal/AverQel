@@ -17,7 +17,7 @@ const authState = vi.hoisted(() => ({
   profileReady: true,
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({ useAuth: () => authState }));
+vi.mock("@/providers/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a href={href} {...props}>

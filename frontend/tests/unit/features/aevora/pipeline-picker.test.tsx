@@ -5,7 +5,7 @@ import {
   resolveAevoraDiagnosticLevel,
   resolveAevoraDisconnectMessage,
   VoiceAssistantProvider,
-} from "@/app/context/VoiceAssistantContext";
+} from "@/providers/VoiceAssistantContext";
 import AevoraPage from "@/app/dashboard/aevora/page";
 import { isModelEligibleForRole } from "@/app/dashboard/aevora/_components/PipelinePicker";
 import {
@@ -24,8 +24,8 @@ const refreshProviderModelsMock = vi.fn();
 const listProviderVoiceOptionsMock = vi.fn();
 const listSessionsMock = vi.fn();
 
-vi.mock("@/lib/providers-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/providers-api")>();
+vi.mock("@/lib/api/providers-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/providers-api")>();
   return {
     ...actual,
     listProviders: (...args: unknown[]) => listProvidersMock(...args),

@@ -16,7 +16,7 @@ vi.mock("@/lib/api", () => ({
   shouldRefreshAccessToken: () => false,
 }));
 
-import { AuthProvider, useAuth } from "@/app/context/AuthContext";
+import { AuthProvider, useAuth } from "@/providers/AuthContext";
 
 const profile = {
   user_id: "user-1",

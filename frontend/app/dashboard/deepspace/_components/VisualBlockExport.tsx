@@ -9,7 +9,7 @@ import {
   exportDiagramPng,
   exportDiagramSvg,
   safeExportName,
-} from "@/lib/client-export";
+} from "@/lib/export/client-export";
 import { fetchWithAuth } from "@/lib/api";
 import type { StructuredBlock } from "../_lib/stream";
 

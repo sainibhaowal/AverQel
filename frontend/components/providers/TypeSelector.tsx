@@ -3,7 +3,7 @@
 import { Cable } from "lucide-react";
 import Logo from "@/components/providers/Logo";
 import RoundedSelect from "@/components/ui/RoundedSelect";
-import type { ProviderCatalogEntry } from "@/lib/providers-api";
+import type { ProviderCatalogEntry } from "@/lib/api/providers-api";
 
 interface TypeSelectorProps {
   catalog: ProviderCatalogEntry[];

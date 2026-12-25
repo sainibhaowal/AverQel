@@ -14,11 +14,11 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
-import { useAuth } from "@/app/context/AuthContext";
-import { useTheme } from "@/app/context/ThemeContext";
-import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/components/ui/QelConnectMark";
-import AverQelLogo from "@/components/ui/AverQelLogo";
+import { useAuth } from "@/providers/AuthContext";
+import { useTheme } from "@/providers/ThemeContext";
+import DeepSpaceMark from "@/components/brand/DeepSpaceMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
+import AverQelLogo from "@/components/brand/AverQelLogo";
 import IdentityEditor, {
   type ProfileIdentityDraft,
 } from "@/components/profile/IdentityEditor";

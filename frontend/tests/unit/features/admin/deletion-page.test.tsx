@@ -11,7 +11,7 @@ vi.mock("@/lib/api", () => ({
   fetchWithAuth: (...args: unknown[]) => fetchWithAuthMock(...args),
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: { id: "admin-1", tenant_id: "tenant-admin", roles: ["admin"] },
   }),

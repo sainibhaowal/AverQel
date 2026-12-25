@@ -8,9 +8,9 @@ import {
   matchesAevoraWakeWord,
 } from "@/lib/wake-word";
 import AevoraMarkdown from "@/app/dashboard/aevora/_components/Markdown";
-import { RoundedSelect } from "@/components/ui/rounded-select";
+import { RoundedSelect } from "@/components/ui/compact-select";
 import { PinMessageButton } from "@/components/ui/pin-message-button";
-import { workspaceApi } from "@/lib/workspace-api";
+import { workspaceApi } from "@/lib/api/workspace-api";
 import { repairMismatchedVisualFences } from "@/app/dashboard/query/_lib/visual-fences";
 import { isInfographicJsonPayload } from "@/components/markdown/infographic";
 import WorkspaceTodosPage from "@/app/dashboard/todos/page";
@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/todos",
 }));
 
-vi.mock("@/lib/workspace-api", () => ({
+vi.mock("@/lib/api/workspace-api", () => ({
   workspaceApi: {
     listTodos: vi.fn(async () => ({
       items: [

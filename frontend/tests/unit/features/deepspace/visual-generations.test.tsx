@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ThemeProvider } from "@/app/context/ThemeContext";
+import { ThemeProvider } from "@/providers/ThemeContext";
 import VisualMarkdownRenderer from "@/app/dashboard/deepspace/_components/VisualMarkdownRenderer";
 import VisualArtifactWorkspace from "@/app/dashboard/deepspace/_components/VisualArtifactWorkspace";
 import type { StructuredBlock } from "@/app/dashboard/deepspace/_lib/stream";

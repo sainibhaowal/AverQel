@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Activity, Check, ChevronDown, Copy, Download, Network } from "lucide-react";
 
-import { downloadBlob, safeExportName } from "@/lib/client-export";
+import { downloadBlob, safeExportName } from "@/lib/export/client-export";
 
 export interface ReasoningTraceData {
   chunks_searched: number;

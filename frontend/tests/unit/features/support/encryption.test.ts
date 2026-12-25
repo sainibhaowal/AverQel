@@ -7,7 +7,7 @@ import {
   encryptSupportAttachment,
   encryptSupportPayload,
   unlockSupportPrivateKey,
-} from "@/lib/supportEncryption";
+} from "@/lib/crypto/supportEncryption";
 
 const originalCrypto = globalThis.crypto;
 vi.stubGlobal("crypto", webcrypto);

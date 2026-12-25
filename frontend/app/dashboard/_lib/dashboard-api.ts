@@ -1,5 +1,5 @@
 import { fetchWithAuth } from "@/lib/api";
-import type { MCPConnection } from "@/lib/mcp-api";
+import type { MCPConnection } from "@/lib/api/mcp-api";
 import { parseOperationalSummary, type OperationalSummaryData } from "@/lib/operational-summary";
 import {
   workspaceApi,
@@ -9,7 +9,7 @@ import {
   type WorkspacePersonaItem,
   type WorkspacePinItem,
   type WorkspaceTodoListResponse,
-} from "@/lib/workspace-api";
+} from "@/lib/api/workspace-api";
 
 import {
   EMPTY_CAPABILITIES,

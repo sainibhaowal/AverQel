@@ -19,10 +19,10 @@ const composioApi = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/lib/mcp-api", () => composioApi);
+vi.mock("@/lib/api/mcp-api", () => composioApi);
 vi.mock("@/components/ui/AverQelDialogHost", () => ({ averqelConfirm: vi.fn() }));
 
-import MCPComposioPanel from "@/app/dashboard/mcp/_components/MCPComposioPanel";
+import MCPComposioPanel from "@/features/mcp/components/MCPComposioPanel";
 
 describe("MCP Composio catalog panel", () => {
   beforeEach(() => {

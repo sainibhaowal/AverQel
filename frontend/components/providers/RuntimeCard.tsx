@@ -13,7 +13,7 @@ import {
 
 import HealthBadge from "@/components/providers/HealthBadge";
 import Logo from "@/components/providers/Logo";
-import type { ProviderConfig } from "@/lib/providers-api";
+import type { ProviderConfig } from "@/lib/api/providers-api";
 
 interface RuntimeCardProps {
   title: string;

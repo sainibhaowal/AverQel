@@ -7,7 +7,7 @@ vi.mock("@/lib/api", () => ({
   fetchWithAuth: (...args: unknown[]) => fetchWithAuthMock(...args),
 }));
 
-import QueryUploadActivity from "@/app/dashboard/documents/_components/QueryUploadActivity";
+import QueryUploadActivity from "@/features/documents/components/QueryUploadActivity";
 import { addQueryFiles, clearQueryDraftFiles } from "@/app/dashboard/query/_lib/uploads";
 
 const uploadOwnerId = "tenant-1:user-1";

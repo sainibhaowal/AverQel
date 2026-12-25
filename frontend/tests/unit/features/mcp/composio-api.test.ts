@@ -9,7 +9,7 @@ import {
   getComposioToolkit,
   getComposioToolkits,
   saveComposioApiKey,
-} from "@/lib/mcp-api";
+} from "@/lib/api/mcp-api";
 
 describe("Composio catalog API requests", () => {
   beforeEach(() => {

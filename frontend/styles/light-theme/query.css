@@ -1,0 +1,319 @@
+/* Query light mode: keep the workspace legible and turn dark-only controls
+ * into frosted white panels with restrained cyan, teal, and violet accents. */
+html:not(.dark) .query-theme-scope [class*="text-foreground/"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .query-theme-scope [class*="text-muted-foreground"] {
+  color: #64748b !important;
+}
+
+html:not(.dark) .query-theme-scope [class*="bg-foreground/5"] {
+  background: rgba(226, 232, 240, 0.58) !important;
+}
+
+html:not(.dark) .query-theme-scope [class*="border-foreground/"] {
+  border-color: rgba(100, 116, 139, 0.22) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-overlay,
+html:not(.dark) .query-theme-scope .query-history-overlay {
+  background: rgba(15, 23, 42, 0.2) !important;
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 28%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 14%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 0% 100%,
+      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.97), rgba(240, 253, 250, 0.92)) !important;
+  color: var(--text-body) !important;
+  box-shadow:
+    0 25px 60px rgba(15, 23, 42, 0.2),
+    inset 1px 0 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="text-foreground/"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="text-white"] {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="border-white/"] {
+  border-color: rgba(100, 116, 139, 0.24) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="bg-white/"] {
+  background: rgba(255, 255, 255, 0.58) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="bg-black/"] {
+  background: rgba(255, 255, 255, 0.74) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class~="text-purple-400"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class~="text-amber-400"] {
+  color: #b45309 !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer button {
+  border-radius: 0.9rem;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer button:hover {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 30%, transparent) !important;
+  background-color: color-mix(in srgb, var(--light-cool-ink) 8%, transparent) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="border-primary"] {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 42%, transparent) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="from-primary"] {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--light-cool-ink) 16%, transparent),
+    color-mix(in srgb, var(--light-cool-ink) 6%, transparent)
+  ) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer [class*="text-primary"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-config-drawer button:hover {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 30%, transparent) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-composer-scope > div {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+      transparent 35%
+    ),
+    rgba(255, 255, 255, 0.82) !important;
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--light-cool-ink) 10%, transparent) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-composer-scope [class*="text-white/"] {
+  color: #64748b !important;
+}
+
+html:not(.dark) .query-theme-scope .query-streaming-icon [class*="bg-white"] {
+  background: var(--light-cool-solid) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-streaming-icon [class*="border-white"] {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 55%, transparent) !important;
+}
+
+html:not(.dark) .query-theme-scope .query-history-drawer {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 11%, transparent),
+      transparent 34%
+    ),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.9)) !important;
+  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.2) !important;
+}
+
+html:not(.dark) .dashboard-history-scope {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+      transparent 32%
+    ),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.9)) !important;
+  box-shadow:
+    0 18px 50px color-mix(in srgb, var(--light-cool-ink) 12%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+html:not(.dark) .dashboard-history-scope [class*="text-foreground/"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .dashboard-history-scope [class*="bg-foreground/"] {
+  background: rgba(226, 232, 240, 0.48) !important;
+}
+
+html:not(.dark) .dashboard-history-scope [class*="border-white/"] {
+  border-color: rgba(100, 116, 139, 0.22) !important;
+}
+
+html:not(.dark) .dashboard-history-scope .history-bulk-delete-button {
+  border-color: #991b1b !important;
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .dashboard-history-scope .history-bulk-delete-button:hover {
+  background-color: #991b1b !important;
+}
+
+/* Keep custom hover callouts on the same theme-aware tooltip surface. */
+html:not(.dark) .workspace-icon-tooltip {
+  border-color: var(--tooltip-border) !important;
+  border-radius: 12px !important;
+  background: var(--tooltip-bg) !important;
+  color: var(--tooltip-fg) !important;
+  box-shadow: var(--tooltip-shadow) !important;
+}
+
+/* Global light-mode hierarchy. These rules give every dashboard surface the
+ * same calm, colorful palette while keeping the existing dark cascade intact. */
+html:not(.dark) body {
+  background:
+    radial-gradient(
+      circle at 4% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 13%, transparent),
+      transparent 25%
+    ),
+    radial-gradient(
+      circle at 96% 8%,
+      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      transparent 24%
+    ),
+    radial-gradient(circle at 1px 1px, var(--bg-grid-dot) 1px, transparent 1.35px),
+    var(--background) !important;
+  background-size:
+    auto,
+    auto,
+    30px 30px,
+    auto;
+  background-position:
+    center,
+    center,
+    0 0,
+    center;
+}
+
+html:not(.dark) .app-shell-grid {
+  background:
+    radial-gradient(
+      circle at 4% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 13%, transparent),
+      transparent 25%
+    ),
+    radial-gradient(
+      circle at 96% 8%,
+      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      transparent 24%
+    ),
+    radial-gradient(circle at 1px 1px, var(--bg-grid-dot) 1px, transparent 1.35px),
+    var(--background) !important;
+  background-size:
+    auto,
+    auto,
+    30px 30px,
+    auto;
+  background-position:
+    center,
+    center,
+    0 0,
+    center;
+}
+
+html:not(.dark) [class*="text-foreground/"] {
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) [class*="text-muted-foreground/"] {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) [class*="text-white/"] {
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) [class*="border-white/"] {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .theme-panel,
+html:not(.dark) .deepspace-theme-scope .theme-panel-muted,
+html:not(.dark) .deepspace-theme-scope .theme-panel-strong,
+html:not(.dark) .deepspace-theme-scope .glass-card,
+html:not(.dark) .deepspace-theme-scope .card-default,
+html:not(.dark) .deepspace-theme-scope .card-elevated,
+html:not(.dark) .deepspace-theme-scope .matte-panel {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 6%, transparent),
+      transparent 32%
+    ),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--surface-0) 94%, #0f766e 3%),
+      color-mix(in srgb, var(--surface-1) 92%, #0f766e 4%)
+    ) !important;
+  box-shadow:
+    0 12px 30px color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--surface-0) 72%, transparent) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope [class*="bg-surface-1/"] {
+  background-color: color-mix(in srgb, var(--surface-1) 90%, #0f766e 3%) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope [class*="bg-surface-0/"] {
+  background-color: color-mix(in srgb, var(--surface-0) 92%, #0f766e 2.5%) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope [class*="bg-black/"] {
+  background: color-mix(in srgb, var(--surface-0) 92%, var(--foreground) 3%) !important;
+  color: var(--text-body) !important;
+}
+
+html:not(.dark)
+  .deepspace-theme-scope
+  [class*="text-white"]:where(
+    :not([class*="bg-[#0f766e]"]):not([class*="bg-teal-"]):not([class*="bg-emerald-"]):not([class*="bg-primary"]):not([class*="bg-rose-600"]):not([class*="bg-sky-600"]):not(.visual-block-action-segment[aria-pressed="true"]):not(.visual-block-action--active)
+  ) {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .text-white[class*="bg-[#0f766e]"],
+html:not(.dark) .text-white[class*="bg-teal-600"],
+html:not(.dark) .text-white[class*="bg-teal-700"],
+html:not(.dark) .text-white[class*="bg-emerald-600"],
+html:not(.dark) .text-white[class*="bg-emerald-700"],
+html:not(.dark) .visual-block-action-segment[aria-pressed="true"],
+html:not(.dark) .visual-block-action-segment[aria-pressed="true"] > span,
+html:not(.dark) .visual-block-action-segment[aria-pressed="true"] > svg,
+html:not(.dark) .visual-block-action--active,
+html:not(.dark) .visual-block-action--active > span,
+html:not(.dark) .visual-block-action--active > svg,
+html:not(.dark) .deepspace-theme-scope .text-white[class*="bg-[#0f766e]"],
+html:not(.dark) .deepspace-theme-scope .visual-block-action-segment[aria-pressed="true"],
+html:not(.dark) .deepspace-theme-scope .visual-block-action-segment[aria-pressed="true"] > span,
+html:not(.dark) .deepspace-theme-scope .visual-block-action-segment[aria-pressed="true"] > svg,
+html:not(.dark) .deepspace-theme-scope .visual-block-action--active,
+html:not(.dark) .deepspace-theme-scope .visual-block-action--active > span,
+html:not(.dark) .deepspace-theme-scope .visual-block-action--active > svg,
+html:not(.dark) .deepspace-theme-scope button[class*="bg-[#0f766e]"] {
+  color: #ffffff !important;
+}

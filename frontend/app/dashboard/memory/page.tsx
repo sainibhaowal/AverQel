@@ -6,8 +6,8 @@ import {
   workspaceApi,
   type WorkspaceMemoryItem,
   type WorkspaceMemoryPreferences,
-} from "@/lib/workspace-api";
-import { RoundedSelect } from "@/components/ui/rounded-select";
+} from "@/lib/api/workspace-api";
+import { RoundedSelect } from "@/components/ui/compact-select";
 
 const SCOPE_OPTIONS = [
   { value: "user" as const, label: "User (Persistent)", dotClassName: "bg-primary" },

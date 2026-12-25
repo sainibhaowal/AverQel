@@ -79,17 +79,6 @@ an owned copy for reliable rendering.
 
 ## Backend contract
 
-## Canonical visual documents and artifacts
-
-Visual blocks carry a stable `block_id`, `schema_version`, `revision`, source
-Markdown/Mermaid, asset references, and bounded history metadata. DeepSpace note
-edits address the same block ID through the conversation visual-block endpoint.
-The Library `visual-artifacts` endpoint stores editable JSON source as a normal
-versioned file, so the existing version list, restore, and export paths apply.
-Import remote images through the authenticated Library asset-import endpoint
-before PNG or PDF export; the server validates status and MIME type and stores
-an owned copy for reliable rendering.
-
 The backend persists and/or streams:
 
 - `status_history`
@@ -162,22 +151,8 @@ API, provider-backed productivity stream, history repository, schemas, Markdown 
 workspace. Do not add `conversation_kind: "deepspace"` to a Query request; DeepSpace requests use
 `{ message, conversation_id, thinking_enabled }` on `/deepspace/chats/stream`.
 
-## DeepSpace Web Search
+## Related DeepSpace Web Search documentation
 
-DeepSpace open chat supports an explicit Web toggle. When the toggle is enabled, the backend treats
-web access as an explicit search command for that turn. It calls the configured web-search provider
-before answering, then uses the returned results as external context for the open-chat response.
-
-The first supported web-search provider is Tavily. Configure it from Settings -> Providers -> Web
-with an API key and the default Tavily API URL `https://api.tavily.com`. Results are fetched
-server-side, optionally reranked through the existing reranker provider, and injected into the
-Open Chat prompt as bounded context. Raw provider secrets are never streamed or persisted.
-
-Persisted assistant metadata may include a `web_search` object with:
-
-- `enabled`: whether the user allowed web search for the turn
-- `used`: whether a web provider was actually called
-- `provider`: selected provider type, source, and request id when available
-- `answer`: Tavily's synthesized answer summary when returned
-- `results`: source titles, URLs, and scores used as context
-- `usage`: provider usage metadata returned by Tavily
+DeepSpace Web Search (Tavily) belongs to the separate DeepSpace surface, not
+Query. See the [frontend README](../../../README.md#tavily-web-search-provider)
+for setup and contract details.

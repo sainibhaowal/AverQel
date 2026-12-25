@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { diagramSvgToPng, sanitizeSvgForExport } from "@/lib/client-export";
+import { diagramSvgToPng, sanitizeSvgForExport } from "@/lib/export/client-export";
 
 describe("client diagram exports", () => {
   it("removes external SVG resources before rasterization", () => {

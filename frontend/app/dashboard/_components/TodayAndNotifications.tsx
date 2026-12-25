@@ -4,7 +4,7 @@ import { ArrowRight, BellRing, CalendarDays, CheckSquare, Pin, Sparkles } from "
 import Link from "next/link";
 
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import type { DailyBriefingResponse } from "@/lib/workspace-api";
+import type { DailyBriefingResponse } from "@/lib/api/workspace-api";
 
 import type { DashboardNotificationsSummary } from "../_lib/dashboard-api";
 import type { DashboardResource } from "../_lib/use-dashboard-resource";

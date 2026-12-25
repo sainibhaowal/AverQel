@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
-import type { ProviderHealth } from "@/lib/providers-api";
+import type { ProviderHealth } from "@/lib/api/providers-api";
 
 const STATUS_STYLES: Record<string, string> = {
   healthy: "border-green-500/30 bg-green-500/10 text-green-400",

@@ -4,7 +4,7 @@
   "packageManager": "pnpm@10.28.2",
   "private": true,
   "engines": {
-    "node": ">=20.9.0",
+    "node": ">=22.0.0",
     "pnpm": ">=9.0.0"
   },
   "scripts": {
@@ -15,9 +15,12 @@
     "prestart": "bash ./scripts/ensure-runtime-dirs.sh",
     "start": "bash ./scripts/run-with-runtime-env.sh \"next start\"",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "pretest": "bash ./scripts/ensure-runtime-dirs.sh",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "e2e:smoke": "playwright test homepage.spec.ts profile-onboarding.spec.ts dashboard-route-matrix.spec.ts",
     "e2e:deepspace": "playwright test --grep 'DeepSpace'",

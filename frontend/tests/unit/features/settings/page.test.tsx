@@ -7,7 +7,7 @@ const authState = vi.hoisted(() => ({
   roles: ["user"] as string[],
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: {
       id: "user-1",

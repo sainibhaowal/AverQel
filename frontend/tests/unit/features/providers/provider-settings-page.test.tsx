@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import Form from "@/components/providers/Form";
 import ProvidersSettingsPage from "@/app/dashboard/settings/providers/page";
 
-vi.mock("@/lib/providers-api", () => ({
+vi.mock("@/lib/api/providers-api", () => ({
   listProviders: vi.fn(async () => [
     {
       id: "provider-1",
@@ -85,7 +85,7 @@ describe("provider settings page", () => {
 
   it("hides delete for built-in managed providers", async () => {
     vi.mocked(
-      await import("@/lib/providers-api").then((module) => module.listProviders),
+      await import("@/lib/api/providers-api").then((module) => module.listProviders),
     ).mockResolvedValue([
       {
         id: "provider-managed",

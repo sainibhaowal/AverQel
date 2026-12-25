@@ -1,5 +1,5 @@
 import { fetchWithAuth } from "@/lib/api";
-import type { AevoraTranscriptEntry } from "@/app/context/VoiceAssistantContext";
+import type { AevoraTranscriptEntry } from "@/providers/VoiceAssistantContext";
 
 export interface AevoraSession {
   session_id: string;

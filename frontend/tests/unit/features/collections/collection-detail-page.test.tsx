@@ -17,7 +17,7 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: {
       id: "user-2",

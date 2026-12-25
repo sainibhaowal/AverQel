@@ -4,7 +4,7 @@ const { fetchWithAuthMock } = vi.hoisted(() => ({ fetchWithAuthMock: vi.fn() }))
 
 vi.mock("@/lib/api", () => ({ fetchWithAuth: fetchWithAuthMock }));
 
-import { refreshProviderModels } from "@/lib/providers-api";
+import { refreshProviderModels } from "@/lib/api/providers-api";
 
 function response(items: unknown[] = [], status = 200): Response {
   return new Response(

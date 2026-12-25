@@ -44,7 +44,6 @@ import type {
   StreamDiagramBlock,
   StreamInfographicBlock,
 } from "../_lib/stream-protocol";
-import { isServerMessageId } from "../_lib/stream-protocol";
 import { normalizeMarkdown } from "../_lib/markdown";
 import AdaptiveMarkdownTable from "../../_components/AdaptiveMarkdownTable";
 import {

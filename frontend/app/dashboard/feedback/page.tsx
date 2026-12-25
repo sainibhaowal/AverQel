@@ -25,7 +25,7 @@ import {
 import toast from "react-hot-toast";
 import SupportFeedbackMfaGate from "@/components/auth/SupportFeedbackMfaGate";
 import Avatar from "@/components/profile/Avatar";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
 
 interface Campaign {

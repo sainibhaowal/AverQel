@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import type { ProviderModel } from "@/lib/providers-api";
+import type { ProviderModel } from "@/lib/api/providers-api";
 import Dropdown from "@/components/providers/Dropdown";
 
 type ProviderModelKind = "chat" | "embedding" | "reranker" | "voice" | "other";

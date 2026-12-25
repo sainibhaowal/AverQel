@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-import AverQelLogo from "@/components/ui/AverQelLogo";
+import AverQelLogo from "@/components/brand/AverQelLogo";
+import { readGlobalStyles } from "@/tests/unit/fixtures/read-global-styles";
 
-const globalStyles = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+const globalStyles = readGlobalStyles();
 
 it("keeps the nav icon and wordmark as a close, vertically aligned lockup", () => {
   render(<AverQelLogo size="nav" />);

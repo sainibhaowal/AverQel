@@ -32,12 +32,12 @@ flowchart TD
 | Inventory, filters, selection, upload entry and live status | `frontend/app/dashboard/documents/page.tsx` |
 | Upload modal and upload UI | `frontend/components/dashboard/documents/UploadModal.tsx` |
 | Typed document API calls and error extraction | `frontend/lib/api/documents.ts` |
-| Status polling and stale event reconciliation | `frontend/app/dashboard/documents/_lib/status-polling.ts`, inventory status handlers in `page.tsx` |
+| Status polling and stale event reconciliation | `frontend/features/documents/lib/status-polling.ts`, inventory status handlers in `page.tsx` |
 | Document details, versions, preview and actions | `frontend/app/dashboard/documents/[id]/DocumentDetailClient.tsx` |
 | Collection/document inspector | `frontend/components/dashboard/documents/DocumentInspector.tsx` |
 | Tags, folders, saved views, smart collections and automation | `frontend/app/dashboard/documents/organization/` |
 | Organization workspace shell and uploads | `frontend/app/dashboard/documents/organization/PageClient.tsx` |
-| Query upload progress surfaced in Documents Hub | `frontend/app/dashboard/documents/_components/QueryUploadActivity.tsx` and `frontend/app/dashboard/query/_lib/uploads.ts` |
+| Query upload progress surfaced in Documents Hub | `frontend/features/documents/components/QueryUploadActivity.tsx` and `frontend/app/dashboard/query/_lib/uploads.ts` |
 
 The inventory uses authenticated API calls for data. Realtime notifications
 are update hints; the UI reconciles authoritative document state with the

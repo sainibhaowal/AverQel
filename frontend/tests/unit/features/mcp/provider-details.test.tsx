@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import MCPProviderDetails from "@/app/dashboard/mcp/_components/MCPProviderDetails";
+import MCPProviderDetails from "@/features/mcp/components/MCPProviderDetails";
 import { marketplaceEntry } from "@/tests/unit/fixtures/mcp-test-fixtures";
 
 describe("MCPProviderDetails", () => {

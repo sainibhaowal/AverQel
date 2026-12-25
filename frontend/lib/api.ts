@@ -1,5 +1,5 @@
 import toast from "react-hot-toast";
-import { clearSupportEncryptionSessions } from "./supportEncryptionSession";
+import { clearSupportEncryptionSessions } from "./crypto/supportEncryptionSession";
 
 export function isElectronEnvironment(): boolean {
   return typeof window !== "undefined" && window.electron?.isElectron === true;

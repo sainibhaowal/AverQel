@@ -17,7 +17,7 @@ import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import {
   workspaceApi,
   type BriefingScheduleOut,
-} from "@/lib/workspace-api";
+} from "@/lib/api/workspace-api";
 import {
   BriefingOpenUIRenderer,
   ensureBriefingLoadedFromDb,

@@ -30,7 +30,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import ChatSidebar from "@/components/dashboard/ChatSidebar";
 import PDFPreviewModal from "@/components/query/PDFPreviewModal";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
 import {
   listProviders,
@@ -38,7 +38,7 @@ import {
   listAssignments,
   createAssignment,
   updateAssignment,
-} from "@/lib/providers-api";
+} from "@/lib/api/providers-api";
 
 import { useQueryStream } from "../_hooks/useQueryStream";
 import { initialQueryThreadState, queryThreadReducer } from "../_lib/thread-reducer";
@@ -56,7 +56,7 @@ import {
 } from "../_lib/uploads";
 import { MAX_QUERY_ATTACHMENTS } from "../_lib/limits";
 import { useVisibilityAwareInterval } from "@/hooks/useVisibilityAwareInterval";
-import QelConnectMark from "@/components/ui/QelConnectMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
 
 import MessageThread from "./MessageThread";
 import DatasetPreview from "./DatasetPreview";

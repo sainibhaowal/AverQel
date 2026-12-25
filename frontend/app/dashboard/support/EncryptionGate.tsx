@@ -9,13 +9,13 @@ import {
   useState,
 } from "react";
 import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
 import {
   createSupportKeyBackup,
   unlockSupportPrivateKey,
-} from "@/lib/supportEncryption";
-import type { SupportKeyBackup, SupportPublicKey } from "@/lib/supportEncryption";
+} from "@/lib/crypto/supportEncryption";
+import type { SupportKeyBackup, SupportPublicKey } from "@/lib/crypto/supportEncryption";
 import {
   getSupportEncryptionSessionKey,
   getUnlockedSupportEncryptionSession,
@@ -24,13 +24,13 @@ import {
   clearSupportEncryptionSession,
   SUPPORT_ENCRYPTION_IDLE_TIMEOUT_MS,
   SUPPORT_ENCRYPTION_LOCK_EVENT,
-} from "@/lib/supportEncryptionSession";
-import type { SupportEncryptionContext } from "@/lib/supportEncryptionSession";
+} from "@/lib/crypto/supportEncryptionSession";
+import type { SupportEncryptionContext } from "@/lib/crypto/supportEncryptionSession";
 
 type Scope = "user" | "admin";
 type GateState = "loading" | "setup" | "unlock" | "ready" | "error";
 
-export type { SupportEncryptionContext } from "@/lib/supportEncryptionSession";
+export type { SupportEncryptionContext } from "@/lib/crypto/supportEncryptionSession";
 
 async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useTheme } from "@/app/context/ThemeContext";
+import { useTheme } from "@/providers/ThemeContext";
 
 interface OrganicParticle {
   x: number;

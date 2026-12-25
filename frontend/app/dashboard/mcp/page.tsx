@@ -9,10 +9,10 @@ import {
   listMCPServers,
   refreshMCPServer,
   type MCPConnection,
-} from "@/lib/mcp-api";
-import MCPHealthStatus from "./_components/MCPHealthStatus";
-import MCPComposioPanel from "./_components/MCPComposioPanel";
-import MCPLoadingIndicator from "./_components/MCPLoadingIndicator";
+} from "@/lib/api/mcp-api";
+import MCPHealthStatus from "@/features/mcp/components/MCPHealthStatus";
+import MCPComposioPanel from "@/features/mcp/components/MCPComposioPanel";
+import MCPLoadingIndicator from "@/features/mcp/components/MCPLoadingIndicator";
 import { readMCPActiveContext } from "@/lib/mcp-context";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import { useRealtimeEvents } from "@/lib/realtime";

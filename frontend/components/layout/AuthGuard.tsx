@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {

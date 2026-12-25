@@ -1,0 +1,652 @@
+/* Final light-theme normalization. This is intentionally light-scoped so legacy
+   dark utility classes resolve to AverQel tokens without changing dark mode. */
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="text-sky-"],
+    [class*="text-blue-"],
+    [class*="text-cyan-"],
+    [class*="text-indigo-"],
+    [class*="text-violet-"],
+    [class*="text-purple-"],
+    [class*="text-fuchsia-"],
+    .mcp-theme-scope [class*="text-sky-"],
+    .mcp-theme-scope [class*="text-blue-"],
+    .mcp-theme-scope [class*="text-cyan-"],
+    .mcp-theme-scope [class*="text-indigo-"],
+    .mcp-theme-scope [class*="text-violet-"],
+    .mcp-theme-scope [class*="text-purple-"],
+    .mcp-theme-scope .mcp-composio-panel [class*="text-cyan-"],
+    .mcp-theme-scope .mcp-marketplace-header svg.text-cyan-300,
+    .query-theme-scope .query-config-drawer [class*="text-purple-"],
+    .deepspace-theme-scope .deepspace-timeline-icon [class*="text-cyan-"],
+    .deepspace-theme-scope .deepspace-timeline-icon [class*="text-blue-"],
+    .deepspace-theme-scope .deepspace-timeline-icon [class*="text-violet-"],
+    .prose-invert [class*="text-cyan-"]
+  ) {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="text-slate-"],
+    [class*="text-gray-"],
+    [class*="text-zinc-"],
+    .mcp-theme-scope [class*="text-slate-"]
+  ) {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="bg-sky-"],
+    [class*="bg-blue-"],
+    [class*="bg-cyan-"],
+    [class*="bg-indigo-"],
+    [class*="bg-violet-"],
+    [class*="bg-purple-"],
+    [class*="bg-fuchsia-"]
+  ) {
+  background-color: var(--light-cool-soft) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="border-sky-"],
+    [class*="border-blue-"],
+    [class*="border-cyan-"],
+    [class*="border-indigo-"],
+    [class*="border-violet-"],
+    [class*="border-purple-"],
+    [class*="border-fuchsia-"]
+  ) {
+  border-color: var(--light-cool-border) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="from-sky-"],
+    [class*="from-blue-"],
+    [class*="from-cyan-"],
+    [class*="from-indigo-"],
+    [class*="from-violet-"],
+    [class*="from-purple-"],
+    [class*="from-fuchsia-"]
+  ) {
+  --tw-gradient-from: var(--light-gradient-start) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="via-sky-"],
+    [class*="via-blue-"],
+    [class*="via-cyan-"],
+    [class*="via-indigo-"],
+    [class*="via-violet-"],
+    [class*="via-purple-"],
+    [class*="via-fuchsia-"]
+  ) {
+  --tw-gradient-via: var(--light-gradient-mid) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="to-sky-"],
+    [class*="to-blue-"],
+    [class*="to-cyan-"],
+    [class*="to-indigo-"],
+    [class*="to-violet-"],
+    [class*="to-purple-"],
+    [class*="to-fuchsia-"]
+  ) {
+  --tw-gradient-to: var(--light-gradient-end) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="ring-sky-"],
+    [class*="ring-blue-"],
+    [class*="ring-cyan-"],
+    [class*="ring-indigo-"],
+    [class*="ring-violet-"],
+    [class*="ring-purple-"]
+  ) {
+  --tw-ring-color: var(--focus-ring) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="outline-sky-"],
+    [class*="outline-blue-"],
+    [class*="outline-cyan-"],
+    [class*="outline-indigo-"],
+    [class*="outline-violet-"],
+    [class*="outline-purple-"]
+  ) {
+  --tw-outline-color: var(--focus-ring) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="accent-sky-"],
+    [class*="accent-blue-"],
+    [class*="accent-cyan-"],
+    [class*="accent-indigo-"],
+    [class*="accent-violet-"],
+    [class*="accent-purple-"]
+  ) {
+  accent-color: var(--focus-ring) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="decoration-sky-"],
+    [class*="decoration-blue-"],
+    [class*="decoration-cyan-"],
+    [class*="decoration-indigo-"],
+    [class*="decoration-violet-"],
+    [class*="decoration-purple-"]
+  ) {
+  text-decoration-color: var(--light-cool-border) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="fill-sky-"],
+    [class*="fill-blue-"],
+    [class*="fill-cyan-"],
+    [class*="fill-indigo-"],
+    [class*="fill-violet-"],
+    [class*="fill-purple-"]
+  ) {
+  fill: var(--light-cool-ink) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class*="stroke-sky-"],
+    [class*="stroke-blue-"],
+    [class*="stroke-cyan-"],
+    [class*="stroke-indigo-"],
+    [class*="stroke-violet-"],
+    [class*="stroke-purple-"]
+  ) {
+  stroke: var(--light-cool-ink) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class~="bg-sky-400"],
+    [class~="bg-sky-500"],
+    [class~="bg-sky-600"],
+    [class~="bg-sky-700"],
+    [class~="bg-blue-400"],
+    [class~="bg-blue-500"],
+    [class~="bg-blue-600"],
+    [class~="bg-blue-700"],
+    [class~="bg-cyan-400"],
+    [class~="bg-cyan-500"],
+    [class~="bg-cyan-600"],
+    [class~="bg-cyan-700"],
+    [class~="bg-indigo-400"],
+    [class~="bg-indigo-500"],
+    [class~="bg-indigo-600"],
+    [class~="bg-indigo-700"],
+    [class~="bg-violet-500"],
+    [class~="bg-violet-600"],
+    [class~="bg-violet-700"],
+    [class~="bg-purple-500"],
+    [class~="bg-purple-600"],
+    [class~="bg-purple-700"],
+    [class~="bg-fuchsia-500"],
+    [class~="bg-fuchsia-600"],
+    [class~="bg-fuchsia-700"]
+  ) {
+  background-color: var(--light-cool-solid) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class~="hover:bg-sky-400"],
+    [class~="hover:bg-sky-500"],
+    [class~="hover:bg-sky-600"],
+    [class~="hover:bg-sky-700"],
+    [class~="hover:bg-blue-400"],
+    [class~="hover:bg-blue-500"],
+    [class~="hover:bg-blue-600"],
+    [class~="hover:bg-blue-700"],
+    [class~="hover:bg-cyan-400"],
+    [class~="hover:bg-cyan-500"],
+    [class~="hover:bg-cyan-600"],
+    [class~="hover:bg-cyan-700"],
+    [class~="hover:bg-indigo-400"],
+    [class~="hover:bg-indigo-500"],
+    [class~="hover:bg-indigo-600"],
+    [class~="hover:bg-indigo-700"],
+    [class~="hover:bg-violet-500"],
+    [class~="hover:bg-violet-600"],
+    [class~="hover:bg-violet-700"],
+    [class~="hover:bg-purple-500"],
+    [class~="hover:bg-purple-600"],
+    [class~="hover:bg-purple-700"],
+    [class~="hover:bg-fuchsia-500"],
+    [class~="hover:bg-fuchsia-600"],
+    [class~="hover:bg-fuchsia-700"]
+  ):hover {
+  background-color: var(--light-cool-solid) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber))
+  :is(
+    [class~="bg-sky-400"],
+    [class~="bg-sky-500"],
+    [class~="bg-sky-600"],
+    [class~="bg-sky-700"],
+    [class~="bg-blue-400"],
+    [class~="bg-blue-500"],
+    [class~="bg-blue-600"],
+    [class~="bg-blue-700"],
+    [class~="bg-cyan-400"],
+    [class~="bg-cyan-500"],
+    [class~="bg-cyan-600"],
+    [class~="bg-cyan-700"],
+    [class~="bg-indigo-400"],
+    [class~="bg-indigo-500"],
+    [class~="bg-indigo-600"],
+    [class~="bg-indigo-700"],
+    [class~="bg-violet-500"],
+    [class~="bg-violet-600"],
+    [class~="bg-violet-700"],
+    [class~="bg-purple-500"],
+    [class~="bg-purple-600"],
+    [class~="bg-purple-700"],
+    [class~="bg-fuchsia-500"],
+    [class~="bg-fuchsia-600"],
+    [class~="bg-fuchsia-700"],
+    [class~="hover:bg-sky-400"],
+    [class~="hover:bg-sky-500"],
+    [class~="hover:bg-sky-600"],
+    [class~="hover:bg-sky-700"],
+    [class~="hover:bg-blue-400"],
+    [class~="hover:bg-blue-500"],
+    [class~="hover:bg-blue-600"],
+    [class~="hover:bg-blue-700"],
+    [class~="hover:bg-cyan-400"],
+    [class~="hover:bg-cyan-500"],
+    [class~="hover:bg-cyan-600"],
+    [class~="hover:bg-cyan-700"],
+    [class~="hover:bg-indigo-400"],
+    [class~="hover:bg-indigo-500"],
+    [class~="hover:bg-indigo-600"],
+    [class~="hover:bg-indigo-700"],
+    [class~="hover:bg-violet-500"],
+    [class~="hover:bg-violet-600"],
+    [class~="hover:bg-violet-700"],
+    [class~="hover:bg-purple-500"],
+    [class~="hover:bg-purple-600"],
+    [class~="hover:bg-purple-700"],
+    [class~="hover:bg-fuchsia-500"],
+    [class~="hover:bg-fuchsia-600"],
+    [class~="hover:bg-fuchsia-700"]
+  )
+  [class~="text-white"] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber)) [class~="bg-white"] {
+  background-color: var(--surface-0) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber)) [class*="bg-black/30"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="bg-black/35"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="bg-black/40"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="bg-black/55"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="bg-black/70"] {
+  background-color: var(--light-neutral-overlay) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber)) [class*="border-white/8"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="border-white/10"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="border-white/20"] {
+  border-color: var(--glass-border) !important;
+}
+
+html:not(.dark):not(:has(.landing-cyber)) [class*="text-white/35"],
+html:not(.dark):not(:has(.landing-cyber)) [class*="text-white/40"] {
+  color: var(--text-muted) !important;
+}
+
+/* Keep dropdown and listbox geometry consistent across native-backed and
+   purpose-built controls. The shared select component animates with Motion. */
+:where([aria-haspopup="listbox"], [aria-haspopup="menu"], [role="listbox"], [role="menu"]) {
+  border-radius: 0.5rem !important;
+}
+
+:where([role="option"], [role="menuitem"]) {
+  border-radius: 0.375rem !important;
+  transition-property: color, background-color, border-color;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where([role="listbox"], [role="menu"]):not(.averqel-rounded-select-menu) {
+    animation: averqel-dropdown-enter 140ms ease-out both;
+  }
+}
+
+@keyframes averqel-dropdown-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Toasts keep explicit surface and text colors so global light-theme utility
+   normalization cannot put muted dark text on the dark notification surface. */
+.app-toast {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(20, 25, 35, 0.95);
+  color: #f1f5f9;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+}
+
+.app-toast:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.app-toast-title {
+  color: #f1f5f9;
+}
+
+.app-toast-detail {
+  border-color: rgba(255, 255, 255, 0.1);
+  color: rgba(203, 213, 225, 0.8);
+}
+
+.app-toast-dismiss {
+  color: #94a3b8;
+}
+
+.app-toast-dismiss:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.app-toast-badge-success {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.app-toast-badge-error {
+  background: rgba(244, 63, 94, 0.15);
+  color: #fb7185;
+}
+
+.app-toast-badge-loading {
+  background: rgba(14, 165, 233, 0.15);
+  color: #38bdf8;
+}
+
+.app-toast-badge-default {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  color: var(--primary);
+}
+
+html:not(.dark) .app-toast {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.98);
+  color: #0f172a;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+
+html:not(.dark) .app-toast:hover {
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+html:not(.dark) .app-toast .app-toast-title {
+  color: #0f172a;
+}
+
+html:not(.dark) .app-toast .app-toast-detail {
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #475569;
+}
+
+html:not(.dark) .app-toast .app-toast-dismiss {
+  color: #64748b;
+}
+
+html:not(.dark) .app-toast .app-toast-dismiss:hover {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+html:not(.dark) .app-toast .app-toast-badge-success {
+  background: #dcfce7;
+  color: #047857;
+}
+
+html:not(.dark) .app-toast .app-toast-badge-error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+html:not(.dark) .app-toast .app-toast-badge-loading {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+html:not(.dark) .app-toast .app-toast-badge-default {
+  background: var(--light-cool-soft);
+  color: var(--light-cool-ink);
+}
+.deepspace-native-visual .ds-visual-stage {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(0.35rem, 1.6vw, 1rem);
+  background:
+    radial-gradient(ellipse at 82% 10%, rgb(139 92 246 / 9%), transparent 36%),
+    linear-gradient(145deg, rgb(99 102 241 / 3%), transparent 52%);
+}
+
+.deepspace-native-visual .ds-visual-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 16px 30px rgb(22 18 58 / 9%));
+}
+
+.deepspace-native-visual .ds-visual-background {
+  fill: #f7f7fc;
+}
+
+.deepspace-native-visual .ds-visual-panel {
+  fill: rgb(255 255 255 / 79%);
+  stroke: rgb(93 88 130 / 13%);
+  stroke-width: 1;
+}
+
+.deepspace-native-visual .ds-visual-panel-edge {
+  stroke: rgb(255 255 255 / 80%);
+}
+
+.deepspace-native-visual .ds-visual-heading,
+.deepspace-native-visual .ds-visual-title,
+.deepspace-native-visual .ds-visual-value,
+.deepspace-native-visual .ds-visual-copy {
+  fill: #25233c;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.deepspace-native-visual .ds-visual-heading {
+  font-size: 25px;
+  font-weight: 720;
+}
+
+.deepspace-native-visual .ds-visual-title {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.deepspace-native-visual .ds-visual-value {
+  font-size: 25px;
+  font-weight: 750;
+}
+
+.deepspace-native-visual .ds-visual-copy {
+  font-size: 14px;
+}
+
+.deepspace-native-visual .ds-visual-subtitle,
+.deepspace-native-visual .ds-visual-label {
+  fill: #716f88;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.deepspace-native-visual .ds-visual-subtitle {
+  font-size: 13px;
+}
+
+.deepspace-native-visual .ds-visual-label {
+  font-size: 11px;
+}
+
+.deepspace-native-visual .ds-visual-grid {
+  fill: none;
+  stroke: rgb(94 87 133 / 19%);
+  stroke-width: 1;
+}
+
+.deepspace-native-visual .ds-visual-line,
+.deepspace-native-visual .ds-visual-gauge {
+  fill: none;
+  stroke: #7657df;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.deepspace-native-visual .ds-visual-point {
+  fill: #fff;
+  stroke: #7657df;
+  stroke-width: 3;
+}
+
+.deepspace-native-visual .ds-visual-area {
+  fill: rgb(139 92 246 / 18%);
+  stroke: #7657df;
+  stroke-width: 2;
+}
+
+.deepspace-native-visual .ds-visual-glow {
+  filter: blur(20px);
+}
+
+.deepspace-native-visual .ds-visual-connector {
+  fill: none;
+  stroke: #7657df;
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.deepspace-native-visual .ds-visual-element {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: filter 240ms ease, opacity 240ms ease;
+}
+
+.deepspace-native-visual .ds-visual-element:hover {
+  filter: drop-shadow(0 8px 12px rgb(91 72 185 / 17%));
+}
+
+.deepspace-native-visual .ds-visual-mark {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transition: filter 240ms ease, opacity 240ms ease;
+}
+
+.deepspace-native-visual .ds-visual-mark:hover {
+  filter: brightness(1.09) saturate(1.12);
+  opacity: 0.94;
+}
+
+.deepspace-native-visual .ds-visual-enter .ds-visual-element {
+  animation: deepspace-visual-rise 720ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.deepspace-native-visual .ds-visual-enter .ds-visual-element:nth-child(2) { animation-delay: 50ms; }
+.deepspace-native-visual .ds-visual-enter .ds-visual-element:nth-child(3) { animation-delay: 100ms; }
+.deepspace-native-visual .ds-visual-enter .ds-visual-element:nth-child(4) { animation-delay: 150ms; }
+.deepspace-native-visual .ds-visual-enter .ds-visual-element:nth-child(5) { animation-delay: 200ms; }
+
+.deepspace-native-visual .ds-visual-orb {
+  filter: drop-shadow(0 12px 20px rgb(109 77 218 / 24%));
+  animation: deepspace-visual-float 5s ease-in-out infinite alternate;
+}
+
+.deepspace-native-visual .ds-visual-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgb(128 121 157 / 21%);
+  border-radius: 0.7rem;
+  padding: 0.4rem 0.65rem;
+  color: var(--foreground);
+  font-size: 0.7rem;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.deepspace-native-visual .ds-visual-button:hover {
+  transform: translateY(-1px);
+  border-color: rgb(124 92 229 / 45%);
+  background: rgb(124 92 229 / 8%);
+}
+
+.deepspace-native-visual .ds-visual-button-primary {
+  border-color: rgb(124 92 229 / 35%);
+  background: rgb(124 92 229 / 12%);
+}
+
+.dark .deepspace-native-visual .ds-visual-background {
+  fill: #151523;
+}
+
+.dark .deepspace-native-visual .ds-visual-panel {
+  fill: rgb(255 255 255 / 3.5%);
+  stroke: rgb(255 255 255 / 10%);
+}
+
+.dark .deepspace-native-visual .ds-visual-panel-edge { stroke: rgb(255 255 255 / 3.5%); }
+.dark .deepspace-native-visual .ds-visual-heading,
+.dark .deepspace-native-visual .ds-visual-title,
+.dark .deepspace-native-visual .ds-visual-value,
+.dark .deepspace-native-visual .ds-visual-copy { fill: #f4f3ff; }
+.dark .deepspace-native-visual .ds-visual-subtitle,
+.dark .deepspace-native-visual .ds-visual-label { fill: #b5b4c8; }
+.dark .deepspace-native-visual .ds-visual-grid { stroke: rgb(185 180 220 / 16%); }
+
+@keyframes deepspace-visual-rise {
+  from { opacity: 0; filter: blur(4px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes deepspace-visual-float {
+  from { transform: translateY(-3px); }
+  to { transform: translateY(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deepspace-native-visual .ds-visual-enter .ds-visual-element,
+  .deepspace-native-visual .ds-visual-orb {
+    animation: none;
+  }
+}

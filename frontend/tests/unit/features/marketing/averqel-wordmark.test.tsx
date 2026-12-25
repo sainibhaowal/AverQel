@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-import AverQelWordmark from "@/components/ui/AverQelWordmark";
+import AverQelWordmark from "@/components/brand/AverQelWordmark";
 
 it("renders the approved text logo asset with the shared wordmark wrapper", () => {
   render(<AverQelWordmark />);

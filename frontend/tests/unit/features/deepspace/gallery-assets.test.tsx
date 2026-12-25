@@ -11,7 +11,7 @@ const exports = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api", () => api);
-vi.mock("@/lib/client-export", () => exports);
+vi.mock("@/lib/export/client-export", () => exports);
 
 import GalleryBlock, { type GalleryPayload } from "@/app/dashboard/query/_components/GalleryBlock";
 import VisualBlockExport from "@/app/dashboard/deepspace/_components/VisualBlockExport";

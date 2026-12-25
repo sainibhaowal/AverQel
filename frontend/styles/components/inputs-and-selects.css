@@ -1,0 +1,201 @@
+/* Inputs */
+.ui-input,
+input,
+textarea,
+select {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-0) 86%, transparent);
+  color: var(--text-strong);
+  appearance: none;
+  background-image: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+/* A search input placed inside an already bordered shell uses that shell's
+   single outline instead of drawing a second rounded border of its own. */
+.search-shell-input,
+.search-shell-input:focus {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Only native select controls receive a dropdown indicator. Text inputs,
+   search fields, and schedule names must never inherit a repeated chevron. */
+select {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%2364758b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+
+/* Organization controls use an explicit theme chevron so native select
+   indicators cannot collapse, double-paint, or clip inside compact toolbars. */
+.documents-theme-scope select.bg-none {
+  background-image: none;
+}
+
+.documents-theme-scope input[type="checkbox"] {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--border-subtle));
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--surface-0) 88%, transparent);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.documents-theme-scope input[type="checkbox"]::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  transform: scale(0);
+  border-radius: 0.15rem;
+  background: hsl(var(--primary));
+  transition: transform 140ms ease;
+}
+
+.documents-theme-scope input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+/* Textareas are free-form writing surfaces, not dropdowns. Keep the shared
+   input treatment from painting a repeated chevron across message composers. */
+textarea {
+  padding-right: 0;
+  background-image: none !important;
+  background-repeat: no-repeat;
+}
+
+/* Query trace surfaces use deliberate semantic accents in both themes. */
+.query-status-panel,
+.query-thinking-panel {
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border-subtle));
+  background: color-mix(in srgb, var(--surface-1) 92%, var(--primary) 8%);
+}
+
+.query-status-panel .query-status-chip,
+.query-status-panel .query-status-toggle,
+.query-status-panel .query-status-row,
+.query-thinking-panel .query-thinking-toggle,
+.query-thinking-panel .query-thinking-body {
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border-subtle));
+}
+
+.query-status-panel .query-status-chip,
+.query-status-panel .query-status-toggle {
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface-1));
+}
+
+.query-status-panel .query-status-toggle {
+  border-radius: 0.5rem !important;
+}
+
+.query-status-panel > div:last-child {
+  scrollbar-color: color-mix(in srgb, var(--primary) 58%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.query-status-panel > div:last-child::-webkit-scrollbar {
+  width: 7px;
+}
+
+.query-status-panel > div:last-child::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 58%, transparent);
+}
+
+html.dark .query-status-panel,
+html.dark .query-thinking-panel {
+  border-color: color-mix(in srgb, #22d3ee 22%, #26352f);
+  background: color-mix(in srgb, #0b1511 92%, #0e7490 8%);
+}
+
+html.dark .query-status-panel .query-status-chip,
+html.dark .query-status-panel .query-status-toggle,
+html.dark .query-status-panel .query-status-row,
+html.dark .query-thinking-panel .query-thinking-body {
+  border-color: rgba(34, 211, 238, 0.2);
+}
+
+.dark .ui-input,
+.dark input,
+.dark textarea,
+.dark select {
+  background: color-mix(in srgb, var(--surface-1) 90%, transparent);
+}
+
+.dark select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* Keep one dropdown indicator per native select. Some browser/theme
+   combinations otherwise repeat the background chevron across the control. */
+select {
+  background-repeat: no-repeat !important;
+  background-position: right 0.65rem center !important;
+  background-size: 0.9rem !important;
+}
+
+.ui-input::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.ui-input:focus,
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--focus-ring) 75%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 22%, transparent);
+}
+
+.ui-input[data-error="true"],
+input[data-error="true"],
+textarea[data-error="true"] {
+  border-color: color-mix(in srgb, var(--status-danger) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-danger) 20%, transparent);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
+  box-shadow: 0 0 0 1000px color-mix(in srgb, var(--surface-0) 88%, transparent) inset !important;
+  border-color: var(--border-subtle) !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark textarea:-webkit-autofill,
+.dark textarea:-webkit-autofill:hover,
+.dark textarea:-webkit-autofill:focus,
+.dark select:-webkit-autofill,
+.dark select:-webkit-autofill:hover,
+.dark select:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  box-shadow: 0 0 0 1000px color-mix(in srgb, var(--surface-1) 90%, transparent) inset !important;
+}

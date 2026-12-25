@@ -15,7 +15,7 @@ import {
 import type { ComponentType, ReactNode } from "react";
 
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import type { MCPConnection } from "@/lib/mcp-api";
+import type { MCPConnection } from "@/lib/api/mcp-api";
 import {
   formatFailureRate,
   formatLatency,

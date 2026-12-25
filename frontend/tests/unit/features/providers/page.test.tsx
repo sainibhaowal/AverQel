@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import { listProviders, refreshProviderModels, type ProviderConfig } from "@/lib/providers-api";
+import { listProviders, refreshProviderModels, type ProviderConfig } from "@/lib/api/providers-api";
 
 const composioApi = vi.hoisted(() => ({
   getComposioStatus: vi.fn(),
@@ -10,7 +10,7 @@ const composioApi = vi.hoisted(() => ({
 
 import ProvidersSettingsPage from "@/app/dashboard/settings/providers/page";
 
-vi.mock("@/lib/providers-api", () => ({
+vi.mock("@/lib/api/providers-api", () => ({
   listProviders: vi.fn(async () => [
     {
       id: "provider-1",
@@ -160,7 +160,7 @@ vi.mock("react-hot-toast", () => ({
   },
 }));
 
-vi.mock("@/lib/mcp-api", () => composioApi);
+vi.mock("@/lib/api/mcp-api", () => composioApi);
 
 describe("providers settings page", () => {
   it("renders the providers workspace shell", async () => {

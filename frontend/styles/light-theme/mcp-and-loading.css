@@ -1,0 +1,458 @@
+/* Composio MCP marketplace light palette. Keep the cards crisp and readable,
+ * with a lively forest-green action color instead of the legacy sky-blue. */
+html:not(.dark) .mcp-theme-scope .mcp-marketplace-header .dashboard-section-header-accent {
+  background-color: #187750 !important;
+  box-shadow:
+    0 0 0 1px rgba(24, 119, 80, 0.2),
+    0 0 16px rgba(24, 119, 80, 0.18) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-marketplace-header svg.text-cyan-300 {
+  color: #176b4b !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel {
+  --composio-accent: #187750;
+  --composio-accent-hover: #125f41;
+  --composio-accent-ink: #155b40;
+  --composio-border: #cbd9ce;
+  --composio-surface-soft: #f4f8f4;
+  --composio-chip: #e9f1e9;
+  --composio-chip-ink: #385747;
+  color: #285247;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="text-cyan-100"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="text-cyan-200"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="text-cyan-300"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class*="text-cyan-100/"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class*="text-cyan-200/"] {
+  color: var(--composio-accent-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-intro {
+  border-color: #bfd4c5 !important;
+  background: linear-gradient(125deg, #edf6ef, #f7faf6) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-app-card {
+  border-color: var(--composio-border) !important;
+  background: var(--surface-0) !important;
+  box-shadow: 0 3px 12px rgba(35, 74, 51, 0.045);
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-app-card:hover {
+  border-color: #a9c8b2 !important;
+  box-shadow: 0 8px 20px rgba(35, 74, 51, 0.09);
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="border-white/5"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="border-white/10"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="border-white/15"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="border-white/20"] {
+  border-color: var(--composio-border) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="bg-white/[0.03]"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="bg-white/[0.04]"],
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel [class~="bg-white/5"] {
+  background-color: var(--composio-surface-soft) !important;
+}
+
+html:not(.dark)
+  .mcp-theme-scope
+  .mcp-composio-panel
+  [class~="hover:bg-white/5"]:hover:not(:disabled) {
+  background-color: #edf5ef !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-category-tag {
+  background: var(--composio-chip) !important;
+  color: var(--composio-chip-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-auth-tag {
+  border: 1px solid #c5e1ce;
+  background: #e1f1e5 !important;
+  color: #155b40 !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-search {
+  border-color: #bfd1c3 !important;
+  background: var(--surface-0) !important;
+  color: #183d31 !important;
+  box-shadow: inset 0 1px 2px rgba(31, 65, 43, 0.035);
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-search:focus {
+  border-color: var(--composio-accent) !important;
+  box-shadow: 0 0 0 3px rgba(24, 119, 80, 0.15);
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-panel .mcp-composio-connect-button {
+  border: 1px solid #176b4b !important;
+  background: var(--composio-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 5px rgba(24, 119, 80, 0.16);
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-connect-button:hover:not(:disabled) {
+  border-color: var(--composio-accent-hover) !important;
+  background: var(--composio-accent-hover) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-connect-button:focus-visible {
+  outline: 3px solid rgba(24, 119, 80, 0.24);
+  outline-offset: 2px;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-composio-details-dialog {
+  border-color: #b9d1c0 !important;
+  background: var(--surface-0) !important;
+}
+
+html:not(.dark) .dashboard-user-avatar {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 42%, transparent) !important;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.44), transparent 34%),
+    linear-gradient(135deg, var(--light-cool-solid), var(--light-cool-solid) 52%, #059669) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 7px 18px color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+}
+
+/* High-contrast light-theme surfaces for answer confirmations and quoted
+ * research status. These are intentionally more saturated than the general
+ * workspace panels so the state is easy to scan. */
+html:not(.dark) .deepspace-answer-strip {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 34%, transparent) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(207, 250, 254, 0.98),
+    rgba(204, 251, 241, 0.94)
+  ) !important;
+  color: var(--light-cool-ink) !important;
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+}
+
+html:not(.dark) .deepspace-answer-strip .deepspace-answer-icon {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-answer-strip .deepspace-answer-label {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-answer-strip .deepspace-answer-text {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-markdown-blockquote {
+  border-left-color: var(--light-cool-border) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(236, 253, 245, 0.92),
+    rgba(220, 252, 231, 0.82)
+  ) !important;
+  color: var(--light-cool-ink) !important;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--light-cool-ink) 14%, transparent) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-markdown-blockquote p {
+  color: var(--light-cool-ink) !important;
+}
+
+/* MCP approvals use dark-theme amber utilities in shared chat markup. Replace
+ * those pale labels only in light mode so each decision remains easy to read. */
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval {
+  border-color: #ddc778 !important;
+  background: linear-gradient(135deg, #fff8e7, #fffdf7) !important;
+  color: #5c4a2c;
+  box-shadow: 0 10px 28px -24px rgba(120, 82, 15, 0.45) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-icon {
+  border-color: #e2ca78 !important;
+  background: #fff0c2 !important;
+  color: #805608 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-title {
+  color: #704b0b !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-message {
+  color: #5c4c32 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-metadata {
+  color: #765b1b !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-input {
+  border-color: #c9d8ce !important;
+  background: var(--surface-0) !important;
+  color: #385247 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-approve {
+  border: 1px solid #176846 !important;
+  background: #187750 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-approve:hover:not(:disabled) {
+  border-color: #125f41 !important;
+  background: #125f41 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-deny {
+  border-color: #bdcbbf !important;
+  background: #f8fbf8 !important;
+  color: #314b3d !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval-deny:hover:not(:disabled) {
+  background: #edf3ee !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-mcp-approval button:focus-visible {
+  outline: 3px solid rgba(24, 119, 80, 0.25);
+  outline-offset: 2px;
+}
+
+/* Shared AverQel loading animation. Every colored brand path moves into place
+ * while a fine orbit and soft halo keep the wait state active without glare. */
+.averqel-loading {
+  --averqel-loader-accent: #17764e;
+  --averqel-loader-secondary: #8257d7;
+  --averqel-loader-label: var(--muted-foreground, #64748b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  box-sizing: border-box;
+  color: var(--averqel-loader-label);
+}
+
+html.dark .averqel-loading {
+  --averqel-loader-accent: #69d5a4;
+  --averqel-loader-secondary: #ad8af3;
+  --averqel-loader-label: rgba(229, 241, 235, 0.76);
+}
+
+.averqel-loading--page,
+.averqel-loading--section {
+  flex-direction: column;
+  padding: 2rem;
+  text-align: center;
+}
+
+.averqel-loading--page {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: color-mix(in srgb, var(--background, #0b0f0c) 82%, transparent);
+  backdrop-filter: blur(0.4rem);
+}
+
+.averqel-loading--section {
+  align-self: stretch;
+  width: 100%;
+  min-height: 18rem;
+}
+
+.averqel-loading--compact {
+  min-height: 2.5rem;
+  flex-direction: row;
+  gap: 0.8rem;
+}
+
+.averqel-loading--inline {
+  display: inline-flex;
+  width: 1.35rem;
+  height: 1.35rem;
+  min-height: 0;
+  flex: none;
+  padding: 0;
+  vertical-align: middle;
+}
+
+.averqel-loading__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.averqel-loading__visual {
+  position: relative;
+  display: grid;
+  width: 7.25rem;
+  height: 7.25rem;
+  flex: none;
+  place-items: center;
+  isolation: isolate;
+}
+
+.averqel-loading--page .averqel-loading__visual {
+  width: 8.25rem;
+  height: 8.25rem;
+}
+
+.averqel-loading--compact .averqel-loading__visual {
+  width: 2.35rem;
+  height: 2.35rem;
+}
+
+.averqel-loading--inline .averqel-loading__visual {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.averqel-loading__wordmark {
+  display: none;
+  width: 12rem;
+  height: 2.25rem;
+  overflow: visible;
+}
+
+.averqel-loading--page .averqel-loading__wordmark {
+  display: block;
+  width: 14rem;
+  height: 2.6rem;
+}
+
+html.dark .averqel-loading__wordmark-piece--1 {
+  filter: brightness(0) invert(1);
+}
+
+.averqel-loading__halo {
+  position: absolute;
+  z-index: -1;
+  inset: 20%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--averqel-loader-accent) 20%, transparent),
+    color-mix(in srgb, var(--averqel-loader-secondary) 10%, transparent) 48%,
+    transparent 76%
+  );
+  filter: blur(0.35rem);
+  animation: averqel-loader-halo 2.8s ease-in-out infinite;
+}
+
+.averqel-loading__logo {
+  width: 86%;
+  height: 86%;
+  overflow: visible;
+  filter: drop-shadow(
+    0 0.35rem 0.85rem color-mix(in srgb, var(--averqel-loader-accent) 20%, transparent)
+  );
+}
+
+.averqel-loading__piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: averqel-loader-piece 2.8s cubic-bezier(0.3, 0.7, 0.2, 1) infinite;
+  animation-delay: var(--averqel-piece-delay);
+}
+
+.averqel-loading__orbit {
+  position: absolute;
+  inset: 0.14rem;
+  border: 1px solid color-mix(in srgb, var(--averqel-loader-accent) 24%, transparent);
+  border-top-color: var(--averqel-loader-accent);
+  border-right-color: color-mix(in srgb, var(--averqel-loader-secondary) 72%, transparent);
+  border-radius: 50%;
+  animation: averqel-loader-orbit 3.4s linear infinite;
+}
+
+.averqel-loading__orbit-dot {
+  position: absolute;
+  top: -0.22rem;
+  left: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border: 1px solid color-mix(in srgb, var(--averqel-loader-secondary) 74%, white);
+  border-radius: 50%;
+  background: var(--averqel-loader-secondary);
+  box-shadow: 0 0 0.65rem color-mix(in srgb, var(--averqel-loader-secondary) 36%, transparent);
+  transform: translateX(-50%);
+}
+
+.averqel-loading--compact .averqel-loading__orbit {
+  inset: 0.03rem;
+}
+
+.averqel-loading--compact .averqel-loading__orbit-dot {
+  width: 0.32rem;
+  height: 0.32rem;
+  top: -0.16rem;
+}
+
+.averqel-loading__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  border: 0;
+}
+
+@keyframes averqel-loader-piece {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate(var(--averqel-piece-x), var(--averqel-piece-y))
+      rotate(var(--averqel-piece-turn)) scale(0.94);
+  }
+
+  46%,
+  72% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+}
+
+@keyframes averqel-loader-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes averqel-loader-halo {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .averqel-loading__piece,
+  .averqel-loading__orbit,
+  .averqel-loading__halo {
+    animation: none;
+  }
+
+  .averqel-loading__piece {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -28,7 +28,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: authState.user,
     logout: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("@/app/context/AuthContext", () => ({
   }),
 }));
 
-vi.mock("@/app/context/ThemeContext", () => ({
+vi.mock("@/providers/ThemeContext", () => ({
   useTheme: () => ({ theme: "dark", toggleTheme: vi.fn() }),
 }));
 
@@ -47,7 +47,7 @@ vi.mock("@/components/layout/AuthGuard", () => ({
 
 vi.mock("@/components/dashboard/SystemStatus", () => ({ default: () => null }));
 vi.mock("@/components/layout/NotificationCenter", () => ({ default: () => null }));
-vi.mock("@/components/ui/AverQelLogo", () => ({
+vi.mock("@/components/brand/AverQelLogo", () => ({
   default: (props: {
     size?: string;
     iconSrc?: string;

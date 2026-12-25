@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMarketplaceQuery } from "@/lib/mcp-api";
-import { safeExternalUrl } from "@/lib/mcp-api";
+import { buildMarketplaceQuery } from "@/lib/api/mcp-api";
+import { safeExternalUrl } from "@/lib/api/mcp-api";
 
 describe("buildMarketplaceQuery", () => {
   it("omits empty filters so the backend does not reject the request", () => {

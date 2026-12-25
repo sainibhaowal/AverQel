@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, FileCode, FileText, FileType, Flag, ThumbsDown, ThumbsUp } from "lucide-react";
 
 import { fetchWithAuth } from "@/lib/api";
-import { exportToDocx, exportToMarkdown, exportToPDF } from "@/lib/exportUtils";
+import { exportToDocx, exportToMarkdown, exportToPDF } from "@/lib/export/exportUtils";
 
 interface FeedbackActionsProps {
   messageId: string;

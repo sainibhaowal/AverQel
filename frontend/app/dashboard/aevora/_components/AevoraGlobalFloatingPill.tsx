@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Maximize2, Mic, MicOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { AEVORA_IDENTITY_NAME, useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
+import { AEVORA_IDENTITY_NAME, useVoiceAssistant } from "@/providers/VoiceAssistantContext";
 
 export function AevoraGlobalFloatingPill({ isAevoraRoute }: { isAevoraRoute: boolean }) {
   const ctx = useVoiceAssistant();

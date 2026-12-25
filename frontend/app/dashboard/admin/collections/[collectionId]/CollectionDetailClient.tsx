@@ -21,9 +21,6 @@ import {
   Paperclip,
   File as FileIcon,
   Volume2,
-  Lock,
-  Play,
-  Pause,
   Search,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -32,19 +29,17 @@ import { FilePreview } from "@/components/ui/file-preview";
 import { LinkPreview, isValidHttpUrl } from "@/components/ui/link-preview";
 import { MessageBubble } from "@/components/ui/message-bubble";
 import RoundedSelect from "@/components/ui/RoundedSelect";
-const DEFAULT_AVATAR_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23f59e0b"/><stop offset="100%" stop-color="%2310b981"/></linearGradient></defs><circle cx="50" cy="50" r="50" fill="url(%23g)"/><path d="M50 30a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM50 67c-18 0-32 10-32 20v3h64v-3c0-10-14-20-32-20z" fill="%230f172a"/></svg>`;
 import { fetchWithAuth } from "@/lib/api";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import {
   deriveKey,
   encryptMessage,
   decryptMessage,
   encryptFile,
-  decryptFile,
   getSafetyNumber,
   encryptBackup,
   decryptBackup,
-} from "@/lib/crypto";
+} from "@/lib/crypto/crypto";
 import {
   initDb,
   saveLocalMessage,
@@ -61,81 +56,21 @@ import { AnimatePresence, motion } from "framer-motion";
 import { averqelConfirm, averqelPrompt } from "@/components/ui/AverQelDialogHost";
 import { enableCollectionPush } from "@/lib/collection-push";
 
-interface Collection {
-  id: string;
-  name: string;
-  description: string;
-  requester_access_role?: "owner" | "member" | "pending" | null;
-  member_count: number;
-  other_member_email?: string | null;
-  other_member_avatar?: string | null;
-  connection_code?: string;
-  expiry_days?: number;
-  created_at: string;
-  updated_at: string;
-}
 
-interface CollectionPermission {
-  id: string;
-  collection_id: string;
-  user_id: string;
-  user_email?: string | null;
-  user_avatar?: string | null;
-  role: string;
-  created_at: string;
-}
+import {
+  DEFAULT_AVATAR_SVG,
+  extractApiErrorMessage,
+  getCollectionDeviceId,
+  normalizeDocumentItems,
+} from "@/features/admin/collection-detail/helpers";
+import type {
+  Collection,
+  CollectionDetailClientProps,
+  CollectionPermission,
+  DocumentItem,
+} from "@/features/admin/collection-detail/types";
+import { SecureMediaRenderer } from "@/features/admin/collection-detail/SecureMediaRenderer";
 
-interface DocumentItem {
-  document_id: string;
-  filename: string;
-  status: string;
-  created_at: string;
-}
-
-interface DocumentListResponse {
-  items: DocumentItem[];
-}
-
-function normalizeDocumentItems(payload: DocumentListResponse | DocumentItem[] | null | undefined) {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
-  return Array.isArray(payload?.items) ? payload.items : [];
-}
-
-function getCollectionDeviceId(): string {
-  const storageKey = "averqel.collection.device_id";
-  try {
-    const existing = window.localStorage.getItem(storageKey);
-    if (existing && /^[A-Za-z0-9._:-]{8,128}$/.test(existing)) return existing;
-    const next = `browser-${crypto.randomUUID()}`;
-    window.localStorage.setItem(storageKey, next);
-    return next;
-  } catch {
-    return "legacy";
-  }
-}
-
-async function extractApiErrorMessage(res: Response, fallback: string): Promise<string> {
-  try {
-    const data = (await res.json()) as {
-      message?: string;
-      detail?: string;
-      details?: { errors?: Array<{ msg?: string }> };
-    };
-    const validationMessage = data.details?.errors?.[0]?.msg;
-    return data.message || data.detail || validationMessage || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-interface CollectionDetailClientProps {
-  collectionIdProp?: string;
-  onCollectionDeleted?: () => void;
-  activeDrawer?: "documents" | "members" | null;
-  setActiveDrawer?: (drawer: "documents" | "members" | null) => void;
-}
 
 export default function AdminCollectionDetailPage({
   collectionIdProp,
@@ -2598,316 +2533,4 @@ export default function AdminCollectionDetailPage({
       </AnimatePresence>
     </div>
   );
-}
-
-function SecureMediaRenderer({
-  collectionId,
-  msg,
-  cryptoKey,
-  onPreview,
-}: {
-  collectionId: string;
-  msg: any;
-  cryptoKey: CryptoKey | null;
-  onPreview: (url: string, filename: string, mimeType: string) => void;
-}) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [decryptedFilename, setDecryptedFilename] = useState("Secure File");
-  const [decryptedCaption, setDecryptedCaption] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    if (!cryptoKey || !msg.message) return;
-
-    let objectUrl: string | null = null;
-    const loadMedia = async () => {
-      try {
-        let decryptedText = msg.message;
-        if (decryptedText.includes("ciphertext") && cryptoKey) {
-          decryptedText = await decryptMessage(decryptedText, cryptoKey);
-        }
-        const metadata = JSON.parse(decryptedText);
-        const { media_id, filename, mime_type, iv, caption } = metadata;
-
-        if (isMounted) {
-          setDecryptedFilename(filename);
-          if (caption) {
-            setDecryptedCaption(caption);
-          }
-        }
-
-        const res = await fetchWithAuth(
-          `/collections/${collectionId}/chats/media/${media_id}/${filename}`,
-        );
-        if (!res.ok) throw new Error("Fetch media failed");
-        const buffer = await res.arrayBuffer();
-
-        const decryptedBlob = await decryptFile(buffer, iv, mime_type, cryptoKey);
-        const url = URL.createObjectURL(decryptedBlob);
-        if (!isMounted) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        objectUrl = url;
-        if (isMounted) {
-          setBlobUrl(url);
-          setLoading(false);
-        }
-      } catch (err) {
-        console.error("Failed to decrypt/load media:", err);
-        if (isMounted) {
-          setError(true);
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadMedia();
-    return () => {
-      isMounted = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [collectionId, msg.message, cryptoKey]);
-
-  if (loading) {
-    return (
-      <div className="bg-foreground/5 flex animate-pulse items-center gap-2 rounded-xl p-2">
-        <Paperclip size={14} className="animate-spin text-amber-500" />
-        <span className="text-[10px] text-slate-500">Decrypting media...</span>
-      </div>
-    );
-  }
-
-  if (error || !blobUrl) {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-2">
-        <Lock size={14} className="text-red-400" />
-        <span className="text-[10px] text-red-400">Decryption failed</span>
-      </div>
-    );
-  }
-
-  const isImage =
-    msg.media_mime_type?.startsWith("image/") || msg.media_mime_type === "image/svg+xml";
-  const isAudio = msg.media_mime_type?.startsWith("audio/");
-
-  if (isImage) {
-    return (
-      <div className="flex flex-col gap-1.5">
-        <div
-          onClick={() => onPreview(blobUrl, decryptedFilename, msg.media_mime_type || "image/png")}
-          className="border-foreground/5 group relative cursor-pointer overflow-hidden rounded-lg border transition hover:opacity-90"
-        >
-          <img
-            src={blobUrl}
-            alt="Secure upload"
-            className="max-h-[12rem] max-w-full object-cover"
-          />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
-            <span className="text-[10px] font-bold tracking-wider text-white uppercase">
-              Preview Image
-            </span>
-          </div>
-        </div>
-        {decryptedCaption && (
-          <p className="text-foreground/90 text-[11px] leading-relaxed font-normal break-words whitespace-pre-wrap select-text">
-            {decryptedCaption}
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  if (isAudio) {
-    return (
-      <div className="flex flex-col gap-1.5">
-        <div className="py-1">
-          <WaveformAudioPlayer
-            src={blobUrl}
-            onPreviewClick={() =>
-              onPreview(blobUrl, decryptedFilename, msg.media_mime_type || "audio/mp3")
-            }
-          />
-        </div>
-        {decryptedCaption && (
-          <p className="text-foreground/90 text-[11px] leading-relaxed font-normal break-words whitespace-pre-wrap select-text">
-            {decryptedCaption}
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div
-        onClick={() =>
-          onPreview(blobUrl, decryptedFilename, msg.media_mime_type || "application/octet-stream")
-        }
-        className="bg-foreground/5 border-foreground/5 hover:bg-foreground/10 flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border p-2.5 transition"
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <FileIcon size={16} className="shrink-0 text-amber-500" />
-          <div className="min-w-0">
-            <p className="text-foreground truncate text-[11px] font-semibold">
-              {decryptedFilename}
-            </p>
-            <p className="mt-0.5 text-[9px] tracking-widest text-slate-500 uppercase">
-              Secure Document
-            </p>
-          </div>
-        </div>
-        <span className="shrink-0 rounded-md bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold text-amber-500 uppercase">
-          Preview
-        </span>
-      </div>
-      {decryptedCaption && (
-        <p className="text-foreground/90 text-[11px] leading-relaxed font-normal break-words whitespace-pre-wrap select-text">
-          {decryptedCaption}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function WaveformAudioPlayer({ src, onPreviewClick }: { src: string; onPreviewClick: () => void }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [duration, setDuration] = useState(0);
-  const [currentTime, setCurrentTime] = useState(0);
-  const animationRef = useRef<number | null>(null);
-
-  const peaks = useMemo(() => {
-    return Array.from({ length: 40 }, (_, index) => 0.25 + ((index * 17) % 75) / 100);
-  }, []);
-
-  const togglePlay = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(console.error);
-    }
-  };
-
-  const onTimeUpdate = () => {
-    if (!audioRef.current) return;
-    setCurrentTime(audioRef.current.currentTime);
-  };
-
-  const onLoadedMetadata = () => {
-    if (!audioRef.current) return;
-    setDuration(audioRef.current.duration);
-  };
-
-  const onAudioEnded = () => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-  };
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const progress = duration > 0 ? currentTime / duration : 0;
-      const barWidth = canvas.width / peaks.length;
-
-      peaks.forEach((peak, i) => {
-        const x = i * barWidth;
-        const isPlayed = i / peaks.length <= progress;
-
-        let scale = 1;
-        if (isPlaying && Math.abs(i / peaks.length - progress) < 0.1) {
-          scale = 1 + Math.sin(Date.now() * 0.015) * 0.2;
-        }
-
-        const barHeight = canvas.height * peak * scale * 0.8;
-        const y = (canvas.height - barHeight) / 2;
-
-        ctx.fillStyle = isPlayed ? "rgba(16, 185, 129, 0.95)" : "rgba(148, 163, 184, 0.3)";
-        ctx.beginPath();
-        ctx.roundRect(x + 1, y, barWidth - 2, barHeight, 2);
-        ctx.fill();
-      });
-
-      if (isPlaying) {
-        animationRef.current = requestAnimationFrame(draw);
-      } else {
-        peaks.forEach((peak, i) => {
-          const x = i * barWidth;
-          const isPlayed = i / peaks.length <= progress;
-          const barHeight = canvas.height * peak * 0.8;
-          const y = (canvas.height - barHeight) / 2;
-          ctx.fillStyle = isPlayed ? "rgba(16, 185, 129, 0.95)" : "rgba(148, 163, 184, 0.3)";
-          ctx.beginPath();
-          ctx.roundRect(x + 1, y, barWidth - 2, barHeight, 2);
-          ctx.fill();
-        });
-      }
-    };
-
-    draw();
-
-    return () => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    };
-  }, [currentTime, duration, isPlaying, peaks]);
-
-  return (
-    <div className="bg-foreground/[0.03] border-foreground/5 flex max-w-[18rem] min-w-[15rem] items-center gap-3 rounded-2xl border p-3 dark:border-white/5 dark:bg-slate-950/40">
-      <audio
-        ref={audioRef}
-        src={src}
-        onTimeUpdate={onTimeUpdate}
-        onLoadedMetadata={onLoadedMetadata}
-        onEnded={onAudioEnded}
-        className="hidden"
-      />
-      <div className="flex shrink-0 flex-col gap-2">
-        <button
-          type="button"
-          onClick={togglePlay}
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 active:scale-95"
-        >
-          {isPlaying ? (
-            <Pause size={12} className="fill-current text-slate-950" />
-          ) : (
-            <Play size={12} className="ml-0.5 fill-current text-slate-950" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={onPreviewClick}
-          className="bg-foreground/5 border-foreground/10 text-foreground hover:bg-foreground/10 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-[9px] font-black transition active:scale-95"
-        >
-          Open
-        </button>
-      </div>
-      <div className="min-w-0 flex-1">
-        <canvas ref={canvasRef} width={160} height={36} className="block h-9 w-full" />
-        <div className="mt-1 flex items-center justify-between px-1 text-[8px] font-bold tracking-wider text-slate-500 uppercase">
-          <span>{formatTime(currentTime)}</span>
-          <span>{formatTime(duration)}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function formatTime(secs: number): string {
-  if (isNaN(secs)) return "0:00";
-  const m = Math.floor(secs / 60);
-  const s = Math.floor(secs % 60);
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
 }

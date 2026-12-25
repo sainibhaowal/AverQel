@@ -29,7 +29,7 @@ import {
   filterSuggestionItems,
 } from "@blocknote/core";
 import { fetchWithAuth } from "@/lib/api";
-import { useTheme } from "@/app/context/ThemeContext";
+import { useTheme } from "@/providers/ThemeContext";
 import { MathBlock } from "./MathBlock";
 import VisualMarkdownRenderer from "./VisualMarkdownRenderer";
 import { RICH_CONTENT_SLASH_ITEMS, RichContentBlock } from "./RichContentBlock";

@@ -20,7 +20,7 @@ const mockCtx: {
   speakText: vi.fn().mockResolvedValue(undefined),
 };
 
-vi.mock("@/app/context/VoiceAssistantContext", () => ({
+vi.mock("@/providers/VoiceAssistantContext", () => ({
   // Fresh snapshot object per render, mirroring the real provider whose
   // context value changes identity when orb/voice state changes.
   useVoiceAssistant: () => ({ ...mockCtx }),
@@ -33,7 +33,7 @@ vi.mock("@/lib/realtime", () => ({
   },
 }));
 
-import { AutomationAnnouncer } from "@/app/dashboard/automations/_components/AutomationAnnouncer";
+import { AutomationAnnouncer } from "@/features/automations";
 
 function emitAutomationEvent(eventId = "evt-1") {
   act(() => {
