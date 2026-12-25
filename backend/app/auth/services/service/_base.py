@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 
 class AuthServiceMixinBase:
     """Attribute/method stub so mypy resolves cross-mixin references cleanly."""
 
-    db: Any
+    db: Session
     settings: Any
     users: Any
     roles: Any

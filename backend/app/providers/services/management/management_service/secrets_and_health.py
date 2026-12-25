@@ -73,7 +73,9 @@ class SecretsAndHealthMixin(ProviderManagementMixinBase):
                 },
             },
         )
-        refreshed = self.get_provider(tenant_id=tenant_id, provider_config_id=provider.id)
+        refreshed: ProviderConfig = self.get_provider(
+            tenant_id=tenant_id, provider_config_id=provider.id
+        )
         return refreshed
 
     def _ensure_split_reranker_provider(
@@ -102,7 +104,10 @@ class SecretsAndHealthMixin(ProviderManagementMixinBase):
                     },
                 },
             )
-            return self.get_provider(tenant_id=tenant_id, provider_config_id=existing_reranker.id)
+            refreshed_reranker: ProviderConfig = self.get_provider(
+                tenant_id=tenant_id, provider_config_id=existing_reranker.id
+            )
+            return refreshed_reranker
 
         return self._create_managed_sentence_transformer_provider(
             tenant_id=tenant_id,

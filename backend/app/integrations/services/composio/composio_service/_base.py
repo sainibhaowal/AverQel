@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+    from app.integrations.services.connectors.connector_secret_crypto import ConnectorSecretCrypto
 
 
 class ComposioServiceMixinBase:
     """Attribute/method stub so mypy resolves cross-mixin references cleanly."""
 
-    db: Any
+    db: Session
     settings: Any
-    crypto: Any
+    crypto: ConnectorSecretCrypto
 
     def __getattr__(self, name: str) -> Any:
         raise AttributeError(name)

@@ -636,6 +636,7 @@ class ConfigsMixin(ProviderManagementMixinBase):
                 source_provider=mixed_provider,
                 existing_reranker=reranker_provider,
             )
+            assert reranker_provider is not None
             self._migrate_reranking_assignments(
                 tenant_id=tenant_id,
                 from_provider_id=mixed_provider.id,
