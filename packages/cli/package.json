@@ -1,0 +1,17 @@
+{
+  "name": "@averqel/cli",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency self-host operations CLI for AverQel (init, up, stop, restart, status, logs, doctor, backup, restore, update).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "averqel": "./bin/averqel.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "help": "node bin/averqel.mjs --help"
+  }
+}

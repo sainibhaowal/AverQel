@@ -2,6 +2,7 @@
   "name": "averqel-workspace",
   "private": true,
   "scripts": {
+    "cli": "node packages/cli/bin/averqel.mjs",
     "electron": "node scripts/electron.mjs",
     "electron:dev": "node scripts/electron.mjs dev"
   },
