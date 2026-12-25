@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.9.0](https://github.com/sainibhaowal/AverQel/compare/v1.8.0...v1.9.0) (2026-12-24)
+
+
+### New Features
+
+* add OpenUI workspace capabilities ([c92e48b](https://github.com/sainibhaowal/AverQel/commit/c92e48b745a93811e85a8187280db800c89fddb6))
+
+
+### Bug Fixes
+
+* **auth:** persist auth layout and route animated logo asset ([81d03bc](https://github.com/sainibhaowal/AverQel/commit/81d03bc0f934e2399b9e2fbf620be45abc63b56d))
+* **auth:** persist auth layout and route animated logo asset ([47d5fc2](https://github.com/sainibhaowal/AverQel/commit/47d5fc2a2089aac09e75b10387399a488467d1b0))
+* **ci:** wait for green CI and make releases manual ([71ec153](https://github.com/sainibhaowal/AverQel/commit/71ec15372965a4b3627fdcfe5bebb89068baea9a))
+* **ci:** wait for green CI and make releases manual ([271e194](https://github.com/sainibhaowal/AverQel/commit/271e1945abb2adba891b8e7f7c5a22344e1f22af))
+* **deploy:** switch minio compose image to pgsty/silo ([3e9b6d5](https://github.com/sainibhaowal/AverQel/commit/3e9b6d53b56e6e363c8b8052246edb7650c968c5))
+* **deploy:** switch minio compose image to pgsty/silo ([351a726](https://github.com/sainibhaowal/AverQel/commit/351a7268b65a4281223ea3cef9d617b17aa8f871))
+* **e2e:** generate styles in isolated browser server ([f07631d](https://github.com/sainibhaowal/AverQel/commit/f07631d78b8f82d8a259ddf01184bf3ecf6a590a))
+
+
+### Security Changes
+
+* scope Pillow audit exception pending upstream release ([615db11](https://github.com/sainibhaowal/AverQel/commit/615db11db48cc63c839680466b859da2554598e8))
+
 ## [1.8.0](https://github.com/sainibhaowal/AverQel/compare/v1.7.0...v1.8.0) (2026-12-18)
 
 
