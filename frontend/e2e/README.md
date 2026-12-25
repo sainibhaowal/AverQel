@@ -64,6 +64,11 @@ The shared fixture records page errors, console errors, and failed requests as
 JSON evidence without turning intentionally mocked provider failures into
 false test failures.
 
+Authenticated local E2E pages suppress OpenUI Lang's development-only
+inspector. It mounts a separate React root that conflicts with the Next dev
+server's delegated event handling; the app's OpenUI components and user-facing
+controls remain available to the tests.
+
 ## Disposable external validation
 
 External browser runs are disabled unless both variables are supplied:

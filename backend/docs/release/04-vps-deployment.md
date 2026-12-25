@@ -11,10 +11,16 @@ checks again after image publication before connecting to the VPS. If `main`
 moved during a long build, the workflow stops and requires a fresh run.
 
 Release tags are not required for deployment. When a canonical `vX.Y.Z` tag
-points at the selected commit, the images use that version; otherwise the
-workflow uses the immutable label `v0.0.0-main.<sha12>`. Release Please tag
-and GitHub Release creation and desktop package publication remain separate
-from VPS deployment.
+points at the selected commit, the images use that version. For an untagged
+commit, the workflow uses the highest canonical release tag reachable from the
+commit as the base and appends `-main.<sha12>` (for example,
+`v1.8.0-main.499c769da616`). If the commit has no earlier canonical release
+tag, it falls back to `v0.0.0-main.<sha12>`. These immutable identifiers are
+deployment build IDs, not published product releases. The dashboard badge
+shows the base release, `main`, and the short commit SHA; images, API readiness,
+and the deployment manifest retain the full build ID and full SHA. Release
+Please tag and GitHub Release creation and desktop package publication remain
+separate from VPS deployment.
 
 GitHub builds, tests, scans, signs, and publishes the API, worker, and frontend
 images with the selected main-commit version and SHA. The VPS pulls those
@@ -41,13 +47,17 @@ test stack's Bitnami-layout `soldevelo/minio` image (`/bitnami/minio/data`, UID
 ## Readiness, rollback, and cleanup
 
 Compose waits for the API and frontend health checks. The workflow also checks
-the running frontend image ID and metadata, API readiness/version, and public
-API/frontend version and SHA. If deployment fails, it attempts to restore the
-previous image versions when their metadata is available. Orphan containers
-and unused AverQel image tags are removed only after health checks pass. The
-cleanup is scoped to AverQel; it does not run Docker system, builder, image, or
-volume prune commands and does not remove PostgreSQL, Redis, MinIO, or runtime
-data volumes.
+the running frontend image ID and metadata, API readiness/version and SHA, and
+the public frontend deployment manifest at `/dashboard/deployment/<sha>.json`.
+That immutable manifest is baked into the frontend image and confirms the
+public route serves the expected version and commit. The public `/` route
+belongs to the separate landing site and is not used as the Docker app
+deployment check. If deployment fails, it attempts to restore the previous
+image versions when their metadata is available. Orphan containers and unused
+AverQel image tags are removed only after health checks pass. The cleanup is
+scoped to AverQel; it does not run Docker system, builder, image, or volume
+prune commands and does not remove PostgreSQL, Redis, MinIO, or runtime data
+volumes.
 
 Before SSH deployment, the workflow starts the built frontend image in an
 isolated container and requires its homepage to return HTTP 2xx through both

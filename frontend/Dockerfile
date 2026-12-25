@@ -23,7 +23,10 @@ ENV NEXT_PUBLIC_APP_VERSION=${GIT_VERSION}
 ENV NEXT_PUBLIC_GIT_SHA=${GIT_SHA}
 ENV NEXT_PUBLIC_BUILD_TIMESTAMP=${BUILD_TIMESTAMP}
 ENV NEXT_PUBLIC_DESKTOP_DOWNLOAD_BASE_URL=${DESKTOP_DOWNLOAD_BASE_URL}
-RUN pnpm build
+RUN mkdir -p public/dashboard/deployment \
+    && printf '{"version":"%s","git_sha":"%s"}\n' "$GIT_VERSION" "$GIT_SHA" \
+      > "public/dashboard/deployment/${GIT_SHA}.json" \
+    && pnpm build
 
 FROM node:22-alpine AS runner
 

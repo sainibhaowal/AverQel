@@ -3,7 +3,7 @@
 import Image from "next/image";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { X, Minus, Square, Copy } from "lucide-react";
-import { APP_VERSION } from "@/lib/release";
+import { APP_VERSION_LABEL } from "@/lib/release";
 import AverQelWordmark from "@/components/brand/AverQelWordmark";
 
 export default function TitleBar() {
@@ -69,7 +69,7 @@ export default function TitleBar() {
         />
         <AverQelWordmark size="footer" />
         <span className="text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
-          {APP_VERSION}
+          {APP_VERSION_LABEL}
         </span>
       </div>
 

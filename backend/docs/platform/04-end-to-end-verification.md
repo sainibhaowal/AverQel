@@ -102,12 +102,13 @@ curl -fsS http://127.0.0.1:1000/api/v1/health/live
 curl -fsS http://127.0.0.1:1000/api/v1/health/ready
 ```
 
-For the local Caddy gateway, `/` and the main app routes, including root Next.js
-prefetch requests, must route to the Docker frontend on port `1030`. Public
-logos under `/providers/*`, `/AverQel Logo/*`, and Aevora assets route there
-alongside `/_next/*` and other app assets. The standalone landing site remains
-on host port `1035` for `/web-assets/*` and unmatched paths; if that process is
-stopped, those requests fail while Docker app routes continue to work.
+For the local Caddy gateway, app routes such as `/auth/*`, `/dashboard/*`,
+`/documentation/*`, `/legal/*`, and `/share/*` route to the Docker frontend on
+port `1030`. Public logos under `/providers/*`, `/AverQel Logo/*`, and Aevora
+assets route there alongside `/_next/*` and other app assets. The origin root
+`/` and unmatched paths belong to the standalone landing site on host port
+`1035`; `/web-assets/*` also routes there. If that process is stopped, landing
+site requests fail while Docker app routes can continue to work.
 
 Do not run application tests from an API image that intentionally excludes
 `backend/tests`; run pytest from the repository checkout or a dedicated test

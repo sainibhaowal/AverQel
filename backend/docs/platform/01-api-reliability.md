@@ -18,10 +18,21 @@ Available environment settings:
   counting failed probes. This accommodates cold starts that load the app and
   run schema checks before `/api/v1/health/live` can respond; it does not make
   an unhealthy API healthy after the startup period.
-- `AKS_DATABASE_POOL_SIZE` / `AKS_DATABASE_MAX_OVERFLOW`: database connections
-  available to each process. Production defaults are 8 + 4, deliberately
-  bounded so the API, worker, and scheduler cannot exhaust PostgreSQL's
-  connection budget together.
+- `AKS_API_DATABASE_POOL_SIZE` / `AKS_API_DATABASE_MAX_OVERFLOW`: production
+  Compose settings for the API only. Defaults are 12 + 8 connections per API
+  worker so dashboard reads have room alongside DeepSpace streams. With the
+  default two API workers, the API can open at most 40 connections. Worker and
+  scheduler processes keep the smaller global defaults of 8 + 4 each.
+- `AKS_DATABASE_POOL_SIZE` / `AKS_DATABASE_MAX_OVERFLOW`: per-process pool
+  settings for worker and scheduler services. Account for each service's
+  process concurrency when estimating total use. Keep the combined API,
+  worker, scheduler, and administration budget below PostgreSQL's
+  `max_connections` with room for maintenance and recovery.
+- The VPS deployment checks the API container's effective pool size and
+  overflow after Compose has started it. It reports a mismatch and fails the
+  deployment health gate rather than silently accepting a smaller configured
+  pool. The API connection ceiling is
+  `AKS_API_WORKERS * (AKS_API_DATABASE_POOL_SIZE + AKS_API_DATABASE_MAX_OVERFLOW)`.
 - `AKS_DATABASE_POOL_TIMEOUT_SECONDS`: maximum wait for a database connection.
   Defaults to 4 seconds, so pool exhaustion returns a traceable 503 rather
   than becoming the browser's 30-second timeout.
