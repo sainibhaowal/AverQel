@@ -19,6 +19,10 @@ const { CodexDesktopRuntime } = require("./codex-runtime.cjs");
 const { registerCodexIpcHandlers } = require("./codex-ipc.cjs");
 const { LocalRuntime } = require("./local-runtime.cjs");
 const { registerLocalRuntimeIpcHandlers } = require("./local-runtime-ipc.cjs");
+const {
+  openSafeExternal,
+  registerWindowAndWorkspaceIpcHandlers,
+} = require("./quick-spotlight.cjs");
 
 let mainWindow;
 let quickPopupWindow;
@@ -45,7 +49,7 @@ function isTrustedUrl(rawUrl) {
 
 function appStartUrl() {
   if (!app.isPackaged) {
-    return process.env.ELECTRON_START_URL || "https://localhost";
+    return process.env.ELECTRON_START_URL || "http://127.0.0.1:1030";
   }
   return process.env.ELECTRON_PRODUCTION_URL || "https://averqel.com";
 }
@@ -61,6 +65,14 @@ function isAverQelRenderer(rawUrl) {
 function isAverQelSender(event) {
   return event.sender === mainWindow?.webContents
     && isAverQelRenderer(event.senderFrame?.url ?? "");
+}
+
+function isAverQelWindowSender(event) {
+  const sender = event.sender;
+  const isKnownWindow =
+    (mainWindow && !mainWindow.isDestroyed() && sender === mainWindow.webContents) ||
+    (quickPopupWindow && !quickPopupWindow.isDestroyed() && sender === quickPopupWindow.webContents);
+  return Boolean(isKnownWindow) && isAverQelRenderer(event.senderFrame?.url ?? "");
 }
 
 function allowedOAuthStartOrigins() {
@@ -140,7 +152,7 @@ function createWindow() {
       return { action: "deny" };
     }
     if (!isTrustedUrl(url)) {
-      void shell.openExternal(url);
+      openSafeExternal(shell, url);
     }
     return { action: "deny" };
   });
@@ -156,7 +168,7 @@ function createWindow() {
     if (handleOAuthStartNavigation(event, url)) return;
     if (!isTrustedUrl(url)) {
       event.preventDefault();
-      void shell.openExternal(url);
+      openSafeExternal(shell, url);
     }
   });
 
@@ -205,6 +217,19 @@ function toggleQuickPopup() {
       sandbox: true,
     },
   });
+  quickPopupWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (!isTrustedUrl(url)) {
+      openSafeExternal(shell, url);
+    }
+    return { action: "deny" };
+  });
+  quickPopupWindow.webContents.on("will-navigate", (event, url) => {
+    if (handleOAuthStartNavigation(event, url)) return;
+    if (!isTrustedUrl(url)) {
+      event.preventDefault();
+      openSafeExternal(shell, url);
+    }
+  });
   quickPopupWindow.on("blur", () => {
     if (quickPopupWindow && !quickPopupWindow.isDestroyed()) {
       quickPopupWindow.hide();
@@ -219,26 +244,16 @@ function toggleQuickPopup() {
 
 const hasSingleInstanceLock = registerAppLifecycle({ app, showWindow });
 
-ipcMain.handle("window:minimize", () => mainWindow?.minimize());
-ipcMain.handle("window:close", () => mainWindow?.close());
-ipcMain.handle("window:toggle-maximize", () => {
-  if (!mainWindow) return false;
-  if (mainWindow.isMaximized()) mainWindow.unmaximize();
-  else mainWindow.maximize();
-  return mainWindow.isMaximized();
-});
-ipcMain.handle("window:is-maximized", () => Boolean(mainWindow?.isMaximized()));
-ipcMain.handle("workspace:toggle-quick-popup", () => toggleQuickPopup());
-ipcMain.handle("open-external", (_event, rawUrl) => {
-  if (typeof rawUrl !== "string") return false;
-  try {
-    const url = new URL(rawUrl);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-    void shell.openExternal(url.toString());
-    return true;
-  } catch {
-    return false;
-  }
+registerWindowAndWorkspaceIpcHandlers({
+  ipcMain,
+  getMainWindow: () => mainWindow,
+  getQuickPopupWindow: () => quickPopupWindow,
+  isAverQelSender,
+  isAverQelWindowSender,
+  toggleQuickPopup,
+  showMainWindow: showWindow,
+  getAppOrigin: appStartUrl,
+  shell,
 });
 registerCodexIpcHandlers({
   ipcMain,
