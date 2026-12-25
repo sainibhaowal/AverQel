@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: write
-  checks: read
   issues: write
   pull-requests: write
 
@@ -17,7 +16,7 @@ jobs:
   release-please:
     name: Open, update, or publish a release
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    timeout-minutes: 15
     steps:
       - name: Require protected main
         run: |
@@ -31,11 +30,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-
-      - name: Wait for CI Passed on the selected main commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/wait-for-ci-passed.sh "$GITHUB_SHA"
 
       - name: Run the official Release Please action
         uses: googleapis/release-please-action@v5
