@@ -206,7 +206,7 @@ def test_allow_llm_usage_in_memory_fallback(monkeypatch: pytest.MonkeyPatch) -> 
 
     service = AnswerService("no-result", get_settings())
     monkeypatch.setattr(
-        "app.query.services.generation.answer_service.get_redis_client",
+        "app.query.services.generation.answer_service.circuit_and_cache.get_redis_client",
         lambda: (_ for _ in ()).throw(RuntimeError("down")),
     )
     tenant = UUID("11111111-1111-7111-8111-111111111111")
@@ -218,7 +218,7 @@ def test_allow_llm_usage_in_memory_fallback(monkeypatch: pytest.MonkeyPatch) -> 
     get_settings.cache_clear()
     service = AnswerService("no-result", get_settings())
     monkeypatch.setattr(
-        "app.query.services.generation.answer_service.get_redis_client",
+        "app.query.services.generation.answer_service.circuit_and_cache.get_redis_client",
         lambda: (_ for _ in ()).throw(RuntimeError("down")),
     )
     assert service._allow_llm_usage(tenant_id=tenant, estimated_input_tokens=10) is True

@@ -80,7 +80,11 @@ def test_temporary_gallery_asset_is_private_and_can_be_retained(
         def stream(self, *args, **kwargs):
             return FakeResponse()
 
+    from app.deepspace.api.library import assets_and_versions as library_assets_module
+
     monkeypatch.setattr(library_api.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(library_assets_module, "_validate_remote_asset_url", lambda value: value)
+    monkeypatch.setattr(library_assets_module, "_ensure_storage_capacity", lambda **kwargs: None)
     monkeypatch.setattr(library_api, "_validate_remote_asset_url", lambda value: value)
     monkeypatch.setattr(library_api, "_ensure_storage_capacity", lambda **kwargs: None)
     monkeypatch.setattr(

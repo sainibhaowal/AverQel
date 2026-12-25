@@ -926,6 +926,15 @@ async def test_library_miss_does_not_stop_requested_web_research(monkeypatch):
         def list_workspace_entries(self, *args, **kwargs):
             return []
 
+    from app.deepspace.services.chat.chat_service import service as chat_service_service_module
+
+    monkeypatch.setattr(
+        chat_service_service_module, "ProviderRegistry", _ToolRegistryWithLibraryCall
+    )
+    monkeypatch.setattr(
+        chat_service_service_module, "ProviderSelectionService", _MockSelectionService
+    )
+    monkeypatch.setattr(chat_service_service_module, "DeepSpaceTaskLoopStore", _MockTaskStore)
     monkeypatch.setattr(chat_service_module, "ProviderRegistry", _ToolRegistryWithLibraryCall)
     monkeypatch.setattr(chat_service_module, "ProviderSelectionService", _MockSelectionService)
     monkeypatch.setattr(chat_service_module, "DeepSpaceTaskLoopStore", _MockTaskStore)
