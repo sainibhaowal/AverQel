@@ -41,9 +41,9 @@ def test_release_please_opens_reviewed_release_pr_from_main() -> None:
     text = _read(".github/workflows/release-please.yml")
     assert set(workflow["on"]) == {"workflow_dispatch"}
     assert "push" not in workflow["on"]
-    assert workflow["permissions"]["checks"] == "read"
+    assert "checks" not in workflow["permissions"]
     assert "refs/heads/main" in text
-    assert "wait-for-ci-passed.sh" in text
+    assert "wait-for-ci-passed.sh" not in text
     assert "if" not in workflow["jobs"]["release-please"]
     assert "googleapis/release-please-action@v5" in text
     assert "release-please-config.json" in text
