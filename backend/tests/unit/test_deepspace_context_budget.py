@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.deepspace.services.context_budget import AdaptiveContextBudget
+from app.deepspace.services.context.context_budget import AdaptiveContextBudget
 
 
 def test_budget_protects_policy_schema_user_and_output_before_optional_context() -> None:

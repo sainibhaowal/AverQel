@@ -8,9 +8,9 @@ import pytest
 
 from app.providers.repositories.health_checks import ProviderHealthChecksRepository
 from app.providers.repositories.model_cache import ProviderModelCacheRepository
-from app.providers.services.models_service import ProviderModelsService
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.types import HealthCheckResult, ProviderModelInfo
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.catalog.models_service import ProviderModelsService
+from app.providers.services.core.types import HealthCheckResult, ProviderModelInfo
 
 pytestmark = pytest.mark.unit_no_db
 

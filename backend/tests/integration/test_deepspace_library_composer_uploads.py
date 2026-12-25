@@ -9,8 +9,8 @@ from sqlalchemy import select
 
 from app.core.errors import ApiError
 from app.deepspace.api.library import LibraryUploadCreate, create_library_upload
-from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
-from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.library.library_upload import DeepSpaceLibraryUpload
+from app.deepspace.models.library.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.workers import library_uploads as upload_workers
 from app.infra.database.session import (

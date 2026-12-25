@@ -5,7 +5,7 @@
 The workspace module owns **four** dedicated tables (the fourth,
 `workspace_briefing_snapshots`, was added after the original three). Memory
 persistence reuses the DeepSpace `agent_memory` and `agent_memory_preferences`
-tables (see `app/deepspace/models/agent_memory.py`). Briefing schedules are
+tables (see `app/deepspace/models/memory/agent_memory.py`). Briefing schedules are
 not a workspace table: they are `deepspace_schedules` rows with
 `kind="daily_briefing"` (see §Migration).
 

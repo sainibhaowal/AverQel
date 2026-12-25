@@ -14,19 +14,19 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
-from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge
-from app.deepspace.services.mcp_tool_broker import MCPToolBroker
+from app.deepspace.services.tools.mcp_bridge import DeepSpaceMCPBridge
+from app.deepspace.services.tools.mcp_tool_broker import MCPToolBroker
 from app.infra.database.session import set_db_tenant_context, set_db_user_context
 from app.integrations.catalog.mcp_official_providers import CURATED_MCP_CATALOG_SOURCE
 from app.integrations.models.composio_credential import ComposioCredential
 from app.integrations.models.mcp_connection_policy import MCPConnectionPolicy
 from app.integrations.models.mcp_server import MCPRegistryEntry, MCPServer
-from app.integrations.services.composio_service import (
+from app.integrations.services.composio.composio_service import (
     ComposioConfigurationError,
     ComposioService,
     composio_user_id,
 )
-from app.integrations.services.mcp_runtime import MCPConnectorRuntime
+from app.integrations.services.mcp.mcp_runtime import MCPConnectorRuntime
 from tests.conftest import SeededUser
 
 
@@ -62,7 +62,7 @@ def test_composio_key_is_user_managed_encrypted_and_isolated(
         ("user",),
     )
     monkeypatch.setattr(
-        "app.integrations.services.composio_service._sdk",
+        "app.integrations.services.composio.composio_service.connections._sdk",
         lambda _api_key: SimpleNamespace(
             _client=SimpleNamespace(
                 toolkits=SimpleNamespace(list=lambda **_kwargs: SimpleNamespace(items=[]))
@@ -188,7 +188,9 @@ def test_composio_key_validation_returns_actionable_auth_error_without_leaking_k
     def reject_key(_api_key: str) -> None:
         raise _UnauthorizedError("sensitive upstream response")
 
-    monkeypatch.setattr("app.integrations.services.composio_service._sdk", reject_key)
+    monkeypatch.setattr(
+        "app.integrations.services.composio.composio_service.connections._sdk", reject_key
+    )
     project_key = "composio-test-invalid-project-key"
 
     response = client.put(

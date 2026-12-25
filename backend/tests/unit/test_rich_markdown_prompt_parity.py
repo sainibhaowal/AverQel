@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.deepspace.services.chat_service import DEEPSPACE_RESPONSE_FORMAT_POLICY
-from app.query.services.prompt_templates import PromptTemplates
+from app.deepspace.services.chat.chat_service import DEEPSPACE_RESPONSE_FORMAT_POLICY
+from app.query.services.generation.prompt_templates import PromptTemplates
 from app.voice.api.aevora import AEVORA_SYSTEM_IDENTITY
 from app.voice.services.pipeline_runtime import PIPELINE_NARRATION_INSTRUCTION
 

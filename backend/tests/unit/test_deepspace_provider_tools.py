@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 
-from app.providers.services.anthropic_provider import AnthropicProvider
-from app.providers.services.base import ProviderRequestError
-from app.providers.services.google_provider import GoogleProvider
-from app.providers.services.types import ChatGenerateRequest
+from app.providers.services.adapters.anthropic_provider import AnthropicProvider
+from app.providers.services.adapters.google_provider import GoogleProvider
+from app.providers.services.core.base import ProviderRequestError
+from app.providers.services.core.types import ChatGenerateRequest
 
 TOOL = {
     "type": "function",

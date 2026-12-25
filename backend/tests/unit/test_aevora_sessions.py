@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.message import Message
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.message import Message
 from app.voice.services import aevora_sessions as aevora_sessions_module
 from app.voice.services.aevora_sessions import AevoraSessionStore
 from app.voice.services.aevora_workspace import AevoraWorkspaceService
@@ -312,8 +312,8 @@ def test_provider_voice_options_does_not_409_under_concurrent_or_busy_discovery(
 
     import app.providers.api.router as providers_api
     from app.auth.dependencies import AuthContext
-    from app.providers.services.models_service import _MODEL_DISCOVERY_GATE
-    from app.providers.services.voice_api_provider import VoiceApiProvider
+    from app.providers.services.adapters.voice_api_provider import VoiceApiProvider
+    from app.providers.services.catalog.models_service import _MODEL_DISCOVERY_GATE
 
     providers_api._VOICE_OPTIONS_CACHE.clear()
     tenant_id = uuid.uuid4()
@@ -358,8 +358,24 @@ def test_provider_voice_options_does_not_409_under_concurrent_or_busy_discovery(
             return [{"id": "v1", "label": "Cartesia Voice"}]
         return [{"id": "Aoede", "label": "Aoede"}]
 
-    monkeypatch.setattr(providers_api, "ProviderManagementService", _FakeMgmt)
-    monkeypatch.setattr(providers_api, "ProviderSecretService", _FakeSecretSvc)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "ProviderManagementService"):
+            monkeypatch.setattr(_pm, "ProviderManagementService", _FakeMgmt)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "ProviderSecretService"):
+            monkeypatch.setattr(_pm, "ProviderSecretService", _FakeSecretSvc)
     monkeypatch.setattr(VoiceApiProvider, "list_voice_personas", _fake_personas)
 
     auth = AuthContext(

@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.infra.database.session import set_db_tenant_context
 from app.integrations.models.mcp_server import MCPEvent, MCPOAuthToken, MCPServer
-from app.integrations.services import mcp_oauth_service
-from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
-from app.integrations.services.mcp_oauth_service import MCPServerOAuthService
+from app.integrations.services.connectors.connector_secret_crypto import ConnectorSecretCrypto
+from app.integrations.services.mcp import mcp_oauth_service
+from app.integrations.services.mcp.mcp_oauth_service import MCPServerOAuthService
 from tests.conftest import SeededUser
 
 
@@ -65,7 +65,7 @@ def test_static_provider_oauth_encrypts_pending_data_and_captures_identity(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        "app.integrations.services.mcp_endpoint_security.resolve_public_addresses",
+        "app.integrations.services.mcp.mcp_endpoint_security.resolve_public_addresses",
         lambda _host, _port: ("8.8.8.8",),
     )
     seeded = seed_user(

@@ -1,4 +1,4 @@
-from app.providers.services.context_window import resolve_verified_context_window
+from app.providers.services.utils.context_window import resolve_verified_context_window
 
 
 def test_gpt_oss_context_window_is_available_for_live_context_meter() -> None:

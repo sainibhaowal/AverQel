@@ -13,13 +13,13 @@ from app.auth.schemas.capabilities import (
     SystemLimits,
 )
 from app.core.config import Settings, get_settings
-from app.deepspace.services.stt_service import list_local_stt_models
-from app.deepspace.services.tts_service import list_local_tts_models
+from app.deepspace.services.voice.stt_service import list_local_stt_models
+from app.deepspace.services.voice.tts_service import list_local_tts_models
 from app.infra.database.session import get_db, set_db_tenant_context
 from app.ingestion.services.extractors.router import ExtractorRouter
 from app.providers.repositories.configs import ProviderConfigsRepository
-from app.providers.services.voice_api_provider import VOICE_PROVIDER_TYPES
-from app.voice.services.aevora.webrtc_transport import is_webrtc_available
+from app.providers.services.adapters.voice_api_provider import VOICE_PROVIDER_TYPES
+from app.voice.services.aevora.transport.webrtc_transport import is_webrtc_available
 
 logger = logging.getLogger(__name__)
 

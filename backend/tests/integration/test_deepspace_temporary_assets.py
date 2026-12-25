@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.deepspace.api import library as library_api
-from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.library.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
-from app.deepspace.services.temporary_assets import cleanup_expired_temporary_assets
+from app.deepspace.services.library.temporary_assets import cleanup_expired_temporary_assets
 from app.infra.database.session import set_db_tenant_context
 from app.storage.models.storage_cleanup import StorageCleanupJob
 from app.storage.services.storage_service import StoredObject
@@ -80,7 +80,11 @@ def test_temporary_gallery_asset_is_private_and_can_be_retained(
         def stream(self, *args, **kwargs):
             return FakeResponse()
 
+    from app.deepspace.api.library import assets_and_versions as library_assets_module
+
     monkeypatch.setattr(library_api.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(library_assets_module, "_validate_remote_asset_url", lambda value: value)
+    monkeypatch.setattr(library_assets_module, "_ensure_storage_capacity", lambda **kwargs: None)
     monkeypatch.setattr(library_api, "_validate_remote_asset_url", lambda value: value)
     monkeypatch.setattr(library_api, "_ensure_storage_capacity", lambda **kwargs: None)
     monkeypatch.setattr(

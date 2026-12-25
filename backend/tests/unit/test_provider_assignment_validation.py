@@ -6,7 +6,7 @@ import pytest
 
 from app.core.errors import ApiError
 from app.providers.models.config import ProviderConfig
-from app.providers.services.management_service import ProviderManagementService
+from app.providers.services.management.management_service import ProviderManagementService
 
 
 def _provider(**overrides: object) -> ProviderConfig:

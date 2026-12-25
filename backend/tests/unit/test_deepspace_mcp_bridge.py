@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
-from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge, DeepSpaceMCPTool
-from app.deepspace.services.mcp_tool_broker import MCPToolBroker
+from app.deepspace.services.tools.mcp_bridge import DeepSpaceMCPBridge, DeepSpaceMCPTool
+from app.deepspace.services.tools.mcp_tool_broker import MCPToolBroker
 
 
 class _Result:

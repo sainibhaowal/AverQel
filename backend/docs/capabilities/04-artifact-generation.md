@@ -34,8 +34,8 @@ flowchart LR
 ## 2. Exact implementation
 
 1. Assistant tool: `artifact_create` in
-   `backend/app/deepspace/services/chat_service.py`.
-2. Job model: `backend/app/deepspace/models/artifact_job.py`.
+   `backend/app/deepspace/services/chat/chat_service.py`.
+2. Job model: `backend/app/deepspace/models/library/artifact_job.py`.
 3. Job API: `POST/GET /api/v1/deepspace/artifacts/jobs` in
    `backend/app/deepspace/api/artifacts.py`.
 4. Worker: `create_artifact_task` in

@@ -1,6 +1,6 @@
 import pytest
 
-from app.deepspace.services.runtime_transitions import RuntimePhase, transition_checkpoint
+from app.deepspace.services.runtime.runtime_transitions import RuntimePhase, transition_checkpoint
 
 
 def test_transition_checkpoint_is_sanitized_and_validated() -> None:

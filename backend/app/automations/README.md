@@ -60,10 +60,10 @@ queue `deepspace`:
 ## Dependencies
 - Imports: `app.auth.dependencies`, `app.core.config`/`errors`, `app.infra.database.session`,
   `app.infra.worker.celery_app`, `app.deepspace` (Conversation model, `run_deepspace_task`),
-  `app.query.services.service.QueryService`, `app.integrations.services.composio_service`,
+  `app.query.services.orchestration.service.QueryService`, `app.integrations.services.composio.composio_service`,
   `app.realtime.event_bus`, `app.system.services` (`cache_service`, `user_notifications`).
 - Imported by: `app/main.py`, `app/infra/worker/celery_app.py`, `app/infra/database/model_registry.py`,
-  `app/deepspace/workers/{tasks,schedules}.py`, `app/integrations/services/composio_service.py`,
+  `app/deepspace/workers/{tasks,schedules}.py`, `app/integrations/services/composio/composio_service.py`,
   `app/workspace/agent_tools.py`, `app/workspace/briefing_openui/enrichment.py`.
 - External: Composio (triggers, webhooks), Redis, Celery, optional LLM for drafting/speech.
 - Settings used: `redis_url`, `averqel_public_origin` (no dedicated automation settings found).

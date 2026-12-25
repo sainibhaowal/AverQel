@@ -35,8 +35,8 @@ from app.documents.repositories.chunks import ChunksRepository
 from app.documents.repositories.data_deletions import DataDeletionsRepository
 from app.documents.services.deletion_service import DeletionService
 from app.infra.database import session as session_module
-from app.ingestion.services.chunking_service import ChunkingService
-from app.ingestion.services.parser_service import ParserService
+from app.ingestion.services.parsing.parser_service import ParserService
+from app.ingestion.services.pipeline.chunking_service import ChunkingService
 from app.ingestion.services.security.malware_scan_service import MalwareScanService
 from app.observability.api import health as health_api
 from app.query.api import queries as queries_api
@@ -696,7 +696,7 @@ def test_parser_chunking_malware_branches(monkeypatch: pytest.MonkeyPatch) -> No
         parser.parse_bytes(filename="x.bin", content_type="application/octet-stream", payload=b"x")
 
     monkeypatch.setattr(
-        "app.ingestion.services.parser_service.PdfReader",
+        "app.ingestion.services.parsing.parser_service.PdfReader",
         lambda _bio: (_ for _ in ()).throw(RuntimeError("pdf")),
     )
     with pytest.raises(ApiError):
@@ -707,14 +707,14 @@ def test_parser_chunking_malware_branches(monkeypatch: pytest.MonkeyPatch) -> No
             return "abcdef"
 
     monkeypatch.setattr(
-        "app.ingestion.services.parser_service.PdfReader",
+        "app.ingestion.services.parsing.parser_service.PdfReader",
         lambda _bio: SimpleNamespace(pages=[_Page(), _Page()]),
     )
     with pytest.raises(ApiError):
         parser.parse_bytes(filename="x.pdf", content_type="application/pdf", payload=b"x")
 
     monkeypatch.setattr(
-        "app.ingestion.services.parser_service.PdfReader",
+        "app.ingestion.services.parsing.parser_service.PdfReader",
         lambda _bio: SimpleNamespace(pages=[_Page()]),
     )
     with pytest.raises(ApiError):

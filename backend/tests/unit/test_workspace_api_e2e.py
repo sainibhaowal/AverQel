@@ -14,9 +14,9 @@ from sqlalchemy.pool import StaticPool
 
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.deepspace.memory.service import MemoryService
-from app.deepspace.models.agent_memory import AgentMemory
-from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.memory.agent_memory import AgentMemory
+from app.deepspace.models.memory.agent_memory_preferences import AgentMemoryPreferences
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 from app.infra.database.base import Base
 from app.infra.database.session import get_db
 from app.main import app

@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.auth.dependencies import AuthContext
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 from app.infra.database.base import Base
 from app.notifications.models.user_notification import UserNotification
 from app.workspace.agent_tools import execute_workspace_tool
@@ -470,7 +470,7 @@ async def test_agent_tool_briefing_get_briefing_default():
 
 def test_native_tool_registry_contains_briefing_schedule():
     """The DeepSpace native tool registry includes workspace_briefing (unified)."""
-    from app.deepspace.services.chat_service import NATIVE_TOOL_REGISTRY
+    from app.deepspace.services.chat.chat_service import NATIVE_TOOL_REGISTRY
 
     assert NATIVE_TOOL_REGISTRY.contains("workspace_briefing")
     assert not NATIVE_TOOL_REGISTRY.contains("workspace_briefing_schedule")

@@ -6,13 +6,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import text
 
-from app.deepspace.models.agent_activity import AgentActivity
+from app.deepspace.models.runtime.agent_activity import AgentActivity
 from app.infra.database.session import get_session_factory
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.integration import Integration
-from app.integrations.services.connector_orchestrator import ConnectorOrchestrator
-from app.integrations.services.health_utils import build_health_report, future_iso
+from app.integrations.services.common.health_utils import build_health_report, future_iso
+from app.integrations.services.connectors.connector_orchestrator import ConnectorOrchestrator
 from app.system.models.audit_log import AuditLog
 
 pytestmark = pytest.mark.db_commit
@@ -272,7 +272,7 @@ def test_sync_connector_uses_runtime_decrypted_secrets_without_persisting_them(
 
     monkeypatch.setitem(ConnectorOrchestrator._REGISTRY, slug, _SecretAwareService)
     monkeypatch.setattr(
-        "app.integrations.services.connector_secret_crypto.ConnectorSecretCrypto.decrypt",
+        "app.integrations.services.connectors.connector_secret_crypto.ConnectorSecretCrypto.decrypt",
         lambda self, **kwargs: b"decrypted-token",  # noqa: ARG005
     )
 

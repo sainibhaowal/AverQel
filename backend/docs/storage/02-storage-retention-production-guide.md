@@ -266,7 +266,7 @@ The implementation is additive. Existing source tables remain authoritative.
 | Worker | `app/system/workers/tasks_retention.py` | Monthly tenant-scoped reconcile/preview and guarded local/staging metadata archive. |
 | Storage API | `app/system/api/storage.py` | Authenticated policy, preview, and reconciliation endpoints. |
 | DeepSpace API | `app/deepspace/api/chats.py` | Archived list, restore, protection status, and protection updates. |
-| Event/run identity | `app/deepspace/models/agent_runtime.py`, `app/deepspace/services/run_events.py` | Nullable `run_id` for new events; legacy NULL rows stay protected. |
+| Event/run identity | `app/deepspace/models/runtime/agent_runtime.py`, `app/deepspace/services/chat/run_events.py` | Nullable `run_id` for new events; legacy NULL rows stay protected. |
 | DeepSpace UI | `frontend/app/components/dashboard/ChatSidebar.tsx` | Archived history, restore, pin, and authorized retention controls. |
 
 Required additive migrations, in order:

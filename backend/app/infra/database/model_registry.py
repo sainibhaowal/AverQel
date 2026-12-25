@@ -17,39 +17,39 @@ from app.automations.models.composio_webhook_subscription import (
 )
 from app.billing.models.usage_record import UsageRecord
 from app.browser.models import BrowserApproval, BrowserSessionRecord, BrowserSiteApproval
-from app.deepspace.models.agent_activity import AgentActivity
-from app.deepspace.models.agent_memory import AgentMemory
-from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
-from app.deepspace.models.agent_runtime import (
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.conversation_context_summary import (
+    DeepSpaceConversationContextSummary,
+)
+from app.deepspace.models.chat.conversation_retrieval_chunk import (  # noqa: F401
+    DeepSpaceConversationRetrievalChunk,
+)
+from app.deepspace.models.chat.message import Message
+from app.deepspace.models.chat.message_version import MessageVersion
+from app.deepspace.models.chat.queue_control import DeepSpaceQueueControl
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.chat.request_metric import DeepSpaceRequestMetric
+from app.deepspace.models.context.context_epoch import DeepSpaceContextEpoch
+from app.deepspace.models.library.artifact_job import DeepSpaceArtifactJob
+from app.deepspace.models.library.library_upload import DeepSpaceLibraryUpload
+from app.deepspace.models.library.media_artifact import DeepSpaceMediaArtifact
+from app.deepspace.models.library.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.library.workspace_file_version import DeepSpaceWorkspaceFileVersion
+from app.deepspace.models.library.workspace_folder import DeepSpaceWorkspaceFolder
+from app.deepspace.models.memory.agent_memory import AgentMemory
+from app.deepspace.models.memory.agent_memory_preferences import AgentMemoryPreferences
+from app.deepspace.models.research.research import DeepSpaceResearchRun, DeepSpaceResearchSource
+from app.deepspace.models.runtime.agent_activity import AgentActivity
+from app.deepspace.models.runtime.agent_runtime import (
     DeepSpaceAgentRun,
     DeepSpaceAgentStep,
     DeepSpaceRunEvent,
 )
-from app.deepspace.models.agent_todo import AgentTodo
-from app.deepspace.models.artifact_job import DeepSpaceArtifactJob
-from app.deepspace.models.context_epoch import DeepSpaceContextEpoch
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.conversation_context_summary import (
-    DeepSpaceConversationContextSummary,
-)
-from app.deepspace.models.conversation_retrieval_chunk import (  # noqa: F401
-    DeepSpaceConversationRetrievalChunk,
-)
-from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
-from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
-from app.deepspace.models.message import Message
-from app.deepspace.models.message_version import MessageVersion
-from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
-from app.deepspace.models.queue_control import DeepSpaceQueueControl
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
-from app.deepspace.models.request_metric import DeepSpaceRequestMetric
-from app.deepspace.models.research import DeepSpaceResearchRun, DeepSpaceResearchSource
-from app.deepspace.models.schedule import DeepSpaceSchedule
-from app.deepspace.models.schedule_run import DeepSpaceScheduleRun
-from app.deepspace.models.voice_settings import DeepSpaceVoiceSettings
-from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
-from app.deepspace.models.workspace_file_version import DeepSpaceWorkspaceFileVersion
-from app.deepspace.models.workspace_folder import DeepSpaceWorkspaceFolder
+from app.deepspace.models.runtime.agent_todo import AgentTodo
+from app.deepspace.models.runtime.mission_snapshot import DeepSpaceMissionSnapshot
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
+from app.deepspace.models.schedules.schedule_run import DeepSpaceScheduleRun
+from app.deepspace.models.voice.voice_settings import DeepSpaceVoiceSettings
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.collection import (
     CollectionChatDelivery,

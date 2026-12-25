@@ -18,14 +18,23 @@ deepspace/
 │   ├── library.py         /deepspace/library (uploads, files, folders, datasets)
 │   ├── artifacts.py  schedules.py  documents.py  export.py  sandbox.py
 │   ├── stt.py  client_storage.py  codex_runtime.py
-├── models/                SQLAlchemy models (one per file, see Data models)
+├── models/                Organized into 8 sub-domain folders (25 modules; see models/README.md):
+│   ├── chat/  context/  library/  memory/  research/  runtime/  schedules/  voice/
 ├── schemas/chats.py       Pydantic request/response schemas for chats
 ├── repositories/          chat.py, context_summaries.py, request_metrics.py
-├── services/              chat_service.py (turn execution), task_loop, turn_queue,
-│                          tool_registry, mcp_bridge/mcp_tool_broker, run_events,
-│                          runtime_store, context_* (budget/cache/epoch), library_*,
-│                          dataset_derivatives, conversation_retrieval, tts/stt,
-│                          url_reader, browser_reader, sandbox_executor, ...
+├── services/              Organized into 7 sub-domain folders (33 modules):
+│   ├── chat/              chat_service, conversation_retrieval, provider_circuit,
+│   │                      reasoning_privacy, run_events, turn_queue
+│   ├── context/           context_budget, context_cache, context_epoch
+│   ├── library/           dataset_derivatives, library_storage, library_uploads,
+│   │                      media_artifacts, temporary_assets
+│   ├── research/          browser_reader, sandbox_executor, url_reader
+│   ├── runtime/           execution_batches, instruction_discovery, permission_rules,
+│   │                      replay_trace, runtime_policy, runtime_store,
+│   │                      runtime_transitions, task_loop
+│   ├── tools/             mcp_bridge, mcp_result_store, mcp_tool_broker,
+│   │                      native_tool_broker, tool_registry, tool_result_store
+│   └── voice/             stt_service, tts_service
 ├── memory/service.py      agent memory service
 ├── integrations/          client_proxy.py, codex_proxy.py, export_service.py
 └── workers/               Celery tasks: tasks.py, library_uploads.py, schedules.py

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
-from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
+from app.deepspace.models.runtime.mission_snapshot import DeepSpaceMissionSnapshot
 from app.integrations.api.mcp import _marketplace_connectability
 from app.integrations.models.mcp_server import MCPRegistryEntry, MCPServer
 from app.query.models.conversation import Conversation

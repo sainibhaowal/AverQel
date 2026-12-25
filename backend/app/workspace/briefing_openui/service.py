@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.config import get_settings
-from app.providers.services.registry import ProviderRegistry
-from app.providers.services.selection_service import ProviderSelectionService
-from app.providers.services.types import ChatGenerateRequest
-from app.providers.services.url_resolution import resolve_provider_base_url
+from app.providers.services.core.registry import ProviderRegistry
+from app.providers.services.core.types import ChatGenerateRequest
+from app.providers.services.management.selection_service import ProviderSelectionService
+from app.providers.services.utils.url_resolution import resolve_provider_base_url
 from app.workspace.briefing_openui.enrichment import enrich_briefing_snapshot
 from app.workspace.briefing_openui.lanes import (
     BriefingLane,

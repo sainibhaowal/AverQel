@@ -4,7 +4,7 @@ import pytest
 
 from app.core.errors import ApiError
 from app.deepspace.api.artifacts import _parse_range
-from app.deepspace.services.media_artifacts import DeepSpaceMediaArtifactService
+from app.deepspace.services.library.media_artifacts import DeepSpaceMediaArtifactService
 
 
 def test_media_artifact_accepts_only_real_media_content_types() -> None:

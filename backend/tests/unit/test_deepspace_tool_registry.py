@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.deepspace.services.chat_service import NATIVE_TOOL_REGISTRY
-from app.deepspace.services.tool_registry import NativeToolValidationError
+from app.deepspace.services.chat.chat_service import NATIVE_TOOL_REGISTRY
+from app.deepspace.services.tools.tool_registry import NativeToolValidationError
 
 
 def test_registry_contains_dynamic_tools_and_unifies_document_operations() -> None:

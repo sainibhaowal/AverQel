@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.deepspace.services.chat_service import NATIVE_TOOL_REGISTRY
-from app.deepspace.services.sandbox_executor import SandboxExecutorError, execute_sandbox
+from app.deepspace.services.chat.chat_service import NATIVE_TOOL_REGISTRY
+from app.deepspace.services.research.sandbox_executor import SandboxExecutorError, execute_sandbox
 
 
 def test_advanced_native_tools_are_provider_neutral() -> None:

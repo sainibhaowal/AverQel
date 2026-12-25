@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.deepspace.services.task_loop import (
+from app.deepspace.services.runtime.task_loop import (
     DeepSpaceTaskLoopStore,
     _markdown_to_safe_html,
 )

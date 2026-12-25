@@ -1,19 +1,19 @@
 from __future__ import annotations
 
 from app.core.config import get_settings
-from app.providers.services.anthropic_provider import AnthropicProvider
-from app.providers.services.google_provider import GoogleProvider
-from app.providers.services.lmstudio_provider import LMStudioProvider
-from app.providers.services.local_deterministic_provider import (
+from app.providers.services.adapters.anthropic_provider import AnthropicProvider
+from app.providers.services.adapters.google_provider import GoogleProvider
+from app.providers.services.adapters.lmstudio_provider import LMStudioProvider
+from app.providers.services.adapters.local_deterministic_provider import (
     LocalDeterministicEmbeddingProvider,
 )
-from app.providers.services.ollama_provider import OllamaProvider
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.opencode_zen_provider import OpenCodeZenProvider
-from app.providers.services.registry import ProviderRegistry
-from app.providers.services.sentence_transformers_provider import (
+from app.providers.services.adapters.ollama_provider import OllamaProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.adapters.opencode_zen_provider import OpenCodeZenProvider
+from app.providers.services.adapters.sentence_transformers_provider import (
     SentenceTransformersEmbeddingProvider,
 )
+from app.providers.services.core.registry import ProviderRegistry
 
 
 def test_provider_registry_resolves_env_backed_chat_and_embedding_providers(
@@ -31,7 +31,7 @@ def test_provider_registry_resolves_env_backed_chat_and_embedding_providers(
     monkeypatch.setenv("AKS_LLM_API_BASE_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("AKS_EMBEDDING_PROVIDER", "sentence-transformers")
     monkeypatch.setattr(
-        "app.providers.services.url_resolution.os.path.exists",
+        "app.providers.services.utils.url_resolution.os.path.exists",
         lambda path: path == "/.dockerenv",
     )
     get_settings.cache_clear()

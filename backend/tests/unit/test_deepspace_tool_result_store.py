@@ -1,4 +1,4 @@
-from app.deepspace.services.tool_result_store import ToolResultStore
+from app.deepspace.services.tools.tool_result_store import ToolResultStore
 
 
 class _Redis:
@@ -14,7 +14,9 @@ class _Redis:
 
 def test_tool_result_store_is_scoped_and_opaque(monkeypatch) -> None:
     redis = _Redis()
-    monkeypatch.setattr("app.deepspace.services.tool_result_store.get_redis_client", lambda: redis)
+    monkeypatch.setattr(
+        "app.deepspace.services.tools.tool_result_store.get_redis_client", lambda: redis
+    )
     store = ToolResultStore()
 
     ref = store.put(

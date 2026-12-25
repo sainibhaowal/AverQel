@@ -44,7 +44,7 @@ available, what is gated, and which security boundary protects each feature.
 
 ## 3. Controlled browser automation
 
-1. `backend/app/deepspace/services/browser_reader.py` is a read-only adapter
+1. `backend/app/deepspace/services/research/browser_reader.py` is a read-only adapter
    for JavaScript-rendered public pages; it is not a general browser with
    cookies, credentials, downloads, or side effects.
 2. The `research-browser` compose profile isolates Chromium behind Squid and

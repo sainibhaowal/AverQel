@@ -43,7 +43,7 @@ AverQel separates voice into two clean, non-conflicting systems:
   - Runs `StreamingSttSession.feed_pcm16()` in `asyncio.to_thread(...)` and emits `{"type": "interim" | "final", "text": "..."}`.
   - Frontend enforces a `600`-second (`10:00`) session limit; backend uses a `120`-second per-frame receive timeout.
 
-### 2.3 Recognizer Configuration (`backend/app/deepspace/services/stt_service.py`)
+### 2.3 Recognizer Configuration (`backend/app/deepspace/services/voice/stt_service.py`)
 - Auto-discovers `encoder*.onnx`, `decoder*.onnx`, `joiner*.onnx`, and `tokens.txt` under `<AKS_LOCAL_MODELS_ROOT>/stt/` (default `/app/models/stt/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06`).
 - Uses `sherpa_onnx.OnlineRecognizer.from_transducer(...)` with:
   - `decoding_method="modified_beam_search"`, `max_active_paths=4`
@@ -60,7 +60,7 @@ AverQel separates voice into two clean, non-conflicting systems:
 | `cartesia` | Cartesia Voice | `https://api.cartesia.ai` | `GET /models?capability=tts` (`Authorization: Bearer`, `Cartesia-Version: 2026-08-14`) |
 
 - `supports_voice` is derived in `backend/app/providers/api/router.py` and stored in `metadata_json` alongside `default_voice_model` (requiring zero database migrations).
-- `VoiceApiProvider` (`backend/app/providers/services/voice_api_provider.py`) validates credentials during `POST /api/v1/providers/{id}/test`.
+- `VoiceApiProvider` (`backend/app/providers/services/adapters/voice_api_provider.py`) validates credentials during `POST /api/v1/providers/{id}/test`.
 - `GET /api/v1/providers/{id}/voice-options?model_name=...` returns provider/model-specific persona IDs and labels without returning credentials. Gemini and OpenAI use their built-in voice catalogs; Cartesia voices are loaded from `GET /voices` with pagination and the configured API key. Persona selection is saved in browser settings by provider ID and model name.
 - `GET /api/v1/capabilities` reports native voice readiness as `voice_enabled` plus `voice_webrtc_available`, `voice_local_stt_available`, `voice_local_tts_available`, and `voice_provider_configured`. `voice_provider_configured` is true when the tenant/user has an enabled accessible voice-capable provider; `voice_enabled` is true when any of the four signals is available. The dashboard home consumes these fields for Aevora status and link-only entry, without calling `getUserMedia` or starting wake-word detection.
 

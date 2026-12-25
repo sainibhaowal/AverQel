@@ -11,7 +11,7 @@ from app.auth.models.user import User
 from app.core.config import get_settings
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.integration import Integration
-from app.integrations.services.connector_orchestrator import ConnectorOrchestrator
+from app.integrations.services.connectors.connector_orchestrator import ConnectorOrchestrator
 from app.system.models.audit_log import AuditLog
 
 

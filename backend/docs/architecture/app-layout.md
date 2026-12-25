@@ -64,7 +64,7 @@ Domain packages follow a layered structure (omitting layers they do not own):
   documentation files previously inside `backend/app/deepspace/`).
 - **Kept co-located for runtime loading**:
   - `backend/app/providers/data/` (`models_catalog-00.json.gz`, `models_catalog-01.json.gz`) —
-    loaded relative to `app/providers/services/models_catalog.py`.
+    loaded relative to `app/providers/services/catalog/models_catalog.py`.
   - `backend/app/support/assets/` (`averqel-contact-email-logo.png`) — loaded relative to
     `app/support/api/contact.py` (moved from `app/system/`).
 - **`backend/app/workspace/briefing_openui/`**: Python subpackage (6 `.py` files), not static assets.
@@ -95,6 +95,7 @@ Celery task names):
 
 ## Related docs
 
+- [backend/docs/architecture/engineering-standard.md](engineering-standard.md)
 - [backend/app/README.md](../../app/README.md)
 - [backend/docs/README.md](../README.md)
 - [backend/docs/platform/03-testing.md](../platform/03-testing.md)

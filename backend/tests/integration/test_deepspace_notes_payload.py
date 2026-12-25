@@ -166,7 +166,7 @@ def test_client_owned_note_save_failure_is_not_reported_as_server_saved(
     client, db_session, seed_user, monkeypatch
 ):
     from app.deepspace.integrations import client_proxy
-    from app.deepspace.models.conversation import Conversation
+    from app.deepspace.models.chat.conversation import Conversation
 
     seeded = seed_user(
         "Client Owned Save Failure Tenant",
@@ -209,7 +209,7 @@ def test_client_owned_note_recovers_newer_legacy_server_copy_then_clears_mirror(
     client, db_session, seed_user, monkeypatch
 ):
     from app.deepspace.integrations import client_proxy
-    from app.deepspace.models.conversation import Conversation
+    from app.deepspace.models.chat.conversation import Conversation
     from app.infra.database.session import set_db_tenant_context
 
     seeded = seed_user(

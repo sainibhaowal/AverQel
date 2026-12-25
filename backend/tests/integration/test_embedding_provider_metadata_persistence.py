@@ -5,14 +5,14 @@ import pytest
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.infra.database.session import get_session_factory
-from app.ingestion.services.embedding_service import EmbeddingService
+from app.ingestion.services.pipeline.embedding_service import EmbeddingService
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
 from app.providers.repositories.configs import ProviderConfigsRepository
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
 
 
 def test_embed_many_with_metadata_returns_selected_provider_metadata(

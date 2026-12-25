@@ -2,9 +2,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.deepspace.services import browser_reader
-from app.deepspace.services.url_reader import URLReadResult
-from app.providers.services.base import ProviderRequestError
+from app.deepspace.services.research import browser_reader
+from app.deepspace.services.research.url_reader import URLReadResult
+from app.providers.services.core.base import ProviderRequestError
 
 pytestmark = pytest.mark.unit_no_db
 

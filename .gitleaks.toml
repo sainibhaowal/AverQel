@@ -16,3 +16,9 @@ useDefault = true
 [[allowlists]]
 description = "Boolean query kwarg misread as a generic API key (no secret value)"
 regexes = ['''include_quarantined=True''']
+
+[[allowlists]]
+description = "Local conversation_id kwarg passthrough misread as a generic API key (no secret value)"
+paths = ['''^backend/app/deepspace/api/chats/conversations\.py$''']
+regexTarget = "line"
+regexes = ['''^\s*db,\s*tenant_id=auth\.tenant_id,\s*conversation_id=conversation_id\s*$''']

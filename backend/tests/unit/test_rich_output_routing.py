@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from app.query.services.answer_service import AnswerService
-from app.query.services.classifier import QueryType
+from app.query.services.generation.answer_service import AnswerService
+from app.query.services.orchestration.classifier import QueryType
 
 
 def test_emit_post_stream_events_from_structured_json() -> None:

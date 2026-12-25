@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.deepspace.memory.service import MemoryService
-from app.deepspace.models.agent_memory import AgentMemory
+from app.deepspace.models.memory.agent_memory import AgentMemory
 from tests.conftest import SeededUser
 
 

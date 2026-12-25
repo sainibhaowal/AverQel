@@ -195,7 +195,7 @@ def create_briefing_schedule(
         return updated  # type: ignore[return-value]
     from datetime import UTC, datetime
 
-    from app.deepspace.models.schedule import DeepSpaceSchedule
+    from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 
     t_uuid = auth.tenant_id
     u_uuid = auth.user_id

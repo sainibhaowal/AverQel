@@ -8,16 +8,16 @@ tenant isolation, MCP approval, durable-run, or existing API guarantees.
 
 ## Current system and preserved strengths
 
-- `app/deepspace/services/chat_service.py` owns native tool definitions,
+- `app/deepspace/services/chat/chat_service.py` owns native tool definitions,
   provider rounds, lifecycle enforcement, and execution dispatch.
-- `app/deepspace/services/mcp_tool_broker.py` already provides the correct
+- `app/deepspace/services/tools/mcp_tool_broker.py` already provides the correct
   compact broker pattern for dynamic MCP catalogs: exact references, bounded
   schemas, bounded results, and no direct upstream tool exposure.
-- `app/deepspace/services/mcp_bridge.py` and
-  `app/integrations/services/mcp_runtime.py` remain the authority for MCP
+- `app/deepspace/services/tools/mcp_bridge.py` and
+  `app/integrations/services/mcp/mcp_runtime.py` remain the authority for MCP
   account ownership, policy, approval, catalog revision checks, and exact
   JSON-schema validation.
-- `app/deepspace/services/runtime_store.py` remains the durable run,
+- `app/deepspace/services/runtime/runtime_store.py` remains the durable run,
   checkpoint, cancellation, and event-history authority.
 - Existing in-progress context epochs, result references, metrics, provider
   usage normalization, migration, and frontend work are baseline changes and
@@ -41,7 +41,7 @@ tenant isolation, MCP approval, durable-run, or existing API guarantees.
 
 ### Phase 1 — Typed native tool catalogue and compatibility emitter
 
-Create `app/deepspace/services/tool_registry.py`.
+Create `app/deepspace/services/tools/tool_registry.py`.
 
 - Add immutable `ToolSpec` metadata: name, Pydantic argument model,
   description, mode, schema version, idempotency/concurrency metadata, and
@@ -57,9 +57,9 @@ Create `app/deepspace/services/tool_registry.py`.
 
 Files:
 
-- `app/deepspace/services/tool_registry.py` (new)
-- `app/deepspace/services/chat_service.py`
-- `app/deepspace/services/runtime_policy.py`
+- `app/deepspace/services/tools/tool_registry.py` (new)
+- `app/deepspace/services/chat/chat_service.py`
+- `app/deepspace/services/runtime/runtime_policy.py`
 - `tests/unit/test_deepspace_tool_registry.py` (new)
 - `tests/unit/test_deepspace_tool_profiles.py`
 - `tests/unit/test_deepspace_chat_service.py`
@@ -74,13 +74,13 @@ Files:
 
 Files:
 
-- `app/deepspace/services/chat_service.py`
-- `app/deepspace/services/tool_registry.py`
+- `app/deepspace/services/chat/chat_service.py`
+- `app/deepspace/services/tools/tool_registry.py`
 - `tests/unit/test_deepspace_chat_service.py`
 
 ### Phase 3 — Hard per-category context controls
 
-Create `app/deepspace/services/context_budget.py`.
+Create `app/deepspace/services/context/context_budget.py`.
 
 - Measure the effective serialized request and reserve output plus a safety
   margin before every provider call.
@@ -98,8 +98,8 @@ Create `app/deepspace/services/context_budget.py`.
 
 Files:
 
-- `app/deepspace/services/context_budget.py` (new)
-- `app/deepspace/services/chat_service.py`
+- `app/deepspace/services/context/context_budget.py` (new)
+- `app/deepspace/services/chat/chat_service.py`
 - `app/core/config.py` (only additive bounded settings if needed)
 - `tests/unit/test_deepspace_context_budget.py` (new)
 - `tests/unit/test_deepspace_chat_service.py`
@@ -214,8 +214,8 @@ not optimal for every model.
 
 Where:
 
-- `backend/app/deepspace/services/context_budget.py`
-- `backend/app/deepspace/services/chat_service.py`
+- `backend/app/deepspace/services/context/context_budget.py`
+- `backend/app/deepspace/services/chat/chat_service.py`
 - `backend/app/core/config.py` only for additive bounded defaults
 - `backend/tests/unit/test_deepspace_context_budget.py`
 - `backend/tests/unit/test_deepspace_chat_service.py`
@@ -235,7 +235,7 @@ Where:
 
 - `backend/app/system/services/metrics_service.py`
 - `backend/app/system/api/metrics.py` and its existing schema only if needed
-- `backend/app/deepspace/services/chat_service.py`
+- `backend/app/deepspace/services/chat/chat_service.py`
 - `backend/monitoring/prometheus/deepspace-alerts.yml`
 - `backend/tests/unit/test_deepspace_metrics.py`
 - `backend/tests/security/test_metrics_no_sensitive_labels.py`
@@ -255,7 +255,7 @@ Where:
 
 - `backend/tests/fixtures/deepspace_replay/*.json`
 - `backend/tests/unit/test_deepspace_replay.py`
-- `backend/app/deepspace/services/replay_trace.py` only if a reusable parser
+- `backend/app/deepspace/services/runtime/replay_trace.py` only if a reusable parser
   is needed
 - `backend/docs/deepspace/02-deepspace-agent-harness-implementation-plan.md`
 
@@ -271,7 +271,7 @@ large one-shot rewrite of a 7,000-line service.
 
 Where:
 
-- `backend/app/deepspace/services/chat_service.py`
+- `backend/app/deepspace/services/chat/chat_service.py`
 - additive helpers under `backend/app/deepspace/services/`
 - `backend/tests/unit/test_deepspace_chat_service.py`
 - `backend/tests/unit/test_deepspace_runtime_transitions.py`
@@ -361,7 +361,7 @@ fixture directory later without changing the runner.
 
 Files:
 
-- `backend/app/deepspace/services/replay_trace.py`
+- `backend/app/deepspace/services/runtime/replay_trace.py`
 - `backend/scripts/replay_deepspace_trace.py`
 - `backend/tests/unit/test_deepspace_replay.py`
 - `backend/tests/fixtures/deepspace_replay/*.json`

@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext
 from app.core.config import get_settings
-from app.deepspace.services.mcp_bridge import normalize_mcp_result_for_agent
+from app.deepspace.services.tools.mcp_bridge import normalize_mcp_result_for_agent
 from app.integrations.models.mcp_server import MCPServer
-from app.integrations.services.mcp_runtime import execute_mcp_server_tool
+from app.integrations.services.mcp.mcp_runtime import execute_mcp_server_tool
 from app.workspace.schemas import (
     EmailDraftRequest,
     EmailToTodoRequest,

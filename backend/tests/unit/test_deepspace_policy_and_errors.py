@@ -6,7 +6,7 @@ import pathlib
 
 import pytest
 
-from app.deepspace.services.runtime_policy import DeepSpaceToolPolicy
+from app.deepspace.services.runtime.runtime_policy import DeepSpaceToolPolicy
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -32,12 +32,13 @@ def test_deepspace_tool_policy_allows_all_workspace_tools(tool_name: str) -> Non
 
 
 def test_chat_service_has_no_hardcoded_mcp_policy_stop_message() -> None:
-    src = (BACKEND_ROOT / "app" / "deepspace" / "services" / "chat_service.py").read_text()
+    chat_service_dir = BACKEND_ROOT / "app" / "deepspace" / "services" / "chat" / "chat_service"
+    src = "\n".join(p.read_text() for p in sorted(chat_service_dir.glob("*.py")))
     assert "DeepSpace stopped because the connected action was blocked by the " not in src
 
 
 def test_looks_like_clarification_request_ignores_full_structured_answers() -> None:
-    from app.deepspace.services.chat_service import DeepSpaceChatService
+    from app.deepspace.services.chat.chat_service import DeepSpaceChatService
 
     full_answer = (
         "I can help you with a range of work and productivity tasks. Here's what I can do:\n\n"

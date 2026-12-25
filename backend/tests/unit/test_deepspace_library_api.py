@@ -148,10 +148,13 @@ def test_library_preview_route_returns_private_normalized_image(monkeypatch) -> 
         size_bytes=len(source.getvalue()),
         is_binary=True,
     )
-    monkeypatch.setattr("app.deepspace.api.library._conversation", lambda **_: None)
-    monkeypatch.setattr("app.deepspace.api.library._owned_file", lambda **_: file)
     monkeypatch.setattr(
-        "app.deepspace.api.library._library_file_payload", lambda **_: source.getvalue()
+        "app.deepspace.api.library.folders_and_files._conversation", lambda **_: None
+    )
+    monkeypatch.setattr("app.deepspace.api.library.folders_and_files._owned_file", lambda **_: file)
+    monkeypatch.setattr(
+        "app.deepspace.api.library.folders_and_files._library_file_payload",
+        lambda **_: source.getvalue(),
     )
 
     response = render_workspace_file_preview(
@@ -184,9 +187,13 @@ def test_library_preview_route_rejects_files_over_the_safe_limit_before_storage_
         is_binary=True,
     )
     read_payload = Mock(side_effect=AssertionError("oversized files must not be read"))
-    monkeypatch.setattr("app.deepspace.api.library._conversation", lambda **_: None)
-    monkeypatch.setattr("app.deepspace.api.library._owned_file", lambda **_: file)
-    monkeypatch.setattr("app.deepspace.api.library._library_file_payload", read_payload)
+    monkeypatch.setattr(
+        "app.deepspace.api.library.folders_and_files._conversation", lambda **_: None
+    )
+    monkeypatch.setattr("app.deepspace.api.library.folders_and_files._owned_file", lambda **_: file)
+    monkeypatch.setattr(
+        "app.deepspace.api.library.folders_and_files._library_file_payload", read_payload
+    )
 
     with pytest.raises(ApiError) as error:
         render_workspace_file_preview(
@@ -212,11 +219,16 @@ def test_opening_legacy_image_queues_extraction_instead_of_running_ocr(monkeypat
         extracted_text=None,
     )
     enqueue = Mock()
-    monkeypatch.setattr("app.deepspace.api.library._conversation", lambda **_: None)
-    monkeypatch.setattr("app.deepspace.api.library._owned_file", lambda **_: file)
-    monkeypatch.setattr("app.deepspace.api.library._queue_missing_library_extraction", enqueue)
     monkeypatch.setattr(
-        "app.deepspace.api.library._serialize_file", lambda current, include_content: current
+        "app.deepspace.api.library.folders_and_files._conversation", lambda **_: None
+    )
+    monkeypatch.setattr("app.deepspace.api.library.folders_and_files._owned_file", lambda **_: file)
+    monkeypatch.setattr(
+        "app.deepspace.api.library.folders_and_files._queue_missing_library_extraction", enqueue
+    )
+    monkeypatch.setattr(
+        "app.deepspace.api.library.folders_and_files._serialize_file",
+        lambda current, include_content: current,
     )
 
     response = get_workspace_file(

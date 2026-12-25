@@ -11,7 +11,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 from app.notifications.models.user_notification import UserNotification
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.schemas import (

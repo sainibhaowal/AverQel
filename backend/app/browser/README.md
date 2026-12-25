@@ -49,7 +49,7 @@ None in this package (no Celery tasks). The browser worker is an external servic
 - Imports: `app.auth.dependencies`, `app.auth.rbac`, `app.core.config`/`errors`/`ids`,
   `app.infra.database` (`base`, `session`).
 - Imported by: `app/main.py`, `app/infra/database/model_registry.py`, `app/deepspace/api/chats.py`,
-  `app/deepspace/services/chat_service.py`, `app/voice/api/aevora_browser_routes.py`,
+  `app/deepspace/services/chat/chat_service/`, `app/voice/api/aevora_browser_routes.py`,
   `app/voice/services/{aevora_sessions,aevora_tools}.py`.
 - External: isolated browser worker over HTTP (`httpx`-style client in `client.py`).
 - Settings: `browser_worker_enabled`, `browser_worker_url`, `browser_worker_token`,
@@ -68,7 +68,7 @@ None in this package (no Celery tasks). The browser worker is an external servic
 
 ## Tests
 `backend/tests/unit/test_browser_policy.py`, `backend/tests/unit/test_browser_service.py`.
-(`test_browser_reader.py` tests `app.deepspace.services.browser_reader`, not this package.)
+(`test_browser_reader.py` tests `app.deepspace.services.research.browser_reader`, not this package.)
 
 ## Related docs
 - [docs/capabilities/15-native-browser-use.md](../../docs/capabilities/15-native-browser-use.md)

@@ -36,7 +36,7 @@ None.
 
 ## Dependencies
 - Imports: `app.core.config` (`Settings`, `get_settings`),
-  `app.providers.services.builtin_local_models` (`get_builtin_embedding_path`, `get_builtin_reranker_path`).
+  `app.providers.services.adapters.builtin_local_models` (`get_builtin_embedding_path`, `get_builtin_reranker_path`).
 - Imported by: `backend/scripts/start_inference.sh`, `backend/scripts/smoke_local_onnx.py`,
   `benchmarks/scripts/run_query_retrieval_benchmark.py`, and inference tests.
 - External: `fastapi`, `numpy`, `onnxruntime`, `tokenizers` (loaded dynamically in `_runtime_modules()`).

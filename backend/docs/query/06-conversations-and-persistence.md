@@ -92,10 +92,10 @@ deletion are separate workflows.
 
 - `backend/app/query/models/query.py`
 - `backend/app/query/models/citation.py`
-- `backend/app/deepspace/models/conversation.py`
-- `backend/app/deepspace/models/message.py`
-- `backend/app/deepspace/models/message_version.py`
+- `backend/app/deepspace/models/chat/conversation.py`
+- `backend/app/deepspace/models/chat/message.py`
+- `backend/app/deepspace/models/chat/message_version.py`
 - `backend/app/query/repositories/chat.py`
 - `backend/app/query/repositories/queries.py`
-- `backend/app/query/services/service.py`
+- `backend/app/query/services/orchestration/service.py`
 - `backend/app/query/api/chats.py`

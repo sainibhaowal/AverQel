@@ -12,11 +12,11 @@ import pytest
 @pytest.mark.asyncio
 async def test_native_frame_pipeline_processes_and_cancels_on_interrupt() -> None:
     """StartInterruptionFrame immediately cancels active LLM/TTS tasks and drains queued frames."""
-    from app.voice.services.aevora.frame_pipeline import FramePipeline
-    from app.voice.services.aevora.frames import (
+    from app.voice.services.aevora.core.frames import (
         SpeechSegmentFrame,
     )
-    from app.voice.services.aevora.processors import (
+    from app.voice.services.aevora.pipeline.frame_pipeline import FramePipeline
+    from app.voice.services.aevora.pipeline.processors import (
         LlmToolProcessor,
         SttProcessor,
         TransportSinkProcessor,
@@ -89,9 +89,9 @@ async def test_native_frame_pipeline_processes_and_cancels_on_interrupt() -> Non
 @pytest.mark.asyncio
 async def test_vad_processor_gates_echo_and_emits_interrupt_on_sustained_speech() -> None:
     """VadProcessor suppresses faint echo during playback and emits StartInterruptionFrame on real speech."""
-    from app.voice.services.aevora.frame_pipeline import FramePipeline
-    from app.voice.services.aevora.frames import InputAudioRawFrame, PlaybackStateFrame
-    from app.voice.services.aevora.processors import TransportSinkProcessor, VadProcessor
+    from app.voice.services.aevora.core.frames import InputAudioRawFrame, PlaybackStateFrame
+    from app.voice.services.aevora.pipeline.frame_pipeline import FramePipeline
+    from app.voice.services.aevora.pipeline.processors import TransportSinkProcessor, VadProcessor
     from app.voice.services.pipeline_runtime import NeuralVadSession
 
     events: list[dict[str, Any]] = []
@@ -132,7 +132,7 @@ def test_native_webrtc_capabilities_and_offer_fallback(monkeypatch: pytest.Monke
     from app.auth.dependencies import AuthContext, get_auth_context
     from app.core.errors import register_exception_handlers
     from app.voice.api import aevora as aevora_api
-    from app.voice.services.aevora import webrtc_transport
+    from app.voice.services.aevora.transport import webrtc_transport
 
     monkeypatch.setattr(webrtc_transport, "is_webrtc_available", lambda: False)
     monkeypatch.setattr(

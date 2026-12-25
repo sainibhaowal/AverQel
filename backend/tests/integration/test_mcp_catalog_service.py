@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.integrations.catalog.mcp_official_providers import CURATED_MCP_CATALOG_SOURCE
 from app.integrations.models.mcp_server import MCPRegistryEntry
-from app.integrations.services.mcp_catalog_service import MCPCatalogService
+from app.integrations.services.mcp.mcp_catalog_service import MCPCatalogService
 
 
 @pytest.fixture

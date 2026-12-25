@@ -4,10 +4,10 @@ from app.auth.models.tenant import Tenant
 from app.core.ids import generate_uuid7_with_fallback
 from app.infra.database.session import get_session_factory
 from app.providers.models.config import ProviderConfig
-from app.providers.services.lmstudio_provider import LMStudioProvider
-from app.providers.services.models_service import ProviderModelsService
-from app.providers.services.registry import ProviderRegistry
-from app.providers.services.types import ProviderModelInfo
+from app.providers.services.adapters.lmstudio_provider import LMStudioProvider
+from app.providers.services.catalog.models_service import ProviderModelsService
+from app.providers.services.core.registry import ProviderRegistry
+from app.providers.services.core.types import ProviderModelInfo
 
 
 def test_lmstudio_keeps_quantized_model_keys_distinct() -> None:

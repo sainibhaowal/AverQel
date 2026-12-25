@@ -62,7 +62,7 @@ No `workers/` folder inside `workspace/`. Scheduled briefing generation is trigg
 ## Dependencies
 - Imports: `app.auth.dependencies` (`AuthContext`, `get_auth_context`), `app.core.config`,
   `app.core.errors` (`ApiError`), and MCP/memory/provider helpers inside services.
-- Imported by: `app/main.py`, `app/deepspace/services/chat_service.py`,
+- Imported by: `app/main.py`, `app/deepspace/services/chat/chat_service/`,
   `app/deepspace/workers/schedules.py`, `app/voice/api/aevora_voice_routes.py`,
   `app/voice/services/aevora_tools.py`, `app/automations/workers/tasks.py`,
   `app/infra/database/model_registry.py`.

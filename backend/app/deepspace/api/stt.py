@@ -19,7 +19,7 @@ from app.deepspace.api.chats import (
     _authenticate_websocket_auth_context,
     _require_websocket_permissions,
 )
-from app.deepspace.services.stt_service import (
+from app.deepspace.services.voice.stt_service import (
     MAX_PCM_CHUNK_BYTES,
     STT_SAMPLE_RATE,
     StreamingSttSession,

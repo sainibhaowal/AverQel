@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
-from app.query.services.answer_service import AnswerService
-from app.query.services.classifier import QueryType
+from app.query.services.generation.answer_service import AnswerService
+from app.query.services.orchestration.classifier import QueryType
 
 
 def test_diagram_stream_contract_supports_mermaid_and_graph_json() -> None:

@@ -14,15 +14,15 @@ from mcp.shared.auth import (
 )
 from sqlalchemy import select
 
-import app.integrations.services.connector_oauth_service as connector_oauth_service
+import app.integrations.services.connectors.connector_oauth_service as connector_oauth_service
 from app.auth.dependencies import create_access_token
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.integration import Integration
-from app.integrations.services.connector_oauth_service import ConnectorOAuthService
-from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
+from app.integrations.services.connectors.connector_oauth_service import ConnectorOAuthService
+from app.integrations.services.connectors.connector_secret_crypto import ConnectorSecretCrypto
 
 
 def _configure_secret_backend(settings: Settings) -> None:

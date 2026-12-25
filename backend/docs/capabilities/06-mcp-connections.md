@@ -35,7 +35,7 @@ sequenceDiagram
 ## 2. Existing exact implementation
 
 1. API and marketplace: `backend/app/integrations/api/mcp.py`.
-2. Bridge/runtime: `backend/app/deepspace/services/mcp_bridge.py`.
+2. Bridge/runtime: `backend/app/deepspace/services/tools/mcp_bridge.py`.
 3. Encrypted credentials and OAuth: `backend/app/integrations/services/` and
    `backend/app/integrations/models/`.
 4. Frontend connection and policy UI: `frontend/app/dashboard/mcp/`.

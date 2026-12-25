@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.deepspace.api import chats as chats_api
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.infra.database.session import set_db_tenant_context
 from tests.conftest import SeededUser
@@ -71,9 +71,15 @@ def _install_stream_stub(monkeypatch):
 
         return StreamingResponse(frames(), media_type="text/event-stream")
 
+    from app.deepspace.api.chats import messages_and_streaming as messages_module
+    from app.deepspace.api.chats import queue_and_runs as queue_module
+
     dispatch = Mock()
     monkeypatch.setattr(chats_api, "_stream_deepspace_chat_payload", stream_stub)
+    monkeypatch.setattr(messages_module, "_stream_deepspace_chat_payload", stream_stub)
     monkeypatch.setattr(chats_api, "_dispatch_deepspace_queue", dispatch)
+    monkeypatch.setattr(messages_module, "_dispatch_deepspace_queue", dispatch)
+    monkeypatch.setattr(queue_module, "_dispatch_deepspace_queue", dispatch)
     monkeypatch.setattr(
         chats_api.RateLimitService,
         "enforce_deepspace_user_limit",

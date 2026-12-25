@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
-from app.deepspace.services.task_loop import DeepSpaceTaskLoopStore
+from app.deepspace.services.runtime.task_loop import DeepSpaceTaskLoopStore
 from app.infra.database.session import get_db
 
 router = APIRouter(prefix="/deepspace/documents", tags=["deepspace-documents"])

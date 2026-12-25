@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.providers.schemas.common import ProviderSummaryMixin
 from app.providers.schemas.health import ProviderHealthResponse
 from app.providers.schemas.secrets import MaskedProviderSecretResponse
-from app.providers.services.openai_codex_config import validate_codex_desktop_settings
-from app.providers.services.openai_compatible_config import openai_compatible_settings
+from app.providers.services.adapters.openai_codex_config import validate_codex_desktop_settings
+from app.providers.services.adapters.openai_compatible_config import openai_compatible_settings
 
 
 class ProviderConfigCreateRequest(BaseModel):

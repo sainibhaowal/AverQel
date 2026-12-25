@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.providers.services.tool_definitions import unique_tool_definitions
+from app.providers.services.core.tool_definitions import unique_tool_definitions
 
 
 def test_unique_tool_definitions_keeps_first_definition_and_order() -> None:

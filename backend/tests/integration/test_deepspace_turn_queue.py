@@ -11,20 +11,22 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from starlette.requests import Request
 
-from app.deepspace.models.agent_runtime import DeepSpaceAgentRun
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.queue_control import DeepSpaceQueueControl
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.api.chats import queue_and_runs as chat_queue_module
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.queue_control import DeepSpaceQueueControl
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.runtime.agent_runtime import DeepSpaceAgentRun
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.schemas.chats import QueueTurnRequest, RegenerateRequest
-from app.deepspace.services import runtime_store as runtime_store_module
-from app.deepspace.services import turn_queue as turn_queue_module
-from app.deepspace.services.runtime_store import DeepSpaceRuntimeStore
-from app.deepspace.services.turn_queue import (
+from app.deepspace.services.chat import turn_queue as turn_queue_module
+from app.deepspace.services.chat.turn_queue import (
     DeepSpaceTurnQueueStore,
     QueueTurnEditConflictError,
     QueueTurnNotEditableError,
 )
+from app.deepspace.services.chat.turn_queue import enqueue_and_claim as turn_queue_enqueue_module
+from app.deepspace.services.runtime import runtime_store as runtime_store_module
+from app.deepspace.services.runtime.runtime_store import DeepSpaceRuntimeStore
 from app.storage.services.storage_quota import StorageQuotaService
 
 
@@ -610,6 +612,7 @@ def test_expired_worker_closes_the_saved_stream_and_marks_message_recoverable(
         appended_frames.append(frame)
 
     monkeypatch.setattr(turn_queue_module, "append_event", capture_event)
+    monkeypatch.setattr(turn_queue_enqueue_module, "append_event", capture_event)
     recovered = DeepSpaceTurnQueueStore(db_session).recover_stale_claims(
         tenant_id=seeded.tenant_id,
         user_id=seeded.user_id,
@@ -676,6 +679,7 @@ def test_expired_cancelled_worker_finishes_stale_cancelling_queue(
         appended_frames.append(frame)
 
     monkeypatch.setattr(turn_queue_module, "append_event", capture_event)
+    monkeypatch.setattr(turn_queue_enqueue_module, "append_event", capture_event)
     recovered = DeepSpaceTurnQueueStore(db_session).recover_stale_claims(
         tenant_id=seeded.tenant_id,
         user_id=seeded.user_id,
@@ -753,6 +757,12 @@ def test_stale_active_run_for_completed_turn_is_failed_and_queue_advances(
         appended_frames.append(frame)
 
     monkeypatch.setattr(turn_queue_module, "append_event", capture_event)
+    monkeypatch.setattr(turn_queue_enqueue_module, "append_event", capture_event)
+    monkeypatch.setattr(
+        chat_queue_module,
+        "_dispatch_deepspace_queue",
+        lambda **kwargs: dispatches.append(kwargs),
+    )
     monkeypatch.setattr(
         chat_api,
         "_dispatch_deepspace_queue",
@@ -930,6 +940,9 @@ def test_queue_state_repairs_legacy_failure_pause_without_claiming_pending_turn(
     db_session.commit()
     dispatches: list[dict[str, object]] = []
     monkeypatch.setattr(
+        chat_queue_module, "_dispatch_deepspace_queue", lambda **kwargs: dispatches.append(kwargs)
+    )
+    monkeypatch.setattr(
         chat_api, "_dispatch_deepspace_queue", lambda **kwargs: dispatches.append(kwargs)
     )
     token = create_access_token(
@@ -1042,6 +1055,11 @@ def test_resume_response_does_not_label_unclaimed_prompt_active(
         "X-Tenant-Id": str(seeded.tenant_id),
     }
     dispatches: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        chat_queue_module,
+        "_dispatch_deepspace_queue",
+        lambda **kwargs: dispatches.append(kwargs),
+    )
     monkeypatch.setattr(
         chat_api,
         "_dispatch_deepspace_queue",
@@ -1162,6 +1180,11 @@ def test_steer_requeues_dispatch_and_reports_already_started_turn(
         "X-Tenant-Id": str(seeded.tenant_id),
     }
     dispatches: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        chat_queue_module,
+        "_dispatch_deepspace_queue",
+        lambda **kwargs: dispatches.append(kwargs),
+    )
     monkeypatch.setattr(
         chat_api,
         "_dispatch_deepspace_queue",

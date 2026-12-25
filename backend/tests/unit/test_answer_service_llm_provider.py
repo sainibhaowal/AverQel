@@ -9,8 +9,8 @@ import pytest
 
 from app.core.config import get_settings
 from app.query.schemas.structured_response import StructuredAnswerResponse
-from app.query.services.answer_service import AnswerService
-from app.query.services.retrieval_service import RetrievedChunk
+from app.query.services.generation.answer_service import AnswerService
+from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
 
 def test_answer_service_uses_llm_provider_when_enabled(

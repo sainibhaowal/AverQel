@@ -7,13 +7,13 @@ import pytest
 
 from app.auth.dependencies import AuthContext
 from app.infra.database.session import get_session_factory
-from app.providers.services.types import (
+from app.providers.services.core.types import (
     ProviderSelectionCandidate,
     ProviderSelectionResult,
 )
 from app.query.repositories.chat import ChatRepository
 from app.query.schemas.followups import FollowupSuggestions
-from app.query.services.service import QueryService
+from app.query.services.orchestration.service import QueryService
 
 
 @pytest.fixture
@@ -94,7 +94,7 @@ async def test_stream_execute_flow(settings, seed_user):
         token_id=str(uuid.uuid4()),
         auth_type="jwt",
     )
-    from app.query.services.retrieval_service import RetrievedChunk
+    from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
     mock_chunk = RetrievedChunk(
         document_id=uuid.uuid4(),
@@ -111,11 +111,11 @@ async def test_stream_execute_flow(settings, seed_user):
 
         with (
             patch(
-                "app.query.services.retrieval_service.RetrievalService.retrieve",
+                "app.query.services.retrieval.retrieval_service.RetrievalService.retrieve",
                 return_value=[mock_chunk],
             ),
             patch(
-                "app.providers.services.selection_service.ProviderSelectionService.resolve_chat",
+                "app.providers.services.management.selection_service.ProviderSelectionService.resolve_chat",
                 return_value=ProviderSelectionResult(
                     feature_scope="chat",
                     candidates=[
@@ -133,7 +133,7 @@ async def test_stream_execute_flow(settings, seed_user):
                 ),
             ),
             patch(
-                "app.query.services.answer_service.importlib.import_module",
+                "app.query.services.generation.answer_service.importlib.import_module",
                 return_value=_fake_httpx_module(
                     [
                         'data: {"choices": [{"delta": {"content": "Hello"}}]}',
@@ -222,7 +222,7 @@ async def test_stream_execute_emits_thinking_events_when_supported(settings, see
         token_id=str(uuid.uuid4()),
         auth_type="jwt",
     )
-    from app.query.services.retrieval_service import RetrievedChunk
+    from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
     mock_chunk = RetrievedChunk(
         document_id=uuid.uuid4(),
@@ -238,11 +238,11 @@ async def test_stream_execute_emits_thinking_events_when_supported(settings, see
         service = QueryService(db_session, settings)
         with (
             patch(
-                "app.query.services.retrieval_service.RetrievalService.retrieve",
+                "app.query.services.retrieval.retrieval_service.RetrievalService.retrieve",
                 return_value=[mock_chunk],
             ),
             patch(
-                "app.providers.services.selection_service.ProviderSelectionService.resolve_chat",
+                "app.providers.services.management.selection_service.ProviderSelectionService.resolve_chat",
                 return_value=ProviderSelectionResult(
                     feature_scope="chat",
                     candidates=[
@@ -260,7 +260,7 @@ async def test_stream_execute_emits_thinking_events_when_supported(settings, see
                 ),
             ),
             patch(
-                "app.query.services.answer_service.importlib.import_module",
+                "app.query.services.generation.answer_service.importlib.import_module",
                 return_value=_fake_httpx_module(
                     [
                         'data: {"choices": [{"delta": {"reasoning_content": "Thinking..."}}]}',
@@ -313,7 +313,7 @@ async def test_stream_execute_forwards_reasoning_chunks_when_thinking_disabled(s
         token_id=str(uuid.uuid4()),
         auth_type="jwt",
     )
-    from app.query.services.retrieval_service import RetrievedChunk
+    from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
     mock_chunk = RetrievedChunk(
         document_id=uuid.uuid4(),
@@ -330,11 +330,11 @@ async def test_stream_execute_forwards_reasoning_chunks_when_thinking_disabled(s
 
         with (
             patch(
-                "app.query.services.retrieval_service.RetrievalService.retrieve",
+                "app.query.services.retrieval.retrieval_service.RetrievalService.retrieve",
                 return_value=[mock_chunk],
             ),
             patch(
-                "app.providers.services.selection_service.ProviderSelectionService.resolve_chat",
+                "app.providers.services.management.selection_service.ProviderSelectionService.resolve_chat",
                 return_value=ProviderSelectionResult(
                     feature_scope="chat",
                     candidates=[
@@ -352,7 +352,7 @@ async def test_stream_execute_forwards_reasoning_chunks_when_thinking_disabled(s
                 ),
             ),
             patch(
-                "app.query.services.answer_service.importlib.import_module",
+                "app.query.services.generation.answer_service.importlib.import_module",
                 return_value=_fake_httpx_module(
                     [
                         'data: {"choices": [{"delta": {"reasoning_content": "Thinking..."}}]}',
@@ -409,7 +409,7 @@ async def test_stream_execute_falls_back_to_grounded_text_when_llm_usage_is_deni
         token_id=str(uuid.uuid4()),
         auth_type="jwt",
     )
-    from app.query.services.retrieval_service import RetrievedChunk
+    from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
     mock_chunk = RetrievedChunk(
         document_id=uuid.uuid4(),
@@ -426,11 +426,11 @@ async def test_stream_execute_falls_back_to_grounded_text_when_llm_usage_is_deni
 
         with (
             patch(
-                "app.query.services.retrieval_service.RetrievalService.retrieve",
+                "app.query.services.retrieval.retrieval_service.RetrievalService.retrieve",
                 return_value=[mock_chunk],
             ),
             patch(
-                "app.providers.services.selection_service.ProviderSelectionService.resolve_chat",
+                "app.providers.services.management.selection_service.ProviderSelectionService.resolve_chat",
                 return_value=ProviderSelectionResult(
                     feature_scope="chat",
                     candidates=[
@@ -490,7 +490,7 @@ async def test_stream_execute_emits_diagram_event_for_structured_answer(settings
         token_id=str(uuid.uuid4()),
         auth_type="jwt",
     )
-    from app.query.services.retrieval_service import RetrievedChunk
+    from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
     mock_chunk = RetrievedChunk(
         document_id=uuid.uuid4(),
@@ -525,11 +525,11 @@ async def test_stream_execute_emits_diagram_event_for_structured_answer(settings
 
         with (
             patch(
-                "app.query.services.retrieval_service.RetrievalService.retrieve",
+                "app.query.services.retrieval.retrieval_service.RetrievalService.retrieve",
                 return_value=[mock_chunk],
             ),
             patch(
-                "app.providers.services.selection_service.ProviderSelectionService.resolve_chat",
+                "app.providers.services.management.selection_service.ProviderSelectionService.resolve_chat",
                 return_value=ProviderSelectionResult(
                     feature_scope="chat",
                     candidates=[
@@ -547,13 +547,13 @@ async def test_stream_execute_emits_diagram_event_for_structured_answer(settings
                 ),
             ),
             patch(
-                "app.query.services.followup_service.FollowupService.generate",
+                "app.query.services.generation.followup_service.FollowupService.generate",
                 return_value=FollowupSuggestions(
                     follow_ups=["What are the retrieval bottlenecks?"]
                 ),
             ),
             patch(
-                "app.query.services.answer_service.importlib.import_module",
+                "app.query.services.generation.answer_service.importlib.import_module",
                 return_value=_fake_httpx_module(
                     [
                         f'data: {{"choices": [{{"delta": {{"content": {json.dumps(structured_response)} }} }}]}}',

@@ -3,8 +3,8 @@ from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-from app.query.services.answer_service import AnswerResult
-from app.query.services.retrieval_service import RetrievedChunk
+from app.query.services.generation.answer_service import AnswerResult
+from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
 
 def test_citation_source_type_propagation(client: TestClient, seed_user):
@@ -44,23 +44,25 @@ def test_citation_source_type_propagation(client: TestClient, seed_user):
     mock_query_row.id = uuid.uuid4()
 
     with patch(
-        "app.query.services.service.QueriesRepository.create_query",
+        "app.query.services.orchestration.service.QueriesRepository.create_query",
         return_value=mock_query_row,
     ):
         with patch(
-            "app.query.services.service.QueriesRepository.create_citations",
+            "app.query.services.orchestration.service.QueriesRepository.create_citations",
             return_value=None,
         ):
             with patch(
-                "app.query.services.service.RetrievalService.retrieve",
+                "app.query.services.orchestration.service.RetrievalService.retrieve",
                 return_value=mock_chunks,
             ):
                 with patch(
-                    "app.query.services.service.RetrievalService.get_document_references",
+                    "app.query.services.orchestration.service.RetrievalService.get_document_references",
                     return_value=[],
                 ):
-                    with patch("app.query.services.service.AnswerService.synthesize") as mock_synth:
-                        from app.query.services.answer_service import AnswerCitation
+                    with patch(
+                        "app.query.services.orchestration.service.AnswerService.synthesize"
+                    ) as mock_synth:
+                        from app.query.services.generation.answer_service import AnswerCitation
 
                         mock_synth.return_value = AnswerResult(
                             answer="Final answer",

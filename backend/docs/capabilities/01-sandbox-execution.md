@@ -64,11 +64,11 @@ execution.
 
 ## 4. Exact implementation
 
-1. Client/policy: `backend/app/deepspace/services/sandbox_executor.py`.
+1. Client/policy: `backend/app/deepspace/services/research/sandbox_executor.py`.
 2. API: `POST /api/v1/deepspace/sandbox/execute` in
    `backend/app/deepspace/api/sandbox.py`.
 3. Assistant tool: `sandbox_execute` in
-   `backend/app/deepspace/services/chat_service.py`.
+   `backend/app/deepspace/services/chat/chat_service.py`.
 4. Container policy: `backend/services/sandbox-executor/Dockerfile` and
    `backend/docker-compose.prod.yml`.
 5. Configuration: `deepspace_sandbox_*` settings and the environment examples.

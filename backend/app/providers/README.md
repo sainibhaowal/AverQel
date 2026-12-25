@@ -18,19 +18,15 @@ providers/
                        model_cache, usage_records)
   schemas/             Pydantic request/response schemas (common, configs, secrets, assignments,
                        health, models, oauth)
-  services/            business logic + adapters (see below)
+  services/            6 sub-domain folders (38 modules; see services/README.md):
+    adapters/          19 provider adapters + openai_codex/compatible configs + builtin_local_models
+    catalog/           models_catalog, models_service, reasoning_capabilities (+ discovery)
+    core/              base, registry, tool_definitions, types
+    management/        health_service, management_service, selection_service
+    security/          oauth_service, secret_crypto, secret_service
+    utils/             context_window, image_inputs, model_retry, url_resolution, usage_normalizer
   data/                models_catalog-00.json.gz, models_catalog-01.json.gz (bundled model catalog)
 ```
-Key `services/` modules: `registry.py` (type -> adapter mapping, e.g. `OPENAI_COMPATIBLE_PROVIDER_TYPES`),
-`base.py` (`ChatProvider`, `EmbeddingProvider`, `RerankerProvider`, `WebSearchProvider`,
-`ModelDiscoveryProvider`, `ModelInstallProvider`), `management_service.py`, `secret_service.py` /
-`secret_crypto.py`, `selection_service.py`, `health_service.py`, `models_service.py`,
-`models_catalog.py`, `oauth_service.py`, `reasoning_capabilities.py` /
-`reasoning_capability_discovery.py`, `url_resolution.py`, `usage_normalizer.py`, `model_retry.py`,
-`tool_definitions.py`, `context_window.py`, `image_inputs.py`, `builtin_local_models.py`.
-Adapters: anthropic, google, openai_compatible, openai_codex, openrouter, opencode_zen, ollama,
-lmstudio, cohere, tavily, searxng, manus_agent, voice_api, local_desktop, local_deterministic,
-sentence_transformers.
 
 ## Public API / entry points
 Registered in `app/main.py`: `app.include_router(providers.router, prefix=settings.api_prefix)`
@@ -50,7 +46,7 @@ Main endpoints (relative to `/providers`):
 - `GET /{provider_id}/voice-options`, `GET /usage-limits`
 
 Programmatic entry points used by other packages: registry/selection services
-(`app.providers.services.registry`, `selection_service`), `ProviderConfig`/`ProviderAssignment` models.
+(`app.providers.services.core.registry`, `selection_service`), `ProviderConfig`/`ProviderAssignment` models.
 
 ## Data models
 Tables: `provider_configs`, `provider_secrets`, `provider_assignments`, `provider_health_checks`,

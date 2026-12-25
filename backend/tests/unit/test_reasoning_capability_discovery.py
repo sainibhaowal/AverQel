@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.providers.services.reasoning_capability_discovery import (
+from app.providers.services.catalog.reasoning_capability_discovery import (
     DiscoveredReasoningCapability,
     ReasoningDiscoveryResult,
     _OllamaProbe,

@@ -11,7 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import sessionmaker
 
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 from app.infra.database.base import Base
 from app.notifications.models.user_notification import UserNotification
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo

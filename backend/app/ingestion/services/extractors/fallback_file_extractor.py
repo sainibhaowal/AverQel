@@ -13,7 +13,7 @@ import re
 import zipfile
 from io import BytesIO
 
-from app.ingestion.services.parser_service import sanitize_document_text
+from app.ingestion.services.parsing.parser_service import sanitize_document_text
 
 _TEXT_ENTRY_EXTENSIONS = frozenset(
     {".xml", ".plist", ".json", ".txt", ".html", ".htm", ".csv", ".tsv", ".md"}

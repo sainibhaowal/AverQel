@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from app.providers.services.searxng_provider import SearXNGProvider
-from app.providers.services.types import WebSearchRequest
+from app.providers.services.adapters.searxng_provider import SearXNGProvider
+from app.providers.services.core.types import WebSearchRequest
 
 
 class _FakeResponse:

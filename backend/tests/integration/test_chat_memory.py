@@ -6,7 +6,7 @@ import pytest
 from app.auth.dependencies import AuthContext
 from app.infra.database.session import get_session_factory
 from app.query.repositories.chat import ChatRepository
-from app.query.services.service import QueryService
+from app.query.services.orchestration.service import QueryService
 
 
 @pytest.fixture
@@ -52,11 +52,11 @@ def test_query_service_session_awareness(db_session, settings, seed_user):
     # Mock retrieval and answer synthesis
     with (
         patch(
-            "app.query.services.retrieval_service.RetrievalService.retrieve",
+            "app.query.services.retrieval.retrieval_service.RetrievalService.retrieve",
             return_value=[],
         ),
         patch(
-            "app.query.services.answer_service.AnswerService.synthesize",
+            "app.query.services.generation.answer_service.AnswerService.synthesize",
             return_value=MagicMock(
                 answer="I remember you said hi.", confidence=0.9, citations=[], usage={}
             ),

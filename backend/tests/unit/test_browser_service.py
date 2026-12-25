@@ -123,7 +123,7 @@ def _settings():
 
 
 def _service(db, *, worker=None):
-    import app.browser.services.service as service_module
+    import app.browser.services.service.approvals as service_module
 
     service_module.set_db_tenant_context = lambda *a, **k: None
     service_module.set_db_user_context = lambda *a, **k: None

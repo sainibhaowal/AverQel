@@ -8,7 +8,7 @@ from app.ingestion.services.extractors.base import (
     ExtractionRequest,
     ExtractionResult,
 )
-from app.ingestion.services.ocr_service import OcrResult, OcrService
+from app.ingestion.services.vision.ocr_service import OcrResult, OcrService
 
 
 class OcrClient(Protocol):

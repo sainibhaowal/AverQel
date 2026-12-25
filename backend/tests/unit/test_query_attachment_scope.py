@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from app.core.errors import ApiError
 from app.query.api.queries import _validate_query_payload
 from app.query.schemas.queries import QueryFilters
-from app.query.services.service import QueryService
+from app.query.services.orchestration.service import QueryService
 
 
 class _AccessibleDocuments:

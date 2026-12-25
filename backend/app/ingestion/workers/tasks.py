@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.infra.worker.celery_app import celery_app  # type: ignore[attr-defined]
-from app.ingestion.services.service import (
+from app.ingestion.services.pipeline.service import (
     IngestionService,
     RetryableIngestionError,
 )

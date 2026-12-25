@@ -8,8 +8,8 @@ from typing import Any
 import anyio
 import pytest
 
-from app.integrations.services import mcp_runtime
-from app.integrations.services.mcp_runtime import (
+from app.integrations.services.mcp import mcp_runtime
+from app.integrations.services.mcp.mcp_runtime import (
     MCPConnectorRuntime,
     UniversalMCPConnector,
     classify_mcp_error,
@@ -88,7 +88,11 @@ def test_build_mcp_runtime_parses_mcp_bundle() -> None:
 def test_build_mcp_runtime_returns_none_without_sdk(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(mcp_runtime, "MCP_SDK_AVAILABLE", False)
+    from app.integrations.services.mcp.mcp_runtime import connector_runtime as _mr_cr
+    from app.integrations.services.mcp.mcp_runtime import shared as _mr_shared
+
+    monkeypatch.setattr(_mr_shared, "MCP_SDK_AVAILABLE", False)
+    monkeypatch.setattr(_mr_cr, "MCP_SDK_AVAILABLE", False)
 
     runtime = mcp_runtime.build_mcp_runtime({"auth_mode": "mcp", "credentials": {}})
 
@@ -277,7 +281,9 @@ def test_mcp_tool_catalog_fails_instead_of_silently_truncating(
         yield CatalogSession()
 
     monkeypatch.setattr(MCPConnectorRuntime, "session", fake_session)
-    monkeypatch.setattr(mcp_runtime, "MAX_TOOL_CATALOG_PAGES", 2)
+    from app.integrations.services.mcp.mcp_runtime import connector_runtime as _mr_cr
+
+    monkeypatch.setattr(_mr_cr, "MAX_TOOL_CATALOG_PAGES", 2)
 
     with pytest.raises(mcp_runtime.MCPRuntimeError, match="maximum pagination depth"):
         anyio.run(runtime.list_tools)
@@ -390,7 +396,12 @@ def test_universal_mcp_connector_routes_correctly(
             "message": "MCP sync complete.",
         }
 
-    monkeypatch.setattr(mcp_runtime, sync_helper_name, _fake_sync)
+    from app.integrations.services.mcp.mcp_runtime import shared as _mr_shared
+    from app.integrations.services.mcp.mcp_runtime import universal_connector as _mr_uc
+
+    monkeypatch.setattr(_mr_shared, sync_helper_name, _fake_sync)
+    if hasattr(_mr_uc, sync_helper_name):
+        monkeypatch.setattr(_mr_uc, sync_helper_name, _fake_sync)
 
     # Mock Integration and Session
     from app.integrations.models.integration import Integration
@@ -428,7 +439,12 @@ def test_universal_mcp_connector_failure_returns_error(
     async def _failing_sync(_runtime: Any, _config: dict[str, Any]) -> dict[str, Any]:
         raise mcp_runtime.MCPRuntimeError("MCP unavailable")
 
-    monkeypatch.setattr(mcp_runtime, "sync_google_drive", _failing_sync)
+    from app.integrations.services.mcp.mcp_runtime import shared as _mr_shared
+    from app.integrations.services.mcp.mcp_runtime import universal_connector as _mr_uc
+
+    monkeypatch.setattr(_mr_shared, "sync_google_drive", _failing_sync)
+    if hasattr(_mr_uc, "sync_google_drive"):
+        monkeypatch.setattr(_mr_uc, "sync_google_drive", _failing_sync)
 
     from app.integrations.models.integration import Integration
 

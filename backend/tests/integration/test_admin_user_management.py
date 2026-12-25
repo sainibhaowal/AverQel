@@ -656,10 +656,10 @@ def test_admin_account_erasure_removes_unlinked_deepspace_data_and_upload_chunks
     client: TestClient,
     seed_user,
 ) -> None:
-    from app.deepspace.models.agent_todo import AgentTodo
-    from app.deepspace.models.conversation import Conversation
-    from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
-    from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
+    from app.deepspace.models.chat.conversation import Conversation
+    from app.deepspace.models.library.library_upload import DeepSpaceLibraryUpload
+    from app.deepspace.models.runtime.agent_todo import AgentTodo
+    from app.deepspace.models.runtime.mission_snapshot import DeepSpaceMissionSnapshot
 
     owner = seed_user(
         "tenant-admin-account-erasure-deepspace",

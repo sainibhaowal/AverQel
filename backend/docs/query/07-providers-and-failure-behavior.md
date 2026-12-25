@@ -73,10 +73,10 @@ inference health and chat provider health as separate operational signals.
 
 ## Source references
 
-- `backend/app/providers/services/selection_service.py`
-- `backend/app/providers/services/registry.py`
-- `backend/app/ingestion/services/embedding_service.py`
-- `backend/app/query/services/reranker_service.py`
-- `backend/app/query/services/answer_service.py`
+- `backend/app/providers/services/management/selection_service.py`
+- `backend/app/providers/services/core/registry.py`
+- `backend/app/ingestion/services/pipeline/embedding_service.py`
+- `backend/app/query/services/retrieval/reranker_service.py`
+- `backend/app/query/services/generation/answer_service.py`
 - `backend/app/inference/runtime.py`
 - [Local ONNX model guide](../providers/01-local-onnx-models.md)

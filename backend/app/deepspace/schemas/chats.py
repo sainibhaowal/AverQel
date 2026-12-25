@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.providers.services.reasoning_capabilities import normalize_reasoning_effort_value
+from app.providers.services.catalog.reasoning_capabilities import normalize_reasoning_effort_value
 
 
 class MessageVersionSchema(BaseModel):

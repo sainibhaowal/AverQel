@@ -13,7 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import app.providers.services.registry as registry_mod
+import app.providers.services.core.registry as registry_mod
 import app.voice.api.aevora as aevora_api
 
 
@@ -187,7 +187,7 @@ def test_aevora_pipeline_simulation_full_turn_with_tools_audio_and_metrics(
         schema.get("type") == "function" and isinstance(schema.get("function"), dict)
         for schema in tool_schemas
     )
-    from app.providers.services.tool_definitions import unique_tool_definitions
+    from app.providers.services.core.tool_definitions import unique_tool_definitions
 
     normalized_tools = unique_tool_definitions(tool_schemas)
     assert len(normalized_tools) == len(tool_schemas)
@@ -1182,7 +1182,7 @@ async def test_stream_pipeline_preserves_raw_markdown_deltas_for_tables_and_call
 ) -> None:
     """Rich Markdown (tables, newlines, callouts) is preserved verbatim via on_text_delta."""
     import app.voice.api.aevora as aevora_api
-    from app.providers.services.registry import ProviderRegistry
+    from app.providers.services.core.registry import ProviderRegistry
     from app.voice.services.pipeline_runtime import clean_text_for_tts
 
     md_chunks = [
@@ -1246,7 +1246,7 @@ async def test_dual_output_stream_separates_spoken_narration_from_rich_markdown(
 ) -> None:
     """<speak>...</speak> streams to narration+TTS while rich Markdown streams verbatim to display."""
     import app.voice.api.aevora as aevora_api
-    from app.providers.services.registry import ProviderRegistry
+    from app.providers.services.core.registry import ProviderRegistry
     from app.voice.services.pipeline_runtime import DualOutputStreamChunker
 
     # 1. Verify DualOutputStreamChunker handles split tag boundaries and <think> blocks.
@@ -1350,7 +1350,7 @@ async def test_multistep_interleaved_speak_tool_markdown_flow(
 ) -> None:
     """Multi-step turns interleave pre-tool <speak>, tool calls, Markdown, and post-tool <speak>."""
     import app.voice.api.aevora as aevora_api
-    from app.providers.services.registry import ProviderRegistry
+    from app.providers.services.core.registry import ProviderRegistry
 
     round_idx = 0
 
@@ -1542,7 +1542,7 @@ def test_noise_suppressor_and_turn_completion_classifier() -> None:
 async def test_native_wake_word_gate_blocks_non_wake_speech(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.voice.services.aevora import live_adapters
+    from app.voice.services.aevora.providers import live_adapters
 
     sent_events: list[dict[str, object]] = []
 

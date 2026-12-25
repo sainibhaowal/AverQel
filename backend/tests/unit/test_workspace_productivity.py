@@ -11,12 +11,12 @@ from sqlalchemy.orm import sessionmaker
 
 from app.auth.dependencies import AuthContext
 from app.core.errors import ApiError
-from app.deepspace.services.chat_service import (
+from app.deepspace.services.chat.chat_service import (
     DEEPSPACE_AGENT_POLICY,
     NATIVE_TOOL_REGISTRY,
 )
 from app.infra.database.base import Base
-from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY
+from app.voice.services.aevora.core.constants import AEVORA_SYSTEM_IDENTITY
 from app.voice.services.aevora_tools import (
     gemini_tool_declarations,
     openai_tool_declarations,
@@ -313,8 +313,8 @@ def test_inbox_calendar_mcp_record_normalization():
 
 def test_voice_options_fallback_prevents_503(monkeypatch):
     from app.providers.api.router import _load_cached_voice_options
-    from app.providers.services.base import ProviderRequestError
-    from app.providers.services.voice_api_provider import VoiceApiProvider
+    from app.providers.services.adapters.voice_api_provider import VoiceApiProvider
+    from app.providers.services.core.base import ProviderRequestError
 
     gemini_voices = VoiceApiProvider(provider_type="gemini", api_key="k").list_voice_personas(
         model="gemini-4-live"
@@ -340,7 +340,7 @@ def test_voice_options_fallback_prevents_503(monkeypatch):
 def test_mcp_broker_synonym_search_and_inline_schema():
     from dataclasses import dataclass
 
-    from app.deepspace.services.mcp_tool_broker import MCPToolBroker
+    from app.deepspace.services.tools.mcp_tool_broker import MCPToolBroker
 
     @dataclass
     class _FakeBinding:

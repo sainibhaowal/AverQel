@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.integrations.services.composio_service import (
+from app.integrations.services.composio.composio_service import (
     ComposioConfigurationError,
     ComposioService,
     _key_validation_error,
@@ -126,7 +126,9 @@ def test_composio_user_api_key_is_rejected_with_project_key_guidance(
     def unexpected_sdk_call(_api_key: str) -> None:
         pytest.fail("User API keys should be rejected before making a Composio request.")
 
-    monkeypatch.setattr("app.integrations.services.composio_service._sdk", unexpected_sdk_call)
+    monkeypatch.setattr(
+        "app.integrations.services.composio.composio_service.constants._sdk", unexpected_sdk_call
+    )
     service = ComposioService(None, settings)  # type: ignore[arg-type]
 
     with pytest.raises(ComposioConfigurationError, match="requires a Project API key") as error:
@@ -407,7 +409,7 @@ def test_composio_mcp_endpoint_config_rejects_non_composio_hosts(monkeypatch, se
     sdk = SimpleNamespace(use=lambda _session_id, **_kwargs: SimpleNamespace(mcp=MCP()))
     monkeypatch.setattr(service, "_client", lambda **_kwargs: sdk)
     monkeypatch.setattr(
-        "app.integrations.services.composio_service.validate_remote_endpoint",
+        "app.integrations.services.composio.composio_service.triggers_and_tools.validate_remote_endpoint",
         lambda value: value,
     )
     server = SimpleNamespace(
@@ -433,7 +435,7 @@ def test_composio_mcp_endpoint_config_rejects_non_composio_hosts(monkeypatch, se
 def test_composio_default_policy_allows_reads_but_never_skips_side_effect_approval(
     monkeypatch,
 ) -> None:
-    from app.integrations.services import mcp_runtime
+    from app.integrations.services.mcp import mcp_runtime
 
     tenant_id = uuid.uuid4()
     user_id = uuid.uuid4()

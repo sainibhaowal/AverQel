@@ -15,16 +15,16 @@ from sqlalchemy import Text, cast, func, select, text
 from sqlalchemy.orm import Session
 
 from app.auth.models.user import User
-from app.deepspace.models.agent_memory import AgentMemory
-from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
-from app.deepspace.models.agent_todo import AgentTodo
-from app.deepspace.models.artifact_job import DeepSpaceArtifactJob
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
-from app.deepspace.models.message import Message
-from app.deepspace.models.message_version import MessageVersion
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
-from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.message import Message
+from app.deepspace.models.chat.message_version import MessageVersion
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.library.artifact_job import DeepSpaceArtifactJob
+from app.deepspace.models.library.media_artifact import DeepSpaceMediaArtifact
+from app.deepspace.models.library.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.memory.agent_memory import AgentMemory
+from app.deepspace.models.memory.agent_memory_preferences import AgentMemoryPreferences
+from app.deepspace.models.runtime.agent_todo import AgentTodo
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.collection import CollectionChatMessage, DocumentCollection
 from app.documents.models.document import Document

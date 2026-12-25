@@ -73,11 +73,11 @@ flowchart TD
 | --- | --- |
 | HTTP routes and request validation | `backend/app/query/api/queries.py`, `chats.py`, `intelligence.py` |
 | Public request and stream schemas | `backend/app/query/schemas/queries.py`, `stream_events.py`, `batch.py` |
-| Orchestration and persistence | `backend/app/query/services/service.py` |
-| Evidence retrieval | `backend/app/query/services/retrieval_service.py` |
+| Orchestration and persistence | `backend/app/query/services/orchestration/service.py` |
+| Evidence retrieval | `backend/app/query/services/retrieval/retrieval_service.py` |
 | Search SQL and document scope | `backend/app/documents/repositories/chunks.py`, `documents.py` |
-| Embedding and reranking | `backend/app/ingestion/services/embedding_service.py`, `backend/app/query/services/reranker_service.py` |
-| Answer generation and SSE encoding | `backend/app/query/services/answer_service.py` |
+| Embedding and reranking | `backend/app/ingestion/services/pipeline/embedding_service.py`, `backend/app/query/services/retrieval/reranker_service.py` |
+| Answer generation and SSE encoding | `backend/app/query/services/generation/answer_service.py` |
 | Conversation and query rows | `backend/app/query/repositories/chat.py`, `queries.py` |
 | Browser stream parser and reducer | `frontend/app/dashboard/query/_hooks/useQueryStream.ts`, `_lib/stream-protocol.ts`, `_lib/thread-reducer.ts` |
 

@@ -39,7 +39,7 @@ collections, documents, organization`) and registered with `prefix=settings.api_
 | `collections.py` | `/collections` | CRUD, `/{id}/documents`, `/{id}/permissions`, `/invitations`, `/{id}/invitations/respond`, `/notifications*`, `/{id}/ws-ticket`, `WS /{id}/ws`, `/{id}/chats` (+`/media`, `/clear`), `/{id}/chat-encryption/{enable,rotate,device-key}`, `/{id}/presence`, `PUT /{id}/expiry` |
 | `collection_security.py` | `/collections` | `/security/devices`, `/security/push-config`, `/security/push-subscriptions`, `/{id}/security/blocks`, `/{id}/security/reports`, `/admin/security/reports*` |
 
-Other callers import services directly (e.g. `app.documents.workers.tasks_webhooks` from `app.ingestion.services.service`).
+Other callers import services directly (e.g. `app.documents.workers.tasks_webhooks` from `app.ingestion.services.pipeline.service`).
 
 ## Data models
 Tables (from `__tablename__`):

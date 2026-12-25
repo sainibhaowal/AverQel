@@ -4,15 +4,15 @@ from app.auth.models.tenant import Tenant
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.repositories.chunks import RetrievedChunkRow
 from app.infra.database.session import set_db_tenant_context
-from app.providers.services.registry import ProviderRegistry
-from app.providers.services.selection_service import ProviderSelectionService
-from app.providers.services.types import (
+from app.providers.services.core.registry import ProviderRegistry
+from app.providers.services.core.types import (
     ProviderSelectionCandidate,
     ProviderSelectionResult,
     RerankResponse,
     RerankResultItem,
 )
-from app.query.services.reranker_service import RerankerService
+from app.providers.services.management.selection_service import ProviderSelectionService
+from app.query.services.retrieval.reranker_service import RerankerService
 
 
 def _chunk(index: int, text: str, score: float) -> RetrievedChunkRow:

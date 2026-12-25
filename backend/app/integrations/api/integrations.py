@@ -30,9 +30,9 @@ from app.integrations.schemas.connectors import (
     IntegrationRead,
     SyncResult,
 )
-from app.integrations.services.connector_oauth_service import ConnectorOAuthService
-from app.integrations.services.connector_orchestrator import ConnectorOrchestrator
-from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
+from app.integrations.services.connectors.connector_oauth_service import ConnectorOAuthService
+from app.integrations.services.connectors.connector_orchestrator import ConnectorOrchestrator
+from app.integrations.services.connectors.connector_secret_crypto import ConnectorSecretCrypto
 from app.storage.services.storage_quota import StorageQuotaService
 from app.system.models.audit_log import AuditLog
 

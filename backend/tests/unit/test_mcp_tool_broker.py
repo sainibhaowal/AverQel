@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from app.deepspace.services.mcp_tool_broker import (
+from app.deepspace.services.tools.mcp_tool_broker import (
     MCP_BROKER_TOOL_NAMES,
     MCP_CALL_TOOL,
     MCP_GET_TOOL_SCHEMA,

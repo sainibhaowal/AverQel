@@ -14,7 +14,7 @@ from app.ingestion.services.extractors.base import ExtractionRequest, Extraction
 from app.ingestion.services.extractors.layout_vision_extractor import (
     LayoutVisionExtractor,
 )
-from app.ingestion.services.ocr_service import OcrPageResult, OcrService
+from app.ingestion.services.vision.ocr_service import OcrPageResult, OcrService
 from app.storage.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser
 

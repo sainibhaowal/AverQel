@@ -25,7 +25,7 @@ from app.query.schemas.chats import (
     MessageVersionSchema,
     RegenerateRequest,
 )
-from app.query.services.service import QueryService
+from app.query.services.orchestration.service import QueryService
 from app.system.services.rate_limit_service import RateLimitService
 
 router = APIRouter(prefix="/chats", tags=["chats"])

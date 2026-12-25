@@ -95,7 +95,7 @@ table derivative; it does not own or replace the original document pipeline.
 | Collection device, blocking, moderation and push security | `backend/app/documents/api/collection_security.py` |
 | Document, chunk and collection models | `backend/app/documents/models/` |
 | Access and storage repository queries | `backend/app/documents/repositories/` |
-| Upload, extraction, chunk and embedding orchestration | `backend/app/ingestion/services/service.py` |
+| Upload, extraction, chunk and embedding orchestration | `backend/app/ingestion/services/pipeline/service.py` |
 | Extractors, OCR, conversion and malware scan | `backend/app/ingestion/services/` |
 | Ingestion workers and tasks | `backend/app/ingestion/workers/tasks.py`, `backend/app/documents/workers/` |
 | Object storage and deletion cleanup | `backend/app/system/services/storage_service.py`, `storage_lifecycle.py`, cleanup workers |

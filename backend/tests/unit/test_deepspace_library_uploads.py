@@ -15,10 +15,10 @@ from app.deepspace.api.library import (
     _serialize_file,
     _serialize_upload,
 )
-from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
-from app.deepspace.services import library_uploads as uploads_module
-from app.deepspace.services.library_storage import safe_extraction_status
-from app.deepspace.services.library_uploads import finalize_upload, unique_library_filename
+from app.deepspace.models.library.library_upload import DeepSpaceLibraryUpload
+from app.deepspace.services.library import library_uploads as uploads_module
+from app.deepspace.services.library.library_storage import safe_extraction_status
+from app.deepspace.services.library.library_uploads import finalize_upload, unique_library_filename
 
 
 def test_upload_create_normalizes_filename_and_content_type() -> None:

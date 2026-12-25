@@ -37,7 +37,7 @@ from app.documents.schemas.collection_security import (
     CollectionReportStatusUpdate,
 )
 from app.infra.database.session import get_db, set_db_tenant_context
-from app.integrations.services.connector_secret_crypto import (
+from app.integrations.services.connectors.connector_secret_crypto import (
     ConnectorSecretCrypto,
     ConnectorSecretCryptoError,
 )

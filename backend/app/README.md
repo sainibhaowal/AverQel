@@ -2,6 +2,7 @@
 
 Master index for all 22 packages under `backend/app/`. Each package also has its own `README.md`
 covering purpose, layout, public API, data models, workers, dependencies, security, tests, and docs.
+See the full rules in [docs/architecture/engineering-standard.md](../docs/architecture/engineering-standard.md).
 
 ## Architecture at a glance
 

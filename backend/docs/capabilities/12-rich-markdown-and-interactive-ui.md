@@ -48,7 +48,7 @@ The shared prompt also tells each assistant to use a listed native visual format
 
 ### Visual-first default and fence contract corrections
 
-`SHARED_RICH_MARKDOWN_PROMPT` (`backend/app/core/rich_markdown_prompt.py`, shared by DeepSpace, Query, and Aevora) now instructs a **visual-first default**: compose proactively with native visual blocks without being asked, mix blocks freely, and stay concise for greetings. Query's former inline visual/table/Mermaid instruction blocks in `backend/app/query/services/prompt_templates.py` were removed; Query delegates to the shared prompt plus a one-line table-formatting rule, so Query no longer receives Query-specific chart/table/Mermaid hardening beyond the shared contract.
+`SHARED_RICH_MARKDOWN_PROMPT` (`backend/app/core/rich_markdown_prompt.py`, shared by DeepSpace, Query, and Aevora) now instructs a **visual-first default**: compose proactively with native visual blocks without being asked, mix blocks freely, and stay concise for greetings. Query's former inline visual/table/Mermaid instruction blocks in `backend/app/query/services/generation/prompt_templates.py` were removed; Query delegates to the shared prompt plus a one-line table-formatting rule, so Query no longer receives Query-specific chart/table/Mermaid hardening beyond the shared contract.
 
 Fence-kind corrections in the shared prompt (chat surfaces only):
 
