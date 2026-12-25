@@ -90,7 +90,7 @@ failure reasons while redacting sensitive data.
 ## Source references
 
 - `backend/app/ingestion/workers/tasks.py`
-- `backend/app/ingestion/services/service.py`
+- `backend/app/ingestion/services/pipeline/service.py`
 - `backend/app/ingestion/models/job.py`
 - `backend/app/ingestion/repositories/jobs.py`
 - `backend/app/documents/api/documents.py`

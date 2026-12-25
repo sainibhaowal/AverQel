@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.core.config import Settings, get_settings
-from app.deepspace.services.sandbox_executor import SandboxExecutorError, execute_sandbox
+from app.deepspace.services.research.sandbox_executor import SandboxExecutorError, execute_sandbox
 
 router = APIRouter(prefix="/deepspace/sandbox", tags=["deepspace-sandbox"])
 

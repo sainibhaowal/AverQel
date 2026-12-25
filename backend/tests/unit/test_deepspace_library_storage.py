@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.errors import ApiError
-from app.deepspace.services.library_storage import (
+from app.deepspace.services.library.library_storage import (
     decode_library_payload,
     read_archive_entry,
     safe_archive_entries,
@@ -80,7 +80,7 @@ def test_corrupt_archive_is_reported() -> None:
 
 
 def test_storage_rejects_payload_over_configured_limit() -> None:
-    from app.deepspace.services.library_storage import LibraryStorageService
+    from app.deepspace.services.library.library_storage import LibraryStorageService
 
     service = object.__new__(LibraryStorageService)
     service.settings = SimpleNamespace(upload_max_bytes=2)

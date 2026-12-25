@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.deepspace.api import library as library_api
-from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.library.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
-from app.deepspace.services.temporary_assets import cleanup_expired_temporary_assets
+from app.deepspace.services.library.temporary_assets import cleanup_expired_temporary_assets
 from app.infra.database.session import set_db_tenant_context
 from app.storage.models.storage_cleanup import StorageCleanupJob
 from app.storage.services.storage_service import StoredObject

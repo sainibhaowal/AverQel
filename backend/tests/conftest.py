@@ -131,9 +131,9 @@ from app.infra.database.session import (  # noqa: E402
     reset_db_state,
     set_db_tenant_context,
 )
-from app.ingestion.services.embedding_service import EmbeddingService  # noqa: E402
+from app.ingestion.services.pipeline.embedding_service import EmbeddingService  # noqa: E402
 from app.main import create_app  # noqa: E402
-from app.query.services.answer_service import AnswerService  # noqa: E402
+from app.query.services.generation.answer_service import AnswerService  # noqa: E402
 from app.system.services.rate_limit_service import (  # noqa: E402
     RateLimitService,
     _get_redis_client,

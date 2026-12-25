@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.providers.services.lmstudio_provider import LMStudioProvider
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.types import ChatGenerateRequest, ChatGenerateResponse
+from app.providers.services.adapters.lmstudio_provider import LMStudioProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.core.types import ChatGenerateRequest, ChatGenerateResponse
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -65,7 +65,9 @@ def test_lmstudio_provider_separates_chat_and_embedding_models_with_selection_on
 
 
 def test_lmstudio_provider_normalizes_root_base_url_to_v1(monkeypatch) -> None:
-    monkeypatch.setattr("app.providers.services.url_resolution._running_in_docker", lambda: False)
+    monkeypatch.setattr(
+        "app.providers.services.utils.url_resolution._running_in_docker", lambda: False
+    )
     requested_urls: list[str] = []
     provider = LMStudioProvider().bind("http://localhost:1234")
 
@@ -88,7 +90,9 @@ def test_lmstudio_provider_normalizes_root_base_url_to_v1(monkeypatch) -> None:
 def test_lmstudio_provider_prefers_native_models_metadata_for_context_window(
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr("app.providers.services.url_resolution._running_in_docker", lambda: False)
+    monkeypatch.setattr(
+        "app.providers.services.utils.url_resolution._running_in_docker", lambda: False
+    )
     requested_urls: list[str] = []
     provider = LMStudioProvider().bind("http://localhost:1234/v1")
 

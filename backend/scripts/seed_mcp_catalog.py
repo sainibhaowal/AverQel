@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 
 from app.infra.database.session import get_session_factory
-from app.integrations.services.mcp_catalog_service import MCPCatalogService
+from app.integrations.services.mcp.mcp_catalog_service import MCPCatalogService
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

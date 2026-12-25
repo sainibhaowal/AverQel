@@ -77,7 +77,7 @@ cookies or session (§5.3).
 ```
 
 Distinct system not to conflated with this capability:
-`backend/app/deepspace/services/browser_reader.py` + `backend/services/research-renderer/`
+`backend/app/deepspace/services/research/browser_reader.py` + `backend/services/research-renderer/`
 (`AKS_DEEPSPACE_RESEARCH_BROWSER_*`, port 3010, profile `research-browser`) is
 the **read-only** research renderer behind `read_url`/`web_fetch` fallback. It
 cannot interact with pages, forms, or logins.
@@ -127,7 +127,7 @@ relies on the in-code TTL/action/session caps above.
   `/voice/aevora/browser/*` approval/site routes (§4.2).
 - `backend/app/deepspace/api/chats.py` — canonical DeepSpace approval
   resolution (§4.3).
-- `backend/app/deepspace/services/chat_service.py` — `browser_task`
+- `backend/app/deepspace/services/chat/chat_service.py` — `browser_task`
   declaration, write-mode policy, preflight/pause/resume wiring,
   `DEEPSPACE_AGENT_POLICY` browser guidance (discover-tools-first,
   observe-before-act).
@@ -135,13 +135,13 @@ relies on the in-code TTL/action/session caps above.
   entirely when `browser_available` is false), pending payloads, execution
   through the browser service. Aevora identity/guidance in
   `aevora/constants.py` (`AEVORA_SYSTEM_IDENTITY`).
-- `backend/app/voice/services/aevora/tool_events.py` — browser display-result
+- `backend/app/voice/services/aevora/pipeline/tool_events.py` — browser display-result
   sanitization (elements ≤ 80, options ≤ 12, safe URLs), `pending_approval`
   attachment, blocked-site summary. In the **sequential** tool batch, execution
   stops after a pending approval (later calls receive a synthetic blocked
   result); whether the parallel `asyncio.gather` branch has the same guard is
   an open verification item (§10).
-- `backend/app/voice/services/aevora/llm_stream.py` / `pipeline_ws.py` /
+- `backend/app/voice/services/aevora/providers/llm_stream.py` / `pipeline_ws.py` /
   `live_adapters.py` — on pending approval the turn returns immediately (no
   further LLM reply). Live adapters substitute a model-safe pending payload
   ("do not retry"); the OpenAI path additionally suppresses `response.create`

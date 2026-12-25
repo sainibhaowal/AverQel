@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from app.providers.services.management_service import SUPPORTED_PROVIDER_CATALOG
-from app.providers.services.registry import (
+from app.providers.services.core.registry import (
     OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES,
     OPENAI_COMPATIBLE_PROVIDER_TYPES,
 )
+from app.providers.services.management.management_service import SUPPORTED_PROVIDER_CATALOG
 
 pytestmark = pytest.mark.unit_no_db
 

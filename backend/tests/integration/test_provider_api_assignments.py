@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
-from app.providers.services.base import ProviderRequestError
-from app.providers.services.registry import ProviderRegistry
-from app.providers.services.types import ProviderModelInfo
+from app.providers.services.core.base import ProviderRequestError
+from app.providers.services.core.registry import ProviderRegistry
+from app.providers.services.core.types import ProviderModelInfo
 from tests.conftest import SeededUser
 
 

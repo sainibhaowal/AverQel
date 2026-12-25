@@ -12,10 +12,10 @@ from app.providers.api.router import (
     _model_response,
     _provider_model_responses,
 )
-from app.providers.services.anthropic_provider import AnthropicProvider
-from app.providers.services.google_provider import GoogleProvider
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.reasoning_capabilities import (
+from app.providers.services.adapters.anthropic_provider import AnthropicProvider
+from app.providers.services.adapters.google_provider import GoogleProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.catalog.reasoning_capabilities import (
     is_deepseek_v4_model,
     merge_reasoning_capabilities,
     model_supports_reasoning,
@@ -23,12 +23,12 @@ from app.providers.services.reasoning_capabilities import (
     supports_required_tool_choice,
     uses_deepseek_reasoning_protocol,
 )
-from app.providers.services.types import (
+from app.providers.services.core.types import (
     ChatGenerateRequest,
     ProviderSelectionCandidate,
 )
 from app.query.schemas.structured_response import sanitize_mermaid_syntax
-from app.query.services.answer_service import AnswerService
+from app.query.services.generation.answer_service import AnswerService
 
 
 def test_reasoning_capabilities_cover_supported_providers() -> None:
@@ -459,7 +459,7 @@ def test_active_chat_model_lookup_is_scoped_to_tenant_user_and_provider(
 
     database = object()
     monkeypatch.setattr(
-        "app.providers.api.router.ProviderAssignmentsRepository",
+        "app.providers.api.router.shared.ProviderAssignmentsRepository",
         FakeAssignmentsRepository,
     )
 

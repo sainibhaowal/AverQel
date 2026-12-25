@@ -52,7 +52,7 @@ None owned. `Base` is the shared declarative base; `model_registry.py` only impo
 
 ## Dependencies
 
-- Imports: `app.core.config` (`get_settings`), `app.system.services.metrics_service` (checkout-duration histogram in `session.py`), and every feature's `models` (via `model_registry`) and worker modules (via Celery `include`).
+- Imports: `app.core.config` (`get_settings`), `app.observability.services.metrics_service` (checkout-duration histogram in `session.py`), and every feature's `models` (via `model_registry`) and worker modules (via Celery `include`).
 - Imported by: ~44 import lines in `app.system` plus most feature packages (`auth`, `deepspace`, `documents`, `ingestion`, `integrations`, `providers`, `query`, `analytics`, `realtime`, `voice`, `workspace`, `automations`, `core`) and `main.py`.
 - External: SQLAlchemy, PostgreSQL (role `aks_app`), Celery, Redis.
 - Settings: `database_url`, `database_pool_size`, `database_max_overflow`, `database_pool_timeout_seconds`, `database_statement_timeout_seconds`, `database_lock_timeout_seconds`, `redis_url`, `celery_task_always_eager`.

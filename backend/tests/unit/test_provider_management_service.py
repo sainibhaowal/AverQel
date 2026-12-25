@@ -7,7 +7,7 @@ from app.core.ids import generate_uuid7_with_fallback
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
-from app.providers.services.management_service import ProviderManagementService
+from app.providers.services.management.management_service import ProviderManagementService
 from tests.conftest import _generate_test_collection_code
 
 

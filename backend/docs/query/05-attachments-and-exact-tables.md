@@ -98,7 +98,7 @@ sharing, quarantine, and lifecycle state.
 | --- | --- |
 | Attachment resolve/list and dataset prepare/status/rows | `backend/app/query/api/queries.py` |
 | Request/response types | `backend/app/query/schemas/queries.py` |
-| CSV/TSV validation, derivative, plan validation and execution | `backend/app/query/services/dataset_indexing.py` |
+| CSV/TSV validation, derivative, plan validation and execution | `backend/app/query/services/retrieval/dataset_indexing.py` |
 | Background indexing task | `backend/app/query/workers/dataset_indexing.py` |
 | Source authorization and storage | `backend/app/documents/repositories/documents.py`, `backend/app/system/services/storage_service.py` |
 | Query composer and dataset preview | `frontend/app/dashboard/query/_lib/uploads.ts`, `_components/DatasetPreview.tsx`, `Composer.tsx` |

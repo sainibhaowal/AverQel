@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 from app.deepspace.workers.schedules import dispatch_briefing_schedules
 from app.infra.database.base import Base
 from app.notifications.models.user_notification import UserNotification

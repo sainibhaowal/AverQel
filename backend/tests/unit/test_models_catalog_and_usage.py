@@ -1,12 +1,12 @@
 import pytest
 
-from app.providers.services.context_window import resolve_verified_context_window
-from app.providers.services.models_catalog import (
+from app.providers.services.catalog.models_catalog import (
     calculate_usage_cost,
     lookup_model_catalog_entry,
 )
-from app.providers.services.reasoning_capabilities import reasoning_capabilities
-from app.providers.services.usage_normalizer import normalize_chat_usage
+from app.providers.services.catalog.reasoning_capabilities import reasoning_capabilities
+from app.providers.services.utils.context_window import resolve_verified_context_window
+from app.providers.services.utils.usage_normalizer import normalize_chat_usage
 
 pytestmark = pytest.mark.unit_no_db
 

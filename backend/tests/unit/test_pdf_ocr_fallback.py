@@ -11,7 +11,7 @@ from app.ingestion.services.extractors.layout_vision_extractor import (
     LayoutVisionExtractor,
 )
 from app.ingestion.services.extractors.pdf_extractor import PdfExtractor
-from app.ingestion.services.ocr_service import OcrPageResult, OcrService
+from app.ingestion.services.vision.ocr_service import OcrPageResult, OcrService
 
 
 @dataclass

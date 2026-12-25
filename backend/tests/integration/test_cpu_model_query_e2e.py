@@ -21,14 +21,14 @@ from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.chunks import ChunksRepository
 from app.infra.database.session import get_session_factory, set_db_tenant_context
-from app.ingestion.services.embedding_service import EmbeddingService
-from app.ingestion.services.ocr_service import OcrService
+from app.ingestion.services.pipeline.embedding_service import EmbeddingService
+from app.ingestion.services.vision.ocr_service import OcrService
 from app.providers.models.config import ProviderConfig
-from app.providers.services import registry as provider_registry
-from app.providers.services.selection_service import ProviderSelectionService
-from app.query.services.retrieval_service import RetrievalService
-from app.query.services.service import QueryService
-from app.query.services.trace_service import TraceCollector
+from app.providers.services.core import registry as provider_registry
+from app.providers.services.management.selection_service import ProviderSelectionService
+from app.query.services.orchestration.service import QueryService
+from app.query.services.orchestration.trace_service import TraceCollector
+from app.query.services.retrieval.retrieval_service import RetrievalService
 
 pytestmark = [
     pytest.mark.db,

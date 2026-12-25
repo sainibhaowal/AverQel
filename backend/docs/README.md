@@ -15,7 +15,17 @@ and must be checked against their target and date before release decisions.
 
 ## Documentation map
 
-### 00. Release status
+### 00. Architecture & engineering standards
+
+- [Backend engineering standard](architecture/engineering-standard.md) — module
+  layout, splitting and naming rules, typing, security, testing, and doc
+  standards (plus completed refactors vs. future backlog).
+- [Backend application layout](architecture/app-layout.md) — complete map of
+  all 22 packages under `backend/app/`, runtime topology, and asset placement.
+- [Package README index](../app/README.md) — co-located index linking to every
+  domain package `README.md`.
+
+### 00a. Release status
 
 - [End-to-end handoff](release/01-end-to-end-handoff.md) — overall system,
   current capability status, migrations, and release gates.
@@ -66,6 +76,8 @@ and must be checked against their target and date before release decisions.
 - [Selective context retrieval](deepspace/08-selective-context-retrieval.md)
 - [Composer Library attachments](deepspace/09-composer-library-attachments.md)
 - [Memory moderation lifecycle](deepspace/10-deepspace-memory-moderation.md)
+- [Library filesystem notes](deepspace/library_filesystem.md)
+- [Universal tools contract](deepspace/universal_tools.md)
 
 ### 03. Library and document processing
 

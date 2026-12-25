@@ -40,12 +40,12 @@ flowchart LR
 
 ## 2. Exact implementation
 
-1. Adapter: `backend/app/deepspace/services/browser_reader.py`.
+1. Adapter: `backend/app/deepspace/services/research/browser_reader.py`.
 2. Renderer: `backend/services/research-renderer/server.mjs`.
 3. Egress policy: `backend/services/research-renderer/squid.conf`.
 4. Deployment profile: `research-browser` in
    `backend/docker-compose.prod.yml`.
-5. Static public-page extraction: `backend/app/deepspace/services/url_reader.py`
+5. Static public-page extraction: `backend/app/deepspace/services/research/url_reader.py`
    and the `url_read` dispatcher in `chat_service.py`.
 6. Research orchestration and snippet-only fallback: DeepSpace's native
    `web_search` path.

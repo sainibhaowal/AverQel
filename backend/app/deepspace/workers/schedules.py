@@ -17,8 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth.rbac import resolve_permissions
-from app.deepspace.models.schedule import DeepSpaceSchedule
-from app.deepspace.models.schedule_run import DeepSpaceScheduleRun
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
+from app.deepspace.models.schedules.schedule_run import DeepSpaceScheduleRun
 from app.deepspace.workers.tasks import run_deepspace_task
 from app.infra.database.session import get_session_factory
 from app.infra.worker.celery_app import celery_app

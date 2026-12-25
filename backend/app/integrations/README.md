@@ -19,10 +19,14 @@ integrations/
                       mcp_connection_policy, composio_credential
   repositories/       integrations.py, mcp_events.py
   schemas/            Pydantic schemas
-  services/           connector_service / _orchestrator / _oauth_service / connector_secret_crypto,
-                      health_utils, config_utils, web/web_connector.py,
-                      mcp_runtime, mcp_oauth_service, mcp_provider_auth, mcp_catalog_service,
-                      mcp_http_client (SSRF-safe), mcp_endpoint_security, composio_service
+  services/           See services/README.md
+    common/           config_utils.py, health_utils.py
+    composio/         composio_service.py
+    connectors/       connector_service, connector_orchestrator, connector_oauth_service,
+                      connector_secret_crypto
+    mcp/              mcp_catalog_service, mcp_endpoint_security, mcp_http_client,
+                      mcp_oauth_service, mcp_provider_auth, mcp_runtime
+    web/              web_connector.py
   workers/            Celery tasks: tasks_connectors, tasks_mcp, tasks_mcp_catalog
 ```
 

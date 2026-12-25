@@ -7,7 +7,7 @@ import pytest
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.ingestion.services.conversion_service import (
+from app.ingestion.services.conversion.conversion_service import (
     ConversionService,
     ConvertedArtifact,
 )
@@ -247,7 +247,7 @@ def test_router_rejects_unknown_type(settings) -> None:
 def test_conversion_service_requires_libo_binary(settings, monkeypatch: pytest.MonkeyPatch) -> None:
     service = ConversionService(settings)
     monkeypatch.setattr(
-        "app.ingestion.services.conversion_service.shutil.which", lambda _name: None
+        "app.ingestion.services.conversion.conversion_service.shutil.which", lambda _name: None
     )
 
     with pytest.raises(ApiError) as exc_info:

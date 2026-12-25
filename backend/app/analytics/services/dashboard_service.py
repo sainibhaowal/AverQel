@@ -31,7 +31,7 @@ from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.services.selection_service import ProviderSelectionService
+from app.providers.services.management.selection_service import ProviderSelectionService
 from app.query.models.query import Query
 from app.system.models.audit_log import AuditLog
 

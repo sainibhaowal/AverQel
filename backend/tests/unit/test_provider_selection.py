@@ -11,7 +11,7 @@ from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
 from app.providers.repositories.configs import ProviderConfigsRepository
-from app.providers.services.selection_service import ProviderSelectionService
+from app.providers.services.management.selection_service import ProviderSelectionService
 
 
 def test_provider_selection_prefers_workspace_then_tenant_then_env(settings) -> None:

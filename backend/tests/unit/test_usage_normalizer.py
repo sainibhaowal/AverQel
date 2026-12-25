@@ -1,4 +1,4 @@
-from app.providers.services.usage_normalizer import normalize_chat_usage
+from app.providers.services.utils.usage_normalizer import normalize_chat_usage
 
 
 def test_normalize_openai_cached_usage() -> None:

@@ -24,7 +24,7 @@ unbounded document text into a prompt.
 Current relevant implementation:
 
 - `backend/app/deepspace/api/library.py`
-- `backend/app/deepspace/services/chat_service.py`
+- `backend/app/deepspace/services/chat/chat_service.py`
 - `frontend/app/dashboard/deepspace/_components/Composer.tsx`
 - `frontend/app/dashboard/deepspace/_components/LibraryDrawer.tsx`
 - [`../library/05-documents-production.md`](../library/05-documents-production.md)
@@ -83,8 +83,8 @@ malware scanning, quota, or provider context limits.
 Potential touchpoints:
 
 - `backend/app/deepspace/api/library.py`
-- `backend/app/deepspace/services/chat_service.py`
-- `backend/app/ingestion/services/service.py`
+- `backend/app/deepspace/services/chat/chat_service.py`
+- `backend/app/ingestion/services/pipeline/service.py`
 - `frontend/app/dashboard/deepspace/_components/Composer.tsx`
 - additive upload/attachment schemas and integration tests
 

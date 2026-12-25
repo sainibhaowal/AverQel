@@ -27,7 +27,7 @@ from app.infra.database.session import (
     set_db_user_context,
 )
 from app.infra.worker.celery_app import celery_app
-from app.query.services.service import QueryService
+from app.query.services.orchestration.service import QueryService
 
 logger = logging.getLogger(__name__)
 
@@ -403,7 +403,7 @@ def _execute_aevora(
     conversation_id: uuid.UUID | None,
 ) -> None:
     from app.voice.api import aevora as aevora_api
-    from app.voice.services.aevora.constants import (
+    from app.voice.services.aevora.core.constants import (
         AEVORA_SYSTEM_IDENTITY,
     )
     from app.voice.services.aevora_sessions import AevoraSessionStore

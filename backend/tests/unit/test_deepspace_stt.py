@@ -10,7 +10,7 @@ import pytest
 from app.auth.dependencies import AuthContext
 from app.core.errors import ApiError
 from app.deepspace.api import stt as stt_api
-from app.deepspace.services.stt_service import (
+from app.deepspace.services.voice.stt_service import (
     StreamingSttSession,
     SttUnavailableError,
     pcm16_bytes_to_float32,

@@ -8,14 +8,14 @@ import anyio
 import httpx
 import pytest
 
-from app.integrations.services import mcp_http_client
-from app.integrations.services.mcp_http_client import (
+from app.integrations.services.mcp import mcp_http_client
+from app.integrations.services.mcp.mcp_http_client import (
     MCPRedirectRejectedError,
     SafeMCPAsyncClient,
     SafeMCPClient,
     _PinnedAsyncNetworkBackend,
 )
-from app.integrations.services.mcp_runtime import (
+from app.integrations.services.mcp.mcp_runtime import (
     MCPConnectorRuntime,
     mcp_catalog_is_fresh,
     summarize_mcp_result,

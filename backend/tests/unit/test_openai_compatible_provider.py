@@ -7,11 +7,17 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from app.providers.services.base import ProviderCapabilityError, ProviderRequestError
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.openai_compatible_config import OpenAICompatibleEndpointSettings
-from app.providers.services.reasoning_capabilities import merge_reasoning_capabilities
-from app.providers.services.types import ChatGenerateRequest, EmbeddingRequest, ProviderModelInfo
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.adapters.openai_compatible_config import (
+    OpenAICompatibleEndpointSettings,
+)
+from app.providers.services.catalog.reasoning_capabilities import merge_reasoning_capabilities
+from app.providers.services.core.base import ProviderCapabilityError, ProviderRequestError
+from app.providers.services.core.types import (
+    ChatGenerateRequest,
+    EmbeddingRequest,
+    ProviderModelInfo,
+)
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -191,7 +197,7 @@ def test_openai_compatible_provider_generate_and_sync_stream(monkeypatch):
     )
     monkeypatch.setitem(sys.modules, "httpx", fake_httpx)
     monkeypatch.setattr(
-        "app.providers.services.url_resolution.os.path.exists",
+        "app.providers.services.utils.url_resolution.os.path.exists",
         lambda path: path == "/.dockerenv",
     )
 
@@ -256,7 +262,7 @@ def test_openai_compatible_provider_embed_many_rewrites_localhost_in_docker(
 
     monkeypatch.setitem(sys.modules, "httpx", SimpleNamespace(post=_fake_post))
     monkeypatch.setattr(
-        "app.providers.services.url_resolution.os.path.exists",
+        "app.providers.services.utils.url_resolution.os.path.exists",
         lambda path: path == "/.dockerenv",
     )
 

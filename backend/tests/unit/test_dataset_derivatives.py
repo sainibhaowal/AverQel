@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 
 from app.core.errors import ApiError
-from app.deepspace.services.dataset_derivatives import DatasetDerivativeService
+from app.deepspace.services.library.dataset_derivatives import DatasetDerivativeService
 
 
 def _service_with_derivative() -> tuple[DatasetDerivativeService, dict[str, object]]:

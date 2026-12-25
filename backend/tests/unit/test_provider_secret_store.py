@@ -8,8 +8,8 @@ from app.core.config import Settings
 from app.core.ids import generate_uuid7_with_fallback
 from app.infra.database.session import get_session_factory
 from app.providers.models.config import ProviderConfig
-from app.providers.services.secret_crypto import ProviderSecretCrypto
-from app.providers.services.secret_service import ProviderSecretService
+from app.providers.services.security.secret_crypto import ProviderSecretCrypto
+from app.providers.services.security.secret_service import ProviderSecretService
 
 
 def _crypto() -> ProviderSecretCrypto:

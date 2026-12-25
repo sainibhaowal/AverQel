@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.providers.services.registry import (
+from app.providers.services.core.registry import (
     OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES,
     OPENAI_COMPATIBLE_PROVIDER_TYPES,
     ProviderRegistry,

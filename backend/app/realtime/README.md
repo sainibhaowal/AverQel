@@ -40,8 +40,8 @@ None owned; Celery workers and services publish into it via `publish_event_sync`
 ## Dependencies
 - Imports: `app.auth.dependencies` (`AuthContext`, `get_auth_context`).
 - Imported by: `app/main.py`, `app/automations/notifications.py`, `app/deepspace/api/chats.py`,
-  `app/deepspace/services/chat_service.py`, `app/deepspace/services/turn_queue.py`,
-  `app/documents/api/documents.py`, `app/ingestion/services/service.py`,
+  `app/deepspace/services/chat/chat_service/`, `app/deepspace/services/chat/turn_queue.py`,
+  `app/documents/api/documents.py`, `app/ingestion/services/pipeline/service.py`,
   `app/integrations/api/mcp.py`, `app/integrations/workers/tasks_mcp.py`, `app/system/api/storage.py`.
 - External: `fastapi`, Redis Streams client.
 

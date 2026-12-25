@@ -367,7 +367,7 @@ claimed owner that differs from the verifying owner is rejected (`401` owner
 mismatch). Ingestion runs on a fresh default-role session (documented RLS
 reason), then rebinds tenant+user for owner-scoped writes.
 
-`ComposioService` additions (`backend/app/integrations/services/composio_service.py`):
+`ComposioService` additions (`backend/app/integrations/services/composio/composio_service.py`):
 trigger-type catalog/accessors, connected-account listing, trigger
 create/delete, active-trigger listing, and webhook-subscription
 get/set/delete. `set_webhook_subscription` calls Composio's

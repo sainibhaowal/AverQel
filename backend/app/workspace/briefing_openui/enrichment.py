@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext
 from app.automations.models.automation import Automation
 from app.core.config import get_settings
-from app.deepspace.models.agent_memory import AgentMemory
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.memory.agent_memory import AgentMemory
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 
 logger = logging.getLogger(__name__)
 

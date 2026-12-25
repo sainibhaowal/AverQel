@@ -104,7 +104,7 @@ and `done` as the stream terminator, not infer completion from an open socket.
 ## Source references
 
 - `backend/app/query/api/queries.py`
-- `backend/app/query/services/service.py`
-- `backend/app/query/services/retrieval_service.py`
+- `backend/app/query/services/orchestration/service.py`
+- `backend/app/query/services/retrieval/retrieval_service.py`
 - `backend/app/documents/repositories/documents.py`
 - `backend/app/query/repositories/chat.py`

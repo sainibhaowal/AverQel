@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.deepspace.models.request_metric import DeepSpaceRequestMetric
+from app.deepspace.models.chat.request_metric import DeepSpaceRequestMetric
 from app.storage.services.storage_quota import StorageQuotaService
 
 

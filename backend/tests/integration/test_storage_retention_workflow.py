@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 
 from app.deepspace.memory.service import MemoryService, TodoService
-from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
+from app.deepspace.models.runtime.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
-from app.deepspace.services.task_loop import DeepSpaceTaskLoopStore
+from app.deepspace.services.runtime.task_loop import DeepSpaceTaskLoopStore
 from app.documents.models.collection import DocumentCollection
 from app.documents.models.document import Document
 from app.documents.repositories.collections import CollectionsRepository

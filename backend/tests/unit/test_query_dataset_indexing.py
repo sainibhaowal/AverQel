@@ -9,7 +9,7 @@ import pytest
 
 from app.core.errors import ApiError
 from app.documents.models.document import Document
-from app.query.services.dataset_indexing import (
+from app.query.services.retrieval.dataset_indexing import (
     MAX_GROUNDED_DATASET_BYTES,
     MAX_GROUNDED_DATASET_ROWS,
     build_parquet_derivative,
@@ -289,7 +289,7 @@ def test_quoted_untrusted_csv_header_is_safe_to_query() -> None:
 def test_dataset_planner_receives_only_schema_not_cell_contents(
     monkeypatch, request_text: str
 ) -> None:
-    from app.query.services import service as query_module
+    from app.query.services.orchestration import service as query_module
 
     document = SimpleNamespace(
         id=uuid4(), filename="private.csv", content_type="text/csv", status="indexed"
@@ -321,7 +321,7 @@ def test_dataset_planner_receives_only_schema_not_cell_contents(
                 table.parquet_payload,
             )
 
-    monkeypatch.setattr(query_module, "QueryDatasetIndexService", _IndexService)
+    monkeypatch.setattr(query_module.scope, "QueryDatasetIndexService", _IndexService)
     chunks = service._build_dataset_operation_chunks(
         auth=SimpleNamespace(tenant_id=uuid4(), user_id=uuid4()),
         query_text=request_text,

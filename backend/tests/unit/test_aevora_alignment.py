@@ -6,7 +6,7 @@ import pathlib
 
 import pytest
 
-from app.voice.services.aevora.constants import AEVORA_SYSTEM_IDENTITY
+from app.voice.services.aevora.core.constants import AEVORA_SYSTEM_IDENTITY
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -29,14 +29,18 @@ def test_aevora_session_context_caps_history_and_marks_background_only() -> None
 
 
 def test_aevora_llm_stream_includes_tool_name_and_post_tool_grounding_reminder() -> None:
-    src = (BACKEND_ROOT / "app" / "voice" / "services" / "aevora" / "llm_stream.py").read_text()
+    src = (
+        BACKEND_ROOT / "app" / "voice" / "services" / "aevora" / "providers" / "llm_stream.py"
+    ).read_text()
     assert '"name": fn_name,' in src
     assert '"_grounding_note"' in src
     assert '"role": "system",\n                "content": (\n                    "Answer' not in src
 
 
 def test_aevora_pipeline_skips_preemptive_reply_for_workspace_and_tool_queries() -> None:
-    src = (BACKEND_ROOT / "app" / "voice" / "services" / "aevora" / "pipeline_ws.py").read_text()
+    src = (
+        BACKEND_ROOT / "app" / "voice" / "services" / "aevora" / "pipeline" / "pipeline_ws.py"
+    ).read_text()
     assert "_needs_live_tools" in src
     assert "not _needs_live_tools" in src
     assert "inbox" in src

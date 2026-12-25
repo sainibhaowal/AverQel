@@ -10,7 +10,7 @@ import pytest
 
 from app.auth.dependencies import AuthContext
 from app.automations.services.drafter import draft_automation_from_text
-from app.deepspace.services.tool_registry import (
+from app.deepspace.services.tools.tool_registry import (
     _ARGUMENT_MODELS,
     _TOOL_MODES,
 )

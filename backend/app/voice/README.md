@@ -26,10 +26,11 @@ voice/
     ├── aevora_workspace.py         Tenant- and user-scoped workspace files and session storage
     ├── hosted_streaming_stt.py     WebSocket streaming STT sessions (Deepgram & Cartesia)
     ├── pipeline_runtime.py         LiveKit-Agents-inspired voice pipeline runtime
-    └── aevora/                     Modular frame pipeline package (audio_utils, constants,
-                                    frame_pipeline, frames, live_adapters, llm_stream,
-                                    pipeline_ws, processors, provider_selection, stt_tts,
-                                    tool_events, webrtc_transport)
+    └── aevora/                     4 sub-domain folders (12 modules; see aevora/README.md):
+        ├── core/                   constants, frames
+        ├── pipeline/               frame_pipeline, pipeline_ws, processors, tool_events
+        ├── providers/              live_adapters, llm_stream, provider_selection, stt_tts
+        └── transport/              audio_utils, webrtc_transport
 ```
 
 ## Public API / entry points

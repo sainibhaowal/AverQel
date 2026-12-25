@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 
 from app.core.config import Settings
-from app.providers.services.builtin_local_models import (
+from app.providers.services.adapters.builtin_local_models import (
     get_builtin_embedding_path,
     get_builtin_reranker_path,
 )

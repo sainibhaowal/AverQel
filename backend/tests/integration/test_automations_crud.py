@@ -234,7 +234,7 @@ def test_deepspace_automation_creates_target_and_aevora_requires_one(
 ) -> None:
     from sqlalchemy import select
 
-    from app.deepspace.models.conversation import Conversation
+    from app.deepspace.models.chat.conversation import Conversation
     from app.infra.database.session import set_db_tenant_context, set_db_user_context
 
     seeded: SeededUser = seed_user(
@@ -412,7 +412,7 @@ def test_signed_webhook_creates_enqueues_run_and_dedupes(
         ComposioWebhookSubscription,
     )
     from app.automations.workers.tasks import run_automation_task
-    from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
+    from app.integrations.services.connectors.connector_secret_crypto import ConnectorSecretCrypto
 
     seeded: SeededUser = seed_user(
         "tenant-automation-webhook",

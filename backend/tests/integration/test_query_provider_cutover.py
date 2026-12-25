@@ -17,10 +17,10 @@ from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
 from app.query.models.message import Message
 from app.query.schemas.structured_response import StructuredAnswerResponse
-from app.query.services.service import QueryService
+from app.query.services.orchestration.service import QueryService
 
 
 def test_query_cutover_prefers_assigned_provider_and_records_metadata(

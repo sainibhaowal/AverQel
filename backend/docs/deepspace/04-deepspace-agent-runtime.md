@@ -11,7 +11,7 @@ to per-request timeouts and the existing capability budgets.
 
 ## Runtime contract
 
-The loop is owned by `app/deepspace/services/chat_service.py`. Provider calls
+The loop is owned by `app/deepspace/services/chat/chat_service.py`. Provider calls
 continue until the model finishes, the user cancels, or a pause/blocker occurs.
 Each provider request and tool execution has its own timeout, while the turn
 has no aggregate wall-clock deadline. The detached worker renews its
@@ -301,16 +301,16 @@ is exposed to DeepSpace only when all of the following are true:
   conversation.
 
 The bridge is implemented in
-`app/deepspace/services/mcp_bridge.py`. It namespaces model-facing tool names,
+`app/deepspace/services/tools/mcp_bridge.py`. It namespaces model-facing tool names,
 uses the existing MCP catalog and policy evaluator, and forwards execution to
-`app/integrations/services/mcp_runtime.py`. OAuth, encrypted credentials,
+`app/integrations/services/mcp/mcp_runtime.py`. OAuth, encrypted credentials,
 transport, provider checks, catalog refresh, and tenant ownership remain owned
 by the MCP integration service.
 
 ### Deferred MCP tool loading
 
 DeepSpace does not send a connected server's complete tool catalogue or input
-schemas to the model. `app/deepspace/services/mcp_tool_broker.py` keeps the
+schemas to the model. `app/deepspace/services/tools/mcp_tool_broker.py` keeps the
 conversation-scoped bindings private and exposes only three small broker
 functions:
 
@@ -622,12 +622,12 @@ the existing server-side LM Studio/Ollama path unchanged.
 
 ## OpenCode-aligned catalog, usage, and session controls
 
-- **Model catalog & live sync (`app/providers/services/models_catalog.py`):** Loads the compact `models.dev` snapshot (`backend/app/providers/data/models_catalog.json.gz`) and supports live ETag-cached synchronization from `https://models.opencode.ai/api.json` via `GET /api/v1/providers/models/catalog/status` and `POST /api/v1/providers/models/catalog/sync`. Enriches context windows, output limits, pricing, and reasoning efforts across all providers (including `opencode-zen`, `nvidia-nim`, `openai`, `anthropic`, `google`, `deepseek`, `openrouter`, `groq`, `xai`, `mistral`).
+- **Model catalog & live sync (`app/providers/services/catalog/models_catalog.py`):** Loads the compact `models.dev` snapshot (`backend/app/providers/data/models_catalog.json.gz`) and supports live ETag-cached synchronization from `https://models.opencode.ai/api.json` via `GET /api/v1/providers/models/catalog/status` and `POST /api/v1/providers/models/catalog/sync`. Enriches context windows, output limits, pricing, and reasoning efforts across all providers (including `opencode-zen`, `nvidia-nim`, `openai`, `anthropic`, `google`, `deepseek`, `openrouter`, `groq`, `xai`, `mistral`).
 - **Protocol-specific thinking overlays (`resolve_thinking_payload_overlay`):** Translates the user's selected reasoning effort into each provider's native payload shape (OpenAI Responses `reasoning` + `reasoning.encrypted_content`, Anthropic `thinking.budget_tokens` + `output_config.effort`, Google `thinking_config`, DeepSeek `thinking`, and NVIDIA NIM `chat_template_kwargs`).
-- **Reasoning tokens, cost, and rate limits (`app/providers/services/usage_normalizer.py`):** Extracts `reasoning_tokens` and HTTP rate-limit headers (`GET /api/v1/providers/usage-limits`), and computes per-turn `cost_usd` in `chat_service.py`.
-- **Smart retry policy (`app/providers/services/model_retry.py`):** Implements bounded `Retry-After` parsing (15-minute cap), `x-should-retry` header respect, and exponential backoff with jitter for `429`, `502`/`503`/`504`/`529`, and unreachable network errors.
+- **Reasoning tokens, cost, and rate limits (`app/providers/services/utils/usage_normalizer.py`):** Extracts `reasoning_tokens` and HTTP rate-limit headers (`GET /api/v1/providers/usage-limits`), and computes per-turn `cost_usd` in `chat_service.py`.
+- **Smart retry policy (`app/providers/services/utils/model_retry.py`):** Implements bounded `Retry-After` parsing (15-minute cap), `x-should-retry` header respect, and exponential backoff with jitter for `429`, `502`/`503`/`504`/`529`, and unreachable network errors.
 - **Session fork, turn revert, permissions, and workspace instructions (`app/deepspace/api/chats.py`):**
   - `POST /api/v1/deepspace/chats/{conversation_id}/fork` forks a conversation up to a chosen message checkpoint.
   - `POST /api/v1/deepspace/chats/{conversation_id}/revert` reverts a conversation back to a chosen message checkpoint.
-  - `GET/PUT /api/v1/deepspace/chats/{conversation_id}/permissions` and `app/deepspace/services/permission_rules.py` evaluate `allow`/`ask`/`deny` glob rules per tool and target.
-  - `GET /api/v1/deepspace/chats/workspace-instructions` and `app/deepspace/services/instruction_discovery.py` discover `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `.cursorrules` files in the workspace hierarchy.
+  - `GET/PUT /api/v1/deepspace/chats/{conversation_id}/permissions` and `app/deepspace/services/runtime/permission_rules.py` evaluate `allow`/`ask`/`deny` glob rules per tool and target.
+  - `GET /api/v1/deepspace/chats/workspace-instructions` and `app/deepspace/services/runtime/instruction_discovery.py` discover `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `.cursorrules` files in the workspace hierarchy.

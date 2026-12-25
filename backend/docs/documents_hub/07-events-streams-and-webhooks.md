@@ -88,7 +88,7 @@ or deletion.
 ## Source references
 
 - `backend/app/documents/api/documents.py`
-- `backend/app/ingestion/services/service.py`
+- `backend/app/ingestion/services/pipeline/service.py`
 - `backend/app/realtime/event_bus.py`
 - `backend/app/documents/workers/tasks_webhooks.py`
 - `backend/app/documents/services/webhook_security.py`

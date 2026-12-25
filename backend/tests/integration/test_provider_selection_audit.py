@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.infra.database.session import get_session_factory
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.configs import ProviderConfigsRepository
-from app.providers.services.selection_service import ProviderSelectionService
+from app.providers.services.management.selection_service import ProviderSelectionService
 from app.system.models.audit_log import AuditLog
 
 

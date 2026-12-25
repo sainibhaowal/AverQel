@@ -19,24 +19,23 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.core.errors import ApiError
 from app.deepspace.api.chats import _require_websocket_permissions
-from app.deepspace.services.stt_service import (
+from app.deepspace.services.voice.stt_service import (
     BUILTIN_LOCAL_STT_PROVIDER_ID,
     list_local_stt_models,
 )
-from app.deepspace.services.tts_service import (
+from app.deepspace.services.voice.tts_service import (
     BUILTIN_LOCAL_TTS_PROVIDER_ID,
     list_local_tts_models,
     pcm16_to_wav_bytes,
     synthesize_local_tts,
 )
 from app.infra.database.session import get_db
-from app.providers.services.voice_api_provider import (
+from app.providers.services.adapters.voice_api_provider import (
     CARTESIA_API_VERSION,
     VOICE_PROVIDER_DEFAULT_URLS,
 )
 from app.voice.schemas.aevora import VoiceSynthesizeRequest
-from app.voice.services.aevora.audio_utils import _parse_pcm_sample_rate, _pcm16_to_wav
-from app.voice.services.aevora.constants import (
+from app.voice.services.aevora.core.constants import (
     DEFAULT_CARTESIA_VOICE_ID,
     DEFAULT_DEEPGRAM_VOICE_MODEL,
     DEFAULT_ELEVENLABS_VOICE_ID,
@@ -45,18 +44,19 @@ from app.voice.services.aevora.constants import (
     VOICE_LIVE_TICKET_TTL_SECONDS,
     build_aevora_system_identity,
 )
-from app.voice.services.aevora.live_adapters import (
+from app.voice.services.aevora.pipeline.pipeline_ws import _run_pipeline_websocket
+from app.voice.services.aevora.providers.live_adapters import (
     _run_gemini_live_websocket,
     _run_groq_live_websocket,
     _run_openai_live_websocket,
 )
-from app.voice.services.aevora.pipeline_ws import _run_pipeline_websocket
-from app.voice.services.aevora.provider_selection import (
+from app.voice.services.aevora.providers.provider_selection import (
     _PipelineStageError,
     _safe_pipeline_error_detail,
     _send_voice_error_and_close,
 )
-from app.voice.services.aevora.webrtc_transport import (
+from app.voice.services.aevora.transport.audio_utils import _parse_pcm_sample_rate, _pcm16_to_wav
+from app.voice.services.aevora.transport.webrtc_transport import (
     WebRtcOfferRequest,
     get_webrtc_registry,
     is_webrtc_available,

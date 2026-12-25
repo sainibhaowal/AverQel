@@ -10,7 +10,7 @@ from app.documents.models.collection import (
     DocumentCollection,
 )
 from app.documents.models.document import Document
-from app.providers.services.types import ProviderSelectionResult
+from app.providers.services.core.types import ProviderSelectionResult
 
 
 class _DashboardProviderSelectionStub:

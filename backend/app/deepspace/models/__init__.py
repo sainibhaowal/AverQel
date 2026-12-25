@@ -1,24 +1,24 @@
 """DeepSpace-owned persistence models."""
 
-from .agent_memory_preferences import AgentMemoryPreferences
-from .agent_runtime import DeepSpaceRunEvent
-from .artifact_job import DeepSpaceArtifactJob
-from .conversation import Conversation
-from .conversation_context_summary import DeepSpaceConversationContextSummary
-from .conversation_retrieval_chunk import DeepSpaceConversationRetrievalChunk
-from .library_upload import DeepSpaceLibraryUpload
-from .media_artifact import DeepSpaceMediaArtifact
-from .message import Message
-from .message_version import MessageVersion
-from .queue_control import DeepSpaceQueueControl
-from .queued_turn import DeepSpaceQueuedTurn
-from .request_metric import DeepSpaceRequestMetric
-from .research import DeepSpaceResearchRun, DeepSpaceResearchSource
-from .schedule import DeepSpaceSchedule
-from .schedule_run import DeepSpaceScheduleRun
-from .voice_settings import DeepSpaceVoiceSettings
-from .workspace_file import DeepSpaceWorkspaceFile
-from .workspace_file_version import DeepSpaceWorkspaceFileVersion
+from .chat.conversation import Conversation
+from .chat.conversation_context_summary import DeepSpaceConversationContextSummary
+from .chat.conversation_retrieval_chunk import DeepSpaceConversationRetrievalChunk
+from .chat.message import Message
+from .chat.message_version import MessageVersion
+from .chat.queue_control import DeepSpaceQueueControl
+from .chat.queued_turn import DeepSpaceQueuedTurn
+from .chat.request_metric import DeepSpaceRequestMetric
+from .library.artifact_job import DeepSpaceArtifactJob
+from .library.library_upload import DeepSpaceLibraryUpload
+from .library.media_artifact import DeepSpaceMediaArtifact
+from .library.workspace_file import DeepSpaceWorkspaceFile
+from .library.workspace_file_version import DeepSpaceWorkspaceFileVersion
+from .memory.agent_memory_preferences import AgentMemoryPreferences
+from .research.research import DeepSpaceResearchRun, DeepSpaceResearchSource
+from .runtime.agent_runtime import DeepSpaceRunEvent
+from .schedules.schedule import DeepSpaceSchedule
+from .schedules.schedule_run import DeepSpaceScheduleRun
+from .voice.voice_settings import DeepSpaceVoiceSettings
 
 __all__ = [
     "AgentMemoryPreferences",

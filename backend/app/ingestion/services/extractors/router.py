@@ -12,7 +12,7 @@ from pathlib import Path
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.documents.services.pdf_render_service import PdfRenderService
-from app.ingestion.services.conversion_service import ConversionService
+from app.ingestion.services.conversion.conversion_service import ConversionService
 from app.ingestion.services.extractors.base import (
     BaseExtractor,
     ExtractionRequest,
@@ -33,8 +33,8 @@ from app.ingestion.services.extractors.text_extractors import (
     PlainTextExtractor,
 )
 from app.ingestion.services.extractors.xlsx_extractor import XlsxExtractor
-from app.ingestion.services.ocr_service import OcrService
-from app.ingestion.services.vision_service import VisionService
+from app.ingestion.services.vision.ocr_service import OcrService
+from app.ingestion.services.vision.vision_service import VisionService
 from app.observability.services.metrics_service import UNSUPPORTED_FORMAT_FALLBACK_TOTAL
 
 logger = logging.getLogger(__name__)

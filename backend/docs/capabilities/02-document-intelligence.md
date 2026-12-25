@@ -39,14 +39,14 @@ flowchart LR
 ## 3. Exact implementation
 
 1. Assistant tools `document_read`, `document_compare`, and `document_query`
-   live in `backend/app/deepspace/services/chat_service.py`.
+   live in `backend/app/deepspace/services/chat/chat_service.py`.
 2. Direct search API: `POST /api/v1/deepspace/documents/query` in
    `backend/app/deepspace/api/documents.py`.
 3. Every operation uses `DeepSpaceTaskLoopStore` and the existing conversation,
    user, and tenant ownership checks.
 4. Retrieval integration is implemented in
-   `backend/app/query/services/retrieval_service.py` and
-   `backend/app/query/services/reranker_service.py`; DeepSpace workspace
+   `backend/app/query/services/retrieval/retrieval_service.py` and
+   `backend/app/query/services/retrieval/reranker_service.py`; DeepSpace workspace
    matching is assembled in `chat_service.py` without bypassing ownership.
 
 ## 4. Execution flow

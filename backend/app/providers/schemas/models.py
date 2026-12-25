@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.providers.services.openai_compatible_config import openai_compatible_settings
+from app.providers.services.adapters.openai_compatible_config import openai_compatible_settings
 
 
 class ProviderModelResponse(BaseModel):

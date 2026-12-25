@@ -8,13 +8,13 @@ from sqlalchemy import case, exists, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
-from app.deepspace.models.artifact_job import DeepSpaceArtifactJob
-from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
-from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
-from app.deepspace.models.queue_control import DeepSpaceQueueControl
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
-from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.deepspace.models.chat.queue_control import DeepSpaceQueueControl
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.library.artifact_job import DeepSpaceArtifactJob
+from app.deepspace.models.library.library_upload import DeepSpaceLibraryUpload
+from app.deepspace.models.library.media_artifact import DeepSpaceMediaArtifact
+from app.deepspace.models.runtime.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
+from app.deepspace.models.schedules.schedule import DeepSpaceSchedule
 from app.infra.database.session import set_db_tenant_context
 from app.storage.models.storage_lifecycle import (
     StorageArchiveManifest,

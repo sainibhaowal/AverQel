@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.deepspace.memory.service import MemoryService
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.message import Message
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.message import Message
 from app.infra.database.session import set_db_tenant_context, set_db_user_context
 from app.voice.services.aevora_workspace import AevoraWorkspaceService
 
@@ -32,7 +32,7 @@ _BROWSER_VALUE_PATTERN = re.compile(r'"value"\s*:\s*"[^"]*"')
 def _scrub_persisted_urls(value: Any, *, depth: int = 0) -> Any:
     """Bound client-supplied display data and strip URL query/fragment tokens."""
 
-    from app.voice.services.aevora.tool_events import _safe_aevora_display_url
+    from app.voice.services.aevora.pipeline.tool_events import _safe_aevora_display_url
 
     if depth > 4:
         return None
@@ -68,7 +68,7 @@ def _safe_persisted_tool_events(value: Any) -> list[dict[str, Any]]:
     if not isinstance(value, list | tuple):
         return []
     from app.browser.services.actions import public_browser_arguments
-    from app.voice.services.aevora.tool_events import (
+    from app.voice.services.aevora.pipeline.tool_events import (
         _aevora_tool_display_result,
         _safe_aevora_display_url,
     )

@@ -20,7 +20,7 @@ from app.documents.models.collection_security import (
 )
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.infra.worker.celery_app import celery_app
-from app.integrations.services.connector_secret_crypto import (
+from app.integrations.services.connectors.connector_secret_crypto import (
     ConnectorSecretCrypto,
     ConnectorSecretCryptoError,
 )

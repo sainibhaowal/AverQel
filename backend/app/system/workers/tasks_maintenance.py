@@ -13,12 +13,12 @@ from sqlalchemy.engine import CursorResult
 
 from app.auth.models.tenant import Tenant
 from app.core.config import get_settings
-from app.deepspace.models.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
-from app.deepspace.models.message import Message
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
-from app.deepspace.services.run_events import append_event
-from app.deepspace.services.temporary_assets import cleanup_expired_temporary_assets
-from app.deepspace.services.turn_queue import DeepSpaceTurnQueueStore
+from app.deepspace.models.chat.message import Message
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.runtime.agent_runtime import DeepSpaceAgentRun, DeepSpaceRunEvent
+from app.deepspace.services.chat.run_events import append_event
+from app.deepspace.services.chat.turn_queue import DeepSpaceTurnQueueStore
+from app.deepspace.services.library.temporary_assets import cleanup_expired_temporary_assets
 from app.deepspace.workers.tasks import dispatch_deepspace_turn_queue
 from app.documents.models.collection import CollectionChatMedia
 from app.documents.services.deletion_service import DeletionService

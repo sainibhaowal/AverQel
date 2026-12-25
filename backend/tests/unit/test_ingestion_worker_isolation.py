@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from app.infra.worker.celery_app import celery_app
-from app.ingestion.services.service import IngestionService
+from app.ingestion.services.pipeline.service import IngestionService
 
 
 @pytest.mark.parametrize("filename", ["docker-compose.yml", "docker-compose.prod.yml"])

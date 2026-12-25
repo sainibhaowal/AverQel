@@ -16,7 +16,7 @@ from app.voice.schemas.aevora import (
     AevoraSessionUpdateRequest,
     VoiceIdentityResponse,
 )
-from app.voice.services.aevora.constants import (
+from app.voice.services.aevora.core.constants import (
     AEVORA_NAME,
     AEVORA_SYSTEM_IDENTITY,
     VOICE_LIVE_TICKET_TTL_SECONDS,

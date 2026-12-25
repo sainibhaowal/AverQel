@@ -6,11 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.providers.services.anthropic_provider import AnthropicProvider
-from app.providers.services.google_provider import GoogleProvider
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.opencode_zen_provider import OpenCodeZenProvider
-from app.providers.services.types import ChatGenerateRequest, ChatGenerateResponse
+from app.providers.services.adapters.anthropic_provider import AnthropicProvider
+from app.providers.services.adapters.google_provider import GoogleProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.adapters.opencode_zen_provider import OpenCodeZenProvider
+from app.providers.services.core.types import ChatGenerateRequest, ChatGenerateResponse
 
 
 class _FakeResponse:
@@ -184,7 +184,7 @@ def test_opencode_zen_provider_retries_transient_model_discovery_failure(monkeyp
     )
     monkeypatch.setitem(sys.modules, "httpx", fake_httpx)
     monkeypatch.setattr(
-        "app.providers.services.opencode_zen_provider.time.sleep", lambda _delay: None
+        "app.providers.services.adapters.opencode_zen_provider.time.sleep", lambda _delay: None
     )
 
     provider = OpenCodeZenProvider(base_url="https://opencode.ai/zen/v1", api_key="zen_test")

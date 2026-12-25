@@ -7,7 +7,7 @@ import pytest
 from app.integrations.catalog.mcp_official_providers import (
     validate_official_mcp_catalog,
 )
-from app.integrations.services.mcp_catalog_service import MCPCatalogService
+from app.integrations.services.mcp.mcp_catalog_service import MCPCatalogService
 
 
 @pytest.mark.unit_no_db

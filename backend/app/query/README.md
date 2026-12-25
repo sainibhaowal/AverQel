@@ -18,10 +18,12 @@ query/
 ├── repositories/          chat.py, queries.py, workspace.py - DB access
 ├── schemas/               Pydantic: queries, chats, batch, followups, stream_events,
 │                          structured_response, visual_document, workspace
-├── services/              service.py (QueryService), retrieval_service, reranker_service,
-│                          synthesis_service, answer_service, classifier, followup_service,
-│                          snippet_service, chunk_cache, trace_service, visual_blocks,
-│                          prompt_templates, dataset_indexing (QueryDatasetIndexService)
+├── services/              3 sub-domain folders (13 modules; see services/README.md):
+│   ├── orchestration/     classifier, service (QueryService), trace_service
+│   ├── retrieval/         chunk_cache, dataset_indexing, reranker_service,
+│   │                      retrieval_service, snippet_service
+│   └── generation/        answer_service, followup_service, prompt_templates,
+│                          synthesis_service, visual_blocks
 └── workers/
     └── dataset_indexing.py  Celery task for dataset indexing
 ```

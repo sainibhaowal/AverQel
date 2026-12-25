@@ -1,7 +1,7 @@
 import pytest
 
-from app.deepspace.services import url_reader
-from app.providers.services.base import ProviderRequestError
+from app.deepspace.services.research import url_reader
+from app.providers.services.core.base import ProviderRequestError
 
 pytestmark = pytest.mark.unit_no_db
 

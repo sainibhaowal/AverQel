@@ -3,7 +3,7 @@ from __future__ import annotations
 from app.core.config import get_settings
 from app.ingestion.services.extractors.base import ExtractionRequest
 from app.ingestion.services.extractors.image_ocr_extractor import ImageOcrExtractor
-from app.ingestion.services.ocr_service import OcrResult
+from app.ingestion.services.vision.ocr_service import OcrResult
 
 
 class _FakeOcrService:

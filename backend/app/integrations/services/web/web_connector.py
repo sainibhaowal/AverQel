@@ -6,12 +6,12 @@ from urllib.parse import urlparse
 import httpx
 from bs4 import BeautifulSoup
 
-from app.integrations.services.connector_service import ConnectorService
-from app.integrations.services.health_utils import (
+from app.integrations.services.common.health_utils import (
     ConnectorHealthStatus,
     build_health_report,
     classify_health_status,
 )
+from app.integrations.services.connectors.connector_service import ConnectorService
 
 logger = logging.getLogger(__name__)
 

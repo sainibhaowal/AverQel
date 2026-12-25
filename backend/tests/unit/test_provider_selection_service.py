@@ -19,8 +19,8 @@ from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.repositories.health_checks import (
     ProviderHealthChecksRepository,
 )
-from app.providers.services.selection_service import ProviderSelectionService
-from app.providers.services.types import ProviderModelInfo
+from app.providers.services.core.types import ProviderModelInfo
+from app.providers.services.management.selection_service import ProviderSelectionService
 from tests.conftest import _generate_test_collection_code
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

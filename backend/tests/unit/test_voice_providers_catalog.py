@@ -8,8 +8,8 @@ import pytest
 
 from app.providers.api.router import _provider_config_response
 from app.providers.schemas.configs import ProviderConfigCreateRequest
-from app.providers.services.management_service import SUPPORTED_PROVIDER_CATALOG
-from app.providers.services.voice_api_provider import VoiceApiProvider
+from app.providers.services.adapters.voice_api_provider import VoiceApiProvider
+from app.providers.services.management.management_service import SUPPORTED_PROVIDER_CATALOG
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -165,7 +165,7 @@ def test_missing_aevora_session_uses_registered_not_found_error(
 def test_voice_api_provider_list_voice_models(monkeypatch: pytest.MonkeyPatch) -> None:
     import httpx
 
-    from app.providers.services.base import ProviderRequestError
+    from app.providers.services.core.base import ProviderRequestError
 
     class _FakeResponse:
         def __init__(self, status_code: int, payload: object) -> None:
@@ -288,7 +288,7 @@ def test_select_voice_provider_uses_real_repository_signatures() -> None:
     import inspect
 
     from app.providers.repositories.configs import ProviderConfigsRepository
-    from app.providers.services.secret_service import ProviderSecretService
+    from app.providers.services.security.secret_service import ProviderSecretService
     from app.voice.api.aevora import _select_voice_provider
 
     assert (
@@ -345,7 +345,7 @@ def test_cartesia_discovery_uses_current_tts_catalog_contract(
 ) -> None:
     import httpx
 
-    from app.providers.services.voice_api_provider import CARTESIA_API_VERSION
+    from app.providers.services.adapters.voice_api_provider import CARTESIA_API_VERSION
 
     calls: list[dict[str, object]] = []
 
@@ -392,11 +392,35 @@ def test_cartesia_model_preview_returns_discovered_sonic_models(
     import app.providers.api.router as providers_api
     from app.auth.dependencies import AuthContext
     from app.providers.schemas.models import ProviderModelPreviewRequest
-    from app.providers.services.types import ProviderModelInfo
+    from app.providers.services.core.types import ProviderModelInfo
 
-    monkeypatch.setattr(providers_api, "ProviderRegistry", lambda _settings: object())
-    monkeypatch.setattr(providers_api, "acquire_model_discovery_slot", lambda _kind: None)
-    monkeypatch.setattr(providers_api, "release_model_discovery_slot", lambda: None)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "ProviderRegistry"):
+            monkeypatch.setattr(_pm, "ProviderRegistry", lambda _settings: object())
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "acquire_model_discovery_slot"):
+            monkeypatch.setattr(_pm, "acquire_model_discovery_slot", lambda _kind: None)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "release_model_discovery_slot"):
+            monkeypatch.setattr(_pm, "release_model_discovery_slot", lambda: None)
     monkeypatch.setattr(
         VoiceApiProvider,
         "list_voice_models",
@@ -557,7 +581,7 @@ def test_cartesia_voice_catalog_paginates_and_uses_current_auth_contract(
 ) -> None:
     import httpx
 
-    from app.providers.services.voice_api_provider import CARTESIA_API_VERSION
+    from app.providers.services.adapters.voice_api_provider import CARTESIA_API_VERSION
 
     calls: list[dict[str, object]] = []
 
@@ -657,7 +681,15 @@ def test_provider_voice_options_route_is_tenant_scoped_and_never_returns_secret(
             assert kwargs["actor_user_id"] == user_id
             return provider
 
-    monkeypatch.setattr(providers_api, "ProviderManagementService", _ProviderService)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "ProviderManagementService"):
+            monkeypatch.setattr(_pm, "ProviderManagementService", _ProviderService)
     monkeypatch.setattr(
         providers_api.ProviderSecretService,
         "get_secret_value",
@@ -1116,7 +1148,7 @@ async def test_transcribe_pipeline_audio_supports_cartesia_and_deepgram(
 async def test_generate_pipeline_reply_streams_from_any_chat_provider(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.providers.services.registry as registry_mod
+    import app.providers.services.core.registry as registry_mod
     import app.voice.api.aevora as aevora_api
 
     captured_models: list[str] = []
@@ -1204,7 +1236,7 @@ async def test_synthesize_pipeline_audio_cartesia_decodes_wav_to_pcm(
 
 @pytest.mark.unit_no_db
 def test_local_tts_service_discovers_kokoro_piper_and_supertonic(tmp_path) -> None:
-    from app.deepspace.services.tts_service import (
+    from app.deepspace.services.voice.tts_service import (
         list_local_tts_models,
         resolve_local_tts_model,
     )
@@ -1250,7 +1282,7 @@ def test_local_tts_service_discovers_kokoro_piper_and_supertonic(tmp_path) -> No
 
 @pytest.mark.unit_no_db
 def test_local_stt_service_discovers_streaming_zipformer(tmp_path) -> None:
-    from app.deepspace.services.stt_service import list_local_stt_models
+    from app.deepspace.services.voice.stt_service import list_local_stt_models
 
     stt_dir = tmp_path / "stt" / "sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06"
     stt_dir.mkdir(parents=True)
@@ -1306,7 +1338,7 @@ def test_sentence_stream_chunker_splits_incrementally_and_strips_think() -> None
 async def test_stream_pipeline_reply_sentences_yields_per_sentence(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.providers.services.registry as registry_mod
+    import app.providers.services.core.registry as registry_mod
     import app.voice.api.aevora as aevora_api
 
     class _FakeChatProvider:
@@ -1355,7 +1387,7 @@ async def test_stream_pipeline_reply_sentences_yields_per_sentence(
 async def test_stream_pipeline_reply_sentences_executes_tools_and_normalizes_preemptive_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.providers.services.registry as registry_mod
+    import app.providers.services.core.registry as registry_mod
     import app.voice.api.aevora as aevora_api
     from app.voice.services.pipeline_runtime import (
         merge_tool_call_deltas,
@@ -1453,7 +1485,7 @@ def test_groq_voice_model_discovery_and_health_check(
     """VoiceApiProvider discovers Groq Whisper/Orpheus voice models and checks /models health."""
     import httpx
 
-    from app.providers.services.voice_api_provider import VoiceApiProvider
+    from app.providers.services.adapters.voice_api_provider import VoiceApiProvider
 
     seen_urls: list[str] = []
 

@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 
 from app.core.config import get_settings
 from app.inference.runtime import LocalInferenceRuntime
-from app.ingestion.services.ocr_service import OcrService
+from app.ingestion.services.vision.ocr_service import OcrService
 
 
 def main() -> None:

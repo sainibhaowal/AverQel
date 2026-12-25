@@ -2,14 +2,14 @@ from __future__ import annotations
 
 from app.core.config import get_settings
 from app.infra.database.session import get_session_factory, set_db_tenant_context
-from app.ingestion.services.embedding_service import EmbeddingService
+from app.ingestion.services.pipeline.embedding_service import EmbeddingService
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import (
     ProviderAssignmentsRepository,
 )
 from app.providers.repositories.configs import ProviderConfigsRepository
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
 
 
 def test_embedding_service_uses_selected_provider_assignment(seed_user, monkeypatch) -> None:

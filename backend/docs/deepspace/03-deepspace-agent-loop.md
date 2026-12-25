@@ -175,13 +175,13 @@ HTTP or shell commands.
 
 ## Main implementation locations
 
-- `app/deepspace/services/native_tool_broker.py` - native catalog and exact
+- `app/deepspace/services/tools/native_tool_broker.py` - native catalog and exact
   schema loading.
-- `app/deepspace/services/tool_registry.py` - typed native contracts and
+- `app/deepspace/services/tools/tool_registry.py` - typed native contracts and
   schema validation.
-- `app/deepspace/services/mcp_tool_broker.py` - connected-service discovery,
+- `app/deepspace/services/tools/mcp_tool_broker.py` - connected-service discovery,
   exact schema loading, and bounded MCP results.
-- `app/deepspace/services/chat_service.py` - provider loop, task lifecycle,
+- `app/deepspace/services/chat/chat_service.py` - provider loop, task lifecycle,
   execution policy, retries, cancellation, SSE events, and verification.
-- `app/deepspace/services/task_loop.py` - scoped task and note storage.
-- `app/providers/services/searxng_provider.py` - server-side SearXNG client.
+- `app/deepspace/services/runtime/task_loop.py` - scoped task and note storage.
+- `app/providers/services/adapters/searxng_provider.py` - server-side SearXNG client.

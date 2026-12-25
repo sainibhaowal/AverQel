@@ -84,11 +84,11 @@ The repository contains the following implementation areas:
   - Public documentation, support, privacy, scopes, risk labels, and trusted
     local logo keys.
   - No OAuth client secrets, access tokens, or live secret material.
-- backend/app/integrations/services/mcp_catalog_service.py
+- backend/app/integrations/services/mcp/mcp_catalog_service.py
   - Idempotently upserts the curated catalog source.
 - backend/app/integrations/workers/tasks_mcp_catalog.py
   - Runs scheduled curated-catalog synchronization.
-- backend/app/integrations/services/mcp_endpoint_security.py
+- backend/app/integrations/services/mcp/mcp_endpoint_security.py
   - Requires HTTPS and rejects credentials embedded in URLs.
   - Resolves the hostname and rejects restricted, private, loopback, link-local,
     multicast, reserved, and unspecified addresses.
@@ -128,7 +128,7 @@ running Alembic against the selected database.
 
 ### Runtime and credentials
 
-- backend/app/integrations/services/mcp_runtime.py
+- backend/app/integrations/services/mcp/mcp_runtime.py
   - Builds the MCP runtime from an approved server record.
   - Supports Streamable HTTP and SSE.
   - Uses the installed MCP SDK for protocol sessions.
@@ -138,7 +138,7 @@ running Alembic against the selected database.
   - Classifies failures and identifies when reconnection is required.
 - backend/app/integrations/services/mcp_oservice.py
   - OAuth discovery, state, callback, and provider authorization flow.
-- backend/app/integrations/services/connector_secret_crypto.py
+- backend/app/integrations/services/connectors/connector_secret_crypto.py
   - Existing authenticated encryption boundary for connector secrets.
 - backend/app/integrations/repositories/mcp_events.py
   - Durable event append and ordered event reads.
@@ -150,17 +150,17 @@ running Alembic against the selected database.
 
 ### DeepSpace integration
 
-- backend/app/deepspace/services/mcp_bridge.py
+- backend/app/deepspace/services/tools/mcp_bridge.py
   - Selects only enabled, connected, tenant-owned, user-owned servers.
   - Applies catalog freshness, ownership, policy, risk, and approval checks.
   - Namespaces tools to prevent collisions.
   - Requests refresh without blocking ordinary chat when a cached catalog ages.
-- backend/app/deepspace/services/mcp_tool_broker.py
+- backend/app/deepspace/services/tools/mcp_tool_broker.py
   - Keeps the complete private catalog server-side.
   - Exposes bounded search, schema, call, and result continuation operations.
   - Prevents OAuth values, transport configuration, and full private schemas
     from entering model context.
-- backend/app/deepspace/services/mcp_result_store.py
+- backend/app/deepspace/services/tools/mcp_result_store.py
   - Supports bounded result continuation without placing oversized raw output
     into the model context.
 

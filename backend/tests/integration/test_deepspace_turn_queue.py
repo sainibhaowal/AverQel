@@ -11,20 +11,20 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from starlette.requests import Request
 
-from app.deepspace.models.agent_runtime import DeepSpaceAgentRun
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.queue_control import DeepSpaceQueueControl
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.queue_control import DeepSpaceQueueControl
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.runtime.agent_runtime import DeepSpaceAgentRun
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.schemas.chats import QueueTurnRequest, RegenerateRequest
-from app.deepspace.services import runtime_store as runtime_store_module
-from app.deepspace.services import turn_queue as turn_queue_module
-from app.deepspace.services.runtime_store import DeepSpaceRuntimeStore
-from app.deepspace.services.turn_queue import (
+from app.deepspace.services.chat import turn_queue as turn_queue_module
+from app.deepspace.services.chat.turn_queue import (
     DeepSpaceTurnQueueStore,
     QueueTurnEditConflictError,
     QueueTurnNotEditableError,
 )
+from app.deepspace.services.runtime import runtime_store as runtime_store_module
+from app.deepspace.services.runtime.runtime_store import DeepSpaceRuntimeStore
 from app.storage.services.storage_quota import StorageQuotaService
 
 

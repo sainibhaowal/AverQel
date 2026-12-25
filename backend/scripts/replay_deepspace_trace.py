@@ -14,7 +14,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.deepspace.services.replay_trace import replay_trace  # noqa: E402
+from app.deepspace.services.runtime.replay_trace import replay_trace  # noqa: E402
 
 
 def main() -> int:

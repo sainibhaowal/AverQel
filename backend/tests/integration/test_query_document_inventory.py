@@ -21,9 +21,9 @@ from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.ingestion.models.job import IngestionJob
-from app.providers.services.types import ProviderSelectionCandidate
-from app.query.services.answer_service import AnswerResult
-from app.query.services.service import QueryService
+from app.providers.services.core.types import ProviderSelectionCandidate
+from app.query.services.generation.answer_service import AnswerResult
+from app.query.services.orchestration.service import QueryService
 from tests.conftest import SeededUser, _generate_test_collection_code
 
 

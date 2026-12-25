@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.deepspace.services.context_budget import AdaptiveContextBudget
-from app.deepspace.services.execution_batches import plan_execution_batches
-from app.deepspace.services.replay_trace import ReplayTraceValidationError, replay_trace
+from app.deepspace.services.context.context_budget import AdaptiveContextBudget
+from app.deepspace.services.runtime.execution_batches import plan_execution_batches
+from app.deepspace.services.runtime.replay_trace import ReplayTraceValidationError, replay_trace
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "deepspace_replay"
 

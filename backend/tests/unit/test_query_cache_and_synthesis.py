@@ -2,16 +2,16 @@ from uuid import uuid4
 
 import pytest
 
-from app.query.services.chunk_cache import ChunkMetadataCache
-from app.query.services.retrieval_service import RetrievedChunk
-from app.query.services.service import QueryService
-from app.query.services.synthesis_service import (
+from app.query.services.generation.synthesis_service import (
     MatrixCell,
     _score_overlap,
     _status_from_score,
     _tokenize,
     build_synthesis_matrix,
 )
+from app.query.services.orchestration.service import QueryService
+from app.query.services.retrieval.chunk_cache import ChunkMetadataCache
+from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
 
 def test_synthesis_helpers_and_matrix_statuses() -> None:

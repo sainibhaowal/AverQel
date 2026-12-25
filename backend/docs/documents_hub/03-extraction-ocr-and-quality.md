@@ -80,7 +80,7 @@ accuracy.
 - `backend/app/ingestion/services/extractors/registry.py`
 - `backend/app/ingestion/services/extractors/pdf_extractor.py`
 - `backend/app/ingestion/services/extractors/image_ocr_extractor.py`
-- `backend/app/ingestion/services/ocr_service.py`
-- `backend/app/ingestion/services/parser_service.py`
-- `backend/app/ingestion/services/extraction_quality.py`
+- `backend/app/ingestion/services/vision/ocr_service.py`
+- `backend/app/ingestion/services/parsing/parser_service.py`
+- `backend/app/ingestion/services/parsing/extraction_quality.py`
 - [OCR guide](../library/06-ingestion-ocr.md)

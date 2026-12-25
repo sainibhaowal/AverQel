@@ -16,8 +16,8 @@ from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
-from app.deepspace.models.artifact_job import DeepSpaceArtifactJob
-from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
+from app.deepspace.models.library.artifact_job import DeepSpaceArtifactJob
+from app.deepspace.models.library.media_artifact import DeepSpaceMediaArtifact
 from app.deepspace.workers.tasks import create_artifact_task
 from app.infra.database.session import get_db
 from app.storage.services.storage_lifecycle import StorageLifecycleService
@@ -66,7 +66,7 @@ def create_artifact_job(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    from app.deepspace.models.conversation import Conversation
+    from app.deepspace.models.chat.conversation import Conversation
 
     conversation = db.execute(
         select(Conversation).where(

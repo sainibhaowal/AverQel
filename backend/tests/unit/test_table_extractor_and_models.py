@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from app.ingestion.services.table_extractor import ExtractedTable, TableExtractor
+from app.ingestion.services.parsing.table_extractor import ExtractedTable, TableExtractor
 from app.providers.models.reembedding_job import ProviderReembeddingJob
 
 

@@ -8,18 +8,18 @@ from typing import Any
 
 import pytest
 
-from app.providers.services import openai_codex_provider as codex_module
-from app.providers.services.base import ProviderCapabilityError
-from app.providers.services.openai_codex_config import (
+from app.providers.services.adapters import openai_codex_provider as codex_module
+from app.providers.services.adapters.openai_codex_config import (
     codex_reasoning_effort_values,
     codex_supported_reasoning_efforts,
     validate_codex_desktop_settings,
 )
-from app.providers.services.openai_codex_provider import (
+from app.providers.services.adapters.openai_codex_provider import (
     OpenAICodexProvider,
     OpenAIPlanUsageLimitError,
 )
-from app.providers.services.types import ChatGenerateRequest
+from app.providers.services.core.base import ProviderCapabilityError
+from app.providers.services.core.types import ChatGenerateRequest
 
 pytestmark = pytest.mark.unit_no_db
 

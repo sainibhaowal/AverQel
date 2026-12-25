@@ -12,21 +12,21 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.ids import generate_uuid7_with_fallback
-from app.deepspace.models.agent_memory import AgentMemory
-from app.deepspace.models.agent_runtime import (
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.models.chat.message import Message
+from app.deepspace.models.chat.message_version import MessageVersion
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.library.media_artifact import DeepSpaceMediaArtifact
+from app.deepspace.models.library.workspace_file import DeepSpaceWorkspaceFile
+from app.deepspace.models.library.workspace_file_version import DeepSpaceWorkspaceFileVersion
+from app.deepspace.models.memory.agent_memory import AgentMemory
+from app.deepspace.models.runtime.agent_runtime import (
     DeepSpaceAgentRun,
     DeepSpaceAgentStep,
     DeepSpaceRunEvent,
 )
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.models.media_artifact import DeepSpaceMediaArtifact
-from app.deepspace.models.message import Message
-from app.deepspace.models.message_version import MessageVersion
-from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
-from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
-from app.deepspace.models.workspace_file_version import DeepSpaceWorkspaceFileVersion
-from app.deepspace.services.context_cache import DeepSpaceContextCache
+from app.deepspace.models.runtime.mission_snapshot import DeepSpaceMissionSnapshot
+from app.deepspace.services.context.context_cache import DeepSpaceContextCache
 from app.storage.models.storage_cleanup import StorageCleanupJob
 from app.storage.models.storage_lifecycle import StorageLifecycleItem
 from app.storage.services.storage_lifecycle import StorageLifecycleService

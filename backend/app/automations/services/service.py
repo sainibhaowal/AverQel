@@ -28,9 +28,9 @@ from app.automations.schemas import (
 )
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.deepspace.models.conversation import Conversation
+from app.deepspace.models.chat.conversation import Conversation
 from app.infra.database.session import set_db_tenant_context, set_db_user_context
-from app.integrations.services.composio_service import ComposioService
+from app.integrations.services.composio.composio_service import ComposioService
 
 logger = logging.getLogger(__name__)
 
@@ -972,14 +972,16 @@ class AutomationService:
         self,
         record: ComposioWebhookSubscription,
     ) -> str:
-        return self.composio.crypto.decrypt(
-            ciphertext=record.secret_ciphertext,
-            nonce=record.secret_nonce,
-            kid=record.secret_kid,
-            aad=ComposioService._webhook_secret_aad(
-                tenant_id=record.tenant_id, user_id=record.user_id
-            ),
-        ).decode("utf-8")
+        return str(
+            self.composio.crypto.decrypt(
+                ciphertext=record.secret_ciphertext,
+                nonce=record.secret_nonce,
+                kid=record.secret_kid,
+                aad=ComposioService._webhook_secret_aad(
+                    tenant_id=record.tenant_id, user_id=record.user_id
+                ),
+            ).decode("utf-8")
+        )
 
     def event_already_recorded(
         self,

@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from app.auth.dependencies import AuthContext
 from app.providers.api import providers as providers_api
 from app.providers.schemas.models import ProviderModelPreviewRequest
-from app.providers.services.types import ProviderModelInfo
+from app.providers.services.core.types import ProviderModelInfo
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -76,9 +76,33 @@ def test_cline_model_preview_forces_discovery_for_legacy_clients(monkeypatch) ->
             assert api_key is None
             return FakeDiscovery()
 
-    monkeypatch.setattr(providers_api, "ProviderRegistry", FakeRegistry)
-    monkeypatch.setattr(providers_api, "acquire_model_discovery_slot", lambda _operation: None)
-    monkeypatch.setattr(providers_api, "release_model_discovery_slot", lambda: None)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "ProviderRegistry"):
+            monkeypatch.setattr(_pm, "ProviderRegistry", FakeRegistry)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "acquire_model_discovery_slot"):
+            monkeypatch.setattr(_pm, "acquire_model_discovery_slot", lambda _operation: None)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "release_model_discovery_slot"):
+            monkeypatch.setattr(_pm, "release_model_discovery_slot", lambda: None)
     auth = AuthContext(
         user_id=uuid.uuid4(),
         tenant_id=tenant_id,
@@ -130,9 +154,33 @@ def test_model_preview_includes_verified_reasoning_capabilities(monkeypatch) -> 
             assert api_key == "test-key"
             return FakeDiscovery()
 
-    monkeypatch.setattr(providers_api, "ProviderRegistry", FakeRegistry)
-    monkeypatch.setattr(providers_api, "acquire_model_discovery_slot", lambda _operation: None)
-    monkeypatch.setattr(providers_api, "release_model_discovery_slot", lambda: None)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "ProviderRegistry"):
+            monkeypatch.setattr(_pm, "ProviderRegistry", FakeRegistry)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "acquire_model_discovery_slot"):
+            monkeypatch.setattr(_pm, "acquire_model_discovery_slot", lambda _operation: None)
+    for _pm in (
+        providers_api,
+        providers_api.shared,
+        providers_api.providers_and_assignments,
+        providers_api.provider_actions_and_models,
+        providers_api.oauth_secrets_and_catalog,
+    ):
+        if hasattr(_pm, "release_model_discovery_slot"):
+            monkeypatch.setattr(_pm, "release_model_discovery_slot", lambda: None)
     auth = AuthContext(
         user_id=uuid.uuid4(),
         tenant_id=tenant_id,

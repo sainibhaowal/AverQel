@@ -11,8 +11,8 @@ from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.document import Document
 from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.ingestion.models.job import IngestionJob
-from app.ingestion.services.embedding_service import EmbeddingService
-from app.ingestion.services.service import (
+from app.ingestion.services.pipeline.embedding_service import EmbeddingService
+from app.ingestion.services.pipeline.service import (
     IngestionService,
     RetryableIngestionError,
 )

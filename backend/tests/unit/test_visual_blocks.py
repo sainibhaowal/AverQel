@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.query.services.visual_blocks import (
+from app.query.services.generation.visual_blocks import (
     normalize_visual_markdown,
     validate_visual_block_payload,
     validate_visual_fence,

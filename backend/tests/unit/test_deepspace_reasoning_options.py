@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.deepspace.schemas.chats import QueueTurnRequest, RegenerateRequest
-from app.deepspace.services.chat_service import _normalize_reasoning_effort
+from app.deepspace.services.chat.chat_service import _normalize_reasoning_effort
 
 pytestmark = pytest.mark.unit_no_db
 

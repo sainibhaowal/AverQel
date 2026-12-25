@@ -9,16 +9,16 @@ from types import SimpleNamespace
 import pytest
 
 from app.deepspace.api import chats as chats_api_module
-from app.deepspace.services import chat_service as chat_service_module
-from app.deepspace.services.chat_service import (
+from app.deepspace.services.chat import chat_service as chat_service_module
+from app.deepspace.services.chat.chat_service import (
     NATIVE_TOOL_REGISTRY,
     DeepSpaceChatService,
     _TimedProviderItem,
 )
-from app.deepspace.services.runtime_policy import DeepSpaceToolPolicy
-from app.deepspace.services.runtime_store import DeepSpaceRuntimeStore
-from app.deepspace.services.url_reader import validate_public_url
-from app.providers.services.base import ProviderRequestError
+from app.deepspace.services.research.url_reader import validate_public_url
+from app.deepspace.services.runtime.runtime_policy import DeepSpaceToolPolicy
+from app.deepspace.services.runtime.runtime_store import DeepSpaceRuntimeStore
+from app.providers.services.core.base import ProviderRequestError
 
 
 @pytest.mark.asyncio
@@ -162,7 +162,7 @@ def test_deepspace_exposes_universal_workspace_tools() -> None:
 
 def test_url_reader_rejects_private_targets(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "app.deepspace.services.url_reader.socket.getaddrinfo",
+        "app.deepspace.services.research.url_reader.socket.getaddrinfo",
         lambda *args, **kwargs: [(None, None, None, None, ("127.0.0.1", 80))],
     )
 
@@ -296,7 +296,7 @@ async def test_provider_retry_retries_pre_output_failures(
     async def no_sleep(_: float) -> None:
         return None
 
-    monkeypatch.setattr("app.deepspace.services.chat_service.asyncio.sleep", no_sleep)
+    monkeypatch.setattr("app.deepspace.services.chat.chat_service.asyncio.sleep", no_sleep)
     stream_started = time.monotonic()
     frames = [
         item
@@ -326,7 +326,7 @@ async def test_provider_retry_does_not_duplicate_partial_output(
         yield {"type": "delta", "text": "partial"}
         raise ProviderRequestError("test", 502, "connection lost")
 
-    monkeypatch.setattr("app.deepspace.services.chat_service.asyncio.sleep", lambda _: None)
+    monkeypatch.setattr("app.deepspace.services.chat.chat_service.asyncio.sleep", lambda _: None)
     with pytest.raises(ProviderRequestError):
         [
             item

@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from app.integrations.services.mcp_provider_auth import (
+from app.integrations.services.mcp.mcp_provider_auth import (
     GITHUB_MCP_OAUTH_PROFILE,
     GOOGLE_MCP_OAUTH_PROFILE,
     SLACK_MCP_OAUTH_PROFILE,

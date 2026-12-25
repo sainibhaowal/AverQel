@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
 from app.deepspace.api import chats as chats_api
-from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
+from app.deepspace.models.chat.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.infra.database.session import set_db_tenant_context
 from tests.conftest import SeededUser

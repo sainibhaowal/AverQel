@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
-from app.providers.services.local_desktop_provider import LocalDesktopRuntimeProvider
-from app.providers.services.types import ChatGenerateRequest
+from app.providers.services.adapters.local_desktop_provider import LocalDesktopRuntimeProvider
+from app.providers.services.core.types import ChatGenerateRequest
 
 
 def test_chat_payload_is_openai_compatible_and_omits_secrets() -> None:

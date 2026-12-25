@@ -16,10 +16,10 @@ from app.browser.services.actions import browser_action_summary, public_browser_
 from app.browser.services.policy import browser_available
 from app.browser.services.service import BrowserAutomationService
 from app.core.config import Settings
-from app.deepspace.services.browser_reader import (
+from app.deepspace.services.research.browser_reader import (
     read_url_with_browser_fallback as _read_public_url,
 )
-from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge
+from app.deepspace.services.tools.mcp_bridge import DeepSpaceMCPBridge
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.documents import DocumentsRepository
 from app.infra.database.session import (
@@ -28,9 +28,9 @@ from app.infra.database.session import (
     set_db_tenant_context,
     set_db_user_context,
 )
-from app.providers.services.google_provider import GoogleProvider
-from app.providers.services.selection_service import ProviderSelectionService
-from app.providers.services.types import WebSearchRequest
+from app.providers.services.adapters.google_provider import GoogleProvider
+from app.providers.services.core.types import WebSearchRequest
+from app.providers.services.management.selection_service import ProviderSelectionService
 from app.voice.services.aevora_workspace import AevoraWorkspaceService
 from app.workspace.agent_tools import (
     WORKSPACE_TOOL_DEFINITIONS,

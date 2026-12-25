@@ -5,8 +5,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.orm.exc import DetachedInstanceError
 
-from app.deepspace.models.conversation import Conversation
-from app.deepspace.services.run_events import (
+from app.deepspace.models.chat.conversation import Conversation
+from app.deepspace.services.chat.run_events import (
     AsyncRunEventFanout,
     PendingRunEvent,
     append_event,
@@ -65,7 +65,7 @@ async def test_async_run_event_fanout_batches_durable_frames_and_preserves_order
     )
     monkeypatch.setattr(fanout, "_persist_batch", lambda events: persisted.extend(events))
     monkeypatch.setattr(
-        "app.deepspace.services.run_events._publish_live_event",
+        "app.deepspace.services.chat.run_events._publish_live_event",
         lambda _client, *, client_request_id, event: published.append(event),
     )
 

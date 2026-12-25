@@ -14,11 +14,11 @@ from app.infra.database.session import SessionLocal, set_db_tenant_context
 from app.infra.worker.celery_app import celery_app
 from app.integrations.models.mcp_server import MCPServer
 from app.integrations.repositories.mcp_events import MCPEventsRepository
-from app.integrations.services.composio_service import (
+from app.integrations.services.composio.composio_service import (
     classify_composio_tool,
     is_composio_server,
 )
-from app.integrations.services.mcp_runtime import (
+from app.integrations.services.mcp.mcp_runtime import (
     MCPCatalog,
     build_mcp_server_runtime,
     mcp_server_provider_available,

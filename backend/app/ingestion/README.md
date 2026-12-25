@@ -11,21 +11,21 @@ ingestion/
 ├── __init__.py
 ├── models/job.py            IngestionJob model
 ├── repositories/jobs.py     tenant-scoped job repository
-├── services/
-│   ├── service.py           IngestionService (upload, processing, status, resume, failure handling)
-│   ├── parser_service.py, chunking_service.py, embedding_service.py
-│   ├── ocr_service.py, vision_service.py, table_extractor.py
-│   ├── conversion_service.py, office_writer.py, extraction_quality.py
+├── services/                See services/README.md
+│   ├── conversion/          conversion_service.py, office_writer.py
 │   ├── extractors/          base, registry, router, pdf/docx/pptx/xlsx/text extractors,
 │   │                        image_ocr, layout_vision, office_fallback, fallback_file
-│   └── security/            archive_security.py, malware_scan_service.py
+│   ├── parsing/             extraction_quality.py, parser_service.py, table_extractor.py
+│   ├── pipeline/            chunking_service.py, embedding_service.py, service.py
+│   ├── security/            archive_security.py, malware_scan_service.py
+│   └── vision/              ocr_service.py, vision_service.py
 └── workers/tasks.py         Celery tasks
 ```
 
 ## Public API / entry points
 No HTTP router in this package; it is not registered in `app/main.py`. It is driven by other
 packages (e.g. `app/documents/api/documents.py`, `documents/api/collections.py`, `deepspace`).
-- `IngestionService` (`services/service.py`): `upload_document`, `get_document`, `get_document_status`,
+- `IngestionService` (`services/pipeline/service.py`): `upload_document`, `get_document`, `get_document_status`,
   `list_documents`, `resume_document_from_checkpoint`, `process_ingestion_job`, `compute_retry_delay`.
 - `RetryableIngestionError`, `UploadResult`, `DocumentStatusResult`, `make_storage_key(...)`.
 

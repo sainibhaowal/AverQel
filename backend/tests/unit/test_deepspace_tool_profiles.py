@@ -1,7 +1,7 @@
 import pytest
 
-from app.deepspace.services.chat_service import DISCOVER_TOOLS_TOOL, NATIVE_TOOL_REGISTRY
-from app.deepspace.services.native_tool_broker import NativeToolBroker
+from app.deepspace.services.chat.chat_service import DISCOVER_TOOLS_TOOL, NATIVE_TOOL_REGISTRY
+from app.deepspace.services.tools.native_tool_broker import NativeToolBroker
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -100,7 +100,7 @@ def test_native_tool_selection_is_bounded_to_eight_schemas() -> None:
 
 
 def test_rolling_history_keeps_recent_turns_and_bounded_reference_digest() -> None:
-    from app.deepspace.services.chat_service import DeepSpaceChatService
+    from app.deepspace.services.chat.chat_service import DeepSpaceChatService
 
     history = [
         {"role": "user" if index % 2 == 0 else "assistant", "content": f"turn {index} " * 100}
@@ -116,7 +116,7 @@ def test_rolling_history_keeps_recent_turns_and_bounded_reference_digest() -> No
 
 
 def test_visible_token_count_excludes_system_and_request_wrappers() -> None:
-    from app.deepspace.services.chat_service import DeepSpaceChatService
+    from app.deepspace.services.chat.chat_service import DeepSpaceChatService
 
     assert (
         DeepSpaceChatService._estimate_visible_tokens(
@@ -131,7 +131,7 @@ def test_visible_token_count_excludes_system_and_request_wrappers() -> None:
 
 
 def test_durable_summary_is_bounded_and_explicitly_reference_only() -> None:
-    from app.deepspace.services.chat_service import DeepSpaceChatService
+    from app.deepspace.services.chat.chat_service import DeepSpaceChatService
 
     summary, payload = DeepSpaceChatService._structured_history_summary(
         [

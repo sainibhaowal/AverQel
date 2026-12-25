@@ -9,7 +9,7 @@ from fastapi import APIRouter
 
 from app.core.config import get_settings  # noqa: F401
 from app.deepspace.api.chats import _require_websocket_permissions  # noqa: F401
-from app.deepspace.services.stt_service import (  # noqa: F401
+from app.deepspace.services.voice.stt_service import (  # noqa: F401
     BUILTIN_LOCAL_STT_PROVIDER_ID,
     StreamingSttSession,
     get_offline_nemo_recognizer,
@@ -17,7 +17,7 @@ from app.deepspace.services.stt_service import (  # noqa: F401
     list_local_stt_models,
     transcribe_local_offline_stt,
 )
-from app.deepspace.services.tts_service import (  # noqa: F401
+from app.deepspace.services.voice.tts_service import (  # noqa: F401
     BUILTIN_LOCAL_TTS_PROVIDER_ID,
     get_local_tts_engine,
     list_local_tts_models,
@@ -27,12 +27,12 @@ from app.deepspace.services.tts_service import (  # noqa: F401
 )
 from app.infra.database.session import SessionLocal, get_db  # noqa: F401
 from app.providers.repositories.configs import ProviderConfigsRepository  # noqa: F401
-from app.providers.services.secret_service import ProviderSecretService  # noqa: F401
-from app.providers.services.voice_api_provider import (  # noqa: F401
+from app.providers.services.adapters.voice_api_provider import (  # noqa: F401
     CARTESIA_API_VERSION,
     VOICE_PROVIDER_DEFAULT_URLS,
     VOICE_PROVIDER_TYPES,
 )
+from app.providers.services.security.secret_service import ProviderSecretService  # noqa: F401
 from app.system.services.cache_service import get_redis_client  # noqa: F401
 from app.voice.api.aevora_browser_routes import (
     list_browser_approvals,  # noqa: F401
@@ -90,14 +90,7 @@ from app.voice.schemas.aevora import (  # noqa: F401
     VoiceIdentityResponse,
     VoiceSynthesizeRequest,
 )
-from app.voice.services.aevora.audio_utils import (  # noqa: F401
-    _parse_pcm_sample_rate,
-    _pcm16_rms,
-    _pcm16_to_wav,
-    _PipelineVadBuffer,
-    _wav_bytes_to_pcm16,
-)
-from app.voice.services.aevora.constants import (  # noqa: F401
+from app.voice.services.aevora.core.constants import (  # noqa: F401
     AEVORA_NAME,
     AEVORA_SYSTEM_IDENTITY,
     DEFAULT_CARTESIA_VOICE_ID,
@@ -108,32 +101,7 @@ from app.voice.services.aevora.constants import (  # noqa: F401
     VOICE_LIVE_TICKET_TTL_SECONDS,
     build_aevora_system_identity,
 )
-from app.voice.services.aevora.live_adapters import (  # noqa: F401
-    _build_gemini_live_setup,
-    _build_openai_realtime_session_update,
-    _gemini_ws_url,
-    _normalize_gemini_live_model,
-    _openai_ws_headers,
-    _openai_ws_url,
-)
-from app.voice.services.aevora.llm_stream import (  # noqa: F401
-    _generate_pipeline_reply,
-    _stream_pipeline_reply_sentences,
-)
-from app.voice.services.aevora.provider_selection import (  # noqa: F401
-    _authenticate_voice_live_ticket,
-    _PipelineStageError,
-    _safe_pipeline_error_detail,
-    _select_voice_provider,
-    _send_voice_error_and_close,
-)
-from app.voice.services.aevora.stt_tts import (  # noqa: F401
-    _groq_duplex_turn,
-    _stream_hosted_tts_audio,
-    _synthesize_pipeline_audio,
-    _transcribe_pipeline_audio,
-)
-from app.voice.services.aevora.tool_events import (  # noqa: F401
+from app.voice.services.aevora.pipeline.tool_events import (  # noqa: F401
     _MAX_PARALLEL_AEVORA_READ_TOOLS,
     _aevora_tool_display_result,
     _aevora_tool_error_summary,
@@ -142,6 +110,38 @@ from app.voice.services.aevora.tool_events import (  # noqa: F401
     _execute_tool_with_events,
     _safe_aevora_display_url,
     _send_tool_event,
+)
+from app.voice.services.aevora.providers.live_adapters import (  # noqa: F401
+    _build_gemini_live_setup,
+    _build_openai_realtime_session_update,
+    _gemini_ws_url,
+    _normalize_gemini_live_model,
+    _openai_ws_headers,
+    _openai_ws_url,
+)
+from app.voice.services.aevora.providers.llm_stream import (  # noqa: F401
+    _generate_pipeline_reply,
+    _stream_pipeline_reply_sentences,
+)
+from app.voice.services.aevora.providers.provider_selection import (  # noqa: F401
+    _authenticate_voice_live_ticket,
+    _PipelineStageError,
+    _safe_pipeline_error_detail,
+    _select_voice_provider,
+    _send_voice_error_and_close,
+)
+from app.voice.services.aevora.providers.stt_tts import (  # noqa: F401
+    _groq_duplex_turn,
+    _stream_hosted_tts_audio,
+    _synthesize_pipeline_audio,
+    _transcribe_pipeline_audio,
+)
+from app.voice.services.aevora.transport.audio_utils import (  # noqa: F401
+    _parse_pcm_sample_rate,
+    _pcm16_rms,
+    _pcm16_to_wav,
+    _PipelineVadBuffer,
+    _wav_bytes_to_pcm16,
 )
 from app.voice.services.aevora_sessions import AevoraSessionStore  # noqa: F401
 from app.voice.services.aevora_tools import execute_aevora_tool  # noqa: F401

@@ -1,10 +1,10 @@
 import asyncio
 from uuid import UUID
 
-from app.providers.services.selection_service import ProviderSelectionCandidate
-from app.query.services.answer_service import AnswerService, NonRetryableLlmError
-from app.query.services.classifier import QueryType
-from app.query.services.retrieval_service import RetrievedChunk
+from app.providers.services.management.selection_service import ProviderSelectionCandidate
+from app.query.services.generation.answer_service import AnswerService, NonRetryableLlmError
+from app.query.services.orchestration.classifier import QueryType
+from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
 
 def _chunk(text: str, similarity: float = 0.93) -> RetrievedChunk:

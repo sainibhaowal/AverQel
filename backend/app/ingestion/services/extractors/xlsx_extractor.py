@@ -10,7 +10,7 @@ from app.ingestion.services.extractors.base import (
     ExtractionRequest,
     ExtractionResult,
 )
-from app.ingestion.services.parser_service import sanitize_document_text
+from app.ingestion.services.parsing.parser_service import sanitize_document_text
 
 
 class XlsxExtractor(BaseExtractor):

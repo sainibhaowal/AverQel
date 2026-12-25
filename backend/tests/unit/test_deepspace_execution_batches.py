@@ -1,6 +1,6 @@
 import asyncio
 
-from app.deepspace.services.execution_batches import plan_execution_batches
+from app.deepspace.services.runtime.execution_batches import plan_execution_batches
 
 
 def test_execution_batches_keep_writes_as_ordering_barriers() -> None:

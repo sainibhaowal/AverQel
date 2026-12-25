@@ -6,12 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.deepspace.services.mcp_bridge import (
+from app.deepspace.services.tools.mcp_bridge import (
     DeepSpaceMCPBridge,
     DeepSpaceMCPTool,
     normalize_mcp_result_for_agent,
 )
-from app.integrations.services.mcp_runtime import serialize_mcp_result
+from app.integrations.services.mcp.mcp_runtime import serialize_mcp_result
 
 
 @pytest.mark.unit_no_db
@@ -78,7 +78,9 @@ def test_bridge_sends_only_one_mcp_result_representation_to_agent(
         return remote_result
 
     server = SimpleNamespace(id=SimpleNamespace(hex="server-id"))
-    monkeypatch.setattr("app.deepspace.services.mcp_bridge.execute_mcp_server_tool", execute_tool)
+    monkeypatch.setattr(
+        "app.deepspace.services.tools.mcp_bridge.execute_mcp_server_tool", execute_tool
+    )
     bridge = DeepSpaceMCPBridge(FakeDB(), SimpleNamespace())  # type: ignore[arg-type]
     binding = DeepSpaceMCPTool(
         exposed_name="mcp_server_gmail",

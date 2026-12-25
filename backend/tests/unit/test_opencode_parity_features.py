@@ -4,24 +4,24 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.deepspace.services.instruction_discovery import (
+from app.deepspace.services.runtime.instruction_discovery import (
     discover_workspace_instructions,
     format_workspace_instructions_prompt,
 )
-from app.deepspace.services.permission_rules import evaluate_tool_permission
-from app.providers.services.model_retry import (
+from app.deepspace.services.runtime.permission_rules import evaluate_tool_permission
+from app.providers.services.catalog.models_catalog import (
+    get_catalog_status,
+    lookup_model_catalog_entry,
+    sync_live_models_catalog,
+)
+from app.providers.services.catalog.reasoning_capabilities import resolve_thinking_payload_overlay
+from app.providers.services.utils.model_retry import (
     RETRY_AFTER_MAX_MS,
     compute_retry_delay_ms,
     is_retryable_provider_error,
     parse_retry_after_ms,
 )
-from app.providers.services.models_catalog import (
-    get_catalog_status,
-    lookup_model_catalog_entry,
-    sync_live_models_catalog,
-)
-from app.providers.services.reasoning_capabilities import resolve_thinking_payload_overlay
-from app.providers.services.usage_normalizer import (
+from app.providers.services.utils.usage_normalizer import (
     extract_rate_limit_headers,
     get_provider_rate_limits,
     record_provider_rate_limits,
@@ -49,8 +49,10 @@ def test_live_models_catalog_sync_updates_catalog_and_handles_304(tmp_path: Path
 
     resp_304 = MagicMock(status_code=304, headers={})
 
-    with patch("app.providers.services.models_catalog._LIVE_CACHE_PATH", tmp_path / "cat.json"):
-        with patch("app.providers.services.models_catalog.httpx.Client") as client_cls:
+    with patch(
+        "app.providers.services.catalog.models_catalog._LIVE_CACHE_PATH", tmp_path / "cat.json"
+    ):
+        with patch("app.providers.services.catalog.models_catalog.httpx.Client") as client_cls:
             client_cls.return_value.__enter__.return_value.get.return_value = resp_200
             status = sync_live_models_catalog(force=True)
             assert status["source"] == "live"
@@ -87,7 +89,7 @@ def test_rate_limit_header_extraction_and_store():
 
 def test_thinking_payload_overlays_across_protocols(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "app.providers.services.models_catalog.lookup_model_catalog_entry",
+        "app.providers.services.catalog.models_catalog.lookup_model_catalog_entry",
         lambda model_name, provider_type=None: (
             SimpleNamespace(recommended_api="responses")
             if model_name == "gpt-5.1" and provider_type == "openai"

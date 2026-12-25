@@ -8,18 +8,18 @@ from typing import Any
 
 import pytest
 
-from app.providers.services.base import ProviderCapabilityError, ProviderRequestError
-from app.providers.services.management_service import SUPPORTED_PROVIDER_CATALOG
-from app.providers.services.manus_agent_provider import ManusAgentProvider
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.reasoning_capabilities import supports_required_tool_choice
-from app.providers.services.registry import (
+from app.providers.services.adapters.manus_agent_provider import ManusAgentProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.catalog.reasoning_capabilities import supports_required_tool_choice
+from app.providers.services.core.base import ProviderCapabilityError, ProviderRequestError
+from app.providers.services.core.registry import (
     OPENAI_COMPATIBLE_EMBEDDING_PROVIDER_TYPES,
     OPENAI_COMPATIBLE_PROVIDER_TYPES,
     PROVIDER_DEFAULT_BASE_URLS,
     ProviderRegistry,
 )
-from app.providers.services.types import ChatGenerateRequest, EmbeddingRequest
+from app.providers.services.core.types import ChatGenerateRequest, EmbeddingRequest
+from app.providers.services.management.management_service import SUPPORTED_PROVIDER_CATALOG
 
 pytestmark = pytest.mark.unit_no_db
 
@@ -321,7 +321,9 @@ def test_manus_creates_private_task_waits_for_completion_and_returns_result(
                 }
             )
 
-    monkeypatch.setattr("app.providers.services.manus_agent_provider.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        "app.providers.services.adapters.manus_agent_provider.time.sleep", lambda _s: None
+    )
     provider = ManusAgentProvider(api_key="manus-test-secret")
     monkeypatch.setattr(provider, "_httpx", lambda *_args: HTTP)
     response = provider.generate(
@@ -437,7 +439,9 @@ def test_manus_uploads_images_without_forwarding_api_key_to_presigned_storage(
                 }
             )
 
-    monkeypatch.setattr("app.providers.services.manus_agent_provider.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        "app.providers.services.adapters.manus_agent_provider.time.sleep", lambda _s: None
+    )
     provider = ManusAgentProvider(api_key="manus-test-secret")
     monkeypatch.setattr(provider, "_httpx", lambda *_args: HTTP)
     image = base64.b64encode(b"small test image").decode("ascii")
@@ -516,7 +520,7 @@ def test_manus_task_timeout_is_not_retried_as_a_new_task(
 
     clock_values = iter((0.0, 31.0))
     monkeypatch.setattr(
-        "app.providers.services.manus_agent_provider.time",
+        "app.providers.services.adapters.manus_agent_provider.time",
         SimpleNamespace(monotonic=lambda: next(clock_values)),
     )
     provider = ManusAgentProvider(api_key="test-key")
@@ -564,7 +568,7 @@ async def test_manus_stream_cancellation_stops_the_remote_task(
             return _Response({"ok": True, "messages": []})
 
     monkeypatch.setattr(
-        "app.providers.services.manus_agent_provider._POLL_INTERVAL_SECONDS",
+        "app.providers.services.adapters.manus_agent_provider._POLL_INTERVAL_SECONDS",
         0.01,
     )
     provider = ManusAgentProvider(api_key="test-key")
@@ -612,7 +616,7 @@ def test_manus_health_check_verifies_api_key_without_creating_a_task(
             return _Response({"ok": True, "data": []})
 
     monkeypatch.setattr(
-        "app.providers.services.manus_agent_provider.importlib.import_module",
+        "app.providers.services.adapters.manus_agent_provider.importlib.import_module",
         lambda _name: HTTP,
     )
     result = ManusAgentProvider(api_key="test-key").health_check()

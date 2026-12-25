@@ -9,7 +9,7 @@ from collections.abc import Iterable
 
 from defusedxml import ElementTree
 
-from app.ingestion.services.parser_service import sanitize_document_text
+from app.ingestion.services.parsing.parser_service import sanitize_document_text
 
 _MAX_ENTRY_BYTES = 25 * 1024 * 1024
 _MAX_TOTAL_BYTES = 100 * 1024 * 1024

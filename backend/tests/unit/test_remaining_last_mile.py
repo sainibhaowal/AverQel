@@ -14,15 +14,15 @@ from app.auth.schemas.auth import LoginRequest
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.core.middleware import RateLimitDecision, RequestContextMiddleware
-from app.ingestion.services.parser_service import ParserService
+from app.ingestion.services.parsing.parser_service import ParserService
 from app.query.schemas.queries import QueryFilters, QueryRequest
-from app.query.services import answer_service as answer_module
-from app.query.services.answer_service import (
+from app.query.services.generation import answer_service as answer_module
+from app.query.services.generation.answer_service import (
     AnswerService,
     NonRetryableLlmError,
     RetryableLlmError,
 )
-from app.query.services.retrieval_service import RetrievedChunk
+from app.query.services.retrieval.retrieval_service import RetrievedChunk
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 
@@ -125,7 +125,7 @@ def test_answer_service_remaining_branches(monkeypatch: pytest.MonkeyPatch) -> N
     class _RetryError(Exception):
         pass
 
-    monkeypatch.setattr(answer_module, "RetryError", _RetryError)
+    monkeypatch.setattr(answer_module.constants, "RetryError", _RetryError)
     monkeypatch.setattr(service, "_llm_is_circuit_open", lambda: False)
     monkeypatch.setattr(service, "_allow_llm_usage", lambda **_: True)
     monkeypatch.setattr(
@@ -214,7 +214,9 @@ def test_answer_service_remaining_branches(monkeypatch: pytest.MonkeyPatch) -> N
         def expire(self, *args, **kwargs):  # type: ignore[no-untyped-def]
             _ = (args, kwargs)
 
-    monkeypatch.setattr(answer_module, "get_redis_client", lambda: _Client([2, 1, 0]))
+    monkeypatch.setattr(
+        answer_module.circuit_and_cache, "get_redis_client", lambda: _Client([2, 1, 0])
+    )
     assert (
         service2._allow_llm_usage(
             tenant_id=UUID("33333333-3333-7333-8333-333333333333"),
@@ -223,7 +225,9 @@ def test_answer_service_remaining_branches(monkeypatch: pytest.MonkeyPatch) -> N
         is False
     )
 
-    monkeypatch.setattr(answer_module, "get_redis_client", lambda: _Client([1, 1, 1.0]))
+    monkeypatch.setattr(
+        answer_module.circuit_and_cache, "get_redis_client", lambda: _Client([1, 1, 1.0])
+    )
     assert (
         service2._allow_llm_usage(
             tenant_id=UUID("33333333-3333-7333-8333-333333333333"),

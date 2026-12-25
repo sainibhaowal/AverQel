@@ -3,9 +3,9 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
-from app.providers.services.anthropic_provider import AnthropicProvider
-from app.providers.services.openai_compatible import OpenAICompatibleProvider
-from app.providers.services.types import ChatGenerateRequest
+from app.providers.services.adapters.anthropic_provider import AnthropicProvider
+from app.providers.services.adapters.openai_compatible import OpenAICompatibleProvider
+from app.providers.services.core.types import ChatGenerateRequest
 
 
 def _request(**overrides):

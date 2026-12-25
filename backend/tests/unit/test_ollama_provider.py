@@ -3,8 +3,8 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
-from app.providers.services.ollama_provider import OllamaProvider
-from app.providers.services.types import ChatGenerateRequest
+from app.providers.services.adapters.ollama_provider import OllamaProvider
+from app.providers.services.core.types import ChatGenerateRequest
 
 
 class _FakeResponse:
@@ -151,7 +151,9 @@ def test_ollama_discovery_uses_per_model_thinking_metadata_and_compatible_effort
 
 
 def test_ollama_provider_pull_model_uses_official_api(monkeypatch) -> None:
-    monkeypatch.setattr("app.providers.services.url_resolution._running_in_docker", lambda: False)
+    monkeypatch.setattr(
+        "app.providers.services.utils.url_resolution._running_in_docker", lambda: False
+    )
     provider = OllamaProvider().bind("http://localhost:11434")
     calls: list[tuple[str, dict[str, object]]] = []
 
