@@ -22,8 +22,8 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.documents.models.document import Document
 from app.query.models.dataset_index import QueryDatasetIndex
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.services.storage_service import StorageService
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StorageService
 
 MAX_GROUNDED_DATASET_BYTES = 25 * 1024 * 1024
 MAX_GROUNDED_DATASET_ROWS = 1_000_000

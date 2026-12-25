@@ -60,10 +60,10 @@ ignore_errors = true
 [[tool.mypy.overrides]]
 module = [
     "app.providers.services.lmstudio_provider",
-    "app.platform.worker.celery_app",
+    "app.infra.worker.celery_app",
     "app.ingestion.workers.tasks",
     "app.system.workers.tasks_maintenance",
-    "app.system.services.storage_service",
+    "app.storage.services.storage_service",
     "app.system.services.cache_service",
     "app.system.services.rate_limit_service",
     "app.providers.services.models_service",
@@ -88,8 +88,8 @@ module = [
     "app.documents.api.organization",
     "app.documents.workers.tasks_classification",
     "app.documents.workers.tasks_webhooks",
-    "app.system.api.storage",
-    "app.system.services.storage_quota",
+    "app.storage.api.storage",
+    "app.storage.services.storage_quota",
 ]
 ignore_errors = true
 

@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import Boolean, Column, DateTime, String, UniqueConstraint
 
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 
 
 class AgentMemoryPreferences(Base):

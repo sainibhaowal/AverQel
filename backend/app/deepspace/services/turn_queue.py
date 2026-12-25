@@ -18,11 +18,11 @@ from app.deepspace.models.message import Message
 from app.deepspace.models.queue_control import DeepSpaceQueueControl
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.services.run_events import append_event
-from app.platform.database.session import set_db_tenant_context
-from app.realtime.event_bus import publish_event_sync
+from app.infra.database.session import set_db_tenant_context
+from app.realtime.services.event_bus import publish_event_sync
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.services.cache_service import get_redis_client
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
 
 QUEUEABLE_STATUSES = {"queued", "running", "cancelling", "awaiting_user", "awaiting_approval"}
 # Failed attempts remain visible for an explicit retry, but never block later

@@ -16,8 +16,10 @@ from starlette.requests import Request
 
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.system.api import contact as contact_api
-from app.system.api.contact import (
+from app.notifications.services import smtp_client
+from app.notifications.workers import tasks_notifications
+from app.support.api import contact as contact_api
+from app.support.api.contact import (
     _contact_delivery_configured,
     _contact_inbound_configured,
     _contact_verification_configured,
@@ -33,9 +35,7 @@ from app.system.api.contact import (
     request_contact_email_verification,
     submit_public_contact,
 )
-from app.system.schemas.public_contact import PublicContactCreate
-from app.system.services import smtp_client
-from app.system.workers import tasks_notifications
+from app.support.schemas.public_contact import PublicContactCreate
 
 pytestmark = pytest.mark.unit_no_db
 

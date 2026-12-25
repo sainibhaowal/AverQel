@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.platform.database.session import get_session_factory
+from app.infra.database.session import get_session_factory
 from app.providers.services.management_service import ProviderManagementService
 
 

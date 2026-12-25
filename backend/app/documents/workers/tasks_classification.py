@@ -13,8 +13,8 @@ from app.documents.models.organization import (
 )
 from app.documents.services.classification_service import ClassificationService
 from app.documents.services.schedule_service import next_schedule_run
-from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app
+from app.infra.database.session import get_session_factory, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app
 
 
 def _selected_enabled_rules(

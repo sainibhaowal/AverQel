@@ -26,7 +26,7 @@ def test_admin_audit_logs_endpoint_returns_platform_wide_items_and_tenant_filter
 
     from sqlalchemy import select
 
-    from app.platform.database.session import get_session_factory, set_db_tenant_context
+    from app.infra.database.session import get_session_factory, set_db_tenant_context
     from app.system.models.audit_log import AuditLog
     from app.system.services.audit_service import AuditService
 

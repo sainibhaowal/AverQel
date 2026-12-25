@@ -5,7 +5,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from sqlalchemy import text
 
-from app.platform.database.session import SessionLocal
+from app.infra.database.session import SessionLocal
 
 
 def main():

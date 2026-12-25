@@ -14,7 +14,7 @@ from app.ingestion.services.service import (
     RetryableIngestionError,
     make_storage_key,
 )
-from app.system.services.storage_service import StorageServiceError
+from app.storage.services.storage_service import StorageServiceError
 
 
 class _DB:

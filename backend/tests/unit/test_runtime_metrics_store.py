@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import redis
 
-from app.system.services import metrics_service
+from app.observability.services import metrics_service
 
 pytestmark = pytest.mark.unit_no_db
 

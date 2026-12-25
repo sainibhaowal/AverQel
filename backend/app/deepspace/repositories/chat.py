@@ -27,11 +27,11 @@ from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.models.workspace_file_version import DeepSpaceWorkspaceFileVersion
 from app.deepspace.services.context_cache import DeepSpaceContextCache
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.models.storage_lifecycle import StorageLifecycleItem
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
-from app.system.services.storage_service import StorageService
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.models.storage_lifecycle import StorageLifecycleItem
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 

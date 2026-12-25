@@ -10,11 +10,11 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
-from app.browser.policy import BrowserPolicyError
-from app.browser.service import BrowserApprovalError, BrowserAutomationService
+from app.browser.services.policy import BrowserPolicyError
+from app.browser.services.service import BrowserApprovalError, BrowserAutomationService
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.voice.schemas.aevora import AevoraBrowserApprovalDecisionRequest
 
 router = APIRouter()

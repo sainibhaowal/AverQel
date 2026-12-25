@@ -19,9 +19,9 @@ from app.deepspace.services.run_events import (
     load_events,
     timeline_events,
 )
-from app.platform.database.session import managed_db_session
-from app.realtime.event_bus import decode_event, stream_key
-from app.system.models.user_notification import UserNotification
+from app.infra.database.session import managed_db_session
+from app.notifications.models.user_notification import UserNotification
+from app.realtime.services.event_bus import decode_event, stream_key
 
 
 def test_realtime_event_envelope_is_bounded_and_tenant_scoped() -> None:

@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
 from sqlalchemy import select, text
 
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.query.models.query import Query
 from app.query.services.service import QueryService
-from app.system.services.storage_service import StorageService, StoredObject
+from app.storage.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser
 
 

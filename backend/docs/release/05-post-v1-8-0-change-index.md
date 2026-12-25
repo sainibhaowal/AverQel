@@ -9,7 +9,7 @@ This index separates three states that must not be conflated:
 1. **Committed since `v1.8.0`** — five commits (§1). This is the only content
    attributable to the `v1.8.0` release line after the tag.
 2. **Working-tree changes** — a large uncommitted diff (146 tracked files plus
-   untracked feature trees: `backend/app/browser/`, `backend/browser-worker/`,
+   untracked feature trees: `backend/app/browser/`, `backend/services/browser-worker/`,
    `backend/app/automations/`, `backend/app/workspace/briefing_openui/`,
    `frontend/features/openui/`, and related tests). Nothing in §2–§4 is in any
    released version until it is committed, reviewed, and released.
@@ -31,7 +31,7 @@ changes.
 
 ### 2.1 Native browser use: headless worker, right-sidebar panel, DeepSpace + Aevora control
 
-- Isolated Playwright (`playwright-core`) worker in `backend/browser-worker/`
+- Isolated Playwright (`playwright-core`) worker in `backend/services/browser-worker/`
   (hardcoded `headless: true`; no headful mode exists), behind a Squid egress
   proxy, on internal-only networks under the `browser-use` Compose profile,
   disabled by default (`AKS_BROWSER_WORKER_ENABLED=false`).
@@ -238,7 +238,7 @@ No live browser-worker smoke test, no isolated-database migration run, and no
 end-to-end run of the new automation/briefing/browser routes are recorded in
 this index. Unit-test coverage exists per feature (capabilities 14 §Testing,
 15 §10, 16 §13) but several paths are explicitly uncovered there — notably
-`backend/browser-worker/server.mjs`, the `/browser/*` HTTP layer, briefing
+`backend/services/browser-worker/server.mjs`, the `/browser/*` HTTP layer, briefing
 HTTP routes, and snapshot storage against a real database. Historical dated
 evidence in [`03-current-worktree-change-index.md`](03-current-worktree-change-index.md)
 remains valid only for its stated dates and targets and does not extend to

@@ -16,11 +16,11 @@ from sqlalchemy.orm import Session
 
 from app.automations.models.composio_webhook_subscription import ComposioWebhookSubscription
 from app.core.config import Settings
+from app.infra.database.session import set_db_tenant_context, set_db_user_context
 from app.integrations.models.composio_credential import ComposioCredential
 from app.integrations.models.mcp_server import MCPServer
 from app.integrations.services.connector_secret_crypto import ConnectorSecretCrypto
 from app.integrations.services.mcp_endpoint_security import validate_remote_endpoint
-from app.platform.database.session import set_db_tenant_context, set_db_user_context
 
 logger = logging.getLogger(__name__)
 

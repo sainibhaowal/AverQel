@@ -36,7 +36,7 @@ from app.auth.dependencies import (
 )
 from app.auth.rbac import require_permissions, resolve_permissions
 from app.auth.roles import is_admin_role
-from app.browser.service import BrowserApprovalError, BrowserAutomationService
+from app.browser.services.service import BrowserApprovalError, BrowserAutomationService
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.deepspace.models.queued_turn import DeepSpaceQueuedTurn
@@ -103,7 +103,7 @@ from app.deepspace.workers.tasks import (
     dispatch_deepspace_turn_queue,
     run_deepspace_task,
 )
-from app.platform.database.session import (
+from app.infra.database.session import (
     get_db,
     managed_db_session,
     set_db_tenant_context,
@@ -112,15 +112,15 @@ from app.providers.services.reasoning_capabilities import (
     normalize_reasoning_effort_value,
 )
 from app.query.services.visual_blocks import validate_visual_block_payload
-from app.realtime.event_bus import publish_event
-from app.system.models.storage_lifecycle import (
+from app.realtime.services.event_bus import publish_event
+from app.storage.models.storage_lifecycle import (
     StorageArchiveManifest,
     StorageLifecycleItem,
 )
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaExceededError
 from app.system.services.cache_service import get_redis_client
 from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaExceededError
 
 router = APIRouter(prefix="/deepspace/chats", tags=["deepspace-chats"])
 logger = logging.getLogger(__name__)

@@ -78,7 +78,7 @@ Implementation: `backend/app/automations/{api,service,drafter,schemas,notificati
 `20261219_0002_automation_tables`; router mounted in `backend/app/main.py` at
 `settings.api_prefix` (`/api/v1`); models registered in `model_registry.py`;
 all four Celery tasks routed to the `deepspace` queue in
-`backend/app/platform/worker/celery_app.py`; Beat entries every minute
+`backend/app/infra/worker/celery_app.py`; Beat entries every minute
 (dispatch), `*/15` (todos), `*/10` (meetings).
 
 ## 3. API contract

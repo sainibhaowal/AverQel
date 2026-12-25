@@ -14,7 +14,7 @@ from app.core.config import Settings
 from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.message import Message
-from app.platform.database.session import set_db_tenant_context, set_db_user_context
+from app.infra.database.session import set_db_tenant_context, set_db_user_context
 from app.voice.services.aevora_workspace import AevoraWorkspaceService
 
 AEVORA_CONVERSATION_KIND = "aevora"
@@ -67,7 +67,7 @@ def _safe_persisted_tool_events(value: Any) -> list[dict[str, Any]]:
 
     if not isinstance(value, list | tuple):
         return []
-    from app.browser.actions import public_browser_arguments
+    from app.browser.services.actions import public_browser_arguments
     from app.voice.services.aevora.tool_events import (
         _aevora_tool_display_result,
         _safe_aevora_display_url,

@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from app.system.schemas.notifications import NotificationPreferenceUpdate
-from app.system.services.user_notifications import next_notification_delivery_at
+from app.notifications.schemas.notifications import NotificationPreferenceUpdate
+from app.notifications.services.user_notifications import next_notification_delivery_at
 
 
 def test_daily_digest_uses_local_time_zone_and_rolls_to_next_day() -> None:

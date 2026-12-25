@@ -1,4 +1,4 @@
-from app.system.services.storage_quota import (
+from app.storage.services.storage_quota import (
     EDITOR_STORAGE_BYTES,
     FREE_STORAGE_BYTES,
     resolve_storage_plan,

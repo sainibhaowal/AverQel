@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthContext, get_auth_context
 from app.auth.rbac import require_permissions
 from app.core.errors import ApiError
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.voice.schemas.aevora import (
     AevoraSessionCreateRequest,
     AevoraSessionUpdateRequest,

@@ -14,6 +14,7 @@ from app.auth.repositories.roles import RolesRepository
 from app.auth.repositories.tenants import TenantsRepository
 from app.auth.repositories.users import UsersRepository
 from app.auth.roles import is_platform_admin_email
+from app.billing.models.usage_record import UsageRecord
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.deepspace.models.agent_todo import AgentTodo
@@ -37,17 +38,16 @@ from app.documents.models.organization import (
     DocumentSmartCollectionEvaluation,
     DocumentWebhookSubscription,
 )
+from app.infra.database.session import set_db_tenant_context
 from app.integrations.models.mcp_server import MCPEvent
-from app.platform.database.session import set_db_tenant_context
 from app.query.models.dataset_index import QueryDatasetIndex
 from app.query.models.query import Query
-from app.system.models.app_feedback_message import AppFeedbackMessage
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.models.storage_lifecycle import StorageLifecycleItem, StorageQuotaReservation
+from app.support.models.app_feedback_message import AppFeedbackMessage
+from app.support.models.support_ticket_attachment import SupportTicketAttachment
+from app.support.models.support_ticket_message import SupportTicketMessage
 from app.system.models.audit_log import AuditLog
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.models.storage_lifecycle import StorageLifecycleItem, StorageQuotaReservation
-from app.system.models.support_ticket_attachment import SupportTicketAttachment
-from app.system.models.support_ticket_message import SupportTicketMessage
-from app.system.models.usage_record import UsageRecord
 from app.system.services.audit_service import AuditService
 
 

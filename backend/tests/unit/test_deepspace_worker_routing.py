@@ -1,4 +1,4 @@
-from app.platform.worker.celery_app import celery_app
+from app.infra.worker.celery_app import celery_app
 
 
 def test_deepspace_queue_dispatch_is_routed_away_from_model_workers():

@@ -10,13 +10,13 @@ from sqlalchemy import and_, delete, func, or_, select
 from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
-from app.platform.database.session import set_db_tenant_context
-from app.system.repositories.base import BaseRepository
-from app.system.services.metrics_service import observe_db_query
-from app.system.services.storage_quota import (
+from app.infra.database.session import set_db_tenant_context
+from app.observability.services.metrics_service import observe_db_query
+from app.storage.services.storage_quota import (
     EMBEDDING_BYTES_PER_VECTOR,
     StorageQuotaService,
 )
+from app.system.repositories.base import BaseRepository
 
 
 @dataclass(slots=True)

@@ -20,9 +20,9 @@ from app.auth.rbac import resolve_permissions
 from app.deepspace.models.schedule import DeepSpaceSchedule
 from app.deepspace.models.schedule_run import DeepSpaceScheduleRun
 from app.deepspace.workers.tasks import run_deepspace_task
-from app.platform.database.session import get_session_factory
-from app.platform.worker.celery_app import celery_app
-from app.system.models.user_notification import UserNotification
+from app.infra.database.session import get_session_factory
+from app.infra.worker.celery_app import celery_app
+from app.notifications.models.user_notification import UserNotification
 from app.workspace.schemas import EmailDraftRequest
 from app.workspace.services.inbox_calendar_service import (
     InboxCalendarService,
@@ -251,7 +251,7 @@ def dispatch_briefing_schedules() -> int:
                             idempotency_key=idempotency_key,
                         )
                     )
-                from app.automations.notifications import publish_proactive_alert
+                from app.automations.services.notifications import publish_proactive_alert
                 from app.core.config import get_settings
 
                 publish_proactive_alert(

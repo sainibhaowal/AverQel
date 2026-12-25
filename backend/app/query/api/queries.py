@@ -16,11 +16,13 @@ from app.auth.tenancy import require_request_tenant_id
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.documents.repositories.documents import DocumentsRepository
-from app.platform.database.session import (
+from app.infra.database.session import (
     get_db,
     managed_db_session,
     set_db_tenant_context,
 )
+from app.notifications.services.user_notifications import add_user_notification
+from app.observability.services.quality_service import QualityService
 from app.providers.services.reasoning_capabilities import reasoning_capabilities
 from app.providers.services.selection_service import ProviderSelectionService
 from app.query.schemas.queries import (
@@ -47,9 +49,7 @@ from app.query.services.dataset_indexing import (
 from app.query.services.service import QueryService
 from app.query.workers.dataset_indexing import index_grounded_query_dataset
 from app.system.services.audit_service import AuditService
-from app.system.services.quality_service import QualityService
 from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.user_notifications import add_user_notification
 
 logger = logging.getLogger(__name__)
 

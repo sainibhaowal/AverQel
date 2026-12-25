@@ -16,8 +16,8 @@ from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
 from app.deepspace.models.agent_todo import AgentTodo
 from app.ingestion.services.embedding_service import EmbeddingService
-from app.system.services.storage_lifecycle import StorageLifecycleService
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_lifecycle import StorageLifecycleService
+from app.storage.services.storage_quota import StorageQuotaService
 
 logger = logging.getLogger(__name__)
 

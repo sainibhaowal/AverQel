@@ -24,9 +24,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.dependencies import AuthContext
-from app.browser.actions import public_browser_arguments
-from app.browser.policy import browser_available
-from app.browser.service import BrowserAutomationService
+from app.browser.services.actions import public_browser_arguments
+from app.browser.services.policy import browser_available
+from app.browser.services.service import BrowserAutomationService
 from app.core.config import Settings
 from app.core.rich_markdown_prompt import SHARED_RICH_MARKDOWN_PROMPT
 from app.deepspace.memory.service import MemoryService
@@ -98,6 +98,18 @@ from app.integrations.services.mcp_runtime import (
     MCP_CATALOG_CHANGED_REASON,
     MCPToolPolicyDecision,
 )
+from app.observability.services.metrics_service import (
+    DEEPSPACE_BUDGET_ALLOCATIONS_TOTAL,
+    DEEPSPACE_CACHE_USAGE_TOTAL,
+    DEEPSPACE_CANARY_MISMATCHES_TOTAL,
+    DEEPSPACE_CONTEXT_COMPACTIONS_TOTAL,
+    DEEPSPACE_CONTEXT_OVERFLOW_PREVENTED_TOTAL,
+    DEEPSPACE_EXECUTION_BATCHES_TOTAL,
+    DEEPSPACE_MCP_RESULT_REFERENCES_TOTAL,
+    DEEPSPACE_RESULT_REFERENCE_EVENTS_TOTAL,
+    _safe_label,
+    increment_runtime_metric,
+)
 from app.providers.services import ChatGenerateRequest, ProviderRegistry
 from app.providers.services.base import ProviderRequestError
 from app.providers.services.image_inputs import SUPPORTED_IMAGE_MIME_TYPES
@@ -120,26 +132,14 @@ from app.providers.services.types import WebSearchRequest, WebSearchResponse
 from app.providers.services.usage_normalizer import normalize_chat_usage
 from app.query.services.reranker_service import RerankerService
 from app.query.services.visual_blocks import normalize_visual_markdown
-from app.realtime.event_bus import publish_event_sync
-from app.system.services.cache_service import get_redis_client
-from app.system.services.metrics_service import (
-    DEEPSPACE_BUDGET_ALLOCATIONS_TOTAL,
-    DEEPSPACE_CACHE_USAGE_TOTAL,
-    DEEPSPACE_CANARY_MISMATCHES_TOTAL,
-    DEEPSPACE_CONTEXT_COMPACTIONS_TOTAL,
-    DEEPSPACE_CONTEXT_OVERFLOW_PREVENTED_TOTAL,
-    DEEPSPACE_EXECUTION_BATCHES_TOTAL,
-    DEEPSPACE_MCP_RESULT_REFERENCES_TOTAL,
-    DEEPSPACE_RESULT_REFERENCE_EVENTS_TOTAL,
-    _safe_label,
-    increment_runtime_metric,
-)
-from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.storage_quota import (
+from app.realtime.services.event_bus import publish_event_sync
+from app.storage.services.storage_quota import (
     StorageQuotaService,
     ensure_capacity_if_supported,
 )
-from app.system.services.storage_service import StorageService, StorageServiceError
+from app.storage.services.storage_service import StorageService, StorageServiceError
+from app.system.services.cache_service import get_redis_client
+from app.system.services.rate_limit_service import RateLimitService
 from app.workspace.agent_tools import (
     WORKSPACE_TOOL_DEFINITIONS,
     WORKSPACE_TOOL_NAMES,
@@ -10418,7 +10418,7 @@ class DeepSpaceChatService:
             # Search indexing is derived, asynchronous work. It must never add
             # latency to the live model stream or make a completed answer fail.
             try:
-                from app.platform.worker.celery_app import celery_app
+                from app.infra.worker.celery_app import celery_app
 
                 celery_app.send_task(
                     "deepspace.index_conversation",

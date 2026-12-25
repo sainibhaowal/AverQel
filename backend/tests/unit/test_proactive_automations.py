@@ -8,12 +8,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.auth.dependencies import AuthContext
-from app.automations.notifications import (
+from app.automations.schemas import AutomationCreate
+from app.automations.services.notifications import (
     generate_proactive_speech,
     publish_proactive_alert,
 )
-from app.automations.schemas import AutomationCreate
-from app.automations.service import AutomationService
+from app.automations.services.service import AutomationService
 from app.core.errors import ApiError
 
 pytestmark = pytest.mark.unit_no_db
@@ -87,7 +87,7 @@ def test_create_deepspace_automation_auto_creates_linked_conversation() -> None:
 
 def test_generate_proactive_speech_prefers_dynamic_llm_output() -> None:
     with patch(
-        "app.automations.notifications._generate_speech_with_llm",
+        "app.automations.services.notifications._generate_speech_with_llm",
         return_value="Your boss just emailed and I put a quick summary inside DeepSpace for you.",
     ) as mock_llm:
         text = generate_proactive_speech(
@@ -106,7 +106,7 @@ def test_generate_proactive_speech_prefers_dynamic_llm_output() -> None:
 
 def test_generate_proactive_speech_falls_back_gracefully_on_llm_error() -> None:
     with patch(
-        "app.automations.notifications._generate_speech_with_llm",
+        "app.automations.services.notifications._generate_speech_with_llm",
         side_effect=RuntimeError("no voice provider"),
     ):
         text = generate_proactive_speech(
@@ -129,11 +129,11 @@ def test_publish_proactive_alert_emits_speech_href_and_conversation_id() -> None
     conv_id = uuid.uuid4()
     with (
         patch(
-            "app.automations.notifications.generate_proactive_speech",
+            "app.automations.services.notifications.generate_proactive_speech",
             return_value="Your daily briefing is ready to check.",
         ),
-        patch("app.automations.notifications.get_redis_client", return_value=MagicMock()),
-        patch("app.automations.notifications.publish_event_sync") as mock_publish,
+        patch("app.automations.services.notifications.get_redis_client", return_value=MagicMock()),
+        patch("app.automations.services.notifications.publish_event_sync") as mock_publish,
     ):
         publish_proactive_alert(
             tenant_id=tenant_id,
@@ -157,10 +157,10 @@ def test_publish_proactive_alert_emits_speech_href_and_conversation_id() -> None
 
 
 def test_draft_with_optional_llm_refines_and_falls_back() -> None:
-    from app.automations.drafter import draft_automation_with_optional_llm
+    from app.automations.services.drafter import draft_automation_with_optional_llm
 
     with patch(
-        "app.automations.drafter._try_refine_draft_with_llm",
+        "app.automations.services.drafter._try_refine_draft_with_llm",
         return_value={
             "draft": {"name": "Finance Invoices", "trigger_kind": "event"},
             "source": "llm",
@@ -182,7 +182,7 @@ def test_draft_with_optional_llm_refines_and_falls_back() -> None:
     assert refined["draft"]["name"] == "Finance Invoices"
 
     with patch(
-        "app.automations.drafter._try_refine_draft_with_llm",
+        "app.automations.services.drafter._try_refine_draft_with_llm",
         side_effect=RuntimeError("llm unavailable"),
     ):
         fallback = draft_automation_with_optional_llm(
@@ -198,7 +198,7 @@ def test_draft_with_optional_llm_refines_and_falls_back() -> None:
 
 def test_parse_event_start_and_meeting_beat_schedule() -> None:
     from app.automations.workers.tasks import _parse_event_start
-    from app.platform.worker.celery_app import celery_app
+    from app.infra.worker.celery_app import celery_app
 
     assert _parse_event_start({"start": {"dateTime": "2026-12-20T17:30:00Z"}}) is not None
     assert _parse_event_start({"start_time": "2026-12-20T17:30:00+01:00"}) is not None

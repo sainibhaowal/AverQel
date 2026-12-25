@@ -25,7 +25,7 @@ from app.deepspace.services.turn_queue import (
     QueueTurnEditConflictError,
     QueueTurnNotEditableError,
 )
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_quota import StorageQuotaService
 
 
 def test_regenerate_api_queues_saved_turn_for_durable_replay(

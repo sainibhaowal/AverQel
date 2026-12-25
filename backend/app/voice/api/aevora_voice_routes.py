@@ -29,7 +29,7 @@ from app.deepspace.services.tts_service import (
     pcm16_to_wav_bytes,
     synthesize_local_tts,
 )
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 from app.providers.services.voice_api_provider import (
     CARTESIA_API_VERSION,
     VOICE_PROVIDER_DEFAULT_URLS,

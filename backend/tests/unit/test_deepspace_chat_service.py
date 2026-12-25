@@ -23,7 +23,7 @@ from app.deepspace.services.chat_service import (
 from app.deepspace.services.mcp_bridge import DeepSpaceMCPTool
 from app.deepspace.services.reasoning_privacy import redact_reasoning_text
 from app.deepspace.services.url_reader import URLReadResult
-from app.platform.worker.celery_app import celery_app
+from app.infra.worker.celery_app import celery_app
 from app.providers.services.base import ProviderRequestError
 from app.providers.services.types import WebSearchResponse, WebSearchResultItem
 
@@ -2461,7 +2461,7 @@ async def test_regeneration_uses_saved_prompt_without_idempotency_self_collision
     service._invalidate_context_cache = lambda **kwargs: None
     service._record_request_metric = lambda **kwargs: None
 
-    from app.platform.worker.celery_app import celery_app
+    from app.infra.worker.celery_app import celery_app
 
     monkeypatch.setattr(celery_app, "send_task", lambda *_args, **_kwargs: None)
 

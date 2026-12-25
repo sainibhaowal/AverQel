@@ -39,7 +39,7 @@ from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback
 from app.documents.models.collection import CollectionPermission
 from app.documents.models.document import Document
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.providers.services.secret_crypto import (
     ProviderSecretCrypto,
     ProviderSecretCryptoError,
@@ -48,11 +48,11 @@ from app.query.models.comment import Comment
 from app.query.models.conversation import Conversation
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.models.support_ticket_attachment import SupportTicketAttachment
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_quota import StorageQuotaService, resolve_storage_plan
+from app.storage.services.storage_service import StorageService
+from app.support.models.support_ticket_attachment import SupportTicketAttachment
 from app.system.services.audit_service import AuditService
-from app.system.services.storage_quota import StorageQuotaService, resolve_storage_plan
-from app.system.services.storage_service import StorageService
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 

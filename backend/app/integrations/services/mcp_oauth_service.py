@@ -23,7 +23,7 @@ from app.integrations.services.connector_secret_crypto import ConnectorSecretCry
 from app.integrations.services.mcp_endpoint_security import validate_remote_endpoint
 from app.integrations.services.mcp_http_client import build_safe_sync_client
 from app.integrations.services.mcp_provider_auth import get_mcp_provider_profile
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_quota import StorageQuotaService
 
 logger = logging.getLogger(__name__)
 

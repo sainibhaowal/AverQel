@@ -54,7 +54,7 @@ workflow, and tenant/user authorization rules.
 | Preference persistence / tenant scope | `backend/app/system/api/notifications.py`; `backend/app/system/models/user_notification_preference.py`; new Alembic migration after current head `20261012_0013` |
 | Application and collection feed filters | `backend/app/system/api/notifications.py`; `backend/app/documents/api/collections.py`; `backend/app/documents/repositories/collection_notifications.py` |
 | Enqueue and suppression | `backend/app/system/services/user_notifications.py`; `backend/app/system/models/notification_delivery.py`; preference-update transaction cancels eligible pending rows |
-| Dispatch, digest, retry, retention | `backend/app/system/workers/tasks_notifications.py`; `backend/app/platform/worker/celery_app.py`; deployment queue configuration in `backend/docker-compose.yml` and `backend/docker-compose.prod.yml` |
+| Dispatch, digest, retry, retention | `backend/app/system/workers/tasks_notifications.py`; `backend/app/infra/worker/celery_app.py`; deployment queue configuration in `backend/docker-compose.yml` and `backend/docker-compose.prod.yml` |
 | User interface | `frontend/app/dashboard/settings/notifications/page.tsx`; authenticated notification drawer in `frontend/app/components/layout/NotificationCenter.tsx` |
 | Evidence and operating guidance | `backend/tests/integration/test_support_notifications_api.py`; new notification preference/outbox integration coverage; frontend notification-settings tests; `backend/docs/platform/05-feedback-support-notifications.md`; this plan |
 

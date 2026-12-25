@@ -11,7 +11,7 @@ from app.auth.rbac import require_permissions
 from app.core.errors import ApiError
 from app.deepspace.integrations.export_service import DeepSpaceExportService
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 
 router = APIRouter(prefix="/deepspace/export", tags=["deepspace-export"])
 

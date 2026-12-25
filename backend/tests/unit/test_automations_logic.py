@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.automations.service import (
+from app.automations.services.service import (
     AutomationService,
     _get_path,
     _parse_owner_id,
@@ -193,7 +193,7 @@ def test_verify_composio_signature_accepts_valid_and_rejects_tampered():
     import hmac
     import time
 
-    from app.automations.service import verify_composio_signature
+    from app.automations.services.service import verify_composio_signature
 
     secret = "whsec_unit-secret"
     webhook_id = "msg_1"
@@ -230,7 +230,7 @@ def test_verify_composio_signature_accepts_valid_and_rejects_tampered():
 def test_speech_text_for_webhook_completion_is_natural():
     from types import SimpleNamespace
 
-    from app.automations.notifications import build_speech_text
+    from app.automations.services.notifications import build_speech_text
 
     automation = SimpleNamespace(name="Slack reporter", target_product="query")
     run = SimpleNamespace(trigger_source="webhook")

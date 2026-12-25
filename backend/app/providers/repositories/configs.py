@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from sqlalchemy import delete, or_, select, update
 
 from app.providers.models.config import ProviderConfig
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.repositories.base import BaseRepository
-from app.system.services.storage_quota import StorageQuotaService
 
 
 class ProviderConfigsRepository(BaseRepository):

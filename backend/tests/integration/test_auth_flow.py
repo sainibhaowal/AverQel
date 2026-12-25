@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.auth.dependencies import AuthContext
 from app.auth.services.service import AuthService
 from app.core.config import Settings
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.system.models.audit_log import AuditLog
 from tests.conftest import SeededUser
 
@@ -294,7 +294,7 @@ def test_known_account_login_failures_are_audited_without_email_or_secret(
     client: TestClient,
     seed_user: Callable[[str, str, str, tuple[str, ...]], SeededUser],
 ) -> None:
-    from app.platform.database.session import get_session_factory
+    from app.infra.database.session import get_session_factory
 
     seeded = seed_user(
         "tenant-auth-failure-audit",
@@ -328,7 +328,7 @@ def test_known_account_login_failures_are_audited_without_email_or_secret(
 def test_unknown_account_login_failure_is_anonymous_and_visible_platform_wide(
     client: TestClient,
 ) -> None:
-    from app.platform.database.session import get_session_factory
+    from app.infra.database.session import get_session_factory
 
     submitted_email = "not-registered@example.org"
     response = client.post(
@@ -362,7 +362,7 @@ def test_unknown_account_login_failure_is_anonymous_and_visible_platform_wide(
 def test_oauth_callback_failure_is_anonymous_and_audited(
     client: TestClient,
 ) -> None:
-    from app.platform.database.session import get_session_factory
+    from app.infra.database.session import get_session_factory
 
     response = client.get(
         "/api/v1/auth/oauth/google/callback?code=untrusted&state=untrusted",

@@ -8,13 +8,13 @@ from celery import Task  # type: ignore[import-untyped]
 from sqlalchemy import text
 
 from app.core.config import get_settings
+from app.infra.database.session import get_session_factory, set_db_tenant_context
+from app.infra.worker.celery_app import celery_app  # type: ignore[attr-defined]
 from app.ingestion.services.service import (
     IngestionService,
     RetryableIngestionError,
 )
-from app.platform.database.session import get_session_factory, set_db_tenant_context
-from app.platform.worker.celery_app import celery_app  # type: ignore[attr-defined]
-from app.system.services.metrics_service import (
+from app.observability.services.metrics_service import (
     WORKER_JOB_TRANSITIONS_TOTAL,
     WORKER_STAGE_DURATION_SECONDS,
 )

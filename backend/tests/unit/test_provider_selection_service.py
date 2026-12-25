@@ -7,7 +7,7 @@ from app.auth.models.tenant import Tenant
 from app.auth.models.user import User
 from app.auth.security import hash_password
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.session import get_session_factory
+from app.infra.database.session import get_session_factory
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
 from app.providers.models.health_check import ProviderHealthCheck

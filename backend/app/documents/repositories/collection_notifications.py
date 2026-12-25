@@ -8,9 +8,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.documents.models.collection_notification import CollectionNotification
 from app.documents.models.collection_security import CollectionPushDelivery
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
+from app.observability.services.metrics_service import observe_db_query
 from app.system.repositories.base import BaseRepository
-from app.system.services.metrics_service import observe_db_query
 
 
 class CollectionNotificationsRepository(BaseRepository):

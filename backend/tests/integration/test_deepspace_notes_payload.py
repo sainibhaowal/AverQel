@@ -197,7 +197,7 @@ def test_client_owned_note_save_failure_is_not_reported_as_server_saved(
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "STORAGE_UNAVAILABLE"
-    from app.platform.database.session import set_db_tenant_context
+    from app.infra.database.session import set_db_tenant_context
 
     set_db_tenant_context(db_session, seeded.tenant_id)
     mirror = db_session.get(Conversation, uuid.UUID(conversation_id))
@@ -210,7 +210,7 @@ def test_client_owned_note_recovers_newer_legacy_server_copy_then_clears_mirror(
 ):
     from app.deepspace.integrations import client_proxy
     from app.deepspace.models.conversation import Conversation
-    from app.platform.database.session import set_db_tenant_context
+    from app.infra.database.session import set_db_tenant_context
 
     seeded = seed_user(
         "Client Owned Note Recovery Tenant",

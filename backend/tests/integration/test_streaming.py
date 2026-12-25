@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app.auth.dependencies import AuthContext
-from app.platform.database.session import get_session_factory
+from app.infra.database.session import get_session_factory
 from app.providers.services.types import (
     ProviderSelectionCandidate,
     ProviderSelectionResult,

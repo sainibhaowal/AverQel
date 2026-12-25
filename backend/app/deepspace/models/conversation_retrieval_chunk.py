@@ -10,7 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.config import get_settings
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 
 _settings = get_settings()
 

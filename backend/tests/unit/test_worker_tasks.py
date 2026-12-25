@@ -978,7 +978,7 @@ def test_storage_cleanup_removes_successful_jobs_and_redacts_failures(
 ) -> None:
     from datetime import UTC, datetime, timedelta
 
-    from app.system.models.storage_cleanup import StorageCleanupJob
+    from app.storage.models.storage_cleanup import StorageCleanupJob
 
     monkeypatch.setattr(tasks_maintenance, "MAINTENANCE_JOB_EVENTS_TOTAL", _DummyCounter())
     monkeypatch.setattr(tasks_maintenance, "get_settings", lambda: _FakeSettings())

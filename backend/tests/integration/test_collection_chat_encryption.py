@@ -13,7 +13,7 @@ from sqlalchemy import text
 
 from app.documents.models.collection import CollectionChatEpoch, CollectionChatMessage
 from app.documents.services.collection_chat_crypto import generate_device_keypair
-from app.platform.database.session import get_session_factory
+from app.infra.database.session import get_session_factory
 from tests.conftest import SeededUser
 
 

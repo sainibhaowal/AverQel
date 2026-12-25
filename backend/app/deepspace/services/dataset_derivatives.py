@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.system.services.storage_service import StorageService, StorageServiceError
+from app.storage.services.storage_service import StorageService, StorageServiceError
 
 _TABULAR_TYPES = {
     "text/csv",

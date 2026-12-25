@@ -13,7 +13,7 @@ Squid configurations, Compose profiles, and environment families (§8).
 The native capability:
 
 1. Runs browser execution only in an isolated Playwright worker
-   (`backend/browser-worker/server.mjs`) on an internal container network.
+   (`backend/services/browser-worker/server.mjs`) on an internal container network.
    The API process never launches or controls a host/desktop browser.
 2. Requires per-site approval before an agent opens any site (`browser_site`
    approval kind), enforced by owner-only RLS on `browser_site_approvals`.
@@ -77,7 +77,7 @@ cookies or session (§5.3).
 ```
 
 Distinct system not to conflated with this capability:
-`backend/app/deepspace/services/browser_reader.py` + `backend/research-renderer/`
+`backend/app/deepspace/services/browser_reader.py` + `backend/services/research-renderer/`
 (`AKS_DEEPSPACE_RESEARCH_BROWSER_*`, port 3010, profile `research-browser`) is
 the **read-only** research renderer behind `read_url`/`web_fetch` fallback. It
 cannot interact with pages, forms, or logins.
@@ -86,7 +86,7 @@ cannot interact with pages, forms, or logins.
 
 | Boundary | How it is enforced |
 | --- | --- |
-| Sandbox-only execution | Worker is `backend/browser-worker/` with its own `Dockerfile`, `squid.conf`, and `package.json` (only `playwright-core`). Compose `browser-use` profile places it on the `browser_worker` network (`internal: true`); no host port is published (`expose` only). Squid is dual-homed on `browser_worker` + `browser_egress` (non-internal) and is the only egress path. API and Celery worker join `browser_worker`; the worker container has no route to PostgreSQL/Redis/MinIO |
+| Sandbox-only execution | Worker is `backend/services/browser-worker/` with its own `Dockerfile`, `squid.conf`, and `package.json` (only `playwright-core`). Compose `browser-use` profile places it on the `browser_worker` network (`internal: true`); no host port is published (`expose` only). Squid is dual-homed on `browser_worker` + `browser_egress` (non-internal) and is the only egress path. API and Celery worker join `browser_worker`; the worker container has no route to PostgreSQL/Redis/MinIO |
 | Token-auth worker API | `Authorization: Bearer <token>` compared with `crypto.timingSafeEqual`; unauthorized requests receive a stealth `404 {"error":"not_found"}` (except unauthenticated `/health`). Token must be ≥ 32 chars or the worker throws at startup (container restart-loops under `restart: unless-stopped`). Compose wires API-side `AKS_BROWSER_WORKER_TOKEN` → worker-side `BROWSER_WORKER_TOKEN`; the two names are distinct (§8) |
 | Per-site approval | `browser_site_approvals` table with owner-only RLS (`app.tenant_id` + `app.user_id`, forced). Agent `open` preflights the approved site; cross-site main-frame navigation returns `blocked_site`. Site approvals themselves **never expire** — they persist until revoked or denied |
 | Human handoff | `handoff` is backend state, not a worker action. `browser_handoff` approval gates taking over; denied/cancelled handoff closes the worker session |
@@ -163,14 +163,14 @@ relies on the in-code TTL/action/session caps above.
 
 Worker:
 
-- `backend/browser-worker/server.mjs` — Node ESM raw `node:http` service (no
+- `backend/services/browser-worker/server.mjs` — Node ESM raw `node:http` service (no
   framework), `playwright-core 1.51.0`, image
   `mcr.microsoft.com/playwright:v1.51.0-jammy`, `pwuser`, internal port 3030.
   Internal API (§4.4): token-authenticated session create/act/observe/sites/
   screenshot/input/delete plus unauthenticated `GET /health`.
-- `backend/browser-worker/squid.conf` — HTTPS/port-443-only, private-destination
+- `backend/services/browser-worker/squid.conf` — HTTPS/port-443-only, private-destination
   and internal-hostname deny ACLs, no caching, `via off`, `forwarded_for delete`.
-- `backend/browser-worker/Dockerfile` / `package.json` — worker image.
+- `backend/services/browser-worker/Dockerfile` / `package.json` — worker image.
 
 Compose (both `docker-compose.yml` and `docker-compose.prod.yml`):
 
@@ -661,7 +661,7 @@ the `/browser/*` HTTP layer (no TestClient tests); panel service methods
 handoff flows; DeepSpace preflight/resume integration; Aevora pending flows;
 the `20261221_0001` migration/RLS against a database (requires
 `./backend/scripts/test-isolated.sh`); any live Playwright/Chromium E2E (no
-browser E2E specs exist). `node --check backend/browser-worker/server.mjs`
+browser E2E specs exist). `node --check backend/services/browser-worker/server.mjs`
 passes (syntax only — not a runtime smoke test).
 
 Open verification items: Aevora parallel tool-batch pending-approval guard

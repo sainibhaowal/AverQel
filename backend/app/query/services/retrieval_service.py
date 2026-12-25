@@ -14,10 +14,10 @@ from app.core.config import Settings
 from app.documents.repositories.chunks import ChunksRepository, RetrievedChunkRow
 from app.documents.repositories.documents import DocumentsRepository
 from app.ingestion.services.embedding_service import EmbeddingService
+from app.observability.services.metrics_service import QUERY_PIPELINE_DURATION_SECONDS
 from app.query.services.classifier import QueryClassifier, QueryType
 from app.query.services.reranker_service import RerankerService
 from app.query.services.trace_service import TraceCollector
-from app.system.services.metrics_service import QUERY_PIPELINE_DURATION_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -575,7 +575,7 @@ class RetrievalService:
 
         from app.documents.models.document import Document
         from app.documents.models.document_chunk import DocumentChunk
-        from app.system.services.metrics_service import observe_db_query
+        from app.observability.services.metrics_service import observe_db_query
 
         stmt = (
             select(DocumentChunk, Document.filename)

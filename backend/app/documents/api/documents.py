@@ -102,6 +102,7 @@ from app.documents.services.webhook_security import (
     WebhookEndpointError,
     validate_webhook_endpoint,
 )
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.ingestion.models.job import IngestionJob
 from app.ingestion.services.conversion_service import ConversionService
 from app.ingestion.services.extraction_quality import confidence_band
@@ -110,14 +111,13 @@ from app.integrations.services.connector_secret_crypto import (
     ConnectorSecretCrypto,
     ConnectorSecretCryptoError,
 )
-from app.platform.database.session import get_db, set_db_tenant_context
 from app.query.models.comment import Comment
 from app.query.services.dataset_indexing import QueryDatasetIndexService
-from app.realtime.event_bus import publish_event
-from app.system.models.storage_cleanup import StorageCleanupJob
+from app.realtime.services.event_bus import publish_event
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StorageService
 from app.system.services.audit_service import AuditService
 from app.system.services.rate_limit_service import RateLimitService
-from app.system.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 

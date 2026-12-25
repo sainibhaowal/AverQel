@@ -16,7 +16,7 @@ from app.core.errors import ApiError
 from app.deepspace.models.conversation import Conversation
 from app.deepspace.models.schedule import DeepSpaceSchedule
 from app.deepspace.models.schedule_run import DeepSpaceScheduleRun
-from app.platform.database.session import get_db
+from app.infra.database.session import get_db
 
 router = APIRouter(prefix="/deepspace/schedules", tags=["deepspace-schedules"])
 

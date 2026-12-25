@@ -18,7 +18,7 @@ VULNERABLE_MODULES = {"PIL.ImageMath", "PIL._imagingmath"}
 
 
 def _sandbox_server_module() -> ModuleType:
-    server_path = BACKEND_ROOT / "sandbox-executor" / "server.py"
+    server_path = BACKEND_ROOT / "services" / "sandbox-executor" / "server.py"
     spec = importlib.util.spec_from_file_location("averqel_sandbox_executor_server", server_path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

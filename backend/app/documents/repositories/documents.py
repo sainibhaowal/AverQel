@@ -9,11 +9,11 @@ from sqlalchemy import case, func, select, update
 from app.documents.models.collection import CollectionDocument, CollectionPermission
 from app.documents.models.document import Document
 from app.documents.models.organization import DocumentShare, DocumentTagAssignment
+from app.infra.database.session import set_db_tenant_context
 from app.ingestion.services.extractors.base import ExtractionResult
-from app.platform.database.session import set_db_tenant_context
+from app.observability.services.metrics_service import observe_db_query
+from app.storage.services.storage_lifecycle import StorageLifecycleService
 from app.system.repositories.base import BaseRepository
-from app.system.services.metrics_service import observe_db_query
-from app.system.services.storage_lifecycle import StorageLifecycleService
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 

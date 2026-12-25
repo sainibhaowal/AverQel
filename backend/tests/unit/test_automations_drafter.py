@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.auth.dependencies import AuthContext
-from app.automations.drafter import draft_automation_from_text
+from app.automations.services.drafter import draft_automation_from_text
 from app.deepspace.services.tool_registry import (
     _ARGUMENT_MODELS,
     _TOOL_MODES,
@@ -181,7 +181,7 @@ def test_workspace_automations_draft_uses_shared_drafter_without_creating() -> N
     fake_svc.composio.list_trigger_types.return_value = {"items": []}
     fake_svc.composio.list_connected_accounts.return_value = {"items": []}
 
-    with patch("app.automations.service.AutomationService", return_value=fake_svc):
+    with patch("app.automations.services.service.AutomationService", return_value=fake_svc):
         result = asyncio.run(
             execute_workspace_tool(
                 db=db,

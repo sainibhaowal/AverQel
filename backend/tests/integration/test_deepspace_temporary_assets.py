@@ -13,9 +13,9 @@ from app.deepspace.api import library as library_api
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.services.temporary_assets import cleanup_expired_temporary_assets
-from app.platform.database.session import set_db_tenant_context
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.services.storage_service import StoredObject
+from app.infra.database.session import set_db_tenant_context
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StoredObject
 
 
 def _headers(seeded) -> dict[str, str]:
@@ -32,7 +32,7 @@ def test_temporary_gallery_asset_is_private_and_can_be_retained(
     client: TestClient, seed_user, monkeypatch
 ) -> None:
     seeded = seed_user("Temp Asset Tenant", "temp-assets@example.com", "password123", ("editor",))
-    from app.platform.database.session import get_session_factory
+    from app.infra.database.session import get_session_factory
 
     db = get_session_factory()()
     try:

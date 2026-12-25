@@ -17,11 +17,11 @@ from app.deepspace.memory.service import MemoryService
 from app.deepspace.models.agent_memory import AgentMemory
 from app.deepspace.models.agent_memory_preferences import AgentMemoryPreferences
 from app.deepspace.models.schedule import DeepSpaceSchedule
+from app.infra.database.base import Base
+from app.infra.database.session import get_db
 from app.main import app
-from app.platform.database.base import Base
-from app.platform.database.session import get_db
-from app.system.models.user_notification import UserNotification
-from app.system.services.storage_quota import StorageQuotaService
+from app.notifications.models.user_notification import UserNotification
+from app.storage.services.storage_quota import StorageQuotaService
 from app.workspace.models import WorkspacePersona, WorkspacePin, WorkspaceTodo
 from app.workspace.services.service import (
     WorkspaceService,

@@ -191,7 +191,7 @@ classification/smart-collection/schedule runs.
 | Collections, permissions, chat and invitations | `backend/app/documents/schemas/collection.py`, `collection_chat.py`, `collection_security.py` |
 | Tags, folders, saved views, classification and schedules | Inline Pydantic/request models and validators in `backend/app/documents/api/organization.py` |
 | Persistence tables | `backend/app/documents/models/`, `backend/app/ingestion/models/` |
-| Auth, tenant and role dependencies | `backend/app/auth/`, API router decorators, `backend/app/platform/database/session.py` |
+| Auth, tenant and role dependencies | `backend/app/auth/`, API router decorators, `backend/app/infra/database/session.py` |
 
 Use the generated OpenAPI schema for exact field-level request/response
 definitions. This human route map is not a replacement for schema validation

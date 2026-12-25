@@ -21,7 +21,7 @@ from app.auth.services.service import AuthService, LoginResult
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 
 OAUTH_STATE_COOKIE = "averqel_auth_oauth_state"
 OAUTH_STATE_COOKIE_PREFIX = f"{OAUTH_STATE_COOKIE}_"

@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.system.services.support_encryption import (
+from app.support.services.support_encryption import (
     ALGORITHM,
     EncryptedPayloadError,
     validate_attachment_metadata,

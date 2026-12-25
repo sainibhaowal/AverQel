@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.models.workspace_file_version import DeepSpaceWorkspaceFileVersion
-from app.system.models.storage_cleanup import StorageCleanupJob
+from app.storage.models.storage_cleanup import StorageCleanupJob
 
 TEMPORARY_ASSET_TTL = timedelta(days=30)
 

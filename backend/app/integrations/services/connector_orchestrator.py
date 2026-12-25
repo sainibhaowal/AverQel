@@ -16,6 +16,7 @@ from app.documents.models.collection_notification import CollectionNotification
 from app.documents.repositories.collection_notifications import (
     CollectionNotificationsRepository,
 )
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.ingestion.services.service import IngestionService
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
@@ -32,9 +33,8 @@ from app.integrations.services.health_utils import (
 )
 from app.integrations.services.mcp_runtime import UniversalMCPConnector
 from app.integrations.services.web.web_connector import WebConnector
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.services.audit_service import AuditService
-from app.system.services.storage_quota import StorageQuotaService
 
 logger = logging.getLogger(__name__)
 

@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import select
 
 from app.auth.models.tenant import Tenant
-from app.platform.database.session import set_db_tenant_context
+from app.infra.database.session import set_db_tenant_context
 from app.system.repositories.base import BaseRepository
 
 

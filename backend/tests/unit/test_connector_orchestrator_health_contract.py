@@ -7,12 +7,12 @@ import pytest
 from sqlalchemy import text
 
 from app.deepspace.models.agent_activity import AgentActivity
+from app.infra.database.session import get_session_factory
 from app.integrations.models.connector import Connector, ConnectorStatus
 from app.integrations.models.connector_secret import ConnectorSecret
 from app.integrations.models.integration import Integration
 from app.integrations.services.connector_orchestrator import ConnectorOrchestrator
 from app.integrations.services.health_utils import build_health_report, future_iso
-from app.platform.database.session import get_session_factory
 from app.system.models.audit_log import AuditLog
 
 pytestmark = pytest.mark.db_commit
@@ -282,7 +282,7 @@ def test_sync_connector_uses_runtime_decrypted_secrets_without_persisting_them(
     )
     with get_session_factory()() as verify_session:
         verify_session.execute(text("SET ROLE aks_app"))
-        from app.platform.database.session import set_db_tenant_context
+        from app.infra.database.session import set_db_tenant_context
 
         set_db_tenant_context(verify_session, connector.tenant_id)
         persisted = verify_session.get(Connector, connector.id)

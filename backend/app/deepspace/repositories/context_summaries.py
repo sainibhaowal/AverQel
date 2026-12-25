@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.deepspace.models.conversation_context_summary import DeepSpaceConversationContextSummary
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_quota import StorageQuotaService
 
 
 class DeepSpaceContextSummaryRepository:

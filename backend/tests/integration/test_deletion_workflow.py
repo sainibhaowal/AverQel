@@ -23,7 +23,7 @@ from app.documents.models.collection import (
 from app.documents.models.data_deletion import DataDeletion
 from app.documents.models.document import Document
 from app.documents.services.deletion_service import DeletionService
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.query.models.comment import Comment
 from app.query.models.conversation import Conversation
 from app.query.models.message import Message
@@ -31,8 +31,8 @@ from app.query.models.message_version import MessageVersion
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
 from app.query.repositories.chat import ChatRepository
-from app.system.models.storage_cleanup import StorageCleanupJob
-from app.system.services.storage_service import StorageService, StoredObject
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StorageService, StoredObject
 from tests.conftest import SeededUser, _generate_test_collection_code
 
 

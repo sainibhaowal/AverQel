@@ -165,7 +165,7 @@ supported local runtimes.
 
 The Compose files include a private `searxng` service at `http://searxng:8080`.
 The API reaches it over the Compose network; it is not published to the host or
-Caddy. JSON search output is enabled in `backend/searxng/settings.yml`.
+Caddy. JSON search output is enabled in `backend/services/searxng/settings.yml`.
 
 Set `SEARXNG_SECRET` to a random deployment secret. The local Compose fallback
 is intentionally marked for replacement in production. The provider applies

@@ -11,7 +11,7 @@ from starlette.testclient import TestClient
 
 from app.auth.dependencies import AuthContext
 from app.core.errors import ApiError
-from app.realtime import api as realtime_api
+from app.realtime.api import routes as realtime_api
 
 
 class FakeRedis:

@@ -50,10 +50,10 @@ from app.core.errors import ApiError
 from app.documents.models.data_deletion import DataDeletion
 from app.documents.repositories.documents import DocumentsRepository
 from app.documents.services.deletion_service import DeletionService
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.ingestion.models.job import IngestionJob
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.storage.models.storage_cleanup import StorageCleanupJob
 from app.system.models.break_glass_grant import BreakGlassGrant
-from app.system.models.storage_cleanup import StorageCleanupJob
 from app.system.services.audit_service import AuditService
 from app.system.workers.tasks_maintenance import process_data_deletion
 

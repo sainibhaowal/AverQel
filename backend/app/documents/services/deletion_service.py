@@ -22,6 +22,7 @@ from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.data_deletions import DataDeletionsRepository
 from app.ingestion.models.job import IngestionJob
+from app.observability.services.metrics_service import observe_db_query
 from app.query.models.citation import QueryCitation
 from app.query.models.comment import Comment
 from app.query.models.conversation import Conversation
@@ -30,11 +31,10 @@ from app.query.models.message import Message
 from app.query.models.message_version import MessageVersion
 from app.query.models.pinned_finding import PinnedFinding
 from app.query.models.query import Query
+from app.storage.models.storage_cleanup import StorageCleanupJob
+from app.storage.services.storage_service import StorageService
 from app.system.models.idempotency_key import IdempotencyKey
-from app.system.models.storage_cleanup import StorageCleanupJob
 from app.system.services.audit_service import AuditService
-from app.system.services.metrics_service import observe_db_query
-from app.system.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017

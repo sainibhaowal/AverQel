@@ -19,4 +19,4 @@ if ! mkdir -p "${SCHEDULE_DIR}" 2>/dev/null || [[ ! -w "${SCHEDULE_DIR}" ]]; the
   SCHEDULE_FILE="${SCHEDULE_DIR}/celerybeat-schedule"
 fi
 
-exec celery -A app.platform.worker.celery_app.celery_app beat --loglevel=INFO --schedule "${SCHEDULE_FILE}"
+exec celery -A app.infra.worker.celery_app.celery_app beat --loglevel=INFO --schedule "${SCHEDULE_FILE}"

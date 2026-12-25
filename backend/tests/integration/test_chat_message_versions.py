@@ -11,7 +11,7 @@ from app.auth.roles import canonicalize_role_name
 from app.auth.security import hash_password
 from app.core.config import get_settings
 from app.core.ids import generate_uuid7_with_fallback
-from app.platform.database.session import get_session_factory, set_db_tenant_context
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.query.repositories.chat import ChatRepository
 from tests.conftest import SeededUser, _generate_test_collection_code
 

@@ -1,6 +1,6 @@
 from prometheus_client import generate_latest
 
-from app.system.services.metrics_service import (
+from app.observability.services.metrics_service import (
     DEEPSPACE_BUDGET_ALLOCATIONS_TOTAL,
     DEEPSPACE_CACHE_USAGE_TOTAL,
     DEEPSPACE_CANARY_MISMATCHES_TOTAL,

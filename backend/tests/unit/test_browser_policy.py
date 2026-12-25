@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.browser.actions import BROWSER_ACTION_SET, public_browser_arguments
-from app.browser.policy import (
+from app.browser.services.actions import BROWSER_ACTION_SET, public_browser_arguments
+from app.browser.services.policy import (
     BrowserPolicyError,
     browser_available,
     sanitize_display_url,

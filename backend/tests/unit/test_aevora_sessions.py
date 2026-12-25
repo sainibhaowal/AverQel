@@ -218,7 +218,7 @@ def test_aevora_session_and_workspace_route_payloads_match_frontend_client(
     from fastapi.testclient import TestClient
 
     from app.auth.dependencies import AuthContext, get_auth_context
-    from app.platform.database.session import get_db
+    from app.infra.database.session import get_db
     from app.voice.api import aevora as aevora_api
     from app.voice.api.aevora_sessions_routes import router as sessions_router
     from app.voice.api.aevora_workspace_routes import router as workspace_router

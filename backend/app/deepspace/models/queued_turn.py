@@ -7,7 +7,7 @@ from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Tex
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.platform.database.base import Base
+from app.infra.database.base import Base
 
 
 class DeepSpaceQueuedTurn(Base):

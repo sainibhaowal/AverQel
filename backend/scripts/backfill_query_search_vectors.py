@@ -16,7 +16,7 @@ from sqlalchemy.engine import make_url
 from app.documents.services.query_search_index import (
     backfill_query_search_vectors_batch,
 )
-from app.platform.database.session import get_engine
+from app.infra.database.session import get_engine
 
 
 def _arguments() -> argparse.Namespace:

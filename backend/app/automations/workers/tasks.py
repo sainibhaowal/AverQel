@@ -13,20 +13,20 @@ from sqlalchemy import select, text
 from app.auth.dependencies import AuthContext
 from app.automations.models.automation import Automation
 from app.automations.models.automation_run import AutomationRun
-from app.automations.notifications import (
+from app.automations.services.notifications import (
     persist_run_notification,
     publish_proactive_alert,
     publish_run_event,
 )
-from app.automations.service import AutomationService
+from app.automations.services.service import AutomationService
 from app.core.config import get_settings
 from app.deepspace.workers.tasks import run_deepspace_task
-from app.platform.database.session import (
+from app.infra.database.session import (
     get_session_factory,
     set_db_tenant_context,
     set_db_user_context,
 )
-from app.platform.worker.celery_app import celery_app
+from app.infra.worker.celery_app import celery_app
 from app.query.services.service import QueryService
 
 logger = logging.getLogger(__name__)
@@ -490,8 +490,8 @@ def check_proactive_todos() -> int:
     Centre entry and broadcasts a proactive realtime event so Aevora can
     speak a natural reminder when voice mode is active.
     """
+    from app.notifications.services.user_notifications import add_user_notification
     from app.system.services.cache_service import get_redis_client
-    from app.system.services.user_notifications import add_user_notification
     from app.workspace.models import WorkspaceTodo
 
     settings = get_settings()
@@ -604,8 +604,8 @@ def check_proactive_meetings() -> int:
     meeting window.
     """
     from app.integrations.models.mcp_server import MCPServer
+    from app.notifications.services.user_notifications import add_user_notification
     from app.system.services.cache_service import get_redis_client
-    from app.system.services.user_notifications import add_user_notification
     from app.workspace.services.connected_sources import CALENDAR_KEYWORDS as _CALENDAR_KEYWORDS
     from app.workspace.services.inbox_calendar_service import InboxCalendarService
 

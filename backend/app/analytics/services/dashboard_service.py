@@ -25,6 +25,7 @@ from app.documents.models.document import Document
 from app.documents.repositories.collections import CollectionsRepository
 from app.documents.repositories.documents import DocumentsRepository
 from app.ingestion.repositories.jobs import IngestionJobsRepository
+from app.observability.services.metrics_service import observe_db_query
 from app.providers.models.health_check import ProviderHealthCheck
 from app.providers.repositories.configs import ProviderConfigsRepository
 from app.providers.repositories.health_checks import (
@@ -33,7 +34,6 @@ from app.providers.repositories.health_checks import (
 from app.providers.services.selection_service import ProviderSelectionService
 from app.query.models.query import Query
 from app.system.models.audit_log import AuditLog
-from app.system.services.metrics_service import observe_db_query
 
 _QUEUED_STATUSES = {"queued", "uploaded", "pending"}
 _FAILED_STATUSES = {"failed", "dead_lettered"}

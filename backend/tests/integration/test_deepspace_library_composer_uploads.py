@@ -13,12 +13,12 @@ from app.deepspace.models.library_upload import DeepSpaceLibraryUpload
 from app.deepspace.models.workspace_file import DeepSpaceWorkspaceFile
 from app.deepspace.repositories.chat import DeepSpaceChatRepository
 from app.deepspace.workers import library_uploads as upload_workers
-from app.platform.database.session import (
+from app.infra.database.session import (
     get_session_factory,
     set_db_tenant_context,
     set_db_user_context,
 )
-from app.system.services.storage_quota import StorageQuotaService
+from app.storage.services.storage_quota import StorageQuotaService
 
 
 def test_composer_can_upload_same_named_files_as_distinct_library_records(

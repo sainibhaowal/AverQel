@@ -12,9 +12,9 @@ from typing import Any
 from sqlalchemy import select
 
 from app.auth.dependencies import AuthContext
-from app.browser.actions import browser_action_summary, public_browser_arguments
-from app.browser.policy import browser_available
-from app.browser.service import BrowserAutomationService
+from app.browser.services.actions import browser_action_summary, public_browser_arguments
+from app.browser.services.policy import browser_available
+from app.browser.services.service import BrowserAutomationService
 from app.core.config import Settings
 from app.deepspace.services.browser_reader import (
     read_url_with_browser_fallback as _read_public_url,
@@ -22,7 +22,7 @@ from app.deepspace.services.browser_reader import (
 from app.deepspace.services.mcp_bridge import DeepSpaceMCPBridge
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.documents import DocumentsRepository
-from app.platform.database.session import (
+from app.infra.database.session import (
     SessionLocal,
     managed_db_session,
     set_db_tenant_context,

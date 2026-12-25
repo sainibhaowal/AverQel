@@ -7,8 +7,8 @@ from datetime import datetime, timezone
 from sqlalchemy import select, update
 
 from app.providers.models.secret import ProviderSecret
+from app.storage.services.storage_quota import StorageQuotaService
 from app.system.repositories.base import BaseRepository
-from app.system.services.storage_quota import StorageQuotaService
 
 UTC = getattr(datetime, "UTC", timezone.utc)  # noqa: UP017
 

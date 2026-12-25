@@ -20,9 +20,9 @@ from app.documents.models.chunk_embedding import ChunkEmbedding
 from app.documents.models.document import Document
 from app.documents.models.document_chunk import DocumentChunk
 from app.documents.repositories.chunks import ChunksRepository
+from app.infra.database.session import get_session_factory, set_db_tenant_context
 from app.ingestion.services.embedding_service import EmbeddingService
 from app.ingestion.services.ocr_service import OcrService
-from app.platform.database.session import get_session_factory, set_db_tenant_context
 from app.providers.models.config import ProviderConfig
 from app.providers.services import registry as provider_registry
 from app.providers.services.selection_service import ProviderSelectionService

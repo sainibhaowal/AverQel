@@ -8,12 +8,12 @@ from fastapi.testclient import TestClient
 
 from app.auth.dependencies import create_access_token
 from app.core.config import get_settings
-from app.platform.database.session import set_db_tenant_context
-from app.system.models.app_feedback import AppFeedback
-from app.system.models.app_feedback_message import AppFeedbackMessage
-from app.system.models.support_encryption_key import SupportEncryptionKey
-from app.system.models.support_ticket import SupportTicket
-from app.system.models.support_ticket_message import SupportTicketMessage
+from app.infra.database.session import set_db_tenant_context
+from app.support.models.app_feedback import AppFeedback
+from app.support.models.app_feedback_message import AppFeedbackMessage
+from app.support.models.support_encryption_key import SupportEncryptionKey
+from app.support.models.support_ticket import SupportTicket
+from app.support.models.support_ticket_message import SupportTicketMessage
 from tests.conftest import SeededUser
 from tests.helpers.support_encryption import create_encrypted_payload, register_support_key
 

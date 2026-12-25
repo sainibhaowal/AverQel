@@ -50,7 +50,7 @@ from app.auth.services.service import AuthService, LoginResult
 from app.auth.tenancy import get_login_tenant_id
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
-from app.platform.database.session import get_db, set_db_tenant_context
+from app.infra.database.session import get_db, set_db_tenant_context
 from app.system.services.audit_service import AuditService
 from app.system.services.rate_limit_service import RateLimitService
 

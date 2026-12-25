@@ -4,8 +4,8 @@ import pytest
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
+from app.infra.database.session import get_session_factory
 from app.ingestion.services.embedding_service import EmbeddingService
-from app.platform.database.session import get_session_factory
 from app.providers.models.assignment import ProviderAssignment
 from app.providers.models.config import ProviderConfig
 from app.providers.repositories.assignments import (

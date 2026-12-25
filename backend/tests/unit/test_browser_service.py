@@ -8,11 +8,11 @@ from uuid import uuid4
 
 import pytest
 
-from app.browser.actions import public_browser_arguments
-from app.browser.client import BrowserWorkerClient, BrowserWorkerError
 from app.browser.models import BrowserSiteApproval
-from app.browser.policy import validate_site
-from app.browser.service import (
+from app.browser.services.actions import public_browser_arguments
+from app.browser.services.client import BrowserWorkerClient, BrowserWorkerError
+from app.browser.services.policy import validate_site
+from app.browser.services.service import (
     BrowserApprovalError,
     BrowserAutomationService,
 )
@@ -123,7 +123,7 @@ def _settings():
 
 
 def _service(db, *, worker=None):
-    import app.browser.service as service_module
+    import app.browser.services.service as service_module
 
     service_module.set_db_tenant_context = lambda *a, **k: None
     service_module.set_db_user_context = lambda *a, **k: None

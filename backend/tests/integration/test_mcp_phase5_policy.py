@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.deepspace.models.mission_snapshot import DeepSpaceMissionSnapshot
+from app.infra.database.session import set_db_tenant_context
 from app.integrations.models.mcp_connection_policy import MCPConnectionPolicy
 from app.integrations.models.mcp_server import MCPRegistryEntry, MCPServer
 from app.integrations.services import mcp_runtime
 from app.integrations.services.mcp_runtime import evaluate_mcp_tool_policy
-from app.platform.database.session import set_db_tenant_context
 from app.query.models.conversation import Conversation
 from tests.conftest import SeededUser
 
