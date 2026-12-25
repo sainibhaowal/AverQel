@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthProvider } from "@/app/context/AuthContext";
+import { AuthProvider } from "@/providers/AuthContext";
 import ChatClient from "@/app/dashboard/deepspace/_components/ChatClient";
 
 const listProvidersMock = vi.fn();
@@ -10,7 +10,7 @@ const refreshProviderModelsMock = vi.fn();
 const discoverReasoningCapabilitiesMock = vi.fn();
 const listAssignmentsMock = vi.fn();
 
-vi.mock("@/lib/providers-api", () => ({
+vi.mock("@/lib/api/providers-api", () => ({
   listProviders: (...args: unknown[]) => listProvidersMock(...args),
   listProviderModels: (...args: unknown[]) => listProviderModelsMock(...args),
   listAssignments: (...args: unknown[]) => listAssignmentsMock(...args),

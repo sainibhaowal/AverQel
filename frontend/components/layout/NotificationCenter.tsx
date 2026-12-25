@@ -24,9 +24,9 @@ import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import AverQelLogo from "@/components/ui/AverQelLogo";
-import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/components/ui/QelConnectMark";
+import AverQelLogo from "@/components/brand/AverQelLogo";
+import DeepSpaceMark from "@/components/brand/DeepSpaceMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
 import { NotificationCard } from "@/components/ui/notification-card";
 import { useVisibilityAwareInterval } from "@/hooks/useVisibilityAwareInterval";
 

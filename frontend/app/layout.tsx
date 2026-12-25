@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { AuthProvider } from "./context/AuthContext";
-import { ThemeProvider } from "./context/ThemeContext";
+import { AuthProvider } from "@/providers/AuthContext";
+import { ThemeProvider } from "@/providers/ThemeContext";
 import ToastProvider from "@/components/layout/ToastProvider";
 import CursorSweepProvider from "@/components/layout/CursorSweepProvider";
 import { BRAND_NAME } from "@/lib/brand";

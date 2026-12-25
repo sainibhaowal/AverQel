@@ -2,7 +2,7 @@
 
 import { Download, RefreshCw, Layers, ShieldCheck, Zap } from "lucide-react";
 import ModelPicker from "@/components/providers/ModelPicker";
-import type { ProviderConfig, ProviderModel } from "@/lib/providers-api";
+import type { ProviderConfig, ProviderModel } from "@/lib/api/providers-api";
 
 type ProviderModelKind = "chat" | "embedding" | "reranker" | "other";
 

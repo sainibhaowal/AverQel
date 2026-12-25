@@ -3,7 +3,7 @@ import type {
   MCPConnectionPolicy,
   MCPMarketplaceEntry,
   MCPTool,
-} from "@/lib/mcp-api";
+} from "@/lib/api/mcp-api";
 
 export const marketplaceEntry: MCPMarketplaceEntry = {
   id: "provider-1",

@@ -67,7 +67,7 @@ Automation runs and proactive watchers publish on resource `automations`:
 `conversation_id`, `href`, and advisory `speech_text`) and
 `proactive_todo_due`/`proactive_meeting_soon`/`proactive_daily_briefing`.
 The sole frontend consumer is `AutomationAnnouncer`
-(`frontend/app/dashboard/automations/_components/AutomationAnnouncer.tsx`,
+(`frontend/features/automations/components/AutomationAnnouncer.tsx`,
 mounted inside `VoiceAssistantProvider`): it speaks `speech_text` through
 Aevora TTS only in voice mode, queues behind active speech, retains items
 while voice is off, and silently drops items unspoken after 120 s. The

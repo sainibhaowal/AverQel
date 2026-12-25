@@ -24,8 +24,8 @@ import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";
 
-import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/components/ui/QelConnectMark";
+import DeepSpaceMark from "@/components/brand/DeepSpaceMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
 import { QEL_CONNECT_NAME } from "@/lib/brand";
 
 import type { DashboardActivityItem, DashboardOverview } from "../_lib/dashboard-types";

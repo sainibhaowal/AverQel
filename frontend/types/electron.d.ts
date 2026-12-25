@@ -48,6 +48,8 @@ declare global {
         isMaximized: () => Promise<boolean>;
       };
       openExternal: (url: string) => Promise<boolean>;
+      toggleQuickPopup?: () => Promise<boolean>;
+      openInMain?: (targetPath: string) => Promise<boolean>;
       codex: {
         status: () => Promise<{
           available: boolean;

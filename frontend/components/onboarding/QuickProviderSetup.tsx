@@ -20,7 +20,7 @@ import {
   previewProviderModels,
   type ProviderCatalogEntry,
   type ProviderModel,
-} from "@/lib/providers-api";
+} from "@/lib/api/providers-api";
 
 type Props = {
   onConfigured: (name: string) => void;

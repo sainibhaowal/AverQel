@@ -22,7 +22,7 @@ import type {
   WorkspacePersonaItem,
   WorkspacePinItem,
   WorkspaceTodoListResponse,
-} from "@/lib/workspace-api";
+} from "@/lib/api/workspace-api";
 
 import type {
   WorkspaceCalendarResponse,

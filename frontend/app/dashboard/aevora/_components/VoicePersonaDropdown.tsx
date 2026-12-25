@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import type { ProviderVoiceOption } from "@/lib/providers-api";
+import type { ProviderVoiceOption } from "@/lib/api/providers-api";
 
 export default function VoicePersonaDropdown({
   options,

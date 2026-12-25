@@ -15,12 +15,10 @@ RUN --mount=type=cache,id=averqel-pnpm-store,target=/root/.local/share/pnpm/stor
     pnpm install --frozen-lockfile
 
 COPY . .
-ARG NEXT_PROXY_TARGET=http://api:1000
 ARG GIT_VERSION=development
 ARG GIT_SHA=unknown
 ARG BUILD_TIMESTAMP=unknown
 ARG DESKTOP_DOWNLOAD_BASE_URL=https://github.com/sainibhaowal/AverQel/releases/latest/download
-ENV NEXT_PROXY_TARGET=${NEXT_PROXY_TARGET}
 ENV NEXT_PUBLIC_APP_VERSION=${GIT_VERSION}
 ENV NEXT_PUBLIC_GIT_SHA=${GIT_SHA}
 ENV NEXT_PUBLIC_BUILD_TIMESTAMP=${BUILD_TIMESTAMP}

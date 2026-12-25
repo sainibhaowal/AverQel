@@ -13,25 +13,29 @@ frontend/
     │   └── vitest.setup.ts      # Shared jsdom/test-library setup
     └── unit/
         ├── features/            # Tests grouped by product feature
-        │   ├── aevora/
         │   ├── admin/
+        │   ├── aevora/
         │   ├── auth/
+        │   ├── automations/
         │   ├── collections/
         │   ├── dashboard/
         │   ├── deepspace/
         │   ├── documents/
-        │   ├── documentation/
         │   ├── feedback/
         │   ├── marketing/
         │   ├── mcp/
         │   ├── notifications/
         │   ├── onboarding/
+        │   ├── openui/
         │   ├── profile/
         │   ├── providers/
         │   ├── query/
         │   ├── settings/
-        │   └── voice/
+        │   ├── support/
+        │   ├── voice/
+        │   └── workspace/
         ├── fixtures/            # Shared test-only data and helpers
+        ├── lib/                 # Tests for frontend/lib/ modules
         └── shared/              # Cross-feature APIs, UI, and utilities
             ├── api/
             ├── components/
@@ -40,7 +44,9 @@ frontend/
             ├── markdown/
             ├── platform/
             ├── telemetry/
-            └── visualization/
+            ├── visualization/
+            ├── realtime-singleton.test.tsx
+            └── wave-spinner.test.tsx
 ```
 
 ## Placement rules

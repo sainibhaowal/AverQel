@@ -1,4 +1,4 @@
-import type { MCPConnection } from "@/lib/mcp-api";
+import type { MCPConnection } from "@/lib/api/mcp-api";
 
 import type { DashboardCapabilities } from "./dashboard-types";
 

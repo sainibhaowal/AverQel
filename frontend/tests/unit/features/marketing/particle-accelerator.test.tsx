@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ThemeProvider } from "@/app/context/ThemeContext";
+import { ThemeProvider } from "@/providers/ThemeContext";
 import ParticleAccelerator from "@/components/dashboard/ParticleAccelerator";
 
 describe("ParticleAccelerator", () => {

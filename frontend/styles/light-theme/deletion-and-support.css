@@ -1,0 +1,421 @@
+/* Data deletion light mode: keep account details crisp and destructive
+ * controls unmistakable while leaving the shared dark theme untouched. */
+html:not(.dark) .deletion-theme-scope {
+  color: #173b35;
+}
+
+html:not(.dark) .deletion-theme-scope .glass-card {
+  border-color: #bad2c5 !important;
+  background: var(--surface-0) !important;
+  box-shadow:
+    0 10px 24px rgba(27, 76, 57, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html:not(.dark) .deletion-theme-scope .theme-panel-muted {
+  border-color: #bfd7ca !important;
+  background: #eff6f1 !important;
+  box-shadow: 0 3px 10px rgba(27, 76, 57, 0.045) !important;
+}
+
+html:not(.dark) .deletion-theme-scope .text-foreground {
+  color: #173b35 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .text-muted-foreground,
+html:not(.dark) .deletion-theme-scope [class~="text-slate-300"],
+html:not(.dark) .deletion-theme-scope [class~="text-slate-400"] {
+  color: #49675c !important;
+}
+
+html:not(.dark) .deletion-theme-scope [class~="text-amber-300"] {
+  color: #78520e !important;
+}
+
+html:not(.dark) .deletion-theme-scope [class~="text-red-400"] {
+  color: #c43d4e !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-account-option {
+  border-color: #bfd7ca !important;
+  background: #f5f9f6 !important;
+  box-shadow: 0 2px 7px rgba(27, 76, 57, 0.035) !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-account-option:hover {
+  border-color: #4e9a78 !important;
+  background: #edf6f0 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-account-option-selected {
+  border-color: #16805a !important;
+  background: #dcefe3 !important;
+  box-shadow: inset 0 0 0 1px rgba(22, 128, 90, 0.12) !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-account-option-selected:hover {
+  background: #d6ecdf !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-account-status-active {
+  border: 1px solid #a9d4bc;
+  background: #dff1e6;
+  color: #17613f !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-account-status-disabled {
+  border: 1px solid #d7c9a8;
+  background: #f5efdf;
+  color: #70531b !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-warning-note {
+  border-color: #dfc88e !important;
+  background: #fff8e8 !important;
+  color: #604d27 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-selected-account {
+  border-color: #a9cfb9 !important;
+  background: #eaf5ed !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-tenant-target {
+  border-color: #bfd7ca !important;
+  background: #f0f6f1 !important;
+  color: #36594b !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-form-label {
+  color: #385d4e !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-confirmation-input {
+  border-color: #a9cbb9 !important;
+  background: #fbfdfb !important;
+  color: #173b35 !important;
+  box-shadow: inset 0 1px 2px rgba(27, 76, 57, 0.045);
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-confirmation-input::placeholder {
+  color: #637d70 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-confirmation-input:focus {
+  border-color: #16805a !important;
+  outline: 3px solid rgba(22, 128, 90, 0.16);
+  outline-offset: 1px;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-confirmation-input:disabled {
+  border-color: #cbd9d0 !important;
+  background: #eaf0ec !important;
+  color: #5b7166 !important;
+  opacity: 1 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-danger-action {
+  border: 1px solid #a92f43;
+  background: #b8384c !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-danger-action:hover:not(:disabled) {
+  border-color: #96283b;
+  background: #a92f43 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-danger-action:disabled {
+  border-color: #d7aeb5 !important;
+  background: #f3e1e4 !important;
+  color: #793743 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-approve-action {
+  border-color: #d6bd7e !important;
+  background: #fbf4df;
+  color: #624a17 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-secondary-danger-action {
+  border-color: #dcb0b8 !important;
+  background: #fbf0f1;
+  color: #8a3443 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-neutral-action {
+  border-color: #bfd2c7 !important;
+  background: #f1f6f2;
+  color: #36594b !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-retry-action {
+  border-color: #d6bd7e !important;
+  background: #fbf4df;
+  color: #624a17 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-approve-action:disabled,
+html:not(.dark) .deletion-theme-scope .deletion-secondary-danger-action:disabled,
+html:not(.dark) .deletion-theme-scope .deletion-neutral-action:disabled,
+html:not(.dark) .deletion-theme-scope .deletion-retry-action:disabled {
+  opacity: 1 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-approve-action:disabled,
+html:not(.dark) .deletion-theme-scope .deletion-retry-action:disabled {
+  border-color: #d7c99f !important;
+  background: #f2ecd9 !important;
+  color: #6e5c32 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-secondary-danger-action:disabled {
+  border-color: #d7bbc0 !important;
+  background: #f1e5e7 !important;
+  color: #764751 !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-neutral-action:disabled {
+  border-color: #cad7cf !important;
+  background: #e8efea !important;
+  color: #566a5e !important;
+}
+
+html:not(.dark) .deletion-theme-scope .deletion-refresh-action:disabled {
+  border-color: #c5d8cd !important;
+  background: #e8f1eb !important;
+  color: #536b5d !important;
+  opacity: 1 !important;
+}
+
+html:not(.dark) .deletion-theme-scope button:focus-visible,
+html:not(.dark) .deletion-theme-scope input:focus-visible,
+html:not(.dark) .deletion-theme-scope select:focus-visible {
+  outline: 3px solid rgba(22, 128, 90, 0.35);
+  outline-offset: 2px;
+}
+
+/* Support and feedback: give light-theme text, controls, and conversation
+ * cards enough contrast without changing the shared dark palette. */
+html:not(.dark) .support-page-theme,
+html:not(.dark) .feedback-page-theme {
+  --text-muted: #496457;
+}
+
+html:not(.dark) .support-page-theme .text-muted-foreground,
+html:not(.dark) .feedback-page-theme .text-muted-foreground,
+html:not(.dark) .support-page-theme [class*="text-muted-foreground/"],
+html:not(.dark) .feedback-page-theme [class*="text-muted-foreground/"],
+html:not(.dark) .support-page-theme [class*="text-foreground/"],
+html:not(.dark) .feedback-page-theme [class*="text-foreground/"] {
+  color: #496457 !important;
+}
+
+html:not(.dark) .support-page-theme .theme-panel,
+html:not(.dark) .feedback-page-theme .theme-panel {
+  border-color: #829b8b !important;
+  background: linear-gradient(145deg, #ffffff 0%, #f7faf7 100%) !important;
+  box-shadow:
+    0 12px 28px rgba(29, 74, 49, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+html:not(.dark) .support-page-theme .theme-panel-muted,
+html:not(.dark) .feedback-page-theme .theme-panel-muted {
+  border-color: #9aad9f !important;
+  background: #f0f6f1 !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-campaigns-empty {
+  border-color: #619477 !important;
+  background: linear-gradient(115deg, #e4f2e8 0%, #edf5ed 100%) !important;
+  box-shadow: 0 6px 18px rgba(34, 91, 59, 0.1) !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-campaigns-empty p {
+  color: #315844 !important;
+}
+
+html:not(.dark) .support-page-theme .support-form-control,
+html:not(.dark) .feedback-page-theme .feedback-form-control,
+html:not(.dark) .feedback-page-theme .feedback-reply-input {
+  border-color: #829b8b !important;
+  background: var(--surface-0) !important;
+  color: #173b35 !important;
+  box-shadow: inset 0 1px 2px rgba(29, 74, 49, 0.04);
+}
+
+html:not(.dark) .support-page-theme .support-form-control::placeholder,
+html:not(.dark) .feedback-page-theme .feedback-form-control::placeholder,
+html:not(.dark) .feedback-page-theme .feedback-reply-input::placeholder {
+  color: #62776b !important;
+  opacity: 1;
+}
+
+html:not(.dark) .support-page-theme .support-form-control:focus,
+html:not(.dark) .feedback-page-theme .feedback-form-control:focus,
+html:not(.dark) .feedback-page-theme .feedback-reply-input:focus,
+html:not(.dark) .support-page-theme button[aria-haspopup="listbox"]:focus-visible {
+  border-color: #147451 !important;
+  outline: 3px solid rgba(20, 116, 81, 0.18);
+  outline-offset: 1px;
+}
+
+html:not(.dark) .support-page-theme button[aria-haspopup="listbox"] {
+  border-color: #829b8b !important;
+  background: var(--surface-0) !important;
+  color: #173b35 !important;
+}
+
+html:not(.dark) .support-page-theme .support-ticket-card,
+html:not(.dark) .feedback-page-theme .feedback-campaign-card:not(.feedback-campaign-card-selected),
+html:not(.dark) .feedback-page-theme .feedback-submission-card {
+  border-color: #9aad9f !important;
+  background: var(--surface-0) !important;
+  color: #173b35;
+  box-shadow: 0 3px 10px rgba(29, 74, 49, 0.045);
+}
+
+html:not(.dark) .support-page-theme .support-ticket-card:hover,
+html:not(.dark)
+  .feedback-page-theme
+  .feedback-campaign-card:hover:not(.feedback-campaign-card-selected),
+html:not(.dark) .feedback-page-theme .feedback-submission-card:hover {
+  border-color: #6e9c80 !important;
+  background: #f3f8f4 !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-campaign-card-selected {
+  border-color: #368462 !important;
+  background: #e1f0e6 !important;
+  color: #174b35;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-campaign-card-selected:hover {
+  background: #dceee3 !important;
+}
+
+html:not(.dark) .support-page-theme .support-ticket-thread,
+html:not(.dark) .feedback-page-theme .feedback-thread {
+  border-color: #a1b5a7 !important;
+  background: #f1f6f2 !important;
+}
+
+html:not(.dark) .support-page-theme .support-ticket-thread .support-form-control,
+html:not(.dark) .feedback-page-theme .feedback-thread .feedback-reply-input {
+  background: var(--surface-0) !important;
+}
+
+html:not(.dark) .support-page-theme .support-priority-card {
+  border-color: #6e9c80 !important;
+  background: linear-gradient(135deg, #e5f2e9, #dceee3) !important;
+}
+
+html:not(.dark) .support-page-theme .support-priority-card .text-primary {
+  color: #176b4b !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-category-option {
+  border-color: #829b8b !important;
+  background: var(--surface-0) !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-category-option:hover {
+  border-color: #5e9a76 !important;
+  background: #f1f7f3 !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-category-option-selected {
+  border-color: #368462 !important;
+  background: #e1f0e6 !important;
+  color: #174b35 !important;
+  box-shadow: inset 0 0 0 1px rgba(54, 132, 98, 0.12) !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-category-option-selected .text-primary {
+  color: #176b4b !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-message-card {
+  border-color: #9aad9f !important;
+  background: var(--surface-0) !important;
+  box-shadow: 0 2px 8px rgba(29, 74, 49, 0.05) !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-status-new {
+  border-color: #a8c7b4 !important;
+  background: #e7f1ea !important;
+  color: #315a43 !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-status-triaged {
+  border-color: #b9add8 !important;
+  background: #f0edf8 !important;
+  color: #4d3f76 !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-status-planned {
+  border-color: #b9b4d7 !important;
+  background: #eeedf7 !important;
+  color: #46416e !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-status-in-progress {
+  border-color: #d5bd83 !important;
+  background: #f8f0dd !important;
+  color: #6d501b !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-status-completed {
+  border-color: #91bda1 !important;
+  background: #e3f1e7 !important;
+  color: #205b3c !important;
+}
+
+html:not(.dark) .feedback-page-theme .feedback-status-declined {
+  border-color: #d3a1a5 !important;
+  background: #f8e9e9 !important;
+  color: #812f39 !important;
+}
+
+html:not(.dark) .support-page-theme .support-reply-button:disabled,
+html:not(.dark) .feedback-page-theme .feedback-reply-button:disabled {
+  border: 1px solid #829b8b !important;
+  background: #dfeae2 !important;
+  color: #435c4d !important;
+  cursor: not-allowed;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+html:not(.dark) .support-page-theme .support-submit-button:disabled,
+html:not(.dark) .feedback-page-theme .feedback-submit-button:disabled {
+  border: 1px solid #477a5d !important;
+  background: #477a5d !important;
+  color: #ffffff !important;
+  cursor: progress;
+  opacity: 1 !important;
+}
+
+html:not(.dark) .support-page-theme .bg-primary,
+html:not(.dark) .feedback-page-theme .bg-primary {
+  background-color: #17764f !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .support-page-theme .bg-primary:hover:not(:disabled),
+html:not(.dark) .feedback-page-theme .bg-primary:hover:not(:disabled) {
+  background-color: #12633f !important;
+}
+
+html:not(.dark) .support-page-theme button:focus-visible,
+html:not(.dark) .feedback-page-theme button:focus-visible,
+html:not(.dark) .support-page-theme textarea:focus-visible,
+html:not(.dark) .feedback-page-theme textarea:focus-visible,
+html:not(.dark) .support-page-theme input:focus-visible,
+html:not(.dark) .feedback-page-theme input:focus-visible {
+  outline: 3px solid rgba(20, 116, 81, 0.35);
+  outline-offset: 2px;
+}

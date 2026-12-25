@@ -1,0 +1,116 @@
+/* Marketing headings use a slow, restrained color travel to keep the product story alive. */
+.landing-animated-gradient-text {
+  animation: landing-gradient-travel 6s ease-in-out infinite alternate;
+  will-change: background-position;
+}
+
+/* The shared text mark is sourced from AverQel_Text.svg. Neutral letters stay
+ * readable while the Q remains the visible accent in either theme. */
+.averqel-wordmark {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  line-height: 0;
+  white-space: nowrap;
+}
+
+.averqel-wordmark__svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  overflow: visible;
+  /* The nav and hero artwork sits slightly high within its canvas. */
+  transform: translateY(1px);
+  animation: averqel-q-color-sweep 9s linear infinite;
+  will-change: filter;
+}
+
+/* The landing page owns a dark surface on its main element even when the
+ * workspace theme is light, so scope the contrast treatment to any dark
+ * product surface rather than only the document root. */
+.dark .averqel-wordmark__svg {
+  animation-name: averqel-q-color-sweep-dark;
+}
+
+.averqel-wordmark--nav {
+  min-height: 29px;
+}
+
+.averqel-logo__mark-image--nav {
+  /* The supplied icon canvas has wide transparent side margins. Pull the
+   * visible mark back to the same left edge as the landing content. */
+  transform: translateX(-8px);
+}
+
+/* Both supplied assets include transparent side padding. Overlap their
+ * layout canvases so the visible emblem and letters form one lockup. */
+.averqel-logo--nav .averqel-logo__wordmark {
+  margin-left: -20px;
+}
+
+.averqel-logo--hero .averqel-logo__wordmark {
+  margin-left: -2rem;
+}
+
+.averqel-logo--footer .averqel-logo__wordmark {
+  margin-left: -0.75rem;
+}
+
+/* The supplied icon and text canvases have different transparent margins.
+ * This small adjustment centers their visible combined lockup in the expanded
+ * dashboard sidebar without moving the collapsed icon-only mark. */
+.dashboard-sidebar-brand-lockup--expanded {
+  transform: translate(-14px, 0);
+}
+
+.averqel-wordmark--mobile {
+  min-height: 22px;
+}
+
+.averqel-wordmark--footer {
+  min-height: 21px;
+}
+
+.averqel-wordmark--footer .averqel-wordmark__svg {
+  /* The smaller footer canvas needs only a half-pixel correction to center
+   * the visible letters against the icon. */
+  transform: translateY(0.5px);
+}
+
+/* Qel Connect's supplied telemetry mark uses a white primary parabola for
+ * dark surfaces. Darken that vector only on light surfaces so its complete
+ * shape remains visible without changing the approved artwork. The landing
+ * page and dark workspace palette both carry a `.dark` ancestor and retain
+ * the source colors. */
+.qel-connect-mark {
+  filter: brightness(0.62) saturate(1.2) contrast(1.18);
+}
+
+.dark .qel-connect-mark {
+  filter: none;
+}
+
+/* Auth entry screens pair the selected icon with the supplied colored
+ * wordmark. Keep both and the tagline centered as a single brand lockup. */
+.login-brand-lockup {
+  display: inline-flex;
+  max-width: min(296px, 82vw);
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.login-brand-wordmark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+}
+
+/* The supplied SVG keeps the Q in its approved cyan-to-pink gradient. */
+.login-brand-wordmark .averqel-wordmark__svg {
+  animation: none;
+  filter: none;
+  will-change: auto;
+}

@@ -5,13 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import AevoraRightWorkspacePane, {
   type AevoraRightTab,
 } from "@/app/dashboard/aevora/_components/Workspace";
-import { closeBrowserSession, getBrowserSessionState } from "@/lib/browser-api";
+import { closeBrowserSession, getBrowserSessionState } from "@/lib/api/browser-api";
 
-vi.mock("@/app/context/VoiceAssistantContext", () => ({
+vi.mock("@/providers/VoiceAssistantContext", () => ({
   useVoiceAssistant: () => null,
 }));
 
-vi.mock("@/lib/browser-api", () => ({
+vi.mock("@/lib/api/browser-api", () => ({
   listBrowserSites: vi.fn(async () => []),
   revokeBrowserSite: vi.fn(async () => ({ revoked: true, site: "", closed_sessions: 0 })),
   getBrowserSessionState: vi.fn(async () => ({

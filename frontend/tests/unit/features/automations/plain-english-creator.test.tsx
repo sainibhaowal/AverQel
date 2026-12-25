@@ -12,9 +12,9 @@ const apiMocks = vi.hoisted(() => ({
   listAutomationRuns: vi.fn(),
 }));
 
-vi.mock("@/lib/automations-api", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/automations-api")>(
-    "@/lib/automations-api",
+vi.mock("@/lib/api/automations-api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api/automations-api")>(
+    "@/lib/api/automations-api",
   );
   return {
     ...actual,

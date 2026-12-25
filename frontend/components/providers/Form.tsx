@@ -12,7 +12,7 @@ import {
   type UpdateProviderInput,
   type ProviderModel,
   previewProviderModels,
-} from "@/lib/providers-api";
+} from "@/lib/api/providers-api";
 
 import AuthFields from "./AuthFields";
 import ModelPicker from "./ModelPicker";

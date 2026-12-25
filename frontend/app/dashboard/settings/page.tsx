@@ -17,7 +17,7 @@ import {
   AudioLines,
 } from "lucide-react";
 
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import { hasProviderAccess } from "@/lib/roles";
 

@@ -38,7 +38,7 @@ import type {
   CreateProviderInput,
   UpdateProviderInput,
   ProviderModel,
-} from "@/lib/providers-api";
+} from "@/lib/api/providers-api";
 import {
   createProvider,
   deleteProvider,
@@ -50,7 +50,7 @@ import {
   refreshProviderModels,
   listProviderModels,
   pullProviderModel,
-} from "@/lib/providers-api";
+} from "@/lib/api/providers-api";
 
 type TabKind = "runtime" | "chat" | "embedding" | "reranker" | "web" | "voice" | "mcp";
 

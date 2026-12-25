@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import MCPConnectionScopePanel from "@/app/dashboard/mcp/_components/MCPConnectionScopePanel";
+import MCPConnectionScopePanel from "@/features/mcp/components/MCPConnectionScopePanel";
 
 const { getMCPScopedConnections, updateMCPScopedConnection } = vi.hoisted(() => ({
   getMCPScopedConnections: vi.fn(),
   updateMCPScopedConnection: vi.fn(),
 }));
-vi.mock("@/lib/mcp-api", () => ({ getMCPScopedConnections, updateMCPScopedConnection }));
+vi.mock("@/lib/api/mcp-api", () => ({ getMCPScopedConnections, updateMCPScopedConnection }));
 
 describe("MCPConnectionScopePanel", () => {
   it("requires explicit conversation and DeepSpace identifiers before enabling a scope", async () => {

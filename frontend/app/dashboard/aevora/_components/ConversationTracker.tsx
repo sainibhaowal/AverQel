@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Clock3, Wrench } from "lucide-react";
-import type { AevoraTranscriptEntry } from "@/app/context/VoiceAssistantContext";
+import type { AevoraTranscriptEntry } from "@/providers/VoiceAssistantContext";
 
 interface ConversationTrackerProps {
   messages: AevoraTranscriptEntry[];

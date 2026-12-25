@@ -50,7 +50,7 @@ import {
   TargetConversation,
   TriggerType,
   updateAutomation,
-} from "@/lib/automations-api";
+} from "@/lib/api/automations-api";
 import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
 
 const weekdays = [

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AevoraTranscriptEntry } from "@/app/context/VoiceAssistantContext";
+import type { AevoraTranscriptEntry } from "@/providers/VoiceAssistantContext";
 import MessageSources from "@/app/dashboard/aevora/_components/MessageSources";
 import RunActivity from "@/app/dashboard/aevora/_components/RunActivity";
 import { collectAevoraSourceCollections } from "@/app/dashboard/aevora/_lib/sources";

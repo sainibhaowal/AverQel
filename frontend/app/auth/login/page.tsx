@@ -6,7 +6,7 @@ import { Github } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { getApiBaseUrl, isDesktopEnvironment } from "../../../lib/api";
 import { getAuthSessionDevice } from "@/lib/auth-session-device";
 

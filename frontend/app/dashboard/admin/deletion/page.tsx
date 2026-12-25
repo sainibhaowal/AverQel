@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import RoundedSelect from "@/components/ui/RoundedSelect";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { fetchWithAuth } from "@/lib/api";
 import { hasAdminRole } from "@/lib/roles";
 

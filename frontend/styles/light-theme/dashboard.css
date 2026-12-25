@@ -1,0 +1,602 @@
+/* ─── Dashboard light-theme surfaces ───
+ * These page-scoped corrections keep legacy dark utility classes safe while
+ * preserving the existing dark dashboard visual system. */
+html:not(.dark) .mcp-theme-scope {
+  color: var(--text-body);
+}
+
+html:not(.dark) .mcp-theme-scope [class~="text-white"] {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class*="text-white/"] {
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="text-slate-200"],
+html:not(.dark) .mcp-theme-scope [class~="text-slate-300"] {
+  color: #334155 !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="text-slate-400"],
+html:not(.dark) .mcp-theme-scope [class~="text-slate-500"] {
+  color: #64748b !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="text-cyan-100"],
+html:not(.dark) .mcp-theme-scope [class~="text-cyan-200"],
+html:not(.dark) .mcp-theme-scope [class~="text-cyan-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="text-cyan-100"],
+html:not(.dark) .mcp-theme-scope [class~="text-cyan-200"],
+html:not(.dark) .mcp-theme-scope [class~="text-cyan-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class*="text-cyan-200/"],
+html:not(.dark) .mcp-theme-scope [class*="text-cyan-100/"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class*="text-emerald-200/"],
+html:not(.dark) .mcp-theme-scope [class*="text-emerald-100/"] {
+  color: #047857 !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class*="text-amber-100"],
+html:not(.dark) .mcp-theme-scope [class*="text-amber-200"],
+html:not(.dark) .mcp-theme-scope [class*="text-amber-300"] {
+  color: #a16207 !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="bg-white/[0.03]"],
+html:not(.dark) .mcp-theme-scope [class~="bg-white/[0.04]"],
+html:not(.dark) .mcp-theme-scope [class~="bg-white/5"] {
+  background: rgba(255, 255, 255, 0.76) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="bg-white/[0.06]"],
+html:not(.dark) .mcp-theme-scope [class~="bg-white/[0.08]"],
+html:not(.dark) .mcp-theme-scope [class~="bg-white/10"],
+html:not(.dark) .mcp-theme-scope [class~="bg-white/15"] {
+  background: color-mix(in srgb, var(--light-cool-ink) 10%, transparent) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="bg-black/10"],
+html:not(.dark) .mcp-theme-scope [class~="bg-black/15"],
+html:not(.dark) .mcp-theme-scope [class~="bg-black/20"] {
+  background: color-mix(in srgb, var(--light-cool-ink) 8%, transparent) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class*="bg-[#111815]"],
+html:not(.dark) .mcp-theme-scope [class*="bg-[#111512]"],
+html:not(.dark) .mcp-theme-scope [class*="bg-[#0b100d]"],
+html:not(.dark) .mcp-theme-scope [class*="bg-[#101713]"] {
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) .mcp-theme-scope select {
+  background: rgba(255, 255, 255, 0.86) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.65rem center !important;
+  background-size: 0.9rem !important;
+  color: var(--text-strong) !important;
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+}
+
+html:not(.dark) .mcp-theme-scope input:not([type="checkbox"]):not([type="radio"]) {
+  background: rgba(255, 255, 255, 0.86) !important;
+  background-image: none !important;
+  color: var(--text-strong) !important;
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+}
+
+html:not(.dark) .mcp-theme-scope input::placeholder {
+  color: #64748b !important;
+}
+
+/* The marketplace search is one control: its wrapper owns the border and the
+   nested input stays transparent so global input styles cannot draw a second
+   rounded rectangle inside it. */
+.mcp-theme-scope .mcp-marketplace-search {
+  display: flex;
+  min-width: 0;
+  min-height: 2.5rem;
+  flex: 1 1 15rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 24%, var(--border-strong));
+  border-radius: 10px;
+  background: var(--surface-1);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.mcp-theme-scope .mcp-marketplace-search:focus-within {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+}
+
+.mcp-theme-scope .mcp-marketplace-search-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  color: var(--text-muted);
+  transition: color 160ms ease;
+}
+
+.mcp-theme-scope .mcp-marketplace-search:focus-within .mcp-marketplace-search-icon {
+  color: var(--accent-cyan);
+}
+
+.mcp-theme-scope .mcp-marketplace-search-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--text-strong) !important;
+  font-size: 0.875rem;
+}
+
+.mcp-theme-scope .mcp-marketplace-search-input:focus {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.mcp-theme-scope .mcp-marketplace-search-input::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 1;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-marketplace-search {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent);
+  background: var(--surface-0);
+}
+
+html:not(.dark)
+  .mcp-theme-scope
+  .mcp-marketplace-search-input:not([type="checkbox"]):not([type="radio"]) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-marketplace-search-input::placeholder {
+  color: #64748b !important;
+}
+
+html:not(.dark) .mcp-marketplace-actions button {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  color: #334155 !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+}
+
+html:not(.dark) .mcp-marketplace-actions button[class*="bg-white/15"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--light-cool-ink) 18%, transparent),
+    color-mix(in srgb, var(--light-cool-ink) 12%, transparent)
+  ) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .mcp-marketplace-card {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 14%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(240, 253, 250, 0.82)) !important;
+  box-shadow:
+    0 18px 42px color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+html:not(.dark) .mcp-marketplace-card > span:first-child {
+  opacity: 0.94 !important;
+  filter: blur(0.35px);
+  box-shadow: 0 0 14px var(--card-tint);
+}
+
+html:not(.dark) .mcp-marketplace-card > span:nth-child(2) {
+  inset: 2px !important;
+  border-radius: calc(1rem - 2px);
+  background:
+    radial-gradient(
+      circle at 96% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      transparent 30%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(248, 255, 254, 0.96)) !important;
+}
+
+html:not(.dark) .mcp-logo {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  background: linear-gradient(145deg, #ecfdf5, #dcfce7) !important;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--light-cool-ink) 14%, transparent);
+}
+
+.dark .mcp-theme-scope .mcp-logo {
+  border-color: rgba(127, 213, 189, 0.42) !important;
+  background: linear-gradient(145deg, #18251e, #111a15) !important;
+  box-shadow:
+    0 0 0 1px rgba(127, 213, 189, 0.08),
+    0 8px 18px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dark .mcp-theme-scope .mcp-logo[data-logo="github"] .mcp-logo-image {
+  filter: brightness(0) invert(1);
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-logo [class*="text-white"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class*="text-emerald-100"],
+html:not(.dark) .mcp-theme-scope [class*="text-emerald-200"],
+html:not(.dark) .mcp-theme-scope [class*="text-emerald-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="text-red-200"],
+html:not(.dark) .mcp-theme-scope [class~="text-red-300"] {
+  color: #be123c !important;
+}
+
+html:not(.dark) .mcp-theme-scope [class~="border-white/5"],
+html:not(.dark) .mcp-theme-scope [class~="border-white/10"],
+html:not(.dark) .mcp-theme-scope [class~="border-white/15"],
+html:not(.dark) .mcp-theme-scope [class~="border-white/20"] {
+  border-color: rgba(100, 116, 139, 0.24) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-tool-toggle {
+  color: #475569 !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-tool-toggle:hover {
+  color: var(--light-cool-ink) !important;
+  background: color-mix(in srgb, var(--light-cool-ink) 10%, transparent) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-tool-docs {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 18%, transparent) !important;
+  background: rgba(226, 242, 243, 0.72) !important;
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--light-cool-ink) 6%, transparent) !important;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-tool-docs-label {
+  color: var(--light-cool-ink) !important;
+}
+
+.mcp-safe-events-list {
+  scrollbar-gutter: stable;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-safe-events-list {
+  scrollbar-color: color-mix(in srgb, var(--light-cool-ink) 38%, transparent) transparent;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-safe-events-list > div {
+  border-color: rgba(100, 116, 139, 0.2) !important;
+}
+
+.mcp-tool-permissions-list {
+  scrollbar-gutter: stable;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-tool-permissions-list {
+  scrollbar-color: color-mix(in srgb, var(--light-cool-ink) 38%, transparent) transparent;
+}
+
+html:not(.dark) .mcp-theme-scope .mcp-tool-permissions-list tbody {
+  border-color: rgba(100, 116, 139, 0.2) !important;
+}
+
+.mcp-tool-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 120ms ease;
+}
+
+.mcp-tool-details-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.mcp-tool-details-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcp-tool-details {
+    transition: none;
+  }
+}
+
+/* Collections dialogs use a translucent veil in light mode so the colorful
+ * workspace remains visible behind the frosted white dialog. */
+html:not(.dark) .collections-theme-scope .collections-create-overlay,
+html:not(.dark) .collections-theme-scope .collections-shield-overlay,
+html:not(.dark) .collections-theme-scope .collections-media-overlay {
+  background: rgba(15, 23, 42, 0.22) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal,
+html:not(.dark) .collections-theme-scope .collections-shield-modal,
+html:not(.dark) .collections-theme-scope .collections-media-modal {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 26%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 14%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(240, 253, 250, 0.88)) !important;
+  color: var(--text-body) !important;
+  box-shadow:
+    0 30px 90px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal [class~="bg-slate-950"],
+html:not(.dark) .collections-theme-scope .collections-create-modal [class*="bg-slate-950/"],
+html:not(.dark) .collections-theme-scope .collections-create-modal [class~="bg-slate-900"] {
+  background: rgba(255, 255, 255, 0.62) !important;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal [class*="text-white"],
+html:not(.dark) .collections-theme-scope .collections-shield-modal [class*="text-white"],
+html:not(.dark) .collections-theme-scope .collections-media-modal [class*="text-white"] {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal [class~="text-slate-300"],
+html:not(.dark) .collections-theme-scope .collections-create-modal [class~="text-slate-400"],
+html:not(.dark) .collections-theme-scope .collections-create-modal [class~="text-slate-500"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal input {
+  background: rgba(255, 255, 255, 0.84) !important;
+  color: var(--text-strong) !important;
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal button {
+  border-radius: 0.8rem;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal [class*="border-slate-800"] {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal [class*="bg-amber-500"] {
+  background: linear-gradient(135deg, #f59e0b, #f97316) !important;
+  color: #172033 !important;
+  box-shadow: 0 5px 14px rgba(245, 158, 11, 0.2);
+}
+
+html:not(.dark) .collections-theme-scope .collections-create-modal [class*="bg-emerald-600"] {
+  background: linear-gradient(135deg, var(--light-cool-solid), #059669) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.2);
+}
+
+/* Dashboard light mode: establish visible depth and a clear text hierarchy
+ * without changing the dashboard's existing dark presentation. */
+html:not(.dark) .dashboard-theme-scope .dashboard-hero {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 8% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 18%, transparent),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 58% 100%,
+      color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 100% 18%,
+      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      transparent 28%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.98),
+      rgba(236, 253, 245, 0.94) 52%,
+      rgba(236, 253, 245, 0.94)
+    ) !important;
+  box-shadow:
+    0 18px 48px color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-panel,
+html:not(.dark) .dashboard-theme-scope .theme-card {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 18%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 5.5%, transparent),
+      transparent 32%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.97), rgba(248, 252, 252, 0.94)) !important;
+  box-shadow:
+    0 10px 26px color-mix(in srgb, var(--light-cool-ink) 6%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-panel {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 96% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 6%, transparent),
+      transparent 32%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.99), rgba(240, 253, 250, 0.94)) !important;
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--light-cool-ink) 9%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-panel-muted {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(240, 253, 250, 0.92),
+    rgba(236, 253, 245, 0.86)
+  ) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-accent-pill {
+  border: 1px solid color-mix(in srgb, var(--light-cool-ink) 28%, transparent) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(220, 252, 231, 0.92),
+    rgba(207, 250, 254, 0.68)
+  ) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .settings-section {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+      transparent 30%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.99), rgba(239, 250, 250, 0.93)) !important;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--light-cool-ink) 8%, transparent) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .settings-info-row:hover {
+  background: color-mix(in srgb, var(--light-cool-ink) 6%, transparent) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class*="text-foreground/"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class*="text-muted-foreground/"] {
+  color: #64748b !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class*="text-slate-900/"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class*="border-foreground/"] {
+  border-color: rgba(100, 116, 139, 0.2) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class*="bg-foreground/10"] {
+  background: rgba(100, 116, 139, 0.16) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class*="bg-foreground/[0.02]"],
+html:not(.dark) .dashboard-theme-scope [class*="bg-foreground/[0.03]"],
+html:not(.dark) .dashboard-theme-scope [class*="bg-foreground/[0.005]"] {
+  background: rgba(236, 253, 245, 0.58) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class~="bg-black/10"] {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 12% 20%,
+      color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+      transparent 34%
+    ),
+    linear-gradient(135deg, rgba(240, 253, 250, 0.9), rgba(236, 253, 245, 0.84)) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-chip {
+  background: rgba(240, 253, 250, 0.82) !important;
+  border-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+.dashboard-trend-documents {
+  stroke: #22d3ee;
+}
+
+.dashboard-trend-queries {
+  stroke: #34d399;
+}
+
+.dashboard-trend-document-point {
+  fill: #22d3ee;
+}
+
+.dashboard-trend-query-point {
+  fill: #34d399;
+}
+
+html:not(.dark) .dashboard-section-header-accent {
+  background-color: var(--dashboard-header-accent-light) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dashboard-header-accent-light) 20%, transparent) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-accent-pill {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 42%, transparent) !important;
+  background: linear-gradient(145deg, #d1fae5, #cffafe) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .theme-chip {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 34%, transparent) !important;
+  background: #e6f7f2 !important;
+}
+
+html:not(.dark) .dashboard-theme-scope .dashboard-trend-documents {
+  stroke: var(--light-cool-ink);
+}
+
+html:not(.dark) .dashboard-theme-scope .dashboard-trend-queries {
+  stroke: #047857;
+}
+
+html:not(.dark) .dashboard-theme-scope .dashboard-trend-document-point {
+  fill: var(--light-cool-ink);
+}
+
+html:not(.dark) .dashboard-theme-scope .dashboard-trend-query-point {
+  fill: #047857;
+}
+
+html:not(.dark) .dashboard-theme-scope [class~="text-emerald-300"] {
+  color: #047857 !important;
+}
+
+html:not(.dark) .dashboard-theme-scope [class~="text-rose-300"] {
+  color: #be123c !important;
+}

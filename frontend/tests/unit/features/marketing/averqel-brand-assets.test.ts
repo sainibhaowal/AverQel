@@ -1,13 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import { readGlobalStyles } from "@/tests/unit/fixtures/read-global-styles";
 
 const publicRoot = resolve(process.cwd(), "public");
 
 it("keeps the requested AverQel icon as the shared web brand asset", () => {
   const exactNavIcon = resolve(publicRoot, "AverQel Logo/AverQel_Icon.svg");
   const logoComponent = readFileSync(
-    resolve(process.cwd(), "components/ui/AverQelLogo.tsx"),
+    resolve(process.cwd(), "components/brand/AverQelLogo.tsx"),
     "utf8",
   );
   const layout = readFileSync(resolve(process.cwd(), "app/layout.tsx"), "utf8");
@@ -21,7 +22,7 @@ it("keeps the requested AverQel icon as the shared web brand asset", () => {
 
 it("shows the supplied AverQel text in the expanded dashboard sidebar", () => {
   const dashboardLayout = readFileSync(resolve(process.cwd(), "app/dashboard/layout.tsx"), "utf8");
-  const globalStyles = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+  const globalStyles = readGlobalStyles();
 
   expect(dashboardLayout).toContain('iconSrc="/AverQel%20Logo/AverQel_Icon.svg"');
   expect(dashboardLayout).toContain("showWordmark={sidebarOpen || isMobile}");
@@ -38,33 +39,29 @@ it("uses the supplied AverQel text logo throughout the shared wordmark component
   );
   const exactLogo = readFileSync(resolve(publicRoot, "brand/AverQel_Exact_Logo.svg"), "utf8");
   const wordmark = readFileSync(
-    resolve(process.cwd(), "components/ui/AverQelWordmark.tsx"),
+    resolve(process.cwd(), "components/brand/AverQelWordmark.tsx"),
     "utf8",
   );
   const logoComponent = readFileSync(
-    resolve(process.cwd(), "components/ui/AverQelLogo.tsx"),
+    resolve(process.cwd(), "components/brand/AverQelLogo.tsx"),
     "utf8",
   );
   const titleBar = readFileSync(resolve(process.cwd(), "components/layout/TitleBar.tsx"), "utf8");
-  const docsShell = readFileSync(
-    resolve(process.cwd(), "app/documentation/_components/DocsShell.tsx"),
-    "utf8",
-  );
   const deepSpaceMark = readFileSync(
-    resolve(process.cwd(), "components/ui/DeepSpaceMark.tsx"),
+    resolve(process.cwd(), "components/brand/DeepSpaceMark.tsx"),
     "utf8",
   );
   const dashboardLayout = readFileSync(resolve(process.cwd(), "app/dashboard/layout.tsx"), "utf8");
   const loginPage = readFileSync(resolve(process.cwd(), "app/auth/login/page.tsx"), "utf8");
   const exactBrand = readFileSync(
-    resolve(process.cwd(), "components/ui/AverQelExactBrand.tsx"),
+    resolve(process.cwd(), "components/brand/AverQelExactBrand.tsx"),
     "utf8",
   );
   const qelConnectMark = readFileSync(
-    resolve(process.cwd(), "components/ui/QelConnectMark.tsx"),
+    resolve(process.cwd(), "components/brand/QelConnectMark.tsx"),
     "utf8",
   );
-  const globalStyles = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+  const globalStyles = readGlobalStyles();
 
   expect(textLogo).toContain('aria-label="AverQel scalable text-only wordmark"');
   expect(textLogo).toContain("<path");
@@ -76,11 +73,9 @@ it("uses the supplied AverQel text logo throughout the shared wordmark component
   expect(logoComponent).toContain("data-brand-lockup");
   expect(logoComponent).toContain("markWidth: 92");
   expect(logoComponent).toContain('gap: "0rem"');
-  expect(titleBar).toContain('import AverQelWordmark from "@/components/ui/AverQelWordmark"');
+  expect(titleBar).toContain('import AverQelWordmark from "@/components/brand/AverQelWordmark"');
   expect(titleBar).toContain('src="/AverQel%20Logo/AverQel_Icon.svg"');
   expect(titleBar).toContain('<AverQelWordmark size="footer" />');
-  expect(docsShell).toContain('import AverQelLogo from "@/components/ui/AverQelLogo"');
-  expect(docsShell).not.toContain("AverQel OS");
   expect(deepSpaceMark).toContain(
     'source = "/DeepSpace Logo/DeepSpace_Logo_Only_NoBlack_Exact.svg"',
   );
@@ -134,7 +129,7 @@ it("keeps the Qel Connect mark on the supplied telemetry parabola asset", () => 
     "utf8",
   );
   const markComponent = readFileSync(
-    resolve(process.cwd(), "components/ui/QelConnectMark.tsx"),
+    resolve(process.cwd(), "components/brand/QelConnectMark.tsx"),
     "utf8",
   );
   const brand = readFileSync(resolve(process.cwd(), "lib/brand.ts"), "utf8");

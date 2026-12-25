@@ -11,7 +11,7 @@ import {
   removeComposioApiKey,
   saveComposioApiKey,
   type MCPComposioStatus,
-} from "@/lib/mcp-api";
+} from "@/lib/api/mcp-api";
 
 export default function ComposioCredentialCard() {
   const [status, setStatus] = useState<MCPComposioStatus | null>(null);

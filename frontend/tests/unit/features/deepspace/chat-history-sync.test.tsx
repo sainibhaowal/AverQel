@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthProvider } from "@/app/context/AuthContext";
+import { AuthProvider } from "@/providers/AuthContext";
 import ChatClient from "@/app/dashboard/deepspace/_components/ChatClient";
 import type { StructuredBlock } from "@/app/dashboard/deepspace/_lib/stream";
 
@@ -70,7 +70,7 @@ vi.mock("@/app/dashboard/deepspace/_hooks/useStreamingStt", () => ({
   },
 }));
 
-vi.mock("@/lib/providers-api", () => ({
+vi.mock("@/lib/api/providers-api", () => ({
   listProviders: vi.fn(async () => []),
   listProviderModels: vi.fn(async () => []),
   refreshProviderModels: vi.fn(async () => []),

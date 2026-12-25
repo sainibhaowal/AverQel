@@ -42,17 +42,37 @@ Open [http://127.0.0.1:1030](http://127.0.0.1:1030) with your browser to see the
 
 ## Frontend source layout
 
-`app/` owns Next.js routes and route-specific UI. Shared and reusable UI belongs
-in the single `components/` directory and should be imported through the
-`@/components/...` alias. Shared frontend utilities, API clients, streaming
-helpers, and platform code belong in the single `lib/` directory and should be
-imported through `@/lib/...`. Shared React hooks belong in `hooks/` and should
-be imported through `@/hooks/...`. Helpers used only by one route may stay in
-that route's `_lib/` folder; route-only UI may stay in `_components/`. Do not
-create parallel `app/components/`, `app/lib/`, or `app/hooks/` shared roots.
+| Path | Responsibility | Guide |
+| --- | --- | --- |
+| `app/` | Next.js App Router routes, layouts, `error.tsx`, `global-error.tsx`, `loading.tsx`, and `not-found.tsx` | [`app/README.md`](app/README.md) |
+| `providers/` | App-wide React context providers (`AuthContext`, `ThemeContext`, `VoiceAssistantContext`) | [`providers/README.md`](providers/README.md) |
+| `components/` | Shared and reusable UI imported via `@/components/...` | [`components/README.md`](components/README.md) |
+| `features/` | Self-contained product feature modules (`admin/`, `aevora/`, `automations/`, `deepspace/`, `documents/`, `mcp/`, `openui/`, `query/`) | [`features/README.md`](features/README.md) |
+| `styles/` | Layered global stylesheets imported in order by `app/globals.css` | [`styles/README.md`](styles/README.md) |
+| `hooks/` | Shared React hooks imported via `@/hooks/...` | [`hooks/README.md`](hooks/README.md) |
+| `lib/` | Shared API clients (`api/`), crypto (`crypto/`), exports (`export/`), streaming (`streaming/`), and utilities | [`lib/README.md`](lib/README.md) |
+| `types/` | Ambient TypeScript declaration files (`.d.ts`) | [`types/README.md`](types/README.md) |
+| `docs/` | Frontend integration maps and architecture documentation | [`docs/README.md`](docs/README.md) |
+| `tests/` | Vitest unit tests, fixtures, and jsdom setup | [`tests/README.md`](tests/README.md) |
+| `e2e/` | Isolated Playwright browser E2E contract tests | [`e2e/README.md`](e2e/README.md) |
 
-Vitest tests live under `tests/unit/`, grouped by feature or shared concern.
-Playwright browser tests live separately under `e2e/`.
+Helpers used only by one route may stay in that route's `_lib/` folder; route-only UI may stay in `_components/`. Do not create parallel `app/components/`, `app/lib/`, or `app/hooks/` shared roots.
+
+Environment variable keys are documented in [`.env.example`](.env.example). Never commit `.env.local` or secrets.
+
+### Common scripts
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start the Next.js dev server on `http://127.0.0.1:1030` |
+| `pnpm build` | Build production bundle (standalone web or static desktop export) |
+| `pnpm lint` | Run ESLint across `frontend/` |
+| `pnpm typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
+| `pnpm format:check` | Check Prettier formatting without rewriting files |
+| `pnpm test` | Run Vitest unit tests |
+| `pnpm test:coverage` | Run Vitest unit tests with coverage report |
+| `pnpm e2e` | Run the full isolated Playwright suite |
+| `pnpm e2e:smoke` | Run homepage, onboarding, and route matrix smoke tests |
 
 ## Tavily Web Search Provider
 

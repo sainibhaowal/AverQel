@@ -8,7 +8,7 @@ import { Settings2, Tag, Folder, Webhook, WandSparkles, Clock3, Plus } from "luc
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import { averqelAlert, averqelPrompt } from "@/components/ui/AverQelDialogHost";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { hasAdminRole, hasDocumentOrganizationAdvancedAccess } from "@/lib/roles";
 
 type Item = {

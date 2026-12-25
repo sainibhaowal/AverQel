@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   createProvider: vi.fn(),
 }));
 
-vi.mock("@/lib/providers-api", () => mocks);
+vi.mock("@/lib/api/providers-api", () => mocks);
 vi.mock("@/components/providers/OpenAICodexLoginPanel", () => ({
   default: () => <div>Desktop Codex sign-in</div>,
 }));

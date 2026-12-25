@@ -8,7 +8,7 @@ import {
   encryptSupportAttachment,
   encryptSupportPayload,
   SupportPublicKey,
-} from "@/lib/supportEncryption";
+} from "@/lib/crypto/supportEncryption";
 import type { SupportEncryptionContext } from "@/app/dashboard/support/EncryptionGate";
 
 type MigrationMode = "support" | "feedback";

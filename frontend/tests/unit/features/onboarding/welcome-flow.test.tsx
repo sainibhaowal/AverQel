@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: mocks.user,
     profileReady: true,
@@ -29,15 +29,15 @@ vi.mock("@/app/context/AuthContext", () => ({
     },
   }),
 }));
-vi.mock("@/app/context/ThemeContext", () => ({
+vi.mock("@/providers/ThemeContext", () => ({
   useTheme: () => ({ theme: "dark", setTheme: mocks.setTheme, toggleTheme: vi.fn() }),
 }));
 vi.mock("@/lib/api", () => ({ fetchWithAuth: mocks.fetchWithAuth }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock("@/components/ui/AverQelLogo", () => ({
+vi.mock("@/components/brand/AverQelLogo", () => ({
   default: () => <span>AverQel</span>,
 }));
-vi.mock("@/components/ui/DeepSpaceMark", () => ({
+vi.mock("@/components/brand/DeepSpaceMark", () => ({
   default: () => <span>DeepSpace mark</span>,
 }));
 vi.mock("@/components/onboarding/QuickProviderSetup", () => ({

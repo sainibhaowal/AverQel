@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ThemeProvider } from "@/app/context/ThemeContext";
+import { ThemeProvider } from "@/providers/ThemeContext";
 import AevoraMarkdown from "@/app/dashboard/aevora/_components/Markdown";
 import VisualMarkdownRenderer from "@/app/dashboard/deepspace/_components/VisualMarkdownRenderer";
 import MarkdownRenderer from "@/app/dashboard/query/_components/MarkdownRenderer";

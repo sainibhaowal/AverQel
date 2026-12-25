@@ -2,7 +2,7 @@
 
 import { ExternalLink, Link2Off, ShieldCheck } from "lucide-react";
 
-import type { ProviderOAuthStatus } from "@/lib/providers-api";
+import type { ProviderOAuthStatus } from "@/lib/api/providers-api";
 
 interface OAuthPanelProps {
   status: ProviderOAuthStatus | null;

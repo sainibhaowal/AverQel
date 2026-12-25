@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
+import DeepSpaceMark from "@/components/brand/DeepSpaceMark";
 
 vi.mock("next/image", () => ({
   default: (props: {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, CheckSquare, Search, Mic, ArrowRight } from "lucide-react";
-import { workspaceApi } from "@/lib/workspace-api";
+import { workspaceApi } from "@/lib/api/workspace-api";
 
 export default function QuickAskPopupPage() {
   const router = useRouter();
@@ -11,6 +11,18 @@ export default function QuickAskPopupPage() {
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  async function navigateToWorkspace(targetPath: string) {
+    const isPopup =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("popup") === "1";
+    const openInMain = window.electron?.openInMain;
+    if (isPopup && typeof openInMain === "function") {
+      await openInMain(targetPath);
+      return;
+    }
+    router.push(targetPath);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,14 +36,14 @@ export default function QuickAskPopupPage() {
         setInput("");
         setStatus(`Added "${trimmed}" to Workspace Todos.`);
       } else if (mode === "query") {
-        router.push(`/dashboard/query?q=${encodeURIComponent(trimmed)}`);
+        await navigateToWorkspace(`/dashboard/query?q=${encodeURIComponent(trimmed)}`);
       } else {
         try {
           window.localStorage.setItem("averqel_deepspace_draft", trimmed);
         } catch {
           // Ignore storage errors
         }
-        router.push(`/dashboard/deepspace?prompt=${encodeURIComponent(trimmed)}`);
+        await navigateToWorkspace(`/dashboard/deepspace?prompt=${encodeURIComponent(trimmed)}`);
       }
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Action failed");
@@ -109,7 +121,7 @@ export default function QuickAskPopupPage() {
           <span>Need hands-free voice? Say &quot;Hey Aevora&quot; or open Aevora.</span>
           <button
             type="button"
-            onClick={() => router.push("/dashboard/aevora")}
+            onClick={() => void navigateToWorkspace("/dashboard/aevora")}
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
             <Mic size={12} /> Open Aevora

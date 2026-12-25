@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import RuntimeCard from "@/components/providers/RuntimeCard";
-import type { ProviderConfig } from "@/lib/providers-api";
+import type { ProviderConfig } from "@/lib/api/providers-api";
 
 const embeddingProvider: ProviderConfig = {
   id: "provider-embedding",

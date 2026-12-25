@@ -23,7 +23,7 @@ vi.mock("react-hot-toast", () => ({
   },
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({ user: { roles: mocks.roles } }),
 }));
 

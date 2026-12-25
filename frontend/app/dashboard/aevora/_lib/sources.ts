@@ -1,7 +1,7 @@
 import type {
   AevoraTranscriptEntry,
   AevoraToolDisplayResult,
-} from "@/app/context/VoiceAssistantContext";
+} from "@/providers/VoiceAssistantContext";
 
 export interface AevoraSource {
   id: string;

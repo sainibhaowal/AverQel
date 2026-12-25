@@ -16,11 +16,11 @@ vi.mock("@/lib/api", () => ({
   fetchWithAuth: (...args: unknown[]) => fetchWithAuthMock(...args),
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({ user: { id: "user-1", tenant_id: "tenant-1" } }),
 }));
 
-vi.mock("@/lib/providers-api", () => ({
+vi.mock("@/lib/api/providers-api", () => ({
   listProviders: vi.fn(async () => []),
   listProviderModels: vi.fn(async () => []),
   listAssignments: vi.fn(async () => []),

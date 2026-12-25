@@ -6,7 +6,7 @@ import {
   getRealtimeStatusRefreshDelay,
   getDocumentStatusPollingInterval,
   getDocumentStatusRetryDelay,
-} from "@/app/dashboard/documents/_lib/status-polling";
+} from "@/features/documents/lib/status-polling";
 
 describe("document status polling", () => {
   it("uses slower polling when checkpoint recovery is available but ingestion is active", () => {

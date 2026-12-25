@@ -7,10 +7,10 @@ import {
   type ProviderCatalogEntry,
   type ProviderConfig,
   type ProviderModel,
-} from "@/lib/providers-api";
+} from "@/lib/api/providers-api";
 
-vi.mock("@/lib/providers-api", async () => {
-  const actual = await vi.importActual("@/lib/providers-api");
+vi.mock("@/lib/api/providers-api", async () => {
+  const actual = await vi.importActual("@/lib/api/providers-api");
   return {
     ...actual,
     previewProviderModels: vi.fn().mockResolvedValue([]),

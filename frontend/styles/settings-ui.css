@@ -1,0 +1,461 @@
+/* ─── Settings Premium UI System ─── */
+
+/* Settings card — richer glassmorphism with gradient border glow */
+.settings-card {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--elevation-1);
+  overflow: hidden;
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 320ms ease,
+    border-color 320ms ease;
+}
+
+.settings-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 80% 60% at 20% 0%,
+    color-mix(in srgb, hsl(var(--accent)) 8%, transparent),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.settings-card:hover {
+  transform: translateY(-2px) scale(1.002);
+  border-color: color-mix(in srgb, hsl(var(--accent)) 18%, var(--glass-border));
+  box-shadow:
+    var(--elevation-2),
+    0 0 24px -16px color-mix(in srgb, hsl(var(--accent)) 12%, transparent);
+}
+
+.settings-card:hover::before {
+  opacity: 1;
+}
+
+/* Settings section card — subtler variant for content sections */
+.settings-section {
+  position: relative;
+  border-radius: 1rem;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--elevation-1);
+  overflow: hidden;
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.settings-section::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, hsl(var(--accent)) 18%, transparent) 30%,
+    color-mix(in srgb, hsl(var(--accent)) 10%, transparent) 70%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.settings-section:hover {
+  border-color: color-mix(in srgb, hsl(var(--accent)) 14%, var(--glass-border));
+  box-shadow:
+    var(--elevation-1),
+    0 0 20px -16px color-mix(in srgb, hsl(var(--accent)) 8%, transparent);
+}
+
+.settings-section:hover::after {
+  opacity: 1;
+}
+
+/* Gradient border accent for featured panels */
+.settings-featured {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.settings-featured::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-cyan) 40%, transparent),
+    color-mix(in srgb, var(--accent-blue) 20%, transparent) 50%,
+    color-mix(in srgb, var(--accent-cyan) 10%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.6;
+  transition: opacity 400ms ease;
+}
+
+.settings-featured:hover::before {
+  opacity: 1;
+}
+
+/* Animated gradient line separator */
+.settings-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent-cyan) 30%, transparent) 20%,
+    color-mix(in srgb, var(--accent-blue) 25%, transparent) 50%,
+    color-mix(in srgb, var(--accent-cyan) 30%, transparent) 80%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: gradient-shift 6s ease infinite;
+}
+
+/* Icon glow halo on hover */
+.settings-icon-glow {
+  position: relative;
+  transition:
+    background-color 300ms ease,
+    box-shadow 300ms ease,
+    transform 300ms ease;
+}
+
+.settings-icon-glow::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  background: radial-gradient(circle, currentColor, transparent 70%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+  filter: blur(8px);
+}
+
+.settings-card:hover .settings-icon-glow,
+.settings-icon-glow:hover {
+  transform: scale(1.08);
+}
+
+.settings-card:hover .settings-icon-glow::after,
+.settings-icon-glow:hover::after {
+  opacity: 0.15;
+}
+
+/* Premium toggle switch (replacing native checkbox) */
+.settings-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease;
+  flex-shrink: 0;
+}
+
+.settings-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--foreground);
+  opacity: 0.5;
+  transition:
+    transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 300ms ease,
+    background 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.settings-toggle[data-checked="true"] {
+  background: color-mix(in srgb, var(--accent-cyan) 25%, transparent);
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+}
+
+.settings-toggle[data-checked="true"]::after {
+  transform: translateX(20px);
+  background: var(--accent-cyan);
+  opacity: 1;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+}
+
+.settings-toggle[data-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Pulsing status dot */
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 currentColor;
+  }
+
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+.settings-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: status-pulse 2s ease-in-out infinite;
+}
+
+/* Subtle shimmer effect for loading/featured states */
+@keyframes settings-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.settings-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 25%,
+    color-mix(in srgb, var(--accent-cyan) 6%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  animation: settings-shimmer 3s ease infinite;
+}
+
+/* Storage details: animate only the circular quota progress layer. */
+@keyframes storage-ring-reveal {
+  0% {
+    transform: rotate(-90deg) scale(0.9);
+  }
+
+  70% {
+    transform: rotate(12deg) scale(1.02);
+  }
+
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.storage-visual-ring {
+  animation: storage-ring-reveal 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storage-visual-ring {
+    animation: none;
+  }
+}
+
+/* Settings info row with left accent */
+.settings-info-row {
+  position: relative;
+  padding-left: 1rem;
+  transition: background-color 200ms ease;
+}
+
+/* Metrics cards can appear inside a narrow admin workspace column even when
+   the viewport itself is desktop-sized. Use available width rather than
+   viewport breakpoints so labels never collapse into one letter per line. */
+.runtime-monitoring-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.runtime-monitoring-card {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.runtime-monitoring-label {
+  min-height: 2.25rem;
+  font-size: clamp(0.52rem, 1.8cqi, 0.58rem);
+  line-height: 1.35;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+.runtime-monitoring-value {
+  min-width: 0;
+  font-size: clamp(0.82rem, 8cqi, 1.5rem);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+@media (max-width: 28rem) {
+  .runtime-monitoring-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  }
+
+  .runtime-monitoring-card {
+    padding: 0.65rem;
+  }
+}
+
+.settings-info-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  border-radius: 0.125rem;
+  background: var(--accent-cyan);
+  opacity: 0;
+  transition:
+    opacity 300ms ease,
+    height 300ms ease;
+}
+
+.settings-info-row:hover::before {
+  opacity: 0.5;
+  height: 80%;
+}
+
+/* Role badge gradient */
+.settings-role-badge {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-cyan) 15%, transparent),
+    color-mix(in srgb, var(--accent-blue) 12%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 25%, transparent);
+  color: var(--accent-cyan);
+}
+
+/* Activity item with slide-in ready state */
+.settings-activity-item {
+  position: relative;
+  border-radius: 1rem;
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--surface-1) 60%, transparent);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    transform 200ms ease;
+}
+
+.settings-activity-item:hover {
+  border-color: color-mix(in srgb, var(--accent-cyan) 20%, var(--glass-border));
+  background: color-mix(in srgb, var(--surface-1) 80%, transparent);
+  transform: translateX(2px);
+}
+
+/* Premium button glow effect */
+@keyframes btn-glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px -8px color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 28px -6px color-mix(in srgb, var(--accent-cyan) 45%, transparent);
+  }
+}
+
+.settings-btn-glow {
+  animation: btn-glow-pulse 3s ease-in-out infinite;
+}
+
+/* The first assistant frame can take a moment to arrive. Keep this compact
+   wormhole indicator local to the assistant avatar so it never covers the
+   composer or changes stream state. */
+.deepspace-response-indicator {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.15rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deepspace-wormhole__asset {
+    animation: none !important;
+  }
+}
+
+/* Count-up number container */
+.settings-metric-value {
+  font-variant-numeric: tabular-nums;
+  transition: color 300ms ease;
+}
+
+/* Sweeping light effect for buttons and nav links */
+.sweeping-light-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.sweeping-light-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.sweeping-light-btn:hover::after {
+  animation: sweep-light 1s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+}
+
+@keyframes sweep-light {
+  0% {
+    left: -150%;
+  }
+
+  100% {
+    left: 150%;
+  }
+}

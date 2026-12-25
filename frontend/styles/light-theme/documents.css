@@ -1,0 +1,84 @@
+/* Documents light mode: add frosted depth to the empty state, data panel, and
+ * secure preview without changing the document workflow or dark theme. */
+html:not(.dark) .documents-theme-scope .theme-panel,
+html:not(.dark) .documents-theme-scope .glass-card {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+  background:
+    radial-gradient(circle at 88% 0%, rgba(52, 211, 153, 0.1), transparent 30%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.9)) !important;
+  box-shadow:
+    0 16px 38px color-mix(in srgb, var(--light-cool-ink) 8%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+html:not(.dark) .documents-theme-scope [class*="text-foreground/"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .documents-theme-scope [class*="text-muted-foreground"] {
+  color: #64748b !important;
+}
+
+html:not(.dark) .documents-theme-scope [class*="bg-foreground/5"] {
+  background: rgba(226, 232, 240, 0.58) !important;
+}
+
+html:not(.dark) .documents-theme-scope [class*="border-foreground/"] {
+  border-color: rgba(100, 116, 139, 0.22) !important;
+}
+
+html:not(.dark) .documents-viewer-overlay {
+  background: rgba(15, 23, 42, 0.2) !important;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+}
+
+html:not(.dark) .documents-viewer-drawer {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 24%, transparent) !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(52, 211, 153, 0.12), transparent 34%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.92)) !important;
+  box-shadow:
+    -20px 0 80px rgba(15, 23, 42, 0.18),
+    inset 1px 0 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+html:not(.dark) .documents-viewer-drawer [class~="bg-white/5"] {
+  background: rgba(226, 232, 240, 0.42) !important;
+}
+
+/* Primary document actions must not inherit the global light-mode white-text
+ * normalization. These surfaces are intentionally saturated for clear labels. */
+html:not(.dark) .documents-ingest-action {
+  color: #ffffff !important;
+  background-color: #059669 !important;
+  border-color: #047857 !important;
+}
+html:not(.dark) .documents-ingest-action:hover:not(:disabled) {
+  background-color: #047857 !important;
+}
+html:not(.dark) .documents-ingest-action:disabled {
+  color: #64748b !important;
+  background-color: #dbe7e2 !important;
+  border-color: #b5ccc2 !important;
+}
+html:not(.dark) .documents-cancel-action {
+  color: #065f46 !important;
+  background-color: #f0fdf4 !important;
+}
+html:not(.dark) .documents-view-mode-active {
+  color: #ffffff !important;
+  background-color: var(--light-cool-solid) !important;
+}
+.dark .documents-ingest-action {
+  color: #ecfdf5 !important;
+  background-color: #047857 !important;
+  border-color: #34d399 !important;
+}
+.dark .documents-cancel-action {
+  color: #a7f3d0 !important;
+}
+.dark .documents-view-mode-active {
+  color: #ecfdf5 !important;
+  background-color: #0f766e !important;
+}

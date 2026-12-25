@@ -30,9 +30,9 @@ import { fetchWithAuth } from "@/lib/api";
 import { AnimatePresence, motion } from "framer-motion";
 import CollectionDetailClient from "./[collectionId]/CollectionDetailClient";
 import { getUnreadCount, incrementUnreadCount, saveLocalMessage } from "@/lib/localDb";
-import { deriveKey, decryptMessage } from "@/lib/crypto";
+import { deriveKey, decryptMessage } from "@/lib/crypto/crypto";
 import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
-import QelConnectMark from "@/components/ui/QelConnectMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 
 interface Collection {

@@ -20,11 +20,8 @@ const nextConfig: NextConfig = {
       {
         source: "/api/v1/:path*",
         // The isolated Playwright server must never proxy into a developer's
-        // running API. Keep normal web/desktop requests on the local API.
-        destination:
-          process.env.PLAYWRIGHT_E2E === "1"
-            ? "http://127.0.0.1:9/api/v1/:path*"
-            : "http://127.0.0.1:1000/api/v1/:path*",
+        // running API. Route E2E API traffic to a closed local test sink.
+        destination: "http://127.0.0.1:9/api/v1/:path*",
       },
     ];
   },

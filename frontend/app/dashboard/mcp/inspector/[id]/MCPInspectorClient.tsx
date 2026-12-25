@@ -16,14 +16,14 @@ import {
   type MCPInspector as MCPInspectorData,
   type MCPMarketplaceEntry,
   type MCPTool,
-} from "@/lib/mcp-api";
+} from "@/lib/api/mcp-api";
 import { useRealtimeEvents } from "@/lib/realtime";
 import { averqelConfirm } from "@/components/ui/AverQelDialogHost";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 
-import MCPConnectionPolicyPanel from "../../_components/MCPConnectionPolicyPanel";
-import MCPHealthStatus from "../../_components/MCPHealthStatus";
-import MCPToolPermissionTable from "../../_components/MCPToolPermissionTable";
+import MCPConnectionPolicyPanel from "@/features/mcp/components/MCPConnectionPolicyPanel";
+import MCPHealthStatus from "@/features/mcp/components/MCPHealthStatus";
+import MCPToolPermissionTable from "@/features/mcp/components/MCPToolPermissionTable";
 
 export default function MCPInspectorClient() {
   const routeParams = useParams();

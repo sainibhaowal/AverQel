@@ -22,7 +22,7 @@ import Avatar from "@/components/profile/Avatar";
 import RoundedSelect from "@/components/ui/RoundedSelect";
 import SupportFeedbackMfaGate from "@/components/auth/SupportFeedbackMfaGate";
 import { fetchWithAuth } from "@/lib/api";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 
 interface Ticket {
   id: string;

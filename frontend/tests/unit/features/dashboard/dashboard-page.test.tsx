@@ -368,13 +368,13 @@ vi.mock("next/image", () => ({
   },
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: { id: "user-1", email: "member@example.test", roles: state.roles },
   }),
 }));
 
-vi.mock("@/app/context/ThemeContext", () => ({
+vi.mock("@/providers/ThemeContext", () => ({
   useTheme: () => ({ theme: state.theme, toggleTheme: vi.fn(), setTheme: vi.fn() }),
 }));
 
@@ -403,7 +403,7 @@ vi.mock("@/lib/api", () => ({
   fetchWithAuth: fetchWithAuthMock,
 }));
 
-vi.mock("@/lib/workspace-api", () => ({
+vi.mock("@/lib/api/workspace-api", () => ({
   workspaceApi: workspaceApiMock,
 }));
 

@@ -18,8 +18,8 @@ import {
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 
-import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/components/ui/QelConnectMark";
+import DeepSpaceMark from "@/components/brand/DeepSpaceMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import { QEL_CONNECT_NAME } from "@/lib/brand";
 import { formatLatency, type OperationalSummaryData } from "@/lib/operational-summary";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Bookmark, Check } from "lucide-react";
-import { workspaceApi } from "@/lib/workspace-api";
+import { workspaceApi } from "@/lib/api/workspace-api";
 
 interface PinMessageButtonProps {
   surface: "deepspace" | "query" | "aevora";

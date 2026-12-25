@@ -5,9 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Brain, Check, ChevronDown, Ear, RefreshCw, Volume2 } from "lucide-react";
 import Logo from "@/components/providers/Logo";
 import { WaveSpinner } from "@/components/ui/wave-spinner";
-import type { ProviderConfig, ProviderModel } from "@/lib/providers-api";
-import { refreshProviderModels } from "@/lib/providers-api";
-import { useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
+import type { ProviderConfig, ProviderModel } from "@/lib/api/providers-api";
+import { refreshProviderModels } from "@/lib/api/providers-api";
+import { useVoiceAssistant } from "@/providers/VoiceAssistantContext";
 import { DEFAULT_VOICE_ORB_SETTINGS, type AevoraVoiceMode } from "../_lib/settings";
 import VoicePersonaDropdown from "./VoicePersonaDropdown";
 

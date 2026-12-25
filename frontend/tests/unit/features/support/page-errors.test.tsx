@@ -36,7 +36,7 @@ vi.mock("@/app/dashboard/admin/SupportEncryptionMigration", () => ({
   default: () => null,
 }));
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     loading: false,
     profileReady: true,

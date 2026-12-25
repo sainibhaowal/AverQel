@@ -17,7 +17,7 @@ import type { QueryThreadMessage } from "../_lib/stream-protocol";
 import AssistantMessage from "./AssistantMessage";
 import UserMessage from "./UserMessage";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import { useAuth } from "../../../context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 
 interface MessageThreadProps {
   mode?: "query" | "deepspace";

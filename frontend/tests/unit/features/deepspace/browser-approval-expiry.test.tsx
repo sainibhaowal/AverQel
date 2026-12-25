@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useBrowserApprovalExpiry } from "@/lib/use-browser-approval-expiry";
+import { useBrowserApprovalExpiry } from "@/hooks/use-browser-approval-expiry";
 
 describe("useBrowserApprovalExpiry", () => {
   afterEach(() => {

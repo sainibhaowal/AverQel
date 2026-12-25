@@ -3,7 +3,7 @@ import { vi } from "vitest";
 
 import VisualMarkdownRenderer from "@/app/dashboard/deepspace/_components/VisualMarkdownRenderer";
 import RichContent from "@/app/dashboard/deepspace/_components/RichContent";
-import { ThemeProvider } from "@/app/context/ThemeContext";
+import { ThemeProvider } from "@/providers/ThemeContext";
 import { normalizeMarkdown } from "@/app/dashboard/deepspace/_lib/markdown";
 import type { StructuredBlock } from "@/app/dashboard/deepspace/_lib/stream";
 

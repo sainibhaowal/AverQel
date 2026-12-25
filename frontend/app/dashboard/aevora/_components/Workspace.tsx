@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Activity,
   Check,
   ChevronRight,
   ChevronsDownUp,
@@ -11,16 +10,10 @@ import {
   Copy,
   Download,
   Eye,
-  FileCode2,
-  FileImage,
   FilePlus,
-  FileSpreadsheet,
-  FileText,
   Folder,
   FolderOpen,
   FolderPlus,
-  Globe2,
-  Info,
   LayoutGrid,
   Pencil,
   Plus,
@@ -29,16 +22,14 @@ import {
   Save,
   ScanText,
   Scissors,
-  ShieldCheck,
-  SlidersHorizontal,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
-import { closeBrowserSession } from "@/lib/browser-api";
+import { useVoiceAssistant } from "@/providers/VoiceAssistantContext";
+import { closeBrowserSession } from "@/lib/api/browser-api";
 import AevoraMarkdown from "./Markdown";
 import {
   copyAevoraPath,
@@ -55,7 +46,6 @@ import {
   type AevoraWorkspaceFile,
   type AevoraWorkspaceFileSummary,
 } from "../_lib/api";
-import { listBrowserSites, revokeBrowserSite } from "@/lib/browser-api";
 import SandboxBrowserPanel from "@/app/dashboard/deepspace/_components/SandboxBrowserPanel";
 import {
   DEFAULT_VOICE_ORB_SETTINGS,
@@ -76,144 +66,19 @@ import RoundedSelect from "@/components/ui/RoundedSelect";
 import VoiceOrbView, { type VoiceOrbState } from "./OrbView";
 import type { AevoraSourceCollection } from "../_lib/sources";
 
-export type AevoraRightTab =
-  | "start"
-  | "files"
-  | "browser"
-  | "info"
-  | "diagnostics"
-  | "settings"
-  | "sources"
-  | "browser-sites";
 
-function AevoraSwitch({
-  checked,
-  onChange,
-  ariaLabel,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  ariaLabel: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={ariaLabel}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
-        checked
-          ? "border-emerald-600 bg-emerald-600 shadow-[0_0_12px_rgba(16,185,129,0.3)] dark:border-emerald-500 dark:bg-emerald-500"
-          : "border-emerald-950/20 bg-emerald-950/15 dark:border-white/15 dark:bg-white/10"
-      }`}
-    >
-      <span
-        className={`pointer-events-none inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-          checked ? "translate-x-4" : "translate-x-0.5"
-        }`}
-      />
-    </button>
-  );
-}
+import {
+  AEVORA_SHORT_TAB_LABELS,
+  AEVORA_TAB_META,
+  parseCsvRows,
+  resolvePreviewKind,
+  type AevoraRightTab,
+  type PreviewKind,
+} from "@/features/aevora/workspace/constants";
+import { AevoraRangeSlider, AevoraSwitch, renderFileIcon } from "@/features/aevora/workspace/controls";
+import { BrowserSitesPanel } from "@/features/aevora/workspace/BrowserSitesPanel";
 
-function AevoraRangeSlider({
-  min,
-  max,
-  step,
-  value,
-  onChange,
-  ariaLabel,
-}: {
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  onChange: (next: number) => void;
-  ariaLabel?: string;
-}) {
-  const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
-  return (
-    <input
-      type="range"
-      aria-label={ariaLabel}
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      style={{
-        background: `linear-gradient(to right, #10b981 0%, #06b6d4 ${pct}%, rgba(16, 83, 55, 0.16) ${pct}%, rgba(16, 83, 55, 0.16) 100%)`,
-      }}
-      className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-emerald-500 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-emerald-500 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-sm [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-emerald-500 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm"
-    />
-  );
-}
-
-const AEVORA_TAB_META: Record<
-  AevoraRightTab,
-  { label: string; description: string; icon: typeof FolderOpen; accentClass: string }
-> = {
-  start: {
-    label: "Start",
-    description: "Choose a workspace surface to begin.",
-    icon: LayoutGrid,
-    accentClass: "text-emerald-500 dark:text-emerald-300",
-  },
-  files: {
-    label: "Workspace files",
-    description: "Browse, edit, and preview files in this session",
-    icon: FolderOpen,
-    accentClass: "text-amber-500 dark:text-amber-300",
-  },
-  sources: {
-    label: "Sources",
-    description: "Inspect web research citations from this conversation",
-    icon: Globe2,
-    accentClass: "text-cyan-500 dark:text-cyan-300",
-  },
-  browser: {
-    label: "Browser",
-    description: "Full-page isolated sandbox browser for this conversation",
-    icon: Globe2,
-    accentClass: "text-cyan-500 dark:text-cyan-300",
-  },
-  info: {
-    label: "States",
-    description: "Live voice orb states and tool activity legend",
-    icon: Info,
-    accentClass: "text-violet-500 dark:text-violet-300",
-  },
-  diagnostics: {
-    label: "Diagnostics & Logs",
-    description: "End-to-end turn trajectory, stage latency, failovers, and voice logs",
-    icon: Activity,
-    accentClass: "text-sky-500 dark:text-sky-300",
-  },
-  settings: {
-    label: "Settings",
-    description: "Customize voice orb theme, sensitivity, and behavior",
-    icon: SlidersHorizontal,
-    accentClass: "text-emerald-500 dark:text-emerald-300",
-  },
-  "browser-sites": {
-    label: "Browser sites",
-    description: "Manage approved isolated-browser sites and revocations",
-    icon: ShieldCheck,
-    accentClass: "text-amber-500 dark:text-amber-300",
-  },
-};
-
-const AEVORA_SHORT_TAB_LABELS: Record<AevoraRightTab, string> = {
-  start: "Start",
-  files: "Files",
-  browser: "Browser",
-  sources: "Sources",
-  info: "States",
-  diagnostics: "Logs",
-  settings: "Settings",
-  "browser-sites": "Browser sites",
-};
+export type { AevoraRightTab };
 
 interface AevoraRightWorkspacePaneProps {
   activeTab: AevoraRightTab;
@@ -222,90 +87,6 @@ interface AevoraRightWorkspacePaneProps {
   onClose: () => void;
   sources: AevoraSourceCollection | null;
   selectedSourceId: string | null;
-}
-
-type PreviewKind = "image" | "pdf" | "office" | "html" | "markdown" | "csv" | "code" | "text";
-
-const IMAGE_EXTS = new Set([
-  "png",
-  "jpg",
-  "jpeg",
-  "gif",
-  "webp",
-  "svg",
-  "bmp",
-  "ico",
-  "tiff",
-  "tif",
-]);
-const OFFICE_EXTS = new Set([
-  "docx",
-  "doc",
-  "odt",
-  "rtf",
-  "xlsx",
-  "xlsm",
-  "xls",
-  "ods",
-  "pptx",
-  "ppt",
-  "odp",
-]);
-const MARKDOWN_EXTS = new Set(["md", "mdx", "markdown"]);
-const CODE_EXTS = new Set([
-  "ts",
-  "tsx",
-  "js",
-  "jsx",
-  "py",
-  "json",
-  "yaml",
-  "yml",
-  "css",
-  "scss",
-  "sql",
-  "sh",
-  "bash",
-  "rs",
-  "go",
-  "toml",
-  "xml",
-  "c",
-  "cpp",
-  "java",
-  "rb",
-  "php",
-]);
-
-function resolvePreviewKind(extension: string): PreviewKind {
-  const ext = extension.toLowerCase();
-  if (IMAGE_EXTS.has(ext)) return "image";
-  if (ext === "pdf") return "pdf";
-  if (OFFICE_EXTS.has(ext)) return "office";
-  if (ext === "html" || ext === "htm") return "html";
-  if (MARKDOWN_EXTS.has(ext)) return "markdown";
-  if (ext === "csv" || ext === "tsv") return "csv";
-  if (CODE_EXTS.has(ext)) return "code";
-  return "text";
-}
-
-function renderFileIcon(extension: string) {
-  const kind = resolvePreviewKind(extension);
-  if (kind === "image") return <FileImage size={13} className="shrink-0 text-amber-400" />;
-  if (kind === "csv") return <FileSpreadsheet size={13} className="shrink-0 text-emerald-500" />;
-  if (kind === "code" || kind === "html")
-    return <FileCode2 size={13} className="shrink-0 text-violet-400" />;
-  if (kind === "pdf" || kind === "office")
-    return <FileText size={13} className="shrink-0 text-rose-400" />;
-  return <FileText size={13} className="shrink-0 text-cyan-500" />;
-}
-
-function parseCsvRows(text: string): string[][] {
-  return text
-    .split(/\r?\n/)
-    .filter((line) => line.trim().length > 0)
-    .slice(0, 100)
-    .map((line) => line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, "")));
 }
 
 export default function AevoraRightWorkspacePane({
@@ -1923,133 +1704,5 @@ export default function AevoraRightWorkspacePane({
         ) : null}
       </AnimatePresence>
     </aside>
-  );
-}
-
-function BrowserSitesPanel() {
-  const reduceMotion = useReducedMotion();
-  const contentTransition = reduceMotion
-    ? { duration: 0 }
-    : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
-  const [sites, setSites] = useState<{ site: string; created_at?: string | null }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [revoking, setRevoking] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void listBrowserSites()
-      .then((items) => {
-        if (!active) return;
-        setSites(items.map((item) => ({ site: item.site, created_at: item.created_at })));
-        setError(null);
-      })
-      .catch((caught: unknown) => {
-        if (!active) return;
-        setError(
-          caught instanceof Error
-            ? `Unable to load approved browser sites: ${caught.message}`
-            : "Unable to load approved browser sites.",
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleRevoke = async (site: string) => {
-    setRevoking(site);
-    setNotice(null);
-    try {
-      await revokeBrowserSite(site);
-      setSites((prev) => prev.filter((item) => item.site !== site));
-      setNotice(`${site} revoked — active sessions on that site were closed.`);
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? `Unable to revoke ${site}: ${caught.message}`
-          : `Unable to revoke ${site}.`,
-      );
-    } finally {
-      setRevoking(null);
-    }
-  };
-
-  return (
-    <motion.div
-      key="aevora-browser-sites-tab"
-      initial={{ opacity: 0, y: reduceMotion ? 0 : 7 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: reduceMotion ? 0 : -5 }}
-      transition={contentTransition}
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4"
-    >
-      <div className="flex items-center justify-between mb-2">
-        <div>
-          <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-wider uppercase">
-            Approved isolated-browser sites
-          </p>
-          <p className="text-foreground text-sm font-semibold">
-            Approved sites ({sites.length})
-          </p>
-        </div>
-      </div>
-      {error ? (
-        <p className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 mb-3">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200 mb-3">
-          {notice}
-        </p>
-      ) : null}
-      {sites.length === 0 ? (
-        <p className="text-muted-foreground text-xs">
-          No approved isolated-browser sites yet. Approve a site when Aevora asks to open it in the
-          isolated browser.
-        </p>
-      ) : (
-        <ul className="divide-y divide-border/70">
-          {sites.map((item) => {
-            const created = item.created_at ? new Date(item.created_at).toLocaleDateString() : "";
-            return (
-              <li key={item.site} className="px-4 py-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-foreground text-xs font-mono truncate" title={item.site}>
-                      {item.site}
-                    </p>
-                    {created ? (
-                      <p className="text-muted-foreground text-[10px]">Approved {created}</p>
-                    ) : null}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={revoking === item.site || loading}
-                    onClick={() => void handleRevoke(item.site)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/65 transition hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
-                  >
-                    {revoking === item.site ? (
-                      <span className="flex items-center gap-1 text-[10px]">Revoking…</span>
-                    ) : (
-                      <X size={12} />
-                    )}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <p className="mt-4 text-[10px] text-muted-foreground">
-        Revoking a site closes any active isolated-browser sessions on that site. Sites remain
-        available for future per-site approval requests.
-      </p>
-    </motion.div>
   );
 }

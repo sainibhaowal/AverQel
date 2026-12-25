@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
-import { useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
+import { useVoiceAssistant } from "@/providers/VoiceAssistantContext";
 
 export default function DiagnosticsPanel() {
   const ctx = useVoiceAssistant();

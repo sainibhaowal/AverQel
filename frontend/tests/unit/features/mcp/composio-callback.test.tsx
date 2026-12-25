@@ -6,7 +6,7 @@ const callbackMocks = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
-vi.mock("@/lib/mcp-api", () => callbackMocks);
+vi.mock("@/lib/api/mcp-api", () => callbackMocks);
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: callbackMocks.replace }),
   useSearchParams: () => new URLSearchParams(window.location.search),

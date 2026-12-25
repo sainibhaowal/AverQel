@@ -1,0 +1,786 @@
+/* Keep timeline icons readable in light mode without drawing a badge behind
+ * them. */
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Give each semantic state a light-theme foreground with enough contrast. */
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon [class~="text-cyan-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon [class~="text-violet-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon [class~="text-cyan-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon [class~="text-blue-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon [class~="text-amber-300"] {
+  color: #b45309 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-icon [class~="text-red-300"] {
+  color: #b91c1c !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-timeline-connector {
+  background-color: color-mix(in srgb, var(--light-cool-ink) 38%, transparent) !important;
+}
+
+/* Keep the message navigator legible without drawing a connecting rail. */
+html:not(.dark) .deepspace-theme-scope .deepspace-scroll-tracker,
+html:not(.dark) .deepspace-theme-scope .deepspace-scroll-tracker * {
+  filter: none !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-scroll-tracker {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-message-marker,
+html:not(.dark) .deepspace-theme-scope .deepspace-message-capsule {
+  background: #718278 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-message-marker-active {
+  background: #087c58 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-message-capsule:hover {
+  background: #087c58 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-message-tooltip {
+  border-color: var(--tooltip-border) !important;
+  border-radius: 12px !important;
+  background: var(--tooltip-bg) !important;
+  color: var(--tooltip-fg) !important;
+  box-shadow: var(--tooltip-shadow) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-message-insert {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--light-cool-ink) !important;
+  box-shadow: none !important;
+}
+
+.deepspace-message-insert-dot {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.deepspace-message-insert:hover .deepspace-message-insert-dot,
+.deepspace-message-insert:focus-visible .deepspace-message-insert-dot {
+  background: #34d399;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-message-insert-dot {
+  background: color-mix(in srgb, var(--light-cool-ink) 38%, transparent);
+}
+
+html:not(.dark)
+  .deepspace-theme-scope
+  .deepspace-message-insert:hover
+  .deepspace-message-insert-dot,
+html:not(.dark)
+  .deepspace-theme-scope
+  .deepspace-message-insert:focus-visible
+  .deepspace-message-insert-dot {
+  background: var(--light-cool-solid);
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-empty-prompt {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 25%, transparent) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--light-cool-ink) 10%, transparent),
+      transparent 36%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(239, 250, 250, 0.92)) !important;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--light-cool-ink) 8%, transparent) !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-empty-prompt:hover {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 46%, transparent) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(240, 253, 250, 0.98),
+    rgba(220, 252, 231, 0.92)
+  ) !important;
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--light-cool-ink) 14%, transparent) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-prompt-tone-1 {
+  background: linear-gradient(
+    145deg,
+    rgba(236, 253, 245, 0.98),
+    rgba(220, 252, 231, 0.8)
+  ) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-prompt-tone-2 {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 247, 237, 0.98),
+    rgba(254, 243, 199, 0.62)
+  ) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-prompt-tone-3 {
+  background: linear-gradient(
+    145deg,
+    rgba(240, 253, 250, 0.98),
+    rgba(220, 252, 231, 0.78)
+  ) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-context-label {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-context-label:hover {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-context-values {
+  color: #475569 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-context-progress {
+  background: color-mix(in srgb, var(--light-cool-ink) 12%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--light-cool-ink) 8%, transparent) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-context-progress-fill {
+  background: linear-gradient(
+    90deg,
+    var(--light-cool-solid),
+    var(--light-cool-solid),
+    #059669
+  ) !important;
+}
+
+/* Execution errors keep readable red semantics in light mode instead of
+ * inheriting low-contrast dark-theme pastel tokens. */
+html:not(.dark) .deepspace-theme-scope .deepspace-execution-error {
+  border-color: rgba(185, 28, 28, 0.2) !important;
+  background: rgba(254, 242, 242, 0.82) !important;
+  box-shadow: 0 10px 24px rgba(185, 28, 28, 0.08) !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-execution-error-title {
+  color: #dc2626 !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-execution-error-message {
+  color: #991b1b !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-execution-error-code {
+  color: #b91c1c !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-execution-error-retry {
+  border-color: rgba(185, 28, 28, 0.2) !important;
+  background: rgba(185, 28, 28, 0.06) !important;
+  color: #b91c1c !important;
+}
+
+html:not(.dark) .deepspace-theme-scope .deepspace-execution-error-retry:hover {
+  border-color: rgba(185, 28, 28, 0.32) !important;
+  background: rgba(185, 28, 28, 0.1) !important;
+  color: #991b1b !important;
+}
+
+/* Markdown chat output uses prose-invert for dark mode. Reset its typography
+ * variables in light mode so table headers, list markers, and inline labels do
+ * not inherit near-white dark-theme colors. */
+html:not(.dark) .prose-invert {
+  --tw-prose-body: var(--text-body);
+  --tw-prose-headings: var(--text-strong);
+  --tw-prose-lead: var(--text-body);
+  --tw-prose-links: var(--light-cool-ink);
+  --tw-prose-bold: var(--text-strong);
+  --tw-prose-counters: var(--light-cool-ink);
+  --tw-prose-bullets: var(--light-cool-ink);
+  --tw-prose-hr: var(--light-cool-ink);
+  --tw-prose-quotes: var(--text-body);
+  --tw-prose-quote-borders: var(--light-cool-ink);
+  --tw-prose-captions: var(--text-muted);
+  --tw-prose-code: var(--text-strong);
+  --tw-prose-pre-code: var(--text-body);
+  --tw-prose-pre-bg: rgba(226, 240, 243, 0.82);
+  --tw-prose-th-borders: var(--light-cool-ink);
+  --tw-prose-td-borders: var(--light-cool-ink);
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) .prose-invert :where(p, li, td, th, blockquote, em, del) {
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) .prose-invert :where(h1, h2, h3, h4, h5, h6, strong) {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .prose-invert :where(table) {
+  margin-block: 0 !important;
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) .prose-invert :where(thead, th) {
+  background: rgba(220, 252, 231, 0.64) !important;
+  color: #166534 !important;
+  border-color: rgba(5, 150, 105, 0.24) !important;
+}
+
+html:not(.dark) .prose-invert :where(td) {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 16%, transparent) !important;
+}
+
+html:not(.dark) .prose-invert [class~="text-cyan-50"],
+html:not(.dark) .prose-invert [class~="text-cyan-100"] {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .prose-invert [class~="text-cyan-200"],
+html:not(.dark) .prose-invert [class~="text-cyan-300"] {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .prose-invert [class~="marker:text-cyan-300"]::marker {
+  color: var(--light-cool-ink) !important;
+}
+
+/* Keep the ask-user card restrained and readable in the light DeepSpace theme. */
+html:not(.dark) .deepspace-question-card {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  background: var(--surface-0) !important;
+  box-shadow:
+    0 8px 24px -18px rgba(15, 23, 42, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-title,
+html:not(.dark) .deepspace-question-card .deepspace-question-recommended {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-status {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 30%, transparent) !important;
+  background: color-mix(in srgb, var(--light-cool-ink) 12%, transparent) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-prompt {
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-hint,
+html:not(.dark) .deepspace-question-card .deepspace-question-sending {
+  color: #475569 !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-options {
+  border-color: rgba(15, 23, 42, 0.17) !important;
+  background: var(--surface-0) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-option {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  background: transparent !important;
+  color: var(--text-body) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-option:hover {
+  background: #eef6f4 !important;
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-option-text {
+  color: inherit !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-option-arrow {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-other {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  background: transparent !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-other:hover {
+  background: #eef6f4 !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-other-label {
+  color: #334155 !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-other-copy,
+html:not(.dark) .deepspace-question-card .deepspace-question-custom-label {
+  color: #475569 !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-other-icon,
+html:not(.dark) .deepspace-question-card .deepspace-question-other-chevron {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-input {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 22%, transparent) !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: var(--text-strong) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-input::placeholder {
+  color: #526b78 !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-input:focus {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 42%, transparent) !important;
+  background: var(--surface-0) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-submit {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 30%, transparent) !important;
+  background: color-mix(in srgb, var(--light-cool-ink) 12%, transparent) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-question-card .deepspace-question-submit:hover {
+  background: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+}
+
+/* Request diagnostics uses dense information by design. Keep every value,
+ * but give the card a stronger visual hierarchy so labels, numbers, notes,
+ * and status metadata do not collapse into one pale block. */
+.deepspace-diagnostics-card {
+  backdrop-filter: blur(18px);
+}
+
+.deepspace-diagnostics-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.deepspace-diagnostics-icon {
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 34%, transparent);
+  background: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+  color: var(--accent-cyan);
+}
+
+.deepspace-diagnostics-close {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.deepspace-diagnostics-close:hover {
+  background: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+}
+
+.deepspace-diagnostics-metric {
+  min-height: 3.9rem;
+  --diagnostics-accent: #8b5cf6;
+  border-color: color-mix(in srgb, var(--diagnostics-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--diagnostics-accent) 9%, var(--surface-2));
+}
+
+.deepspace-diagnostics-metric--context {
+  --diagnostics-accent: #8b5cf6;
+}
+
+.deepspace-diagnostics-metric--input {
+  --diagnostics-accent: #14b8a6;
+}
+
+.deepspace-diagnostics-metric--output {
+  --diagnostics-accent: #f97316;
+}
+
+.deepspace-diagnostics-metric--remaining {
+  --diagnostics-accent: #84cc16;
+}
+
+.deepspace-diagnostics-metric--session {
+  --diagnostics-accent: #ec4899;
+}
+
+.deepspace-diagnostics-metric--reserve {
+  --diagnostics-accent: #f59e0b;
+}
+
+.deepspace-diagnostics-metric-label {
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.deepspace-diagnostics-metric-value {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  line-height: 1.2;
+}
+
+.deepspace-diagnostics-metric-percent {
+  color: var(--diagnostics-accent);
+}
+
+.deepspace-diagnostics-description {
+  line-height: 1.5;
+}
+
+html:not(.dark) .deepspace-diagnostics-card {
+  border-color: rgba(109, 40, 217, 0.22) !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  color: #475569 !important;
+  box-shadow:
+    0 18px 42px rgba(30, 41, 59, 0.14),
+    0 3px 10px rgba(30, 41, 59, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-header {
+  border-bottom-color: color-mix(in srgb, var(--light-cool-ink) 20%, transparent) !important;
+  color: #17453c !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-icon {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 30%, transparent) !important;
+  background: rgba(220, 252, 231, 0.9) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-close {
+  background: color-mix(in srgb, var(--light-cool-ink) 8%, transparent) !important;
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-close:hover {
+  background: rgba(109, 40, 217, 0.16) !important;
+  color: #6d28d9 !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-metric {
+  border-color: color-mix(in srgb, var(--diagnostics-accent) 34%, white) !important;
+  background: color-mix(in srgb, var(--diagnostics-accent) 8%, white) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-metric-label {
+  color: #64748b !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-metric-value {
+  color: #2e2541 !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-metric-percent {
+  color: var(--diagnostics-accent) !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-description {
+  border-top-color: rgba(109, 40, 217, 0.18) !important;
+  color: #64748b !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-footer {
+  border-top-color: rgba(109, 40, 217, 0.18) !important;
+  color: #64748b !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .deepspace-diagnostics-footer .text-foreground {
+  color: #2e2541 !important;
+}
+
+html:not(.dark) .deepspace-diagnostics-card .text-muted-foreground {
+  color: #64748b !important;
+}
+
+/* The model menu follows DeepSpace's green/teal surface colors in both themes.
+ * Keep the search field a text field, not a select, so it never receives the
+ * global dropdown-chevron treatment. */
+.deepspace-model-menu {
+  border-color: color-mix(in srgb, var(--accent-cyan) 28%, var(--border-strong));
+  background: var(--surface-1);
+  color: var(--text-body);
+  box-shadow:
+    0 22px 54px rgba(2, 6, 23, 0.52),
+    0 0 0 1px color-mix(in srgb, var(--surface-0) 70%, transparent);
+}
+
+.deepspace-model-menu-search-shell {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-cyan) 16%, var(--border-subtle));
+  background: var(--surface-1);
+}
+
+.deepspace-model-menu-search {
+  border-color: color-mix(in srgb, var(--accent-cyan) 30%, var(--border-strong));
+  border-radius: 0.375rem !important;
+  background: var(--surface-0);
+  color: var(--text-strong);
+  caret-color: var(--accent-cyan);
+  appearance: none;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+  padding-right: 0.625rem;
+}
+
+.deepspace-model-menu-search::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.deepspace-model-menu-search::placeholder {
+  color: var(--text-muted);
+}
+
+.deepspace-model-menu-search:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-cyan) 20%, transparent);
+}
+
+.deepspace-model-menu-list {
+  scrollbar-color: color-mix(in srgb, var(--accent-cyan) 62%, transparent) transparent;
+}
+
+.deepspace-model-menu-option {
+  color: var(--text-body);
+}
+
+.deepspace-model-menu-option:hover,
+.deepspace-model-menu-option:focus-visible {
+  background: color-mix(in srgb, var(--accent-cyan) 10%, var(--surface-2));
+  color: var(--text-strong);
+  outline: none;
+}
+
+.deepspace-model-menu-option--selected {
+  background: linear-gradient(90deg, rgba(20, 184, 166, 0.25), rgba(14, 116, 144, 0.2));
+  color: #ecfdf5;
+  box-shadow: inset 2px 0 0 #2dd4bf;
+}
+
+.deepspace-model-menu-name {
+  color: inherit;
+}
+
+.deepspace-model-menu-quantization {
+  color: var(--accent-cyan);
+}
+
+.deepspace-model-menu-check {
+  color: var(--accent-cyan);
+}
+
+.deepspace-model-menu-empty {
+  color: var(--text-muted);
+}
+
+html:not(.dark) .deepspace-model-menu {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 28%, transparent) !important;
+  background: var(--surface-0) !important;
+  color: #0f172a !important;
+  box-shadow:
+    0 20px 48px rgba(15, 23, 42, 0.16),
+    0 0 0 1px rgba(255, 255, 255, 0.76) !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-search-shell {
+  border-bottom-color: color-mix(in srgb, var(--light-cool-ink) 16%, transparent) !important;
+  background: var(--surface-1) !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-search {
+  border-color: color-mix(in srgb, var(--light-cool-ink) 30%, transparent) !important;
+  border-radius: 0.375rem !important;
+  background: var(--surface-0) !important;
+  color: #0f172a !important;
+  caret-color: var(--light-cool-ink);
+  -webkit-text-fill-color: #0f172a !important;
+  appearance: none;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+  padding-right: 0.625rem;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-search:focus {
+  border-color: var(--light-cool-border) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--light-cool-ink) 14%, transparent) !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-search::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-option {
+  color: #334155 !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-option:hover,
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-option:focus-visible {
+  background: color-mix(in srgb, var(--light-cool-ink) 10%, transparent) !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-option--selected {
+  background: color-mix(in srgb, var(--light-cool-ink) 14%, transparent) !important;
+  color: var(--light-cool-ink) !important;
+  box-shadow: inset 2px 0 0 var(--light-cool-ink);
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-quantization {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-check {
+  color: var(--light-cool-ink) !important;
+}
+
+html:not(.dark) .deepspace-model-menu .deepspace-model-menu-empty {
+  color: #64748b !important;
+}
+
+.deepspace-model-provider-group + .deepspace-model-provider-group {
+  border-top: 1px solid color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+}
+
+.deepspace-model-provider-heading {
+  color: var(--text-body);
+}
+
+.deepspace-model-provider-heading:hover,
+.deepspace-model-provider-heading:focus-visible {
+  background: color-mix(in srgb, var(--accent-cyan) 8%, var(--surface-2));
+  outline: none;
+}
+
+.deepspace-model-provider-mark {
+  color: var(--accent-cyan);
+}
+
+.deepspace-model-provider-name {
+  color: var(--text-strong);
+}
+
+.deepspace-model-provider-type {
+  color: var(--text-muted);
+}
+
+.deepspace-model-provider-count {
+  color: var(--text-muted);
+}
+
+.deepspace-model-provider-chevron {
+  color: var(--text-muted);
+}
+
+html:not(.dark) .deepspace-model-provider-group + .deepspace-model-provider-group {
+  border-top-color: color-mix(in srgb, var(--light-cool-ink) 12%, transparent);
+}
+
+html:not(.dark) .deepspace-model-provider-heading {
+  color: #334155;
+}
+
+html:not(.dark) .deepspace-model-provider-heading:hover,
+html:not(.dark) .deepspace-model-provider-heading:focus-visible {
+  background: color-mix(in srgb, var(--light-cool-ink) 8%, transparent);
+}
+
+html:not(.dark) .deepspace-model-provider-mark {
+  color: var(--light-cool-ink);
+}
+
+html:not(.dark) .deepspace-model-provider-name {
+  color: #0f172a;
+}
+
+html:not(.dark) .deepspace-model-provider-type,
+html:not(.dark) .deepspace-model-provider-count,
+html:not(.dark) .deepspace-model-provider-chevron {
+  color: #64748b;
+}
+
+/* Give the account initial a deliberate identity treatment instead of the
+ * default flat translucent circle. */
+.dashboard-user-avatar {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent-cyan) 42%, transparent);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.34), transparent 34%),
+    linear-gradient(135deg, #14b8a6, #0891b2 52%, #4f46e5);
+  color: #ffffff;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--surface-0) 92%, transparent),
+    0 7px 18px rgba(14, 116, 144, 0.24);
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.3);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.dashboard-user-avatar:hover {
+  transform: translateY(-1px);
+  filter: saturate(1.12);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--surface-0) 92%, transparent),
+    0 10px 22px rgba(14, 116, 144, 0.32);
+}
+
+.dashboard-user-avatar-status {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  z-index: 10;
+  height: 0.42rem;
+  width: 0.42rem;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.32);
+}
+
+.sidebar-collapse-control {
+  transition:
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    gap 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+/* The desktop shell changes width while the main content reflows beside it.
+ * Keep it isolated from paint-heavy effects during the short width transition. */
+.dashboard-sidebar-shell {
+  contain: paint;
+}
+
+/* The mobile drawer should only animate compositor properties. A full-screen
+ * backdrop blur forces the browser to repaint the whole dashboard on every
+ * frame and makes the first open feel stuck on lower-power devices. */
+.dashboard-mobile-nav {
+  isolation: isolate;
+  will-change: transform;
+}
+
+.dashboard-mobile-nav-backdrop {
+  contain: paint;
+  will-change: opacity;
+}

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import HealthBadge from "@/components/providers/HealthBadge";
-import type { ProviderHealth } from "@/lib/providers-api";
+import type { ProviderHealth } from "@/lib/api/providers-api";
 
 const healthFor = (status: string): ProviderHealth => ({
   status,

@@ -38,8 +38,9 @@ frontend.log
 frontend_dev.log
 frontend_startup.log
 
-# env files (can opt-in for committing if needed)
+# env files (keep the safe example tracked; never commit real secrets)
 .env*
+!.env.example
 
 # vercel
 .vercel

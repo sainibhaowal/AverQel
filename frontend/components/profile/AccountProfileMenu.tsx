@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight, CircleUserRound, KeyRound, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { getRoleLabel } from "@/lib/roles";
 
 function initials(name: string): string {

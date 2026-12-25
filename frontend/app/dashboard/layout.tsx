@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,7 +14,6 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  FileSearch,
   User,
   Activity,
   LifeBuoy,
@@ -33,14 +32,15 @@ import {
   Clock,
 } from "lucide-react";
 
-import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "@/providers/AuthContext";
+import { useTheme } from "@/providers/ThemeContext";
 import AuthGuard from "@/components/layout/AuthGuard";
 import NotificationCenter from "@/components/layout/NotificationCenter";
-import AverQelLogo from "@/components/ui/AverQelLogo";
+import AverQelLogo from "@/components/brand/AverQelLogo";
 import AverQelLoading from "@/components/ui/AverQelLoading";
-import DeepSpaceMark from "@/components/ui/DeepSpaceMark";
-import QelConnectMark from "@/components/ui/QelConnectMark";
+import DeepSpaceMark from "@/components/brand/DeepSpaceMark";
+import QelConnectMark from "@/components/brand/QelConnectMark";
+import QueryMark from "@/components/brand/QueryMark";
 import AccountProfileMenu from "@/components/profile/AccountProfileMenu";
 import WelcomeFlow from "@/components/onboarding/WelcomeFlow";
 import { APP_VERSION } from "@/lib/release";
@@ -51,9 +51,9 @@ import BetaNoticeBanner from "@/components/dashboard/BetaNoticeBanner";
 import { hasAdminRole, hasNamedRole } from "@/lib/roles";
 import DisabledOverlay from "@/components/auth/DisabledOverlay";
 import CodexRuntimeBridge from "@/components/providers/CodexRuntimeBridge";
-import { VoiceAssistantProvider } from "@/app/context/VoiceAssistantContext";
+import { VoiceAssistantProvider } from "@/providers/VoiceAssistantContext";
 import { AevoraGlobalFloatingPill } from "@/app/dashboard/aevora/_components/AevoraGlobalFloatingPill";
-import { AutomationAnnouncer } from "@/app/dashboard/automations/_components/AutomationAnnouncer";
+import { AutomationAnnouncer } from "@/features/automations";
 
 type NavLeaf = {
   name: string;
@@ -77,7 +77,7 @@ type NavItem = NavLeaf | NavHeader;
 const BASE_NAV_ITEMS: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: <LayoutDashboard size={18} />, exact: true },
   { name: "Documents Hub", href: "/dashboard/documents", icon: <FileText size={18} /> },
-  { name: "Query", href: "/dashboard/query", icon: <FileSearch size={18} /> },
+  { name: "Query", href: "/dashboard/query", icon: <QueryMark size={20} /> },
   {
     name: "Qel Connect",
     href: "/dashboard/collections",
@@ -267,16 +267,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
+  const openQuickSpotlight = useCallback(() => {
+    const toggleQuickPopup = window.electron?.toggleQuickPopup;
+    if (typeof toggleQuickPopup === "function") {
+      void toggleQuickPopup();
+      return;
+    }
+    router.push("/dashboard/quick-ask");
+  }, [router]);
+
   useEffect(() => {
     function handleSpotlightShortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") {
         event.preventDefault();
-        router.push("/dashboard/quick-ask");
+        openQuickSpotlight();
       }
     }
     window.addEventListener("keydown", handleSpotlightShortcut);
     return () => window.removeEventListener("keydown", handleSpotlightShortcut);
-  }, [router]);
+  }, [openQuickSpotlight]);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navContainerRef = useRef<HTMLDivElement>(null);
@@ -558,6 +567,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="hidden sm:block">
                 <SystemStatus />
               </div>
+              <button
+                type="button"
+                onClick={openQuickSpotlight}
+                data-tooltip="Quick Spotlight (Ctrl/Cmd+Shift+Space)"
+                className={`ui-tooltip bg-muted border-glass-border text-muted-foreground hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md ${isDeepSpaceRoute ? "hidden sm:inline-flex" : ""}`}
+                aria-label="Open Quick Spotlight"
+              >
+                <Zap size={16} />
+              </button>
               <NotificationCenter />
 
               <button

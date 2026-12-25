@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Bookmark, Plus, Search, Trash2 } from "lucide-react";
-import { workspaceApi, type WorkspacePinItem } from "@/lib/workspace-api";
+import { workspaceApi, type WorkspacePinItem } from "@/lib/api/workspace-api";
 
 export default function WorkspacePinsPage() {
   const [items, setItems] = useState<WorkspacePinItem[]>([]);

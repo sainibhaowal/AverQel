@@ -32,7 +32,7 @@ import AverQelLoading from "@/components/ui/AverQelLoading";
 import IdentityEditor, {
   type ProfileIdentityDraft,
 } from "@/components/profile/IdentityEditor";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 
 interface ProfileData {
   user_id: string;

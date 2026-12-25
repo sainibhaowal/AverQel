@@ -6,7 +6,7 @@ import PlanPage from "@/app/dashboard/settings/plan/page";
 const authState = vi.hoisted(() => ({ roles: ["user"] as string[] }));
 const fetchWithAuthMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/app/context/AuthContext", () => ({
+vi.mock("@/providers/AuthContext", () => ({
   useAuth: () => ({
     user: { id: "user-1", tenant_id: "tenant-1", roles: authState.roles },
   }),

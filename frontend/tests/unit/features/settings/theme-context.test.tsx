@@ -5,7 +5,7 @@ import {
   THEME_WAVE_DURATION_MS,
   ThemeProvider,
   useTheme,
-} from "@/app/context/ThemeContext";
+} from "@/providers/ThemeContext";
 
 function ThemeHarness() {
   const { theme, toggleTheme } = useTheme();

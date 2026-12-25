@@ -1,15 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { VoiceAssistantProvider } from "@/app/context/VoiceAssistantContext";
+import { VoiceAssistantProvider } from "@/providers/VoiceAssistantContext";
 import AevoraPage from "@/app/dashboard/aevora/page";
 
 const listProvidersMock = vi.fn();
 const listProviderModelsMock = vi.fn();
 const listSessionsMock = vi.fn();
 
-vi.mock("@/lib/providers-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/providers-api")>();
+vi.mock("@/lib/api/providers-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/providers-api")>();
   return {
     ...actual,
     listProviders: (...args: unknown[]) => listProvidersMock(...args),

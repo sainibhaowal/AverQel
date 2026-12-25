@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, Calendar, Send, CheckSquare, RefreshCw, Cable } from "lucide-react";
-import { workspaceApi } from "@/lib/workspace-api";
+import { workspaceApi } from "@/lib/api/workspace-api";
 
 export default function WorkspaceInboxCalendarPage() {
   const [tab, setTab] = useState<"mail" | "calendar">("mail");

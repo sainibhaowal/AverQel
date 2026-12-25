@@ -36,7 +36,7 @@ import { useHotkeys } from "@/hooks/useHotkeys";
 import { readApiErrorMessage } from "@/lib/api/documents";
 import { saveDocumentContentToDeepSpace } from "@/lib/deepspace-document-notes";
 import toast from "react-hot-toast";
-import { useAuth } from "@/app/context/AuthContext";
+import { useAuth } from "@/providers/AuthContext";
 import { normalizeRole } from "@/lib/roles";
 import DocumentOrganizationPanel from "./DocumentOrganizationPanel";
 import { averqelPrompt } from "@/components/ui/AverQelDialogHost";
@@ -45,7 +45,7 @@ import {
   libraryFileSupportsServerPagePreview,
 } from "../deepspace/_components/LibraryFormats";
 import { clearQueryDraftFiles } from "../query/_lib/uploads";
-import QueryUploadActivity from "./_components/QueryUploadActivity";
+import QueryUploadActivity from "@/features/documents/components/QueryUploadActivity";
 
 const LibraryPreview = dynamic(
   () => import("../deepspace/_components/LibraryPreview").then((mod) => mod.LibraryPreview),

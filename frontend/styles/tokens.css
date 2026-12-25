@@ -1,0 +1,280 @@
+
+.aevora-nav-orb {
+  filter: drop-shadow(0 0 1px rgba(37, 99, 235, 0.55));
+  transform-origin: center;
+  animation: aevora-nav-orb-breathe 3.2s ease-in-out infinite;
+}
+
+.averqel-logo-pulse-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.averqel-logo-pulse-overlay--nav {
+  transform: translateX(-8px);
+}
+
+.averqel-logo-pulse {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: averqel-connection-node-pulse 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.averqel-logo-pulse--center {
+  animation-delay: 1.2s;
+}
+
+.averqel-logo-pulse--last {
+  animation-delay: 2.4s;
+}
+
+@keyframes averqel-connection-node-pulse {
+  0%,
+  3% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+
+  7% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+
+  25% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .averqel-logo-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes aevora-nav-orb-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 1px rgba(37, 99, 235, 0.45));
+  }
+
+  50% {
+    transform: translateY(-1px) scale(1.08);
+    filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.78));
+  }
+}
+
+@keyframes waveSpinnerPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes waveSpinnerFade {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes waveSpinnerBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.6;
+  }
+
+  50% {
+    transform: translateY(-25%) scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes waveSpinnerGrow {
+  0%,
+  100% {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aevora-nav-orb {
+    animation: none;
+  }
+
+  [data-wave-dot="true"] {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    opacity: 0.7 !important;
+    transform: scale(1) !important;
+  }
+}
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+  --code-plain: #0f172a;
+  --code-comment: #475569;
+  --code-string: #065f46;
+  --code-number: #9f1239;
+  --code-keyword: #3730a3;
+  --code-function: #92400e;
+  --code-property: #5b21b6;
+  --code-variable: #9a3412;
+  --code-tag: #155e75;
+  --code-operator: #991b1b;
+  --code-punctuation: #334155;
+  --code-bracket: #0f172a;
+  --code-bracket-0: #3730a3;
+  --code-bracket-1: #6b21a8;
+  --code-bracket-2: #075985;
+  --code-bracket-3: #115e59;
+  --code-bracket-4: #9f1239;
+  --code-bracket-5: #9a3412;
+}
+
+html.dark {
+  color-scheme: dark;
+  --code-plain: #e2e8f0;
+  --code-comment: #64748b;
+  --code-string: hsl(142, 70%, 70%);
+  --code-number: hsl(330, 90%, 70%);
+  --code-keyword: hsl(243, 90%, 75%);
+  --code-function: hsl(45, 90%, 70%);
+  --code-property: hsl(270, 90%, 75%);
+  --code-variable: hsl(35, 88%, 72%);
+  --code-tag: hsl(190, 90%, 70%);
+  --code-operator: hsl(0, 90%, 75%);
+  --code-punctuation: #94a3b8;
+  --code-bracket: #e2e8f0;
+  --code-bracket-0: hsl(243, 75%, 70%);
+  --code-bracket-1: hsl(270, 95%, 70%);
+  --code-bracket-2: hsl(210, 100%, 70%);
+  --code-bracket-3: hsl(180, 100%, 70%);
+  --code-bracket-4: hsl(330, 100%, 70%);
+  --code-bracket-5: hsl(20, 100%, 70%);
+}
+
+/* Theme changes crossfade paint only. Keeping layout and transform properties
+ * out of this short-lived rule prevents panels from jumping while the palette
+ * changes, and preserves the existing interaction animations. */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning body *,
+html.theme-transitioning body *::before,
+html.theme-transitioning body *::after {
+  transition-property:
+    background-color, border-color, color, fill, stroke, box-shadow, text-shadow, outline-color,
+    caret-color !important;
+  transition-duration: 360ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  display: block;
+  mix-blend-mode: normal;
+  animation-duration: var(--theme-wave-duration, 520ms);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+::view-transition-old(root) {
+  z-index: var(--theme-wave-old-layer, 1);
+  animation-name: var(--theme-wave-old-animation, none);
+}
+
+::view-transition-new(root) {
+  z-index: var(--theme-wave-new-layer, 2);
+  animation-name: var(--theme-wave-new-animation, none);
+}
+
+@keyframes theme-wave-expand {
+  from {
+    clip-path: circle(0 at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh));
+  }
+
+  to {
+    clip-path: circle(
+      var(--theme-wave-radius, 150vmax) at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh)
+    );
+  }
+}
+
+@keyframes theme-wave-contract {
+  from {
+    clip-path: circle(
+      var(--theme-wave-radius, 150vmax) at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh)
+    );
+  }
+
+  to {
+    clip-path: circle(0 at var(--theme-wave-x, 50vw) var(--theme-wave-y, 50vh));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning,
+  html.theme-transitioning body,
+  html.theme-transitioning body *,
+  html.theme-transitioning body *::before,
+  html.theme-transitioning body *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0ms !important;
+  }
+}
+
+body {
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+}
+
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+}

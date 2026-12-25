@@ -15,8 +15,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Logo from "@/components/providers/Logo";
 import { providerMatchesInventoryTab } from "@/components/providers/visibility";
-import { AEVORA_IDENTITY_NAME, useVoiceAssistant } from "@/app/context/VoiceAssistantContext";
-import { listProviders, type ProviderConfig } from "@/lib/providers-api";
+import { AEVORA_IDENTITY_NAME, useVoiceAssistant } from "@/providers/VoiceAssistantContext";
+import { listProviders, type ProviderConfig } from "@/lib/api/providers-api";
 import {
   DEFAULT_VOICE_ORB_SETTINGS,
   loadVoiceOrbSettings,
