@@ -3,6 +3,18 @@ let shellObserver;
 
 const TITLEBAR_HEIGHT = 40;
 
+function isQuickPopupPage() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return (
+      window.location.pathname === "/dashboard/quick-ask" &&
+      params.get("popup") === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function createWindowControl({ label, glyph, channel, className = "" }) {
   const button = document.createElement("button");
   button.type = "button";
@@ -180,7 +192,7 @@ function installShellLayout() {
 }
 
 function installShellChrome() {
-  if (!document.body) return;
+  if (!document.body || isQuickPopupPage()) return;
   if (document.title !== "AverQel") document.title = "AverQel";
 
   const root = Array.from(document.body.children).find(
@@ -254,6 +266,8 @@ contextBridge.exposeInMainWorld("electron", {
   },
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   toggleQuickPopup: () => ipcRenderer.invoke("workspace:toggle-quick-popup"),
+  openInMain: (targetPath) =>
+    ipcRenderer.invoke("workspace:open-in-main", targetPath),
   codex: {
     status: () => ipcRenderer.invoke("codex:status"),
     connect: (accountId, source) =>
