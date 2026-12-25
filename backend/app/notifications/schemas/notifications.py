@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.brand import APP_QEL_CONNECT_NAME
 
@@ -53,12 +53,28 @@ NOTIFICATION_CATEGORY_CATALOG = (
 )
 
 
+class QuietHoursStatusResponse(BaseModel):
+    active: bool
+    timezone: str
+    local_time: str
+    ends_at: datetime | None = None
+    next_change_at: datetime | None = None
+    duration_hours: int
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class NotificationPreferenceResponse(BaseModel):
     email_enabled: bool
     email_delivery_available: bool = False
     digest_frequency: Literal["none", "daily", "weekly"]
     timezone: str = "UTC"
     preferences_configured: bool = False
+    quiet_hours_enabled: bool = True
+    quiet_hours_start: int = Field(default=22, ge=0, le=23)
+    quiet_hours_end: int = Field(default=8, ge=0, le=23)
+    quiet_hours_urgent_breakthrough: bool = True
+    quiet_hours_status: QuietHoursStatusResponse | None = None
     muted_domains: list[NotificationDomain]
     categories: list[NotificationCategoryResponse]
 
@@ -69,6 +85,10 @@ class NotificationPreferenceUpdate(BaseModel):
     email_enabled: bool | None = None
     digest_frequency: Literal["none", "daily", "weekly"] | None = None
     timezone: str | None = None
+    quiet_hours_enabled: bool | None = None
+    quiet_hours_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_hours_end: int | None = Field(default=None, ge=0, le=23)
+    quiet_hours_urgent_breakthrough: bool | None = None
     muted_domains: list[NotificationDomain] | None = None
 
     @field_validator("timezone")
@@ -87,6 +107,12 @@ class NotificationPreferenceUpdate(BaseModel):
         for field_name in self.model_fields_set:
             if getattr(self, field_name) is None:
                 raise ValueError(f"{field_name} cannot be null")
+        if (
+            self.quiet_hours_start is not None
+            and self.quiet_hours_end is not None
+            and self.quiet_hours_start == self.quiet_hours_end
+        ):
+            raise ValueError("quiet_hours_start and quiet_hours_end must be different hours")
         return self
 
     model_config = ConfigDict(extra="forbid")

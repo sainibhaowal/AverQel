@@ -9,6 +9,8 @@ import {
   ChevronRight,
   Link2Off,
   MessageSquareText,
+  Moon,
+  Settings,
   ShieldAlert,
   FileWarning,
   Trash2,
@@ -150,11 +152,42 @@ export default function NotificationCenter() {
   const [offsets, setOffsets] = useState({ collection: 0, application: 0 });
   const [now, setNow] = useState<number | null>(null);
   const [bellDockPulse, setBellDockPulse] = useState(false);
+  const [quietHoursPill, setQuietHoursPill] = useState<{
+    active: boolean;
+    endLabel: string;
+  } | null>(null);
   const notificationsRequestInFlight = useRef(false);
   const failureStreakRef = useRef(0);
   const dismissedKeysRef = useRef(new Set<string>());
   const hasHydratedFeedRef = useRef(false);
   const seenNotificationKeysRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void fetchWithAuth("/notifications/preferences", { timeoutMs: 8_000 })
+      .then(async (res) => {
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          quiet_hours_enabled?: boolean;
+          quiet_hours_end?: number;
+          quiet_hours_status?: { active?: boolean } | null;
+        };
+        if (!active) return;
+        const endHour =
+          typeof data.quiet_hours_end === "number" ? data.quiet_hours_end : 8;
+        setQuietHoursPill({
+          active: Boolean(data.quiet_hours_enabled && data.quiet_hours_status?.active),
+          endLabel: `${String(endHour).padStart(2, "0")}:00`,
+        });
+      })
+      .catch(() => {
+        // Quiet hours indicator is advisory inside the drawer.
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const unreadCount = useMemo(
     () => notifications.filter((item) => item.read_at === null).length,
@@ -550,20 +583,51 @@ export default function NotificationCenter() {
           >
             <div className="border-glass-border flex items-center justify-between border-b px-6 py-5">
               <div>
-                <h2 className="text-foreground text-sm font-black tracking-widest uppercase">
-                  Notifications
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-foreground text-sm font-black tracking-widest uppercase">
+                    Notifications
+                  </h2>
+                  {quietHoursPill?.active ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        router.push("/dashboard/settings/notifications");
+                      }}
+                      className="border-primary/30 bg-primary/12 text-primary hover:bg-primary/20 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums transition"
+                      title="Manage quiet hours"
+                    >
+                      <Moon size={10} />
+                      Quiet until {quietHoursPill.endLabel}
+                    </button>
+                  ) : null}
+                </div>
                 <p className="text-muted-foreground mt-1 text-[10px] font-bold tracking-wider uppercase">
                   Workspace updates
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="text-foreground/50 hover:text-foreground rounded-xl p-2 transition hover:bg-white/5"
-              >
-                <X size={16} />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    router.push("/dashboard/settings/notifications");
+                  }}
+                  aria-label="Notification preferences"
+                  title="Notification preferences"
+                  className="text-foreground/50 hover:text-foreground rounded-xl p-2 transition hover:bg-white/5"
+                >
+                  <Settings size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close notifications"
+                  className="text-foreground/50 hover:text-foreground rounded-xl p-2 transition hover:bg-white/5"
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
             <div className="custom-scrollbar flex-1 overflow-y-auto p-6">
               {failedFeeds.length > 0 ? (

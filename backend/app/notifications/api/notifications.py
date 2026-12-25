@@ -20,7 +20,12 @@ from app.notifications.schemas.notifications import (
     NOTIFICATION_CATEGORY_CATALOG,
     NotificationPreferenceResponse,
     NotificationPreferenceUpdate,
+    QuietHoursStatusResponse,
     UserNotificationResponse,
+)
+from app.notifications.services.quiet_hours import (
+    build_quiet_hours_status,
+    config_from_preference,
 )
 from app.notifications.services.user_notifications import (
     dismiss_user_notifications,
@@ -39,11 +44,25 @@ def _email_delivery_available() -> bool:
 def _preference_response(
     row: UserNotificationPreference | None,
 ) -> NotificationPreferenceResponse:
+    quiet_hours = config_from_preference(row)
+    status = build_quiet_hours_status(quiet_hours)
     return NotificationPreferenceResponse(
         email_enabled=row.email_enabled if row else False,
         digest_frequency=(row.digest_frequency if row else "none"),
         timezone=(row.timezone if row else "UTC"),
         preferences_configured=row is not None,
+        quiet_hours_enabled=quiet_hours.enabled,
+        quiet_hours_start=quiet_hours.start_hour,
+        quiet_hours_end=quiet_hours.end_hour,
+        quiet_hours_urgent_breakthrough=quiet_hours.urgent_breakthrough,
+        quiet_hours_status=QuietHoursStatusResponse(
+            active=status.active,
+            timezone=status.timezone,
+            local_time=status.local_time,
+            ends_at=status.ends_at,
+            next_change_at=status.next_change_at,
+            duration_hours=status.duration_hours,
+        ),
         muted_domains=row.muted_domains or [] if row else [],
         email_delivery_available=_email_delivery_available(),
         categories=list(NOTIFICATION_CATEGORY_CATALOG),
@@ -103,6 +122,14 @@ def update_notification_preferences(
     previous_schedule = (row.digest_frequency, row.timezone)
     if "muted_domains" in values:
         values["muted_domains"] = sorted(set(values["muted_domains"]))
+    effective_start = values.get("quiet_hours_start", row.quiet_hours_start)
+    effective_end = values.get("quiet_hours_end", row.quiet_hours_end)
+    if effective_start == effective_end:
+        raise ApiError(
+            code="INVALID_QUIET_HOURS",
+            message="Quiet hours start and end must be different hours.",
+            status_code=422,
+        )
     for key, value in values.items():
         setattr(row, key, value)
     now = datetime.now(UTC)

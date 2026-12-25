@@ -525,6 +525,26 @@ def check_proactive_todos() -> int:
         for todo in rows:
             is_overdue = todo.due_at is not None and todo.due_at < now
             bucket = "overdue" if is_overdue else "due_soon"
+            tenant_id = uuid.UUID(str(todo.tenant_id))
+            user_id = uuid.UUID(str(todo.user_id))
+            from app.notifications.services.quiet_hours import (
+                ProactiveUrgency,
+                get_user_quiet_hours,
+                should_suppress_for_quiet_hours,
+            )
+
+            urgency: ProactiveUrgency = "urgent" if todo.priority == "urgent" else "routine"
+
+            quiet_hours = get_user_quiet_hours(db, tenant_id=tenant_id, user_id=user_id)
+            if should_suppress_for_quiet_hours(quiet_hours, urgency=urgency, now=now):
+                logger.debug(
+                    "Held proactive todo alert %s during quiet hours (urgency=%s, user=%s)",
+                    todo.id,
+                    urgency,
+                    user_id,
+                )
+                continue
+
             dedupe_key = f"proactive:todo:{todo.id}:{bucket}:{now.strftime('%Y%m%d%H')}"
             if redis_client is not None:
                 try:
@@ -534,8 +554,6 @@ def check_proactive_todos() -> int:
                     pass
 
             due_label = "overdue" if is_overdue else "due within the next 2 hours"
-            tenant_id = uuid.UUID(str(todo.tenant_id))
-            user_id = uuid.UUID(str(todo.user_id))
             try:
                 add_user_notification(
                     db,
@@ -573,6 +591,7 @@ def check_proactive_todos() -> int:
                 },
                 db=db,
                 settings=settings,
+                urgency=urgency,
             )
             alerted += 1
         return alerted
@@ -662,6 +681,23 @@ def check_proactive_meetings() -> int:
                 ).strip()[:160]
                 event_id = str(event.get("id") or f"{title}:{start_dt.isoformat()}")
                 mins_away = max(0, int((start_dt - now).total_seconds() // 60))
+                from app.notifications.services.quiet_hours import (
+                    ProactiveUrgency,
+                    get_user_quiet_hours,
+                    should_suppress_for_quiet_hours,
+                )
+
+                urgency: ProactiveUrgency = "urgent" if mins_away <= 10 else "routine"
+
+                quiet_hours = get_user_quiet_hours(db, tenant_id=tenant_id, user_id=user_id)
+                if should_suppress_for_quiet_hours(quiet_hours, urgency=urgency, now=now):
+                    logger.debug(
+                        "Held proactive meeting alert %s during quiet hours (urgency=%s, user=%s)",
+                        event_id,
+                        urgency,
+                        user_id,
+                    )
+                    continue
                 dedupe_key = f"proactive:meeting:{tenant_id}:{user_id}:{event_id}"
                 if redis_client is not None:
                     try:
@@ -705,6 +741,7 @@ def check_proactive_meetings() -> int:
                     },
                     db=db,
                     settings=settings,
+                    urgency=urgency,
                 )
                 alerted += 1
         return alerted

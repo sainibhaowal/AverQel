@@ -21,6 +21,7 @@ notifications/
 │   └── notifications.py               Pydantic schemas
 ├── services/
 │   ├── __init__.py
+│   ├── quiet_hours.py                 User-local quiet hours window & urgency gate
 │   ├── smtp_client.py                 SMTP email sending helper
 │   └── user_notifications.py          Notification creation and dispatch service
 └── workers/
@@ -46,6 +47,8 @@ Registered in `app/main.py`: `from app.notifications.api import notifications` a
 - Notifications and preferences are scoped to authenticated tenant/user context.
 
 ## Tests
+- `backend/tests/unit/test_quiet_hours.py`
+- `backend/tests/unit/test_notification_preferences.py`
 - `backend/tests/unit/test_public_contact_smtp.py`
 - `backend/tests/integration/test_support_notifications_api.py`
 
