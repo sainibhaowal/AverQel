@@ -177,6 +177,12 @@ def refresh_server_catalog(server_id: str, tenant_id: str) -> dict[str, object]:
                 user_id=server.user_id,
             )
             db.commit()
+            try:
+                from app.automations.services.system_workflows import safe_provision_for_server
+
+                safe_provision_for_server(db, server)
+            except Exception:  # noqa: BLE001 - onboarding must never fail MCP sync
+                logger.debug("System workflow provisioning skipped after MCP sync", exc_info=True)
             _publish_mcp_event(server, "mcp.catalog.refreshed")
             return {
                 "status": "connected",

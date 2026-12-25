@@ -22,7 +22,8 @@ automations/
 │   ├── __init__.py       Service package marker
 │   ├── service.py        AutomationService: CRUD, runs, next-run computation, webhook verify/record
 │   ├── drafter.py        Text -> automation draft (rule-based, optional LLM refinement)
-│   └── notifications.py  Run/proactive notifications: speech text, persistence, realtime events
+│   ├── notifications.py  Run/proactive notifications: speech text, persistence, realtime events
+│   └── system_workflows/ Zero-config default workflows auto-provisioned on Mail/Calendar connect
 └── workers/
     ├── __init__.py
     └── tasks.py          Celery tasks (dispatch, run, proactive checks)
@@ -78,7 +79,8 @@ queue `deepspace`:
 
 ## Tests
 `backend/tests/unit/`: `test_automations_logic.py`, `test_automations_drafter.py`,
-`test_automations_worker_routing.py`, `test_automation_schedule_service.py`, `test_proactive_automations.py`;
+`test_automations_worker_routing.py`, `test_automation_schedule_service.py`, `test_proactive_automations.py`,
+`test_system_workflows.py`;
 `backend/tests/integration/test_automations_crud.py` (DB-backed; use `backend/scripts/test-isolated.sh`).
 
 ## Related docs
