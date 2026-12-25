@@ -1210,6 +1210,20 @@ class ChatStreamTurnMixin(ChatServiceMixinBase):
                 key="workspace_active_persona",
                 content=active_persona_prompt.strip(),
             )
+        from app.skills.services.prompt_injection import format_enabled_skills_prompt
+
+        enabled_skills_prompt = format_enabled_skills_prompt(
+            self.db,
+            auth.tenant_id,
+            auth.user_id,
+            user_query=prompt,
+        )
+        if enabled_skills_prompt:
+            self._set_dynamic_system_instruction(
+                conversation_messages,
+                key="workspace_enabled_skills",
+                content=enabled_skills_prompt,
+            )
         if attachments:
             self._set_dynamic_system_instruction(
                 conversation_messages,
@@ -1455,6 +1469,9 @@ class ChatStreamTurnMixin(ChatServiceMixinBase):
         # the model.  Otherwise a fluent model can stream plausible but stale
         # "latest" news before post-processing can remove its fake citations.
         seen_tool_calls: dict[str, int] = {}
+        from app.deepspace.services.runtime.loop_guard import ToolLoopGuard
+
+        loop_guard = ToolLoopGuard()
         mcp_call_count = 0
         mcp_discovery_call_count = 0
         native_discovery_call_count = 0
@@ -3868,6 +3885,55 @@ class ChatStreamTurnMixin(ChatServiceMixinBase):
                             }
                         )
                         continue
+                    if mcp_binding is None:
+                        _guard_is_read = self.tool_policy.is_read_only(tool_name, arguments)
+                        _guard_decision = loop_guard.check_before_call(
+                            tool_name,
+                            arguments,
+                            is_read_only=_guard_is_read,
+                        )
+                        if (
+                            _guard_decision.reused_cache
+                            and _guard_decision.cached_result is not None
+                        ):
+                            _cached_body = json.dumps(
+                                self.tool_policy.after_tool(
+                                    tool_name, _guard_decision.cached_result
+                                ),
+                                ensure_ascii=False,
+                                default=str,
+                            )
+                            conversation_messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": _cached_body,
+                                }
+                            )
+                            continue
+                        if _guard_decision.blocked:
+                            _block_msg = _guard_decision.note or (
+                                f"Tool '{tool_name}' stopped by loop guardrail."
+                            )
+                            yield sse(
+                                "tool_error",
+                                {
+                                    "tool_name": tool_name,
+                                    "tool_id": call_id,
+                                    "step_id": step_id,
+                                    "error": _block_msg,
+                                    "error_category": "loop_guard",
+                                    "stall_signal": _guard_decision.stall_signal,
+                                },
+                            )
+                            conversation_messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": _block_msg,
+                                }
+                            )
+                            continue
                     decision: Any
                     if tool_name in {
                         MCP_SEARCH_TOOLS,
@@ -4372,6 +4438,15 @@ class ChatStreamTurnMixin(ChatServiceMixinBase):
                         if isinstance(raw_image, str) and raw_image:
                             pending_images.append(raw_image)
                         tool_payload = self.tool_policy.after_tool(tool_name, tool_payload)
+                        if not is_mcp_payload:
+                            loop_guard.record_result(
+                                tool_name,
+                                item["arguments"],
+                                tool_payload,
+                                is_read_only=self.tool_policy.is_read_only(
+                                    tool_name, item["arguments"]
+                                ),
+                            )
                         # Native results use the same scoped-reference pattern
                         # as MCP once their model-visible category budget is
                         # exhausted. The stored value is post-policy and can
@@ -4759,6 +4834,16 @@ class ChatStreamTurnMixin(ChatServiceMixinBase):
                                 # Security boundary stays enforced (no external
                                 # action ran), but pass the error back to the
                                 # LLM instead of aborting with a canned string.
+                        if not is_mcp_payload:
+                            loop_guard.record_result(
+                                tool_name,
+                                item["arguments"],
+                                {"error": output},
+                                is_read_only=self.tool_policy.is_read_only(
+                                    tool_name, item["arguments"]
+                                ),
+                                failed=True,
+                            )
                         yield sse(
                             "tool_error",
                             {
