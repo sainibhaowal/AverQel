@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -21,6 +24,8 @@ from app.deepspace.api import library as deepspace_library
 from app.deepspace.api import sandbox as deepspace_sandbox
 from app.deepspace.api import schedules as deepspace_schedules
 from app.deepspace.api import stt as deepspace_stt
+from app.desktop_bridge.api import router as desktop_bridge_router
+from app.desktop_bridge.services.hub import bridge_hub
 from app.documents.api import collection_security, collections, documents, organization
 from app.infra.database.session import get_engine
 from app.integrations.api import integrations, mcp
@@ -31,9 +36,11 @@ from app.observability.services.otel import (
     instrument_sqlalchemy,
     telemetry_span,
 )
+from app.onboarding.api.router import router as onboarding_router
 from app.providers.api import providers
 from app.query.api import chats, intelligence, queries
 from app.realtime.api import router as realtime_router
+from app.skills.api import router as skills_router
 from app.storage.api import storage
 from app.support.api import (
     app_feedback,
@@ -82,9 +89,19 @@ def create_app() -> FastAPI:
     # Real production version: prefer release_version (git tag), fallback to app_version
     effective_version = settings.release_version or settings.app_version
 
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if settings.redis_url:
+            await bridge_hub.start_pubsub(settings.redis_url)
+        try:
+            yield
+        finally:
+            await bridge_hub.stop_pubsub()
+
     app = FastAPI(
         title=settings.app_name,
         version=effective_version,
+        lifespan=_lifespan,
     )
 
     app.add_middleware(
@@ -143,6 +160,8 @@ def create_app() -> FastAPI:
     app.include_router(deepspace_stt.router, prefix=settings.api_prefix)
     app.include_router(automations_router, prefix=settings.api_prefix)
     app.include_router(browser_router, prefix=settings.api_prefix)
+    app.include_router(desktop_bridge_router, prefix=settings.api_prefix)
+    app.include_router(onboarding_router, prefix=settings.api_prefix)
     app.include_router(voice_aevora.router, prefix=settings.api_prefix)
     app.include_router(admin.access_router, prefix=settings.api_prefix)
     app.include_router(admin.router, prefix=settings.api_prefix)
@@ -158,6 +177,7 @@ def create_app() -> FastAPI:
     app.include_router(storage.router, prefix=settings.api_prefix)
     app.include_router(mcp.router, prefix=settings.api_prefix)
     app.include_router(realtime_router, prefix=settings.api_prefix)
+    app.include_router(skills_router, prefix=settings.api_prefix)
     app.include_router(workspace_router, prefix=settings.api_prefix)
 
     return app
