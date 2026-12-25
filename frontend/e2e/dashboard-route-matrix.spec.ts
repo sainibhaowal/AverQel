@@ -10,6 +10,8 @@ const authenticatedRoutes = [
   "/dashboard/query",
   "/dashboard/collections",
   "/dashboard/mcp",
+  "/dashboard/skills",
+  "/dashboard/settings/notifications",
   "/dashboard/settings/profile",
   "/dashboard/settings/providers",
 ] as const;
