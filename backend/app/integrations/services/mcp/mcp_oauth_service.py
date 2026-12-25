@@ -481,6 +481,12 @@ class MCPServerOAuthService:
             payload={"provider": profile.key},
         )
         self.db.commit()
+        try:
+            from app.automations.services.system_workflows import safe_provision_for_server
+
+            safe_provision_for_server(self.db, server)
+        except Exception:  # noqa: BLE001 - onboarding must never fail OAuth completion
+            logger.debug("System workflow provisioning skipped after OAuth connect", exc_info=True)
 
     def disconnect(self, *, server: MCPServer, user_id: uuid.UUID) -> None:
         if server.user_id != user_id:
@@ -823,3 +829,9 @@ class MCPServerOAuthService:
             payload={"provider": server.config.get("vendor_slug")},
         )
         self.db.commit()
+        try:
+            from app.automations.services.system_workflows import safe_provision_for_server
+
+            safe_provision_for_server(self.db, server)
+        except Exception:  # noqa: BLE001 - onboarding must never fail OAuth completion
+            logger.debug("System workflow provisioning skipped after OAuth connect", exc_info=True)

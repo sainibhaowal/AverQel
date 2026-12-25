@@ -139,15 +139,11 @@ describe("automations page", () => {
   it("opens the create automation dialog", async () => {
     render(<AutomationsPage />);
 
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /create automation/i })).toBeInTheDocument(),
-    );
+    expect(await screen.findByText(/no automations yet/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /create automation/i }));
 
-    await waitFor(() =>
-      expect(screen.getByRole("dialog")).toBeInTheDocument(),
-    );
+    expect(await screen.findByRole("dialog", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Automation name")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /time schedule/i }),

@@ -52,50 +52,64 @@ export default function MCPToolPermissionTable({
       {items.length === 0 ? (
         <p className="mt-5 text-sm text-white/50">No tools are available in the current catalog.</p>
       ) : (
-        <div className="mcp-tool-permissions-list mt-4 max-h-[min(38rem,65vh)] overflow-auto overscroll-contain pr-2 [scrollbar-width:thin]">
-          <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="bg-surface-1 sticky top-0 z-10 text-xs tracking-wide text-white/40 uppercase">
+        <div className="mcp-tool-permissions-list border-border bg-background/30 mt-4 max-h-[min(38rem,65vh)] overflow-auto overscroll-contain rounded-xl border [scrollbar-width:thin]">
+          <table className="w-full min-w-[620px] border-separate border-spacing-0 text-left text-sm">
+            <thead className="sticky top-0 z-10 text-xs tracking-wide uppercase">
               <tr>
-                <th className="pr-4 pb-3">Tool</th>
-                <th className="pr-4 pb-3">Category</th>
-                <th className="pr-4 pb-3">Risk</th>
-                <th className="pb-3">Permission</th>
+                <th className="border-border bg-surface-1/95 text-muted-foreground rounded-tl-xl border-b px-4 py-3 font-semibold backdrop-blur-sm">
+                  Tool
+                </th>
+                <th className="border-border bg-surface-1/95 text-muted-foreground border-b px-4 py-3 font-semibold backdrop-blur-sm">
+                  Category
+                </th>
+                <th className="border-border bg-surface-1/95 text-muted-foreground border-b px-4 py-3 font-semibold backdrop-blur-sm">
+                  Risk
+                </th>
+                <th className="border-border bg-surface-1/95 text-muted-foreground rounded-tr-xl border-b px-4 py-3 font-semibold backdrop-blur-sm">
+                  Permission
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {items.map((tool) => (
-                <tr key={tool.name}>
-                  <td className="py-3 pr-4">
-                    <MCPToolDescription tool={tool} />
-                  </td>
-                  <td className="py-3 pr-4 text-white/55">{tool.category || "General"}</td>
-                  <td className="py-3 pr-4">
-                    <div className="flex flex-wrap gap-1">
-                      {(tool.risk_labels.length ? tool.risk_labels : ["read"]).map((risk) => (
-                        <span
-                          key={risk}
-                          className="rounded-lg border border-white/10 px-2 py-1 text-[11px] text-white/60"
-                        >
-                          {risk.replaceAll("_", " ")}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="py-3">
-                    <RoundedSelect
-                      label={`Permission for ${tool.name}`}
-                      value={tool.mode}
-                      disabled={saving === tool.name}
-                      onChange={(mode) => void changeMode(tool, mode as MCPToolMode)}
-                      options={MODES.map((mode) => ({
-                        value: mode,
-                        label: mode.replaceAll("_", " "),
-                      }))}
-                      triggerClassName="min-w-0 px-2 py-2 text-xs"
-                    />
-                  </td>
-                </tr>
-              ))}
+            <tbody>
+              {items.map((tool, index) => {
+                const isLast = index === items.length - 1;
+                const cellBorder = isLast ? "" : "border-b border-border/60";
+                return (
+                  <tr key={tool.name} className="hover:bg-surface-1/40 transition-colors">
+                    <td className={`px-4 py-3.5 align-middle ${cellBorder}`}>
+                      <MCPToolDescription tool={tool} />
+                    </td>
+                    <td className={`text-muted-foreground px-4 py-3.5 align-middle ${cellBorder}`}>
+                      {tool.category || "General"}
+                    </td>
+                    <td className={`px-4 py-3.5 align-middle ${cellBorder}`}>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(tool.risk_labels.length ? tool.risk_labels : ["read"]).map((risk) => (
+                          <span
+                            key={risk}
+                            className="border-border bg-background/50 text-muted-foreground rounded-lg border px-2 py-0.5 text-[11px] font-medium"
+                          >
+                            {risk.replaceAll("_", " ")}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className={`px-4 py-3.5 align-middle ${cellBorder}`}>
+                      <RoundedSelect
+                        label={`Permission for ${tool.name}`}
+                        value={tool.mode}
+                        disabled={saving === tool.name}
+                        onChange={(mode) => void changeMode(tool, mode as MCPToolMode)}
+                        options={MODES.map((mode) => ({
+                          value: mode,
+                          label: mode.replaceAll("_", " "),
+                        }))}
+                        triggerClassName="min-w-0 px-2.5 py-2 text-xs"
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

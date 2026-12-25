@@ -10,7 +10,12 @@ returns to login with a cancellation message.
 
 Closing the desktop window exits AverQel. Minimizing keeps it in the taskbar,
 and launching AverQel again while it is already running focuses the existing
-window. AverQel does not run in the system notification area.
+window. AverQel also provides a modular desktop shell (`electron/shell/`):
+
+- **System Tray:** Quick access to Open AverQel, Quick Spotlight (`Ctrl+Shift+Space`), Check/Download/Install Updates, Launch at Login, and Quit.
+- **Launch at Login:** Uses native OS login items on Windows/macOS and an XDG `.desktop` entry under `~/.config/autostart/averqel.desktop` on Linux.
+- **In-App Auto-Updater (`electron-updater`):** Checks GitHub Releases (`sainibhaowal/AverQel`) in packaged builds, prompts before downloading, shows progress in the tray/taskbar, requires explicit user confirmation before installing (so the OS displays its native PIN/password/UAC permission prompt), and restarts AverQel after installation. See [`electron/shell/README.md`](electron/shell/README.md).
+- **Local Desktop Bridge (`electron/bridge/`):** Opt-in, outbound-only authenticated WebSocket bridge for user-approved shared folders, clipboard, screenshot capture, and allowlisted local app launching (`shell: false`). All capabilities default to OFF. See [`electron/bridge/README.md`](electron/bridge/README.md).
 
 ## Development
 

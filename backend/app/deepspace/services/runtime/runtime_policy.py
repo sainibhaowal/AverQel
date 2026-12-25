@@ -18,6 +18,7 @@ class DeepSpaceToolPolicy:
 
     _MODES: dict[str, ToolMode] = {
         "discover_tools": "read",
+        "load_skill": "read",
         "web_search": "read",
         "url_read": "read",
         "image_read": "read",
@@ -68,3 +69,8 @@ class DeepSpaceToolPolicy:
     @classmethod
     def mode(cls, tool_name: str) -> ToolMode | None:
         return cls._MODES.get(tool_name)
+
+    def is_read_only(self, tool_name: str, arguments: dict[str, Any] | None = None) -> bool:
+        """Return True when a call is safe to cache and replay within one run."""
+        decision = self.decide(tool_name, arguments or {})
+        return decision.allowed and decision.mode == "read"

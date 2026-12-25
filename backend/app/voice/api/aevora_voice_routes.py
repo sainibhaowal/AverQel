@@ -604,6 +604,11 @@ async def voice_live_websocket(websocket: WebSocket) -> None:
             active_persona_prompt = format_active_persona_instruction(
                 db, auth.tenant_id, auth.user_id, mode="aevora"
             )
+            from app.skills.services.prompt_injection import format_enabled_skills_prompt
+
+            enabled_skills_prompt = format_enabled_skills_prompt(db, auth.tenant_id, auth.user_id)
+            if enabled_skills_prompt:
+                active_persona_prompt = f"{active_persona_prompt}\n{enabled_skills_prompt}\n"
 
             if voice_mode == "pipeline":
                 repo = aevora_api.ProviderConfigsRepository(db)

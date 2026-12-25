@@ -243,3 +243,19 @@ On 2026-10-05, the notification preference hardening was checked locally. `alemb
 This verifies the local Docker stack, not the VPS rollout. The host shell has no `AKS_DATABASE_URL`, so migration status was checked and upgraded from inside the local API container. The local runtime uses in-app notifications and does not configure SMTP; the email control remains unavailable. SMTP was exercised only by the isolated integration test sink, which verifies outbox transport behavior without contacting external recipients. SMTP setup and external email delivery are optional and are not required for the in-app notification feature. If email is enabled in a future deployment, configure its SMTP credentials and sender, verify the deployed worker and beat schedule, and stage-test delivery and suppression before release.
 
 The settings page was also updated for the in-app-only deployment state: it no longer promises email delivery or displays email-only cadence, time-zone, and channel controls when SMTP is unavailable. Its UI tests cover the in-app-only state and turning off an existing email opt-in.
+
+## Quiet hours and urgency break-through (migration `20261225_0001`)
+
+`user_notification_preferences` now includes user-local quiet-hours settings that work automatically with safe defaults (`22:00` → `08:00` local time, enabled by default, urgent break-through enabled by default):
+
+| Field | Type / default | Behavior |
+| --- | --- | --- |
+| `quiet_hours_enabled` | `bool` (`true`) | Enables holding routine proactive alerts inside the configured local window. |
+| `quiet_hours_start` | `int 0..23` (`22`) | Local start hour (IANA `timezone`). Must differ from `quiet_hours_end`. |
+| `quiet_hours_end` | `int 0..23` (`8`) | Local end hour. Supports both overnight (`22 → 8`) and daytime (`9 → 17`) windows. |
+| `quiet_hours_urgent_breakthrough` | `bool` (`true`) | Allows `urgent` proactive alerts (urgent-priority todos, meetings starting in `<= 10` minutes, and failed automation runs) to break through. |
+| `quiet_hours_status` (response-only) | object | Live computed snapshot (`active`, `timezone`, `local_time`, `ends_at`, `next_change_at`, `duration_hours`). |
+
+- **Automatic operation:** When a user has never saved preferences, AverQel applies the default `22:00`–`08:00` window with urgent break-through enabled.
+- **No lost alerts:** `automations.check_proactive_todos` and `automations.check_proactive_meetings` evaluate quiet hours *before* writing their Redis deduplication keys, so held alerts are eligible again when quiet hours end. Terminal automation run records and failure notifications remain durable.
+- **UI surfaces:** Users configure quiet hours in `/dashboard/settings/notifications` via the `QuietHoursCard` component (live status pill, Noon → Midnight → Noon timeline with current local time marker, hour selects, timezone input, and urgent break-through switch). When quiet hours are active, the header `NotificationCenter` drawer displays a clickable `Quiet until HH:MM` pill linking straight to settings.

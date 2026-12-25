@@ -28,6 +28,7 @@ import {
   Brain,
   Mail,
   Bookmark,
+  BookOpen,
   Zap,
   Clock,
 } from "lucide-react";
@@ -123,6 +124,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
       { name: "Memory", href: "/dashboard/memory", icon: <Brain size={18} /> },
       { name: "Inbox & Calendar", href: "/dashboard/inbox", icon: <Mail size={18} /> },
       { name: "Personas", href: "/dashboard/personas", icon: <Sparkles size={18} /> },
+      { name: "Skills", href: "/dashboard/skills", icon: <BookOpen size={18} /> },
       { name: "Pinned Items", href: "/dashboard/pins", icon: <Bookmark size={18} /> },
       { name: "Quick Spotlight", href: "/dashboard/quick-ask", icon: <Zap size={18} /> },
     ],

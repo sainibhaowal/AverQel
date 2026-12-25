@@ -70,6 +70,12 @@ PARALLEL PROACTIVE WATCHERS (not Automation rows)
   automations.check_proactive_todos    Beat */15  → prose todo due/overdue alerts
   automations.check_proactive_meetings Beat */10  → meetings starting ≤30 min
   deepspace.dispatch_briefing_schedules Beat *    → daily briefing ready
+  (all proactive alerts respect user-local quiet hours; default 22:00–08:00;
+   only urgent items break through when quiet_hours_urgent_breakthrough=true:
+   urgent-priority todos, meetings ≤10 min away, and failed automation runs)
+  (connecting a Mail or Calendar MCP/OAuth tool auto-provisions default
+   read/draft-only system workflows via app/automations/services/system_workflows/:
+   inbox_triage_morning at 08:00 local and meeting_briefing_morning at 08:30 local)
 ```
 
 Implementation: `backend/app/automations/{api,service,drafter,schemas,notifications}.py`,

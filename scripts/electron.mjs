@@ -33,6 +33,8 @@ const childEnvironment = {
   // Never let a local Electron session fall back to the production API.
   // Override this explicitly when testing through the local HTTPS proxy.
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:1000/api/v1",
+  // Avoid ERR_PNPM_BAD_PM_VERSION when Corepack invokes a newer pnpm binary.
+  npm_config_manage_package_manager_versions: "false",
 };
 
 function start(command, args) {
@@ -88,21 +90,28 @@ function shutdown(code = 0) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-frontend = start(pnpm, ["--dir", "frontend", "dev"]);
-frontend.once("error", (error) => {
-  console.error(`Could not start the frontend: ${error.message}`);
-  shutdown(1);
-});
-frontend.once("exit", (code) => {
-  if (!shuttingDown && code !== 0) {
-    console.error(`Frontend development server exited with code ${code ?? "unknown"}.`);
-    shutdown(code || 1);
-  }
-});
+const alreadyRunning = await probe(frontendUrl);
+if (alreadyRunning) {
+  console.log(`Frontend already running at ${frontendUrl}; starting Electron.`);
+} else {
+  frontend = start(pnpm, ["--dir", "frontend", "dev"]);
+  frontend.once("error", (error) => {
+    console.error(`Could not start the frontend: ${error.message}`);
+    shutdown(1);
+  });
+  frontend.once("exit", (code) => {
+    if (!shuttingDown && code !== 0) {
+      console.error(`Frontend development server exited with code ${code ?? "unknown"}.`);
+      shutdown(code || 1);
+    }
+  });
+}
 
 try {
-  await waitForFrontend(frontend);
-  console.log(`Frontend ready at ${frontendUrl}; starting Electron.`);
+  if (!alreadyRunning) {
+    await waitForFrontend(frontend);
+    console.log(`Frontend ready at ${frontendUrl}; starting Electron.`);
+  }
   electron = start(pnpm, ["--dir", "applications/desktop", "dev"]);
   electron.once("error", (error) => {
     console.error(`Could not start Electron: ${error.message}`);

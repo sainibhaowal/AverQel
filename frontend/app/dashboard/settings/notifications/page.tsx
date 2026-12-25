@@ -6,6 +6,7 @@ import { BellRing, Loader2, RefreshCw, Save } from "lucide-react";
 import DashboardSectionHeader from "@/components/ui/DashboardSectionHeader";
 import AverQelLoading from "@/components/ui/AverQelLoading";
 import RoundedSelect from "@/components/ui/RoundedSelect";
+import QuietHoursCard, { type QuietHoursStatus } from "@/components/settings/quiet-hours";
 import { fetchWithAuth } from "@/lib/api";
 
 type Category = { code: string; label: string; channels: ("in_app" | "email")[] };
@@ -15,6 +16,11 @@ type Preferences = {
   digest_frequency: "none" | "daily" | "weekly";
   timezone: string;
   preferences_configured: boolean;
+  quiet_hours_enabled?: boolean;
+  quiet_hours_start?: number;
+  quiet_hours_end?: number;
+  quiet_hours_urgent_breakthrough?: boolean;
+  quiet_hours_status?: QuietHoursStatus | null;
   muted_domains: string[];
   categories: Category[];
 };
@@ -79,6 +85,10 @@ export default function NotificationSettingsPage() {
           email_enabled: preferences.email_enabled,
           digest_frequency: preferences.digest_frequency,
           timezone: preferences.timezone,
+          quiet_hours_enabled: preferences.quiet_hours_enabled ?? true,
+          quiet_hours_start: preferences.quiet_hours_start ?? 22,
+          quiet_hours_end: preferences.quiet_hours_end ?? 8,
+          quiet_hours_urgent_breakthrough: preferences.quiet_hours_urgent_breakthrough ?? true,
           muted_domains: preferences.muted_domains,
         }),
       });
@@ -139,7 +149,39 @@ export default function NotificationSettingsPage() {
           </button>
         </section>
       ) : preferences ? (
-        <section className="theme-panel w-full space-y-7 rounded-2xl p-6">
+        <div className="w-full min-w-0 space-y-5">
+          <QuietHoursCard
+            value={{
+              enabled: preferences.quiet_hours_enabled ?? true,
+              start_hour: preferences.quiet_hours_start ?? 22,
+              end_hour: preferences.quiet_hours_end ?? 8,
+              urgent_breakthrough: preferences.quiet_hours_urgent_breakthrough ?? true,
+              timezone: preferences.timezone,
+            }}
+            status={preferences.quiet_hours_status}
+            onChange={(patch) => {
+              setSaved(false);
+              setPreferences((current) =>
+                current
+                  ? {
+                      ...current,
+                      ...(patch.enabled !== undefined
+                        ? { quiet_hours_enabled: patch.enabled }
+                        : {}),
+                      ...(patch.start_hour !== undefined
+                        ? { quiet_hours_start: patch.start_hour }
+                        : {}),
+                      ...(patch.end_hour !== undefined ? { quiet_hours_end: patch.end_hour } : {}),
+                      ...(patch.urgent_breakthrough !== undefined
+                        ? { quiet_hours_urgent_breakthrough: patch.urgent_breakthrough }
+                        : {}),
+                      ...(patch.timezone !== undefined ? { timezone: patch.timezone } : {}),
+                    }
+                  : current,
+              );
+            }}
+          />
+          <section className="theme-panel w-full space-y-7 rounded-2xl p-6">
           {showEmailSettings && (
             <div>
               <h2 className="text-foreground text-sm font-bold">
@@ -272,6 +314,7 @@ export default function NotificationSettingsPage() {
             )}
           </div>
         </section>
+        </div>
       ) : null}
     </div>
   );

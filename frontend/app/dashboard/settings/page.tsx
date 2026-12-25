@@ -15,6 +15,7 @@ import {
   Sparkles,
   BellRing,
   AudioLines,
+  Laptop,
 } from "lucide-react";
 
 import { useAuth } from "@/providers/AuthContext";
@@ -111,10 +112,19 @@ export default function SettingsPage() {
       title: "Notifications",
       href: "/dashboard/settings/notifications",
       icon: <BellRing size={20} />,
-      desc: "Choose muted in-app categories and optional email delivery cadence.",
+      desc: "Set quiet hours, urgent break-through, muted categories, and email cadence.",
       accent: "text-amber-700 dark:text-amber-300",
       accentBg: "bg-amber-500/10 border-amber-500/20",
       glowColor: "group-hover:shadow-[0_0_24px_-4px_rgba(245,158,11,0.35)]",
+    },
+    {
+      title: "Desktop Bridge",
+      href: "/dashboard/settings/desktop-bridge",
+      icon: <Laptop size={20} />,
+      desc: "Configure shared folders, clipboard, screenshots, and apps for AverQel Desktop.",
+      accent: "text-emerald-700 dark:text-emerald-300",
+      accentBg: "bg-emerald-500/10 border-emerald-500/20",
+      glowColor: "group-hover:shadow-[0_0_24px_-4px_rgba(16,185,129,0.35)]",
     },
   ];
 

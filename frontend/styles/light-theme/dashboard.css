@@ -600,3 +600,29 @@ html:not(.dark) .dashboard-theme-scope [class~="text-emerald-300"] {
 html:not(.dark) .dashboard-theme-scope [class~="text-rose-300"] {
   color: #be123c !important;
 }
+
+/* Light-mode contrast boost for custom sidebar brand icons only (Query & Aevora). */
+@keyframes aevora-nav-orb-breathe-light {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    filter: brightness(0.68) contrast(1.42) saturate(1.55)
+      drop-shadow(0 0 1px rgba(29, 78, 216, 0.55));
+  }
+
+  50% {
+    transform: translateY(-1px) scale(1.08);
+    filter: brightness(0.68) contrast(1.42) saturate(1.55)
+      drop-shadow(0 0 3px rgba(29, 78, 216, 0.72));
+  }
+}
+
+html:not(.dark) .query-mark {
+  filter: brightness(0.68) contrast(1.35) saturate(1.4);
+}
+
+html:not(.dark) .aevora-nav-orb {
+  filter: brightness(0.68) contrast(1.42) saturate(1.55)
+    drop-shadow(0 0 1px rgba(29, 78, 216, 0.55));
+  animation-name: aevora-nav-orb-breathe-light;
+}

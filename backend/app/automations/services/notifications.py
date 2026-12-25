@@ -22,6 +22,11 @@ from app.automations.models.automation import Automation
 from app.automations.models.automation_run import AutomationRun
 from app.core.config import Settings
 from app.infra.database.session import set_db_tenant_context, set_db_user_context
+from app.notifications.services.quiet_hours import (
+    ProactiveUrgency,
+    get_user_quiet_hours,
+    should_suppress_for_quiet_hours,
+)
 from app.notifications.services.user_notifications import add_user_notification
 from app.realtime.services.event_bus import publish_event_sync
 from app.system.services.cache_service import get_redis_client
@@ -243,9 +248,23 @@ def publish_proactive_alert(
     extra_data: dict[str, Any] | None = None,
     db: Session | None = None,
     settings: Settings | None = None,
-) -> None:
-    """Publish a proactive Jarvis-style realtime alert for open tabs / Aevora."""
+    urgency: ProactiveUrgency = "routine",
+) -> bool:
+    """Publish a proactive Jarvis-style realtime alert for open tabs / Aevora.
+
+    Returns True if published, or False if held by quiet hours or skipped.
+    """
     try:
+        if db is not None:
+            quiet_hours = get_user_quiet_hours(db, tenant_id=tenant_id, user_id=user_id)
+            if should_suppress_for_quiet_hours(quiet_hours, urgency=urgency):
+                logger.debug(
+                    "Held proactive alert %s during quiet hours (urgency=%s, user=%s)",
+                    event_type,
+                    urgency,
+                    user_id,
+                )
+                return False
         speech_text = generate_proactive_speech(
             db=db,
             settings=settings,
@@ -261,6 +280,7 @@ def publish_proactive_alert(
             "href": href,
             "conversation_id": str(conversation_id) if conversation_id else None,
             "speech_text": speech_text,
+            "urgency": urgency,
         }
         if extra_data:
             data.update(extra_data)
@@ -272,8 +292,10 @@ def publish_proactive_alert(
             resource="automations",
             data=data,
         )
+        return True
     except Exception:  # noqa: BLE001 - realtime is advisory; DB notification remains
         logger.debug("Proactive realtime announcement failed", exc_info=True)
+        return False
 
 
 def publish_run_event(
@@ -283,14 +305,36 @@ def publish_run_event(
     run: AutomationRun,
     status: str,
     db: Session | None = None,
-) -> None:
-    """Publish the realtime announcement consumed by open tabs / Aevora."""
+    urgency: ProactiveUrgency | None = None,
+) -> bool:
+    """Publish the realtime announcement consumed by open tabs / Aevora.
+
+    Failed automation runs default to ``urgent`` so real breakage can break
+    through quiet hours when the user permits urgent break-through.
+    """
     href = (
         f"/dashboard/deepspace?conversation={automation.target_conversation_id}"
         if automation.target_product == "deepspace" and automation.target_conversation_id
         else "/dashboard/automations"
     )
+    resolved_urgency: ProactiveUrgency = (
+        urgency if urgency is not None else ("urgent" if status == "failed" else "routine")
+    )
     try:
+        if db is not None:
+            quiet_hours = get_user_quiet_hours(
+                db,
+                tenant_id=automation.tenant_id,
+                user_id=automation.user_id,
+            )
+            if should_suppress_for_quiet_hours(quiet_hours, urgency=resolved_urgency):
+                logger.debug(
+                    "Held automation run event %s during quiet hours (urgency=%s, user=%s)",
+                    run.id,
+                    resolved_urgency,
+                    automation.user_id,
+                )
+                return False
         speech_text = build_speech_text(
             automation=automation,
             run=run,
@@ -310,6 +354,7 @@ def publish_run_event(
                 "run_id": str(run.id),
                 "trigger_source": run.trigger_source,
                 "status": status,
+                "urgency": resolved_urgency,
                 "target_product": automation.target_product,
                 "conversation_id": (
                     str(automation.target_conversation_id)
@@ -320,5 +365,7 @@ def publish_run_event(
                 "speech_text": speech_text,
             },
         )
+        return True
     except Exception:  # noqa: BLE001 - realtime is advisory; DB notification remains
         logger.debug("Automation realtime announcement failed", exc_info=True)
+        return False

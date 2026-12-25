@@ -2,8 +2,13 @@ const {
   app,
   BrowserWindow,
   Menu,
+  Tray,
+  clipboard,
+  desktopCapturer,
+  dialog,
   globalShortcut,
   ipcMain,
+  nativeImage,
   safeStorage,
   shell,
 } = require("electron");
@@ -23,12 +28,23 @@ const {
   openSafeExternal,
   registerWindowAndWorkspaceIpcHandlers,
 } = require("./quick-spotlight.cjs");
+const { createAutoUpdaterController } = require("./shell/auto-updater.cjs");
+const { getLaunchAtLogin, setLaunchAtLogin } = require("./shell/launch-at-login.cjs");
+const { registerShellIpcHandlers } = require("./shell/shell-ipc.cjs");
+const { createTrayController } = require("./shell/tray.cjs");
+const { readDesktopSettings, writeDesktopSettings } = require("./shell/settings-store.cjs");
+const { createBridgeClient } = require("./bridge/bridge-client.cjs");
+const { registerBridgeIpcHandlers } = require("./bridge/bridge-ipc.cjs");
+const { DEFAULT_BRIDGE_CONFIG, normalizeBridgeConfig } = require("./bridge/policy.cjs");
 
 let mainWindow;
 let quickPopupWindow;
 let oauthWindow;
 let codexRuntime;
 let localRuntime;
+let trayController;
+let updaterController;
+let bridgeClient;
 
 const trustedHosts = new Set([
   "averqel.com",
@@ -266,6 +282,61 @@ registerLocalRuntimeIpcHandlers({
   isAverQelSender,
 });
 
+updaterController = createAutoUpdaterController({
+  app,
+  dialog,
+  getMainWindow: () => mainWindow,
+  onStateChange: (nextState) => {
+    trayController?.setUpdaterState(nextState);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("desktop:updater-state", nextState);
+    }
+  },
+});
+
+registerShellIpcHandlers({
+  ipcMain,
+  isAverQelSender,
+  updaterController,
+  getLaunchAtLoginState: () => getLaunchAtLogin({ app }),
+  setLaunchAtLoginState: (enabled) => {
+    const result = setLaunchAtLogin({ app, enabled });
+    trayController?.refreshMenu();
+    return result;
+  },
+});
+
+const getBridgeConfig = () =>
+  normalizeBridgeConfig(readDesktopSettings(app).bridge || DEFAULT_BRIDGE_CONFIG);
+const saveBridgeConfig = (nextConfig) =>
+  writeDesktopSettings(app, { bridge: normalizeBridgeConfig(nextConfig) });
+
+bridgeClient = createBridgeClient({
+  getConfig: getBridgeConfig,
+  clipboard,
+  desktopCapturer,
+  onStatusChange: (status) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("bridge:status-changed", status);
+    }
+  },
+});
+
+registerBridgeIpcHandlers({
+  ipcMain,
+  isAverQelSender,
+  getConfig: getBridgeConfig,
+  saveConfig: saveBridgeConfig,
+  bridgeClient,
+  pickSharedFolder: async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ["openDirectory"],
+      title: "Select folder to share with AverQel Desktop Bridge",
+    });
+    return result.canceled ? null : result.filePaths?.[0] || null;
+  },
+});
+
 app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return;
   // AverQel uses its own in-app controls; do not show Electron's default menu.
@@ -289,6 +360,35 @@ app.whenReady().then(() => {
   });
   createWindow();
   try {
+    trayController = createTrayController({
+      Tray,
+      Menu,
+      nativeImage,
+      assetsDir: path.join(__dirname, "../assets"),
+      onShowMain: showWindow,
+      onToggleQuickPopup: toggleQuickPopup,
+      onCheckOrActOnUpdate: (state) => {
+        if (state?.status === "available") {
+          void updaterController.promptDownload(state.version || "new");
+        } else if (state?.status === "downloaded") {
+          void updaterController.promptInstallAndRestart(state.version || "new");
+        } else {
+          void updaterController.checkForUpdates({ manual: true });
+        }
+      },
+      getLaunchAtLogin: () => getLaunchAtLogin({ app }),
+      onToggleLaunchAtLogin: (enabled) => {
+        setLaunchAtLogin({ app, enabled });
+      },
+      onQuit: () => app.quit(),
+    });
+    trayController.init();
+    trayController.setUpdaterState(updaterController.getState());
+  } catch {
+    // Tray may be unavailable in minimal headless desktop sessions.
+  }
+  updaterController.startAutomaticChecks();
+  try {
     globalShortcut.register("CommandOrControl+Shift+Space", () => {
       toggleQuickPopup();
     });
@@ -307,6 +407,8 @@ app.on("will-quit", () => {
 });
 
 app.on("before-quit", () => {
+  bridgeClient?.disconnect();
+  trayController?.destroy();
   codexRuntime?.cancelAllStreams?.();
   localRuntime?.cancelAllStreams?.();
 });

@@ -1,0 +1,65 @@
+name: Android - Manual Native APK Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Gradle build type (debug or release)"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm 10.28.2
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install mobile dependencies
+        run: pnpm --dir applications/mobile install --no-frozen-lockfile
+
+      - name: Typecheck and unit tests
+        run: |
+          pnpm --dir applications/mobile typecheck
+          node --test applications/mobile/tests/*.test.mjs
+
+      - name: Build native Android APK
+        working-directory: applications/mobile/android
+        run: |
+          chmod +x gradlew
+          if [ "${{ inputs.build_type }}" = "release" ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: averqel-android-${{ inputs.build_type }}-apk
+          path: applications/mobile/android/app/build/outputs/apk/${{ inputs.build_type }}/*.apk
+          if-no-files-found: error
