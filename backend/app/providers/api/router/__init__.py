@@ -1,5 +1,21 @@
 """Providers API package (split from monolithic router.py)."""
 
+# Route registration order matters: static /assignments routes must be registered
+# before dynamic /{provider_id} routes.
+# isort: off
+from app.providers.api.router.providers_and_assignments import (
+    create_assignment,
+    create_provider,
+    delete_assignment,
+    get_provider_voice_options,
+    get_supported_provider_types,
+    list_assignments,
+    list_providers,
+    preview_models,
+    update_assignment,
+)
+
+# isort: on
 from app.providers.api.router.oauth_secrets_and_catalog import (
     disconnect_provider,
     get_models_catalog_status,
@@ -21,17 +37,6 @@ from app.providers.api.router.provider_actions_and_models import (
     refresh_provider_models,
     test_provider,
     update_provider,
-)
-from app.providers.api.router.providers_and_assignments import (
-    create_assignment,
-    create_provider,
-    delete_assignment,
-    get_provider_voice_options,
-    get_supported_provider_types,
-    list_assignments,
-    list_providers,
-    preview_models,
-    update_assignment,
 )
 from app.providers.api.router.shared import (
     _VOICE_OPTIONS_CACHE,

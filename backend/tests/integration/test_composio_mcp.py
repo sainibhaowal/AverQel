@@ -62,7 +62,7 @@ def test_composio_key_is_user_managed_encrypted_and_isolated(
         ("user",),
     )
     monkeypatch.setattr(
-        "app.integrations.services.composio.composio_service.constants._sdk",
+        "app.integrations.services.composio.composio_service.connections._sdk",
         lambda _api_key: SimpleNamespace(
             _client=SimpleNamespace(
                 toolkits=SimpleNamespace(list=lambda **_kwargs: SimpleNamespace(items=[]))
@@ -189,7 +189,7 @@ def test_composio_key_validation_returns_actionable_auth_error_without_leaking_k
         raise _UnauthorizedError("sensitive upstream response")
 
     monkeypatch.setattr(
-        "app.integrations.services.composio.composio_service.constants._sdk", reject_key
+        "app.integrations.services.composio.composio_service.connections._sdk", reject_key
     )
     project_key = "composio-test-invalid-project-key"
 
