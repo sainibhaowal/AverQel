@@ -50,6 +50,11 @@ security boundary.
 14. [Proactive automations, auto-linked DeepSpace sessions, and Aevora alerts](14-proactive-automations-and-aevora.md)
 15. [Native browser use (DeepSpace + Aevora)](15-native-browser-use.md)
 16. [Daily Briefing and OpenUI generation](16-daily-briefing-openui.md)
+17. [Agent Skills (`SKILL.md` registry, 3-stage hybrid + JIT retriever)](17-agent-skills.md)
+18. [Local Desktop Bridge (outbound WebSocket, single- vs multi-worker)](18-desktop-bridge.md)
+19. [Mobile app (Native Android Kotlin/Gradle + React Native)](19-mobile-app.md)
+20. [Self-Host CLI (`packages/cli`)](20-self-host-cli.md)
+21. [Master Architecture & Engineering Guide (diagrams + timeline)](../architecture/platform-capabilities-master-guide.md)
 
 The combined overview remains available in
 [10-advanced-workspace-capabilities.md](10-advanced-workspace-capabilities.md).

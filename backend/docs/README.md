@@ -52,6 +52,11 @@ and must be checked against their target and date before release decisions.
 - [Proactive automations and Aevora alerts](capabilities/14-proactive-automations-and-aevora.md)
 - [Native browser use (DeepSpace + Aevora)](capabilities/15-native-browser-use.md)
 - [Daily Briefing and OpenUI generation](capabilities/16-daily-briefing-openui.md)
+- [Agent Skills (`SKILL.md` registry & installer)](capabilities/17-agent-skills.md)
+- [Local Desktop Bridge](capabilities/18-desktop-bridge.md)
+- [Mobile app (Native Android Kotlin/Gradle + React Native)](capabilities/19-mobile-app.md)
+- [Self-Host CLI (`packages/cli`)](capabilities/20-self-host-cli.md)
+- [Master Architecture & Engineering Guide (Diagrams + Timeline)](architecture/platform-capabilities-master-guide.md)
 - [MCP connections](capabilities/06-mcp-connections.md)
 - [MCP documentation index](capabilities/mcp/README.md)
 - [MCP current release status](capabilities/mcp/01-current-release-status.md)
@@ -183,6 +188,28 @@ and must be checked against their target and date before release decisions.
   a right-sidebar panel fed by polling screenshots. It is disabled by default
   and distinct from the read-only research renderer. See
   [`capabilities/15-native-browser-use.md`](capabilities/15-native-browser-use.md).
+- **Quiet hours & urgency break-through** hold routine proactive alerts during
+  user-local quiet hours (default `22:00`–`08:00`) while allowing `urgent`
+  alerts through. See
+  [`platform/05-feedback-support-notifications.md`](platform/05-feedback-support-notifications.md)
+  and [`../app/notifications/README.md`](../app/notifications/README.md).
+- **Agent Skills (`SKILL.md`)** bundle 8 built-in recipes with custom creation,
+  SSRF-safe GitHub install, DeepSpace/Aevora prompt injection, and web/mobile
+  management UI. See [`capabilities/17-agent-skills.md`](capabilities/17-agent-skills.md).
+- **Tool-loop guardrail (`loop_guard.py`)** protects DeepSpace runs from
+  identical failures, same-tool failure streaks, repeated non-read calls, and
+  redundant read-only calls via a per-run LRU cache. See
+  [`../app/deepspace/services/runtime/README.md`](../app/deepspace/services/runtime/README.md).
+- **Local Desktop Bridge** connects opted-in desktop tools (shared folders,
+  clipboard, screenshot, allowlisted apps) over an outbound authenticated
+  WebSocket with default-deny controls. See
+  [`capabilities/18-desktop-bridge.md`](capabilities/18-desktop-bridge.md).
+- **Mobile app** (`applications/mobile/`) provides an Expo / React Native client
+  for iOS and Android. See [`capabilities/19-mobile-app.md`](capabilities/19-mobile-app.md).
+- **Self-Host CLI** (`packages/cli/`) provides zero-dependency `init`, `up`,
+  `stop`, `restart`, `status`, `logs`, `doctor`, `backup`, `restore`, and
+  `update` commands over AverQel's Compose stacks. See
+  [`capabilities/20-self-host-cli.md`](capabilities/20-self-host-cli.md).
 - **Qel Connect** shares selected content with explicitly invited members; it
   is currently experimental beta. Qel Connect chat must not be described as
   zero-knowledge or server-blind end-to-end encryption.
